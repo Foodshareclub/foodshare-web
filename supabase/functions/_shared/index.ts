@@ -110,6 +110,7 @@ export {
 } from "./utils.ts";
 export * from "./transformers.ts";
 export * from "./aggregation.ts";
+export * from "./household-footprint.ts";
 export * from "./traced-fetch.ts";
 export * from "./post-engagement.ts";
 export * from "./placeholder-config.ts";

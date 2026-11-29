@@ -230,3 +230,14 @@ verify_jwt = false
 [functions.api-v1-tailscale-webhook]
 verify_jwt = false
 
+# Food-waste logging API
+# Records discarded food items and computes the real-time CO2 & water footprint
+# penalty server-side. Auth handled internally by createAPIHandler.
+[functions.api-v1-waste]
+verify_jwt = false
+
+# Household footprint API v1
+# Real-time CO2 & water footprint for the caller's household (waste_logs, same
+# per-category penalty model as the food-waste logging). Auth via createAPIHandler.
+[functions.api-v1-household-footprint]
+verify_jwt = false
