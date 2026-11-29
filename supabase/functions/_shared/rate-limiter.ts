@@ -58,20 +58,18 @@ interface MemoryEntry {
 
 const memoryStore = new Map<string, MemoryEntry>();
 
-// Periodic cleanup of expired entries
+// Expired entries are removed lazily at most once a minute. A module-level
+// interval would outlive the request and leak into test isolates.
 const CLEANUP_INTERVAL = 60000; // 1 minute
-let cleanupTimer: number | null = null;
+let lastCleanupAt = 0;
 
-function startCleanup() {
-  if (cleanupTimer === null) {
-    cleanupTimer = setInterval(() => {
-      const now = Date.now();
-      for (const [key, entry] of memoryStore.entries()) {
-        if (entry.resetAt < now) {
-          memoryStore.delete(key);
-        }
-      }
-    }, CLEANUP_INTERVAL) as unknown as number;
+function cleanupExpired(now: number) {
+  if (now - lastCleanupAt < CLEANUP_INTERVAL) return;
+  lastCleanupAt = now;
+  for (const [key, entry] of memoryStore.entries()) {
+    if (entry.resetAt < now) {
+      memoryStore.delete(key);
+    }
   }
 }
 
@@ -83,9 +81,8 @@ export function checkMemoryRateLimit(
   key: string,
   config: RateLimitConfig,
 ): RateLimitResult {
-  startCleanup();
-
   const now = Date.now();
+  cleanupExpired(now);
   const fullKey = config.keyPrefix ? `${config.keyPrefix}:${key}` : key;
   const existing = memoryStore.get(fullKey);
 

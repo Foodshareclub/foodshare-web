@@ -10,6 +10,24 @@
 import { assertEquals } from "@std/assert";
 import { fetchPinned, resolveAndValidateUrl } from "../_shared/url-validation.ts";
 
+/** Wait for ms, resolving early (and clearing the timer) when the test aborts. */
+function abortableSleep(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = () => {
+      if (timer !== undefined) clearTimeout(timer);
+      signal.removeEventListener("abort", finish);
+      resolve();
+    };
+    if (signal.aborted) {
+      finish();
+      return;
+    }
+    timer = setTimeout(finish, ms);
+    signal.addEventListener("abort", finish, { once: true });
+  });
+}
+
 Deno.test("SSRF: RFC1918 Class A rejected", async () => {
   const r = await resolveAndValidateUrl("https://10.0.0.1/");
   assertEquals(r.valid, false, `10.0.0.1 should be rejected, got: ${r.reason}`);
@@ -234,10 +252,11 @@ Deno.test("fetchPinned: declared content-length over the cap is refused before b
 Deno.test("fetchPinned: streaming byte cap destroys mid-read (chunked body, no content-length)", async () => {
   // 20 x 1 KiB chunks with no declared length (chunked transfer): the cap
   // (4 KiB) trips mid-stream, long before the 20 KiB would buffer.
-  async function* slowChunks() {
+  async function* slowChunks(signal: AbortSignal) {
     for (let i = 0; i < 20; i++) {
+      if (signal.aborted) return;
       yield new Uint8Array(1024).fill(0x61);
-      await new Promise((r) => setTimeout(r, 5));
+      await abortableSleep(5, signal);
     }
   }
   const ac = new AbortController();
@@ -248,10 +267,16 @@ Deno.test("fetchPinned: streaming byte cap destroys mid-read (chunked body, no c
     () => {
       const stream = new ReadableStream({
         async start(controller) {
-          for await (const chunk of slowChunks()) {
-            controller.enqueue(chunk);
+          try {
+            for await (const chunk of slowChunks(ac.signal)) {
+              if (ac.signal.aborted) return;
+              controller.enqueue(chunk);
+            }
+            if (!ac.signal.aborted) controller.close();
+          } catch {
+            // The client aborted after the byte cap; the test only needs the
+            // server to stop without leaving its timers behind.
           }
-          controller.close();
         },
       });
       return new Response(stream, { status: 200 });
@@ -283,10 +308,11 @@ Deno.test("fetchPinned: total deadline fires on a slow trickle (idle timeout wou
   // 1 byte every 100 ms: the socket is never idle for 10 s (the idle timeout
   // would never fire), but the 600 ms total deadline must.
   const encoder = new TextEncoder();
-  async function* trickle() {
+  async function* trickle(signal: AbortSignal) {
     for (;;) {
+      if (signal.aborted) return;
       yield encoder.encode(".");
-      await new Promise((r) => setTimeout(r, 100));
+      await abortableSleep(100, signal);
     }
   }
   const ac = new AbortController();
@@ -297,8 +323,13 @@ Deno.test("fetchPinned: total deadline fires on a slow trickle (idle timeout wou
     () => {
       const stream = new ReadableStream({
         async start(controller) {
-          for await (const chunk of trickle()) {
-            controller.enqueue(chunk);
+          try {
+            for await (const chunk of trickle(ac.signal)) {
+              if (ac.signal.aborted) return;
+              controller.enqueue(chunk);
+            }
+          } catch {
+            // Client aborted at the deadline.
           }
         },
       });

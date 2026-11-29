@@ -42,15 +42,9 @@ export function checkInMemoryRateLimit(
   };
 }
 
-// Clean up expired entries periodically
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, value] of rateLimitStore.entries()) {
-    if (value.resetAt < now) {
-      rateLimitStore.delete(key);
-    }
-  }
-}, 60000); // Clean every minute
+// Expired entries are replaced on their next access and the store is capped
+// at MAX_RATE_LIMIT_ENTRIES, so cleanup needs no process-level timer. A
+// module-level interval would outlive every request and leak into isolates.
 
 export function getRateLimitKey(
   ctx: HandlerContext,

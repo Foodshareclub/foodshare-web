@@ -100,8 +100,9 @@ class EdgeCache {
 // Singleton instance
 export const cache = new EdgeCache();
 
-// Auto-cleanup every 5 minutes
-setInterval(() => cache.cleanup(), 300000);
+// Expired entries are pruned when read; the cache is bounded at
+// MAX_CACHE_SIZE, so a process-level cleanup timer is unnecessary (and would
+// outlive request and test isolates).
 
 // =============================================================================
 // Cache Keys and TTLs
