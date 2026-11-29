@@ -13,18 +13,19 @@ import { fetchPinned, resolveAndValidateUrl } from "../_shared/url-validation.ts
 /** Wait for ms, resolving early (and clearing the timer) when the test aborts. */
 function abortableSleep(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const finish = () => {
-      if (timer !== undefined) clearTimeout(timer);
-      signal.removeEventListener("abort", finish);
-      resolve();
-    };
     if (signal.aborted) {
-      finish();
+      resolve();
       return;
     }
-    timer = setTimeout(finish, ms);
-    signal.addEventListener("abort", finish, { once: true });
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
   });
 }
 
