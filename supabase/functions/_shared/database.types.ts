@@ -9289,6 +9289,10 @@ export type Database = {
         Args: Record<never, never>;
         Returns: undefined;
       },
+      cleanup_probe_registrations: {
+        Args: Record<never, never>;
+        Returns: number;
+      },
       cleanup_rate_limit_entries: {
         Args: {
         p_max_age_ms?: number | null;
