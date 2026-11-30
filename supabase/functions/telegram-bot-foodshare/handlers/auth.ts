@@ -74,7 +74,7 @@ function checkResendRateLimit(
  * Check if account is locked due to too many failed attempts
  */
 function isAccountLocked(profile: {
-  verification_attempts?: number;
+  verification_attempts?: number | null;
   verification_locked_until?: string | null;
 }): { locked: boolean; remainingMinutes?: number } {
   if (!profile.verification_locked_until) {

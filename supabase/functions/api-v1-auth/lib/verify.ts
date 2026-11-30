@@ -152,9 +152,9 @@ export async function handleVerifySend(
 
   const profileData = profile as {
     id: string;
-    email_verified: boolean;
+    email_verified: boolean | null;
     verification_locked_until: string | null;
-    verification_attempts: number;
+    verification_attempts: number | null;
   } | null;
 
   if (!profileData) {
@@ -265,7 +265,7 @@ export async function handleVerifyConfirm(
     id: string;
     verification_code: string | null;
     verification_code_expires_at: string | null;
-    verification_attempts: number;
+    verification_attempts: number | null;
     verification_locked_until: string | null;
   } | null;
 
@@ -433,7 +433,7 @@ export async function handleVerifyResend(
 
   const profileData = profile as {
     id: string;
-    email_verified: boolean;
+    email_verified: boolean | null;
     verification_locked_until: string | null;
   } | null;
 

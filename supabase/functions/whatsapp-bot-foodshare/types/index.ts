@@ -2,6 +2,8 @@
  * Type definitions for WhatsApp Bot
  */
 
+import type { Database } from "../../_shared/database.types.ts";
+
 // ============================================================================
 // WhatsApp Webhook Types
 // ============================================================================
@@ -225,23 +227,10 @@ export interface Coordinates {
   longitude: number;
 }
 
-export interface Profile {
-  id: string;
-  telegram_id: number | null;
-  whatsapp_phone: string | null;
-  email: string | null;
-  email_verified: boolean;
-  first_name: string | null;
-  nickname: string | null;
-  location: string | null;
-  verification_code: string | null;
-  verification_code_expires_at: string | null;
-  verification_attempts?: number;
-  verification_locked_until?: string | null;
-  language?: string;
-  search_radius_km?: number;
-  created_time?: string;
-}
+// Profile is the generated Row type — the single source of truth.
+// The local hand-maintained copy drifted from the catalog (email_verified:
+// boolean vs boolean | null; first_name: string | null vs string).
+export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
 export interface UserStateData {
   email?: string;

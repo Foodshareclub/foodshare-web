@@ -276,8 +276,10 @@ async function handleSharingFoodText(
       const profile = await getProfileByWhatsAppPhone(phoneNumber);
 
       if (profile?.location) {
-        // Parse PostGIS point
-        const match = profile.location.match(/POINT\(([^ ]+) ([^)]+)\)/);
+        // Parse PostGIS point — the generated Row type declares location as
+        // unknown | null; the stored value is a PostGIS POINT string.
+        const location = profile.location as string;
+        const match = location.match(/POINT\(([^ ]+) ([^)]+)\)/);
 
         if (match) {
           await createFoodPost(phoneNumber, {
