@@ -92,15 +92,13 @@ mock.module("@/lib/supabase/server", () => ({
             error: mockState.authError,
           }),
         ),
-        signUp: mock(
-          (options: { options?: { data?: Record<string, unknown> } }) => {
-            mockState.lastSignUp = options;
-            return Promise.resolve({
-              data: { user: mockState.user, session: mockState.session },
-              error: mockState.authError,
-            });
-          },
-        ),
+        signUp: mock((options: { options?: { data?: Record<string, unknown> } }) => {
+          mockState.lastSignUp = options;
+          return Promise.resolve({
+            data: { user: mockState.user, session: mockState.session },
+            error: mockState.authError,
+          });
+        }),
         signOut: mock(() => Promise.resolve({ error: mockState.authError })),
         resetPasswordForEmail: mock(() =>
           Promise.resolve({

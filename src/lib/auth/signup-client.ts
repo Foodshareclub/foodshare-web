@@ -23,8 +23,7 @@ export interface HeaderSource {
 
 const MAX_USER_AGENT = 400;
 
-const IPV4 =
-  /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
 const IPV6 = /^[0-9a-f:]+$/i;
 
 function isValidIp(value: string): boolean {
@@ -32,9 +31,7 @@ function isValidIp(value: string): boolean {
   return IPV6.test(value) && value.split(":").length >= 3;
 }
 
-function firstValidIp(
-  values: Array<string | null | undefined>,
-): string | null {
+function firstValidIp(values: Array<string | null | undefined>): string | null {
   for (const value of values) {
     const candidate = value?.trim();
     if (candidate && isValidIp(candidate)) return candidate;
@@ -58,23 +55,22 @@ export function resolveClientIp(headers: HeaderSource): string | null {
   const forwarded = headers.get("x-forwarded-for");
   if (!forwarded) return null;
 
-  const hops = forwarded.split(",").map((hop) => hop.trim()).filter(Boolean);
+  const hops = forwarded
+    .split(",")
+    .map((hop) => hop.trim())
+    .filter(Boolean);
   for (let i = hops.length - 1; i >= 0; i--) {
     if (isValidIp(hops[i])) return hops[i];
   }
   return null;
 }
 
-function truncateUserAgent(
-  value: string | null | undefined,
-): string | null {
+function truncateUserAgent(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
   return trimmed ? trimmed.slice(0, MAX_USER_AGENT) : null;
 }
 
-export function buildSignupClientMetadata(
-  headers: HeaderSource,
-): SignupClientMetadata {
+export function buildSignupClientMetadata(headers: HeaderSource): SignupClientMetadata {
   return {
     platform: "web",
     user_agent: truncateUserAgent(headers.get("user-agent")),
