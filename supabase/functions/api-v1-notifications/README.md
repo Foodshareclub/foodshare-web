@@ -26,11 +26,11 @@ approximate location. The trigger payload only carries the profile row, so
 the handler reads `auth.users.raw_user_meta_data` with the service-role
 client and merges it with the profile:
 
-| Message field | Primary source | Fallbacks |
-| --- | --- | --- |
-| Name | `profiles.first_name` + `second_name` | auth `last_name`, `name`, `full_name`, `nickname` |
-| Device | `signup_client.user_agent` / `platform` / `device_model` | Telegram bot marker |
-| Location | `signup_location` (`city`, `region`, `country`) | one IP lookup from `signup_client.ip`, then rounded coordinates |
+| Message field | Primary source                                           | Fallbacks                                                       |
+| ------------- | -------------------------------------------------------- | --------------------------------------------------------------- |
+| Name          | `profiles.first_name` + `second_name`                    | auth `last_name`, `name`, `full_name`, `nickname`               |
+| Device        | `signup_client.user_agent` / `platform` / `device_model` | Telegram bot marker                                             |
+| Location      | `signup_location` (`city`, `region`, `country`)          | one IP lookup from `signup_client.ip`, then rounded coordinates |
 
 Clients attach `signup_client` at signup (the web email/password action
 captures the request user agent and nearest proxy IP). When the Before User
