@@ -34,6 +34,50 @@ let vaultLoaded = false;
 let lastMemoryCheckTime = 0;
 
 /**
+ * RFC 9110 §9.3.2: HEAD is identical to GET except that the server MUST NOT
+ * send content. Serve it through the GET pipeline with a GET-shaped request so
+ * every handler, auth path, rate-limit skip and conditional-request check sees
+ * exactly what a GET would; the wrapper below strips the body on the way out.
+ */
+function asGetRequest(request: Request): Request {
+  if (request.method !== "HEAD") return request;
+  return new Request(request.url, {
+    method: "GET",
+    headers: request.headers,
+    redirect: request.redirect,
+    signal: request.signal,
+  });
+}
+
+/** Drop the representation from a HEAD response while keeping its metadata. */
+function withoutBody(response: Response): Response {
+  if (
+    response.status === 101 || response.status === 204 || response.status === 304
+  ) {
+    return response;
+  }
+  const headers = new Headers(response.headers);
+  // The suppressed body's length is not known without materialising it, and
+  // RFC 9110 permits omitting it rather than announcing a misleading zero.
+  headers.delete("Content-Length");
+  return new Response(null, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+const METHOD_ORDER = [
+  "GET",
+  "HEAD",
+  "POST",
+  "PUT",
+  "PATCH",
+  "DELETE",
+  "OPTIONS",
+] as const;
+
+/**
  * Create an API handler with full enterprise features
  */
 export function createAPIHandler(config: APIHandlerConfig) {
@@ -52,7 +96,7 @@ export function createAPIHandler(config: APIHandlerConfig) {
     maxBodySize,
   } = config;
 
-  return handleWithContext(service, async (request, ctx): Promise<Response> => {
+  const serviceHandler = handleWithContext(service, async (request, ctx): Promise<Response> => {
     const corsHeaders = getCorsHeaders(request, additionalOrigins);
     const perfTracker = trackRequest(service);
 
@@ -84,16 +128,26 @@ export function createAPIHandler(config: APIHandlerConfig) {
       const routeConfig = routes[method];
 
       if (!routeConfig) {
-        const allowedMethods = Object.keys(routes).filter((m) => m !== "OPTIONS");
-        return buildErrorResponse(
+        const routableMethods = Object.keys(routes).filter((m) => m !== "OPTIONS");
+        // GET implies HEAD, and every route answers OPTIONS. RFC 9110 §15.5.6
+        // requires a 405 to name the methods the target does support.
+        const allowed = new Set<string>(routableMethods);
+        if (allowed.has("GET")) allowed.add("HEAD");
+        allowed.add("OPTIONS");
+        const methodNotAllowed = buildErrorResponse(
           new AppError(
-            `Method ${method} not allowed. Use: ${allowedMethods.join(", ")}`,
+            `Method ${method} not allowed. Use: ${routableMethods.join(", ")}`,
             "METHOD_NOT_ALLOWED",
             405,
           ),
           corsHeaders,
           { version },
         );
+        methodNotAllowed.headers.set(
+          "Allow",
+          METHOD_ORDER.filter((m) => allowed.has(m)).join(", "),
+        );
+        return methodNotAllowed;
       }
 
       // CSRF protection for mutation methods (POST, PUT, PATCH, DELETE)
@@ -391,4 +445,9 @@ export function createAPIHandler(config: APIHandlerConfig) {
       }
     }
   });
+
+  return async (request: Request): Promise<Response> => {
+    const response = await serviceHandler(asGetRequest(request));
+    return request.method === "HEAD" ? withoutBody(response) : response;
+  };
 }

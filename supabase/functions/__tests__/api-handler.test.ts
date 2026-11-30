@@ -263,3 +263,109 @@ Deno.test("API Handler - Path parameter extraction", async () => {
   assertEquals(body.data.productId, "123");
   assertEquals(body.data.reviewId, "456");
 });
+
+Deno.test("API Handler - HEAD mirrors GET metadata without a body", async () => {
+  const handler = createAPIHandler({
+    service: "test-service",
+    requireAuth: false,
+    routes: {
+      GET: {
+        handler: async (ctx) =>
+          ok({ message: "Hello World" }, ctx, {
+            cache: { maxAge: 30, sMaxAge: 60, staleWhileRevalidate: 120 },
+          }),
+      },
+    },
+  });
+
+  const getResponse = await handler(new Request("https://example.com/test"));
+  const headResponse = await handler(
+    new Request("https://example.com/test", { method: "HEAD" }),
+  );
+
+  assertEquals(headResponse.status, 200);
+  assertEquals(await headResponse.text(), "");
+  assertEquals(
+    headResponse.headers.get("ETag"),
+    getResponse.headers.get("ETag"),
+  );
+  assertEquals(
+    headResponse.headers.get("Cache-Control"),
+    "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
+  );
+  assertEquals(
+    headResponse.headers.get("Content-Type"),
+    getResponse.headers.get("Content-Type"),
+  );
+});
+
+Deno.test("API Handler - HEAD revalidates to 304", async () => {
+  const handler = createAPIHandler({
+    service: "test-service",
+    requireAuth: false,
+    routes: {
+      GET: {
+        handler: async (ctx) => ok({ message: "Hello World" }, ctx),
+      },
+    },
+  });
+
+  const first = await handler(new Request("https://example.com/test"));
+  const etag = first.headers.get("ETag");
+  assertExists(etag);
+
+  const response = await handler(
+    new Request("https://example.com/test", {
+      method: "HEAD",
+      headers: { "If-None-Match": etag },
+    }),
+  );
+
+  assertEquals(response.status, 304);
+  assertEquals(await response.text(), "");
+  assertEquals(response.headers.get("ETag"), etag);
+});
+
+Deno.test("API Handler - 405 advertises allowed methods", async () => {
+  const handler = createAPIHandler({
+    service: "test-service",
+    requireAuth: false,
+    routes: {
+      GET: {
+        handler: async (ctx) => ok({ message: "OK" }, ctx),
+      },
+    },
+  });
+
+  const response = await handler(
+    new Request("https://example.com/test", { method: "POST" }),
+  );
+
+  assertEquals(response.status, 405);
+  assertEquals(response.headers.get("Allow"), "GET, HEAD, OPTIONS");
+});
+
+Deno.test("API Handler - HEAD cannot reach a POST-only route", async () => {
+  let calls = 0;
+  const handler = createAPIHandler({
+    service: "test-service",
+    requireAuth: false,
+    routes: {
+      POST: {
+        handler: async (ctx) => {
+          calls++;
+          return created({ id: "unexpected" }, ctx);
+        },
+      },
+    },
+  });
+
+  const response = await handler(
+    new Request("https://example.com/test", { method: "HEAD" }),
+  );
+
+  assertEquals(response.status, 405);
+  assertEquals(response.headers.get("Allow"), "POST, OPTIONS");
+  assertEquals(await response.text(), "");
+  assertEquals(calls, 0);
+});
