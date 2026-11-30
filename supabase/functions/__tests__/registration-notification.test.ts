@@ -4,11 +4,19 @@
  * Tests for handleTriggerNewUser in api-v1-notifications/lib/handlers/triggers.ts
  */
 
-import { assertEquals } from "@std/assert";
+import { assertEquals, assertStringIncludes } from "@std/assert";
 import {
   handleTriggerNewUser,
   handleTriggerUserVerified,
+  renderNewUserTelegramMessage,
 } from "../api-v1-notifications/lib/handlers/triggers.ts";
+import {
+  fetchRegistrationMetadata,
+  parseUserAgent,
+  resolveRegistrationDevice,
+  resolveRegistrationLocation,
+  resolveRegistrationName,
+} from "../api-v1-notifications/lib/registration.ts";
 import type { NotificationContext } from "../api-v1-notifications/lib/types.ts";
 
 const mockContext: NotificationContext = {
@@ -91,4 +99,364 @@ Deno.test("handleTriggerUserVerified: parses verified user profile correctly", a
 
   const result = await handleTriggerUserVerified(payload, mockContext);
   assertEquals(typeof result.success, "boolean");
+});
+
+// =============================================================================
+// Registration enrichment (full name, device, approximate location)
+// =============================================================================
+
+const IPHONE_UA =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+const ANDROID_UA =
+  "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36";
+const IPAD_UA =
+  "Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+const MAC_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
+
+Deno.test("registration name: profile, metadata and nickname fallbacks", () => {
+  assertEquals(
+    resolveRegistrationName({ id: "1", first_name: "Sarah", second_name: "Connor" }),
+    "Sarah Connor",
+  );
+  assertEquals(
+    resolveRegistrationName({ id: "1", first_name: "Sarah" }, { last_name: "Connor" }),
+    "Sarah Connor",
+  );
+  assertEquals(
+    resolveRegistrationName({ id: "1" }, { name: "Grace Hopper" }),
+    "Grace Hopper",
+  );
+  assertEquals(
+    resolveRegistrationName({ id: "1", nickname: "neo" }),
+    "neo",
+  );
+  assertEquals(resolveRegistrationName({ id: "1" }), "New User");
+});
+
+Deno.test("user agent parser: mobile, tablet, desktop and bot", () => {
+  assertEquals(parseUserAgent(IPHONE_UA), {
+    os: "iOS",
+    browser: "Safari",
+    app: null,
+  });
+  assertEquals(parseUserAgent(ANDROID_UA), {
+    os: "Android",
+    browser: "Chrome",
+    app: null,
+  });
+  assertEquals(parseUserAgent(IPAD_UA).os, "iPadOS");
+  assertEquals(parseUserAgent(MAC_UA).browser, "Safari");
+  const nativeApp = parseUserAgent("FoodShare/1.4.0 (Android 14; Pixel 8)");
+  assertEquals(nativeApp.app, "FoodShare 1.4.0");
+});
+
+Deno.test("registration device: client metadata, model and Telegram bot", () => {
+  assertEquals(
+    resolveRegistrationDevice({ id: "1" }, {
+      signup_client: { platform: "web", user_agent: IPHONE_UA },
+    }),
+    { label: "iOS · Safari" },
+  );
+  assertEquals(
+    resolveRegistrationDevice({ id: "1" }, {
+      signup_client: { device_model: "Pixel 8", user_agent: ANDROID_UA },
+    }),
+    { label: "Pixel 8 · Chrome" },
+  );
+  assertEquals(
+    resolveRegistrationDevice({ id: "1" }, {
+      signup_client: { platform: "android", app_version: "2.0" },
+    }),
+    { label: "Android · v2.0" },
+  );
+  assertEquals(
+    resolveRegistrationDevice({ id: "1", telegram_id: 987654321 }),
+    { label: "Telegram bot" },
+  );
+  assertEquals(resolveRegistrationDevice({ id: "1" }), null);
+});
+
+Deno.test("registration location: stored metadata, coordinates and IP fallback", async () => {
+  const stored = await resolveRegistrationLocation({
+    signup_location: {
+      latitude: 52.52,
+      longitude: 13.405,
+      city: "Berlin",
+      country: "Germany",
+      country_code: "DE",
+      source: "ip_geolocation",
+    },
+  }, {
+    lookup: () => {
+      throw new Error("stored location must not trigger an IP lookup");
+    },
+  });
+  assertEquals(stored, {
+    label: "Berlin, Germany",
+    kind: "region",
+    source: "signup_metadata",
+  });
+
+  const countryOnly = await resolveRegistrationLocation({
+    signup_location: { country_code: "DE" },
+  });
+  assertEquals(countryOnly, {
+    label: "DE",
+    kind: "region",
+    source: "signup_metadata",
+  });
+
+  const coordinates = await resolveRegistrationLocation({
+    signup_location: { latitude: 34.0522, longitude: -118.2437 },
+  });
+  assertEquals(coordinates?.label, "34.05, -118.24");
+  assertEquals(coordinates?.kind, "coordinates");
+
+  const lookedUp = await resolveRegistrationLocation({
+    signup_client: { ip: "8.8.8.8" },
+  }, {
+    requestId: "req-1",
+    lookup: (ip, requestId) => {
+      assertEquals(ip, "8.8.8.8");
+      assertEquals(requestId, "req-1");
+      return Promise.resolve({
+        latitude: 37.386,
+        longitude: -122.0838,
+        city: "Mountain View",
+        region: "California",
+        country: "United States",
+        countryCode: "US",
+      });
+    },
+  });
+  assertEquals(lookedUp, {
+    label: "Mountain View, California, United States",
+    kind: "region",
+    source: "ip_lookup",
+  });
+
+  // Web signups run on the Next server, so the hook would record the server
+  // IP. The browser IP captured by the signup action wins there.
+  const webPrecedence = await resolveRegistrationLocation({
+    signup_client: { platform: "web", ip: "8.8.8.8" },
+    signup_location: { city: "Ashburn", country: "United States" },
+  }, {
+    lookup: () =>
+      Promise.resolve({
+        latitude: 37.386,
+        longitude: -122.0838,
+        city: "Mountain View",
+        region: "California",
+        country: "United States",
+        countryCode: "US",
+      }),
+  });
+  assertEquals(webPrecedence?.label, "Mountain View, California, United States");
+  assertEquals(webPrecedence?.source, "ip_lookup");
+
+  // Native clients call Supabase directly, so the hook's resolved location is
+  // already the right one and is used without another lookup.
+  const nativePrecedence = await resolveRegistrationLocation({
+    signup_client: { platform: "ios", ip: "8.8.8.8" },
+    signup_location: { city: "Berlin", country: "Germany" },
+  }, {
+    lookup: () => {
+      throw new Error("native stored location must win over a second lookup");
+    },
+  });
+  assertEquals(nativePrecedence, {
+    label: "Berlin, Germany",
+    kind: "region",
+    source: "signup_metadata",
+  });
+
+  assertEquals(
+    await resolveRegistrationLocation({}, {
+      lookup: () => Promise.resolve(null),
+    }),
+    null,
+  );
+  assertEquals(
+    await resolveRegistrationLocation({ signup_client: { ip: "8.8.8.8" } }, {
+      lookup: () => Promise.resolve(null),
+    }),
+    null,
+  );
+});
+
+Deno.test("new user message: includes name, device and approximate location", () => {
+  const message = renderNewUserTelegramMessage({
+    id: "user-1",
+    email: "ada@example.com",
+    first_name: "Ada",
+    second_name: "Lovelace",
+  }, {
+    fullName: "Ada Lovelace",
+    device: { label: "iOS · Safari" },
+    location: {
+      label: "Berlin, Germany",
+      kind: "region",
+      source: "ip_lookup",
+    },
+  });
+
+  assertStringIncludes(message, "Name:</b> Ada Lovelace");
+  assertStringIncludes(message, "Device:</b> iOS · Safari");
+  assertStringIncludes(message, "Location:</b> Berlin, Germany (approx. from IP)");
+});
+
+Deno.test("new user message: reports missing enrichment and escapes values", () => {
+  const missing = renderNewUserTelegramMessage({
+    id: "user-1",
+    email: "ada@example.com",
+    first_name: "Ada",
+  });
+  assertStringIncludes(missing, "Device:</b> not provided");
+  assertStringIncludes(missing, "Location:</b> not provided");
+
+  const escaped = renderNewUserTelegramMessage({ id: "user-1" }, {
+    fullName: "<b>Ada</b>",
+    device: { label: "<script>" },
+    location: {
+      label: "<i>Berlin</i>",
+      kind: "region",
+      source: "signup_metadata",
+    },
+  });
+  assertStringIncludes(escaped, "&lt;b&gt;Ada&lt;/b&gt;");
+  assertStringIncludes(escaped, "&lt;script&gt;");
+  assertStringIncludes(escaped, "&lt;i&gt;Berlin&lt;/i&gt;");
+
+  const sourceEscaped = renderNewUserTelegramMessage({
+    id: "user-1",
+    telegram_id: 987654321,
+    username: "<b>bad</b>",
+  });
+  assertStringIncludes(sourceEscaped, "@&lt;b&gt;bad&lt;/b&gt;");
+});
+
+Deno.test("registration metadata: reads auth user metadata and degrades safely", async () => {
+  const withMetadata = (userMetadata: Record<string, unknown> | null) =>
+    ({
+      supabase: {
+        auth: {
+          admin: {
+            getUserById: () =>
+              Promise.resolve({
+                data: {
+                  user: userMetadata ? { user_metadata: userMetadata } : null,
+                },
+                error: null,
+              }),
+          },
+        },
+      },
+    }) as unknown as NotificationContext;
+
+  assertEquals(
+    await fetchRegistrationMetadata(withMetadata({ name: "Ada" }), "user-1"),
+    { name: "Ada" },
+  );
+  assertEquals(await fetchRegistrationMetadata(withMetadata(null), "user-1"), {});
+  assertEquals(await fetchRegistrationMetadata(mockContext, "user-1"), {});
+  assertEquals(await fetchRegistrationMetadata(withMetadata({ name: "Ada" }), undefined), {});
+});
+
+Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadata", async () => {
+  const previousChat = Deno.env.get("ADMIN_CHAT_ID");
+  const previousToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
+  const originalFetch = globalThis.fetch;
+  let sentText = "";
+
+  Deno.env.set("ADMIN_CHAT_ID", "-1001234567890");
+  Deno.env.set("TELEGRAM_BOT_TOKEN", "123456789:ABCdefGHIjklMNOpqrsTUVwxyz");
+  globalThis.fetch = (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url.includes("api.telegram.org")) {
+      sentText = JSON.parse(String(init?.body)).text;
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({ ok: true, result: { message_id: 1 } }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      );
+    }
+    return originalFetch(input, init);
+  };
+
+  let scrubbedMetadata: Record<string, unknown> | null = null;
+
+  try {
+    const context = {
+      requestId: "test-request-id",
+      supabase: {
+        auth: {
+          admin: {
+            getUserById: () =>
+              Promise.resolve({
+                data: {
+                  user: {
+                    user_metadata: {
+                      signup_client: {
+                        platform: "ios",
+                        user_agent: IPHONE_UA,
+                        ip: "8.8.8.8",
+                      },
+                      signup_location: {
+                        latitude: 52.52,
+                        longitude: 13.405,
+                        city: "Berlin",
+                        country: "Germany",
+                        source: "ip_geolocation",
+                      },
+                    },
+                  },
+                },
+                error: null,
+              }),
+            updateUserById: (
+              _id: string,
+              attributes: { user_metadata?: Record<string, unknown> },
+            ) => {
+              scrubbedMetadata = attributes.user_metadata ?? null;
+              return Promise.resolve({ data: { user: {} }, error: null });
+            },
+          },
+        },
+      },
+    } as unknown as NotificationContext;
+
+    const result = await handleTriggerNewUser({
+      record: {
+        id: "user-1",
+        first_name: "Ada",
+        second_name: "Lovelace",
+        email: "ada@example.com",
+      },
+    }, context);
+
+    assertEquals(result.success, true);
+    assertStringIncludes(sentText, "Name:</b> Ada Lovelace");
+    assertStringIncludes(sentText, "Device:</b> iOS · Safari");
+    assertStringIncludes(sentText, "Location:</b> Berlin, Germany (approx.)");
+
+    const scrubbed = scrubbedMetadata as unknown as
+      | Record<string, unknown>
+      | null;
+    // Only signup_client is sent; GoTrue merges it at the top level, so the
+    // signup_location and every other key stay as they are.
+    assertEquals(Object.keys(scrubbed ?? {}), ["signup_client"]);
+    const scrubbedClient = scrubbed?.signup_client as
+      | Record<string, unknown>
+      | undefined;
+    assertEquals(scrubbedClient?.user_agent, undefined);
+    assertEquals(scrubbedClient?.ip, undefined);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (previousChat === undefined) Deno.env.delete("ADMIN_CHAT_ID");
+    else Deno.env.set("ADMIN_CHAT_ID", previousChat);
+    if (previousToken === undefined) Deno.env.delete("TELEGRAM_BOT_TOKEN");
+    else Deno.env.set("TELEGRAM_BOT_TOKEN", previousToken);
+  }
 });

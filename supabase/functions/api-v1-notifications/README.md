@@ -18,6 +18,58 @@ into a single, cohesive API.
 - **Circuit Breakers**: Per-provider resilience
 - **Enterprise Audit**: Full audit trail
 
+## New Registration Enrichment
+
+`POST /trigger/new-user` (the `public.profiles` insert trigger) renders the
+admin Telegram message with the best available full name, device and
+approximate location. The trigger payload only carries the profile row, so
+the handler reads `auth.users.raw_user_meta_data` with the service-role
+client and merges it with the profile:
+
+| Message field | Primary source | Fallbacks |
+| --- | --- | --- |
+| Name | `profiles.first_name` + `second_name` | auth `last_name`, `name`, `full_name`, `nickname` |
+| Device | `signup_client.user_agent` / `platform` / `device_model` | Telegram bot marker |
+| Location | `signup_location` (`city`, `region`, `country`) | one IP lookup from `signup_client.ip`, then rounded coordinates |
+
+Clients attach `signup_client` at signup (the web email/password action
+captures the request user agent and nearest proxy IP). When the Before User
+Created auth hook is configured it also writes `signup_location`; when it is
+not, the raw signup IP is looked up once at notification time using the same
+provider as the signup hook. Web signups run inside the Next server action,
+so a captured browser IP takes precedence over the hook's server-side IP;
+native clients call Supabase directly and keep the hook's resolved location.
+
+```json
+{
+  "signup_client": {
+    "platform": "web",
+    "ip": "203.0.113.10",
+    "user_agent": "Mozilla/5.0 ..."
+  },
+  "signup_location": {
+    "latitude": 34.05,
+    "longitude": -118.24,
+    "city": "Los Angeles",
+    "region": "California",
+    "country": "United States",
+    "country_code": "US",
+    "source": "ip_geolocation"
+  }
+}
+```
+
+Every location is labelled approximate, coordinates are rounded to two
+decimals (~1 km), and the notification never renders the raw IP. When no
+location was captured it says `not provided` rather than guessing.
+
+After the notification is built, the handler replaces `signup_client` with a
+copy without `ip` and `user_agent` (top-level merge, best effort, 2 s
+deadline). Device label, app version and the resolved `signup_location`
+remain. If email auto-confirm issues a session at signup, that first session
+can carry the raw values until the scrub completes; with confirmation
+required no session exists yet. No new tables or columns are introduced.
+
 ## Architecture
 
 ```

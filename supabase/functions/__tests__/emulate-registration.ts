@@ -25,6 +25,20 @@ if (import.meta.main) {
       : input instanceof URL
       ? input.href
       : input.url;
+    if (urlStr.includes("ip-api.com")) {
+      return new Response(
+        JSON.stringify({
+          status: "success",
+          lat: 34.0522,
+          lon: -118.2437,
+          city: "Los Angeles",
+          regionName: "California",
+          country: "United States",
+          countryCode: "US",
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    }
     if (urlStr.includes("api.telegram.org") && init?.body) {
       try {
         const payload = JSON.parse(init.body as string);
@@ -47,9 +61,54 @@ if (import.meta.main) {
     return originalFetch(input, init);
   };
 
+  const iPhoneUserAgent =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+
+  // Mirrors auth.users.raw_user_meta_data for each emulated registration.
+  const signupMetadata: Record<string, Record<string, unknown>> = {
+    "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d": {
+      signup_client: {
+        platform: "web",
+        user_agent: iPhoneUserAgent,
+        ip: "203.0.113.10",
+        language: "en-US",
+      },
+      signup_location: {
+        latitude: 34.0522,
+        longitude: -118.2437,
+        city: "Los Angeles",
+        region: "California",
+        country: "United States",
+        country_code: "US",
+        source: "ip_geolocation",
+      },
+    },
+    "c3d4e5f6-a7b8-4901-9234-56789abcdef0": {
+      name: "Jordan Lee",
+      signup_location: {
+        latitude: 38.7223,
+        longitude: -9.1393,
+        city: "Lisbon",
+        country: "Portugal",
+        country_code: "PT",
+        source: "ip_geolocation",
+      },
+    },
+  };
+
   const mockContext: NotificationContext = {
     requestId: "emu-req-100",
-    supabase: {} as any,
+    supabase: {
+      auth: {
+        admin: {
+          getUserById: (id: string) =>
+            Promise.resolve({
+              data: { user: { user_metadata: signupMetadata[id] ?? {} } },
+              error: null,
+            }),
+        },
+      },
+    } as any,
   };
 
   console.log(
@@ -101,8 +160,26 @@ if (import.meta.main) {
     "-------------------------------------------------------------------------------",
   );
 
-  // Scenario 3: Email Verification Completed
-  console.log("👉 SCENARIO 3: User Email Verification Confirmed");
+  // Scenario 3: SSO signup where only metadata carries the full name
+  console.log(
+    "👉 SCENARIO 3: SSO Registration with Name + Location Only in Metadata",
+  );
+  const ssoUserPayload = {
+    record: {
+      id: "c3d4e5f6-a7b8-4901-9234-56789abcdef0",
+      email: "jordan.lee@foodshare.club",
+      email_verified: true,
+      created_time: "2026-07-24T08:31:00.000Z",
+    },
+  };
+  await handleTriggerNewUser(ssoUserPayload, mockContext);
+
+  console.log(
+    "-------------------------------------------------------------------------------",
+  );
+
+  // Scenario 4: Email Verification Completed
+  console.log("👉 SCENARIO 4: User Email Verification Confirmed");
   const verifiedUserPayload = {
     record: {
       id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",

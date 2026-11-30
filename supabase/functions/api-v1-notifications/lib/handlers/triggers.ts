@@ -16,6 +16,12 @@ import type {
   NewUserWebhookRecord,
   NotificationContext,
 } from "../types.ts";
+import type { RegistrationEnrichment } from "../registration.ts";
+import {
+  collectRegistrationEnrichment,
+  fetchRegistrationMetadata,
+  scrubRegistrationSecrets,
+} from "../registration.ts";
 import { logger } from "../../../_shared/logger.ts";
 import { sendMessage, sendPhoto } from "../../../_shared/telegram-client.ts";
 
@@ -197,15 +203,17 @@ export async function handleTriggerNewPost(
 
 export function renderNewUserTelegramMessage(
   record: NewUserWebhookRecord,
+  enrichment?: RegistrationEnrichment,
 ): string {
-  const name = [record.first_name, record.second_name].filter(Boolean).join(" ") ||
+  const name = enrichment?.fullName ||
+    [record.first_name, record.second_name].filter(Boolean).join(" ") ||
     record.nickname ||
     "New User";
 
   const telegramId = record.telegram_id ? String(record.telegram_id) : null;
-  const username = record.username
-    ? `@${record.username}`
-    : (record.nickname ? `@${record.nickname}` : null);
+  const rawHandle = record.username ?? record.nickname;
+  const handle = typeof rawHandle === "string" ? rawHandle : null;
+  const username = handle ? `@${escapeHtml(handle)}` : null;
   const source = telegramId
     ? `🤖 <b>Telegram Bot</b> ${username ? `(${username})` : `[ID: ${telegramId}]`}`
     : `🌐 <b>Web / App</b>`;
@@ -216,10 +224,24 @@ export function renderNewUserTelegramMessage(
   const createdDate = record.created_time || record.created_at ||
     new Date().toISOString();
 
+  const device = enrichment?.device?.label || "not provided";
+  const location = enrichment?.location;
+  const locationLabel = location
+    ? `${location.label} (${
+      location.kind === "coordinates"
+        ? "approx. coordinates"
+        : location.source === "ip_lookup"
+        ? "approx. from IP"
+        : "approx."
+    })`
+    : "not provided";
+
   let message = `🎉 <b>New Registration on FoodShare!</b>\n━━━━━━━━━━━━━━━━━━━━\n\n`;
   message += `👤 <b>Name:</b> ${escapeHtml(String(name))}\n`;
   message += `📧 <b>Email:</b> <code>${escapeHtml(String(record.email || "N/A"))}</code>\n`;
   message += `📱 <b>Source:</b> ${source}\n`;
+  message += `🖥️ <b>Device:</b> ${escapeHtml(device)}\n`;
+  message += `🌍 <b>Location:</b> ${escapeHtml(locationLabel)}\n`;
   message += `🛡️ <b>Status:</b> ${statusBadge}\n`;
   message += `📅 <b>Joined:</b> ${escapeHtml(String(createdDate))}\n\n`;
   message += `🔧 <a href="${getAppUrl()}/admin/users">Manage in Admin Dashboard</a>`;
@@ -269,11 +291,21 @@ export async function handleTriggerNewUser(
     return { success: false, error: configError };
   }
 
-  const message = renderNewUserTelegramMessage(record);
+  const metadata = await fetchRegistrationMetadata(context, record.id);
+  const enrichment = await collectRegistrationEnrichment(
+    record,
+    metadata,
+    context.requestId,
+  );
+  const message = renderNewUserTelegramMessage(record, enrichment);
   const sentId = await sendMessage(getAdminChatId(), message, {
     disable_web_page_preview: true,
   });
   const sent = !!sentId;
+
+  // The raw IP/UA exist only to build this notification. Remove them from the
+  // auth record now that the derived device and city/country have been used.
+  await scrubRegistrationSecrets(context, record.id, metadata);
 
   if (!sent) {
     logger.error("New user notification was not delivered", {
@@ -287,6 +319,9 @@ export async function handleTriggerNewUser(
     requestId: context.requestId,
     profileId: record.id,
     source: record.telegram_id ? "telegram" : "web_app",
+    hasDevice: enrichment.device !== null,
+    hasLocation: enrichment.location !== null,
+    locationSource: enrichment.location?.source ?? null,
     sent,
   });
 
@@ -694,9 +729,9 @@ export async function handleTriggerUserVerified(
     "User";
 
   const telegramId = record.telegram_id ? String(record.telegram_id) : null;
-  const username = record.username
-    ? `@${record.username}`
-    : (record.nickname ? `@${record.nickname}` : null);
+  const rawHandle = record.username ?? record.nickname;
+  const handle = typeof rawHandle === "string" ? rawHandle : null;
+  const username = handle ? `@${escapeHtml(handle)}` : null;
   const source = telegramId
     ? `🤖 <b>Telegram Bot</b> ${username ? `(${username})` : `[ID: ${telegramId}]`}`
     : `🌐 <b>Web / App</b>`;
