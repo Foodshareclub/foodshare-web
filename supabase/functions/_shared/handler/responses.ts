@@ -5,7 +5,12 @@
  * Extracted from `_shared/api-handler.ts` — no logic changes.
  */
 
-import { buildSuccessResponse, type UIHints } from "../response-adapter.ts";
+import {
+  buildNoContentResponse,
+  buildSuccessResponse,
+  type ResponseCacheOptions,
+  type UIHints,
+} from "../response-adapter.ts";
 import type { HandlerContext } from "./types.ts";
 
 /**
@@ -17,6 +22,7 @@ export function ok<T>(
   statusOrOptions?: number | {
     status?: number;
     cacheTTL?: number;
+    cache?: ResponseCacheOptions;
     uiHints?: Record<string, unknown>;
   },
 ): Response {
@@ -26,7 +32,9 @@ export function ok<T>(
   return buildSuccessResponse(data, ctx.corsHeaders, {
     status: options.status || 200,
     cacheTTL: options.cacheTTL,
+    cache: options.cache,
     uiHints: options.uiHints as UIHints | undefined,
+    request: ctx.request,
   });
 }
 
@@ -41,10 +49,7 @@ export function created<T>(data: T, ctx: HandlerContext): Response {
  * Create a no content response (204)
  */
 export function noContent(ctx: HandlerContext): Response {
-  return new Response(null, {
-    status: 204,
-    headers: ctx.corsHeaders,
-  });
+  return buildNoContentResponse(ctx.corsHeaders);
 }
 
 /**
@@ -60,6 +65,7 @@ export function paginated<T>(
     /** Next cursor for cursor-based pagination */
     nextCursor?: string | null;
   },
+  cache?: ResponseCacheOptions,
 ): Response {
   // Support both offset-based and cursor-based pagination
   const hasMore = pagination.nextCursor !== undefined
@@ -67,6 +73,8 @@ export function paginated<T>(
     : pagination.offset + items.length < pagination.total;
 
   return buildSuccessResponse(items, ctx.corsHeaders, {
+    cache,
+    request: ctx.request,
     pagination: {
       offset: pagination.offset,
       limit: pagination.limit,

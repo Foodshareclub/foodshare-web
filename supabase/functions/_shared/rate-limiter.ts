@@ -14,6 +14,7 @@
 import { getSupabaseClient } from "./supabase.ts";
 import { RateLimitError } from "./errors.ts";
 import { logger } from "./logger.ts";
+import { getClientIp } from "./request-ip.ts";
 
 // =============================================================================
 // Types
@@ -126,6 +127,39 @@ export function checkMemoryRateLimit(
 // Service role client from shared singleton (./supabase.ts)
 
 /**
+ * RPC call shape used by the distributed limiter. Tests inject a fake; the
+ * default is the shared service-role client.
+ */
+export type RateLimitRpc = (args: {
+  p_key: string;
+  p_limit: number;
+  p_window_ms: number;
+}) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+
+/**
+ * Local limiter used when the distributed store cannot answer.
+ *
+ * The previous behavior failed completely open: a database error meant every
+ * request was allowed, so an outage silently disabled rate limiting for every
+ * endpoint. The in-memory window still enforces the configured limit on this
+ * instance, which keeps abuse bounded while the database recovers.
+ */
+function memoryFallback(
+  key: string,
+  config: RateLimitConfig,
+  reason: string,
+  cause?: Error,
+): RateLimitResult {
+  logger.error(
+    "Distributed rate limit unavailable; using in-memory fallback",
+    cause,
+    { key, reason },
+  );
+  // `checkMemoryRateLimit` applies `keyPrefix` itself, so pass the raw key.
+  return checkMemoryRateLimit(key, config);
+}
+
+/**
  * Check rate limit using distributed database store
  * Suitable for multi-instance deployments
  *
@@ -180,37 +214,33 @@ export function checkMemoryRateLimit(
 export async function checkDistributedRateLimit(
   key: string,
   config: RateLimitConfig,
+  rpc: RateLimitRpc = async (args) => {
+    const { data, error } = await getSupabaseClient().rpc(
+      "check_rate_limit",
+      args,
+    );
+    return { data, error };
+  },
 ): Promise<RateLimitResult> {
   const fullKey = config.keyPrefix ? `${config.keyPrefix}:${key}` : key;
 
   try {
-    const supabase = getSupabaseClient();
-    const { data, error } = await supabase.rpc("check_rate_limit", {
+    const { data, error } = await rpc({
       p_key: fullKey,
       p_limit: config.limit,
       p_window_ms: config.windowMs,
     });
 
     if (error) {
-      logger.error(
-        "Distributed rate limit check failed",
-        new Error(error.message),
-      );
-      // Fail open - allow request if rate limiting fails
-      return {
-        allowed: true,
-        remaining: config.limit,
-        resetAt: Date.now() + config.windowMs,
-        retryAfterMs: 0,
-      };
+      return memoryFallback(key, config, "rpc_error", new Error(error.message));
     }
 
     // A successful call that matched no row is `{ data: null, error: null }`.
     // Reaching the field access below with a null `data` threw a TypeError that
     // the catch turned into a fail-open anyway, so the limiter was disabled
     // silently and logged under the misleading reason "Rate limit error".
-    // Failing open is still the right call here for availability, but it is now
-    // a decision this function makes on purpose.
+    // A missing or unusable verdict now uses the local window, so availability
+    // does not depend on the database being able to answer the RPC.
     //
     // `check_rate_limit` is overloaded three times in PostgreSQL, so the
     // generated return type is a union that also admits the scalar shapes a
@@ -219,15 +249,7 @@ export async function checkDistributedRateLimit(
     // undefined — which is falsy, so a blocked request would have been let
     // through. Reject the shape rather than the truthiness.
     if (!data || typeof data !== "object" || Array.isArray(data)) {
-      logger.error("Distributed rate limit check returned no verdict; failing open", {
-        key: fullKey,
-      });
-      return {
-        allowed: true,
-        remaining: config.limit,
-        resetAt: Date.now() + config.windowMs,
-        retryAfterMs: 0,
-      };
+      return memoryFallback(key, config, "missing_verdict");
     }
 
     // The shape check above proves `data` is an object; it says nothing
@@ -236,10 +258,11 @@ export async function checkDistributedRateLimit(
     // missing a field would carry `undefined` into a `number`, and a
     // verdict whose `allowed` is missing would be falsy -- a blocked
     // request let through. Read the four fields and check them.
-    const allowed = data.allowed;
-    const remaining = data.remaining;
-    const resetAt = data.reset_at;
-    const retryAfterMs = data.retry_after_ms;
+    const verdict = data as Record<string, unknown>;
+    const allowed = verdict.allowed;
+    const remaining = verdict.remaining;
+    const resetAt = verdict.reset_at;
+    const retryAfterMs = verdict.retry_after_ms;
 
     if (
       typeof allowed !== "boolean" ||
@@ -247,30 +270,17 @@ export async function checkDistributedRateLimit(
       typeof resetAt !== "number" ||
       typeof retryAfterMs !== "number"
     ) {
-      logger.error("Distributed rate limit check returned an unusable verdict; failing open", {
-        key: fullKey,
-      });
-      return {
-        allowed: true,
-        remaining: config.limit,
-        resetAt: Date.now() + config.windowMs,
-        retryAfterMs: 0,
-      };
+      return memoryFallback(key, config, "invalid_verdict");
     }
 
     return { allowed, remaining, resetAt, retryAfterMs };
   } catch (error) {
-    logger.error(
-      "Rate limit error",
+    return memoryFallback(
+      key,
+      config,
+      "rpc_exception",
       error instanceof Error ? error : new Error(String(error)),
     );
-    // Fail open
-    return {
-      allowed: true,
-      remaining: config.limit,
-      resetAt: Date.now() + config.windowMs,
-      retryAfterMs: 0,
-    };
   }
 }
 
@@ -346,15 +356,6 @@ export function keyByDevice(request: Request, prefix?: string): string {
 export function keyComposite(parts: string[], prefix?: string): string {
   const key = parts.join(":");
   return prefix ? `${prefix}:${key}` : key;
-}
-
-function getClientIp(request: Request): string {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    request.headers.get("cf-connecting-ip") ||
-    "unknown"
-  );
 }
 
 // =============================================================================

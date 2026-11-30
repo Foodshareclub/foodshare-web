@@ -59,8 +59,73 @@ for (const publicOwner of [true, false]) {
     const response = await getProduct(ctx);
     const body = await response.json();
     assertEquals(response.status, 200);
+    assertEquals(
+      response.headers.get("Cache-Control"),
+      "public, max-age=60, s-maxage=120, stale-while-revalidate=240",
+    );
     assertEquals(body.data.id, 2559);
     assertEquals(body.data.profile, profile);
     assertEquals(body.data.user === null, !publicOwner);
   });
 }
+
+Deno.test("product detail is non-cacheable for an authenticated reader", async () => {
+  const query = {
+    select() {
+      return query;
+    },
+    returns() {
+      return query;
+    },
+    eq() {
+      return query;
+    },
+    maybeSingle() {
+      return Promise.resolve({
+        data: { id: 2559, post_name: "Food", profile_id: "owner" },
+        error: null,
+      });
+    },
+  };
+  const ctx = {
+    query: listQuerySchema.parse({ id: "2559" }),
+    supabase: { from: () => query },
+    userId: "viewer",
+    requestId: "test-detail-auth",
+  } as unknown as HandlerContext<unknown, ListQuery>;
+
+  const response = await getProduct(ctx);
+  assertEquals(response.status, 200);
+  assertEquals(response.headers.get("Cache-Control"), "private, no-store");
+});
+
+Deno.test("product detail is non-cacheable when a bearer header is present", async () => {
+  const query = {
+    select() {
+      return query;
+    },
+    returns() {
+      return query;
+    },
+    eq() {
+      return query;
+    },
+    maybeSingle() {
+      return Promise.resolve({
+        data: { id: 2559, post_name: "Food", profile_id: "owner" },
+        error: null,
+      });
+    },
+  };
+  const ctx = {
+    query: listQuerySchema.parse({ id: "2559" }),
+    supabase: { from: () => query },
+    userId: null,
+    headers: new Headers({ authorization: "Bearer invalid-token" }),
+    requestId: "test-detail-bearer",
+  } as unknown as HandlerContext<unknown, ListQuery>;
+
+  const response = await getProduct(ctx);
+  assertEquals(response.status, 200);
+  assertEquals(response.headers.get("Cache-Control"), "private, no-store");
+});

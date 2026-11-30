@@ -16,6 +16,7 @@
  */
 
 import { getSupabaseClient } from "../_shared/supabase.ts";
+import { getClientIp } from "../_shared/request-ip.ts";
 import type { Json } from "../_shared/database.types.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { logger } from "../_shared/logger.ts";
@@ -392,15 +393,6 @@ function checkDedup(eventId: string): boolean {
   return true;
 }
 
-function getClientIp(req: Request): string {
-  return (
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip") ||
-    req.headers.get("cf-connecting-ip") ||
-    "unknown"
-  );
-}
-
 // =============================================================================
 // Supabase Client
 // =============================================================================
@@ -624,7 +616,7 @@ export async function handleWebhook(req: Request, rawBody?: string): Promise<Res
   const corsHeaders = getCorsHeaders(req);
   const timer = new PerformanceTimer("webhook_request");
   const requestId = crypto.randomUUID();
-  const clientIp = getClientIp(req);
+  const clientIp = getClientIp(req) ?? "unknown";
 
   metrics.requestsTotal++;
 

@@ -28,6 +28,25 @@ export async function handleGet(ctx: HandlerContext): Promise<Response> {
     return await handleMetrics(ctx);
   }
 
+  // GET /ready -- readiness probe. Liveness at `/` stays 200 while the
+  // process can answer; readiness is 503 until PostgreSQL is reachable, so a
+  // deploy gate or load balancer does not send traffic to an instance that
+  // cannot serve it. A slow-but-reachable database stays ready.
+  //
+  // Match the terminal segment as well as the parsed route: depending on the
+  // gateway, `pathname` can still carry `/functions/v1/api-v1-health`, and a
+  // readiness check that silently falls through to liveness would never fail.
+  const terminalSegment = url.pathname.replace(/\/+$/, "").split("/").pop();
+  if (route.resource === "ready" || terminalSegment === "ready") {
+    const result = await service.checkQuickHealth();
+    const ready = result.database !== "unhealthy";
+    const response = ok({ ...result, ready }, ctx, {
+      status: ready ? 200 : 503,
+    });
+    response.headers.set("Cache-Control", "no-store");
+    return response;
+  }
+
   // GET /full or GET /?full=true -- full health + observability merged
   const isFull = route.resource === "full" ||
     url.searchParams.get("full") === "true";
@@ -125,6 +144,7 @@ export async function handlePost(ctx: HandlerContext): Promise<Response> {
       version: HEALTH_VERSION,
       availableEndpoints: [
         "GET  /                   Quick health (DB ping)",
+        "GET  /ready              Readiness (503 when the database is unreachable)",
         "GET  /?full=true         Full health + observability",
         "GET  /full               Alias for /?full=true",
         "GET  /metrics            System metrics & observability",

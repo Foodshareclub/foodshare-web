@@ -66,7 +66,7 @@ fi
 ENDPOINTS=(
   "https://api.foodshare.club/functions/v1/api-v1-notifications/health|notification API|key"
   "https://api.foodshare.club/functions/v1/api-v1-email/health|email API|key"
-  "https://api.foodshare.club/functions/v1/api-v1-health/health|health API|key"
+  "https://api.foodshare.club/functions/v1/api-v1-health/ready|health API|key"
   "https://foodshare.club/api/ready|website"
   "https://api.foodshare.club/auth/v1/health|auth|key"
 )

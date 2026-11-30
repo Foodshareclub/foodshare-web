@@ -4,7 +4,8 @@
  * Consolidates health + health-advanced into a single endpoint.
  *
  * Routes:
- * - GET  /              Quick health (DB ping)
+ * - GET  /              Quick health / liveness (DB ping)
+ * - GET  /ready         Readiness (503 when PostgreSQL is unreachable)
  * - GET  /?full=true    Full health: DB + storage + circuit breakers + metrics + observability
  * - GET  /full          Alias for /?full=true
  * - GET  /metrics       System metrics: memory, errors, performance, circuit breakers

@@ -50,6 +50,19 @@ export interface Pagination {
   nextCursor?: string;
 }
 
+/**
+ * Public HTTP cache policy for anonymous, non-personalized reads.
+ *
+ * `s-maxage` and `stale-while-revalidate` let an edge cache (Cloudflare)
+ * serve a cached copy and refresh it in the background. Responses without a
+ * policy are emitted with `private, no-store`.
+ */
+export interface ResponseCacheOptions {
+  maxAge: number;
+  sMaxAge?: number;
+  staleWhileRevalidate?: number;
+}
+
 export interface UIHints {
   refreshAfter?: number;
   displayMode?: "list" | "grid" | "map";
@@ -105,6 +118,9 @@ export interface DeprecationOptions {
 /**
  * Generate a weak ETag from response body using SHA-256.
  * Returns a W/"..." weak validator suitable for semantic equivalence checks.
+ *
+ * Note: `buildSuccessResponse` uses the synchronous FNV-1a tag for hot-path
+ * responses; this async helper remains for callers that want a stronger digest.
  */
 export async function generateETag(body: string): Promise<string> {
   const encoder = new TextEncoder();
@@ -134,6 +150,7 @@ export function buildSuccessResponse<T>(
     pagination?: Pagination;
     uiHints?: UIHints;
     cacheTTL?: number;
+    cache?: ResponseCacheOptions;
     version?: string;
     /** Original request for ETag conditional check (If-None-Match) */
     request?: Request;
@@ -176,8 +193,14 @@ export function buildSuccessResponse<T>(
     headers["X-API-Version"] = options.version;
   }
 
-  if (options?.cacheTTL) {
+  if (options?.cache) {
+    headers["Cache-Control"] = formatCacheControl(options.cache);
+  } else if (options?.cacheTTL) {
     headers["Cache-Control"] = `public, max-age=${options.cacheTTL}`;
+  } else {
+    // Authenticated, personalized and mutation responses must never be
+    // stored by a browser or shared cache.
+    headers["Cache-Control"] = "private, no-store";
   }
 
   // Deprecation headers (RFC 8594)
@@ -211,19 +234,54 @@ export function buildSuccessResponse<T>(
   const etag = `W/"${fnv1aHash(etagSource)}"`;
   headers["ETag"] = etag;
 
-  if (options?.request) {
-    const ifNoneMatch = options.request.headers.get("If-None-Match");
-    if (ifNoneMatch && ifNoneMatch === etag) {
-      return new Response(null, {
-        status: 304,
-        headers,
-      });
-    }
+  // Conditional revalidation is defined for safe reads. `ok` is also used by
+  // mutation handlers, and a wildcard `If-None-Match` on POST must not turn a
+  // successful write into a 304.
+  const isRead = options?.request?.method === "GET" || options?.request?.method === "HEAD";
+  if (
+    options?.request &&
+    isRead &&
+    matchesIfNoneMatch(options.request.headers.get("If-None-Match"), etag)
+  ) {
+    return new Response(null, {
+      status: 304,
+      headers,
+    });
   }
 
   return new Response(body, {
     status: options?.status || 200,
     headers,
+  });
+}
+
+/**
+ * Render a public cache policy, for example:
+ * `public, max-age=30, s-maxage=60, stale-while-revalidate=120`.
+ */
+function formatCacheControl(cache: ResponseCacheOptions): string {
+  const directives = ["public", `max-age=${cache.maxAge}`];
+  if (cache.sMaxAge !== undefined) directives.push(`s-maxage=${cache.sMaxAge}`);
+  if (cache.staleWhileRevalidate !== undefined) {
+    directives.push(`stale-while-revalidate=${cache.staleWhileRevalidate}`);
+  }
+  return directives.join(", ");
+}
+
+/**
+ * RFC 9110 weak comparison for `If-None-Match`.
+ *
+ * The header may carry a comma-separated list, and `*` matches any existing
+ * representation. Weak comparison ignores the `W/` prefix, so a client that
+ * echoes the opaque tag with a different weakness still revalidates.
+ */
+function matchesIfNoneMatch(header: string | null, etag: string): boolean {
+  if (!header) return false;
+  const stripWeakness = (value: string) => value.trim().replace(/^W\//, "");
+  const target = stripWeakness(etag);
+  return header.split(",").some((candidate) => {
+    const value = candidate.trim();
+    return value === "*" || stripWeakness(value) === target;
   });
 }
 
@@ -312,6 +370,7 @@ export function buildErrorResponse(
     ...SECURITY_HEADERS,
     ...corsHeaders,
     "Content-Type": "application/json",
+    "Cache-Control": "private, no-store",
   };
 
   if (ctx?.requestId) {
@@ -356,6 +415,7 @@ export function buildNoContentResponse(
   const headers: Record<string, string> = {
     ...SECURITY_HEADERS,
     ...corsHeaders,
+    "Cache-Control": "private, no-store",
   };
 
   if (ctx?.requestId) {

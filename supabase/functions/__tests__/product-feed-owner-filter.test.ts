@@ -77,6 +77,7 @@ Deno.test("authenticated aggregated feed includes other owners while counts and 
     context(db.client, viewer, listQuerySchema.parse({ lat: "38", lng: "-121", limit: "20" })),
   );
   const payload = await response.json();
+  assertEquals(response.headers.get("Cache-Control"), "private, no-store");
   assertEquals(payload.data.listings.map((row: { profile_id: string }) => row.profile_id), [
     viewer,
     otherOwner,
@@ -87,19 +88,42 @@ Deno.test("authenticated aggregated feed includes other owners while counts and 
   assertEquals(payload.data.listings[1].coordinates_approximate, true);
 });
 
+Deno.test("a bearer header makes the list non-cacheable before token validation", async () => {
+  cache.clear();
+  const db = database();
+  const query = listQuerySchema.parse({ limit: "2" });
+  const ctx = {
+    ...context(db.client, null, query),
+    headers: new Headers({ authorization: "Bearer invalid-token" }),
+  };
+
+  const response = await listProducts(ctx);
+  assertEquals(response.headers.get("Cache-Control"), "private, no-store");
+  cache.clear();
+});
+
 for (const location of [{}, { lat: "38", lng: "-121" }]) {
   Deno.test(`public owner filter is honored independently of viewer identity ${JSON.stringify(location)}`, async () => {
     cache.clear();
     const db = database();
     const query = listQuerySchema.parse({ ...location, userId: otherOwner });
-    const guest = await (await listProducts(context(db.client, null, query))).json();
+    const guestResponse = await listProducts(context(db.client, null, query));
+    const guest = await guestResponse.json();
     assertEquals(guest.data.map((row: { profile_id: string }) => row.profile_id), [otherOwner]);
     assertEquals(db.ownerFilters, [otherOwner]);
     assertEquals(guest.data[0].coordinates_approximate, true);
-    const member = await (await listProducts(context(db.client, viewer, query))).json();
+    assertEquals(
+      guestResponse.headers.get("Cache-Control"),
+      "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
+    );
+    const memberResponse = await listProducts(context(db.client, viewer, query));
+    const member = await memberResponse.json();
+    assertEquals(memberResponse.headers.get("Cache-Control"), "private, no-store");
     assertEquals(member.data[0].coordinates_approximate, true);
     assertEquals(member.data[0].latitude, guest.data[0].latitude);
-    const owner = await (await listProducts(context(db.client, otherOwner, query))).json();
+    const ownerResponse = await listProducts(context(db.client, otherOwner, query));
+    const owner = await ownerResponse.json();
+    assertEquals(ownerResponse.headers.get("Cache-Control"), "private, no-store");
     assertEquals(owner.data[0].coordinates_approximate, false);
     assertEquals(owner.data[0].latitude, 38);
     assertEquals(owner.data[0].longitude, -121);

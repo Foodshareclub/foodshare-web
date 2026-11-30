@@ -17,6 +17,8 @@ import {
   SECURITY_HEADERS,
 } from "../_shared/response-adapter.ts";
 import { AppError, RateLimitError, ValidationError } from "../_shared/errors.ts";
+import { created, noContent, ok, paginated } from "../_shared/handler/responses.ts";
+import type { HandlerContext } from "../_shared/handler/types.ts";
 
 const mockCorsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -125,6 +127,42 @@ Deno.test("Response Format - Cache headers", () => {
   });
 
   assertEquals(response.headers.get("Cache-Control"), "public, max-age=300");
+});
+
+Deno.test("Response Format - Public edge cache policy includes s-maxage and stale-while-revalidate", () => {
+  const response = buildSuccessResponse({ id: 1 }, mockCorsHeaders, {
+    cache: { maxAge: 30, sMaxAge: 60, staleWhileRevalidate: 120 },
+  });
+
+  assertEquals(
+    response.headers.get("Cache-Control"),
+    "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
+  );
+});
+
+Deno.test("Response Format - Responses without a public policy are private and non-cacheable", () => {
+  const response = buildSuccessResponse({ personalized: true }, mockCorsHeaders);
+
+  assertEquals(response.headers.get("Cache-Control"), "private, no-store");
+});
+
+Deno.test("Response Format - Errors are never cacheable", () => {
+  const response = buildErrorResponse(new ValidationError("Bad input"), mockCorsHeaders);
+
+  assertEquals(response.headers.get("Cache-Control"), "private, no-store");
+});
+
+Deno.test("Response Format - Mutation responses are non-cacheable", () => {
+  const ctx = { corsHeaders: mockCorsHeaders } as unknown as HandlerContext;
+
+  assertEquals(
+    created({ id: 1 }, ctx).headers.get("Cache-Control"),
+    "private, no-store",
+  );
+  assertEquals(
+    noContent(ctx).headers.get("Cache-Control"),
+    "private, no-store",
+  );
 });
 
 Deno.test("Response Format - Version header", () => {
@@ -255,6 +293,78 @@ Deno.test("Response Format - 304 Not Modified when If-None-Match matches", () =>
   assertEquals(secondResponse.status, 304);
 });
 
+Deno.test("Response Format - If-None-Match list and wildcard revalidate", () => {
+  const data = { id: "cache-list" };
+  const etag = buildSuccessResponse(data, mockCorsHeaders).headers.get("ETag")!;
+
+  const listRequest = new Request("https://example.com/api/test", {
+    headers: { "If-None-Match": `W/"other", ${etag}` },
+  });
+  assertEquals(
+    buildSuccessResponse(data, mockCorsHeaders, { request: listRequest }).status,
+    304,
+  );
+
+  const wildcardRequest = new Request("https://example.com/api/test", {
+    headers: { "If-None-Match": "*" },
+  });
+  assertEquals(
+    buildSuccessResponse(data, mockCorsHeaders, { request: wildcardRequest }).status,
+    304,
+  );
+});
+
+Deno.test("Response Format - ok helper forwards the request for conditional GET", () => {
+  const data = { id: "ok-conditional" };
+  const etag = buildSuccessResponse(data, mockCorsHeaders).headers.get("ETag")!;
+  const ctx = {
+    request: new Request("https://example.com/api/test", {
+      headers: { "If-None-Match": etag },
+    }),
+    corsHeaders: mockCorsHeaders,
+  } as unknown as HandlerContext;
+
+  const response = ok(data, ctx);
+
+  assertEquals(response.status, 304);
+  assertEquals(response.headers.get("ETag"), etag);
+});
+
+Deno.test("Response Format - paginated helper forwards the request for conditional GET", () => {
+  const items = [{ id: "paginated-conditional" }];
+  const page = { offset: 0, limit: 1, total: 1 };
+  const plainCtx = {
+    request: new Request("https://example.com/api/test"),
+    corsHeaders: mockCorsHeaders,
+  } as unknown as HandlerContext;
+  const etag = paginated(items, plainCtx, page).headers.get("ETag")!;
+  const conditionalCtx = {
+    request: new Request("https://example.com/api/test", {
+      headers: { "If-None-Match": etag },
+    }),
+    corsHeaders: mockCorsHeaders,
+  } as unknown as HandlerContext;
+
+  const response = paginated(items, conditionalCtx, page);
+
+  assertEquals(response.status, 304);
+  assertEquals(response.headers.get("ETag"), etag);
+});
+
+Deno.test("Response Format - conditional revalidation never applies to POST", () => {
+  const data = { id: "post-conditional" };
+  const etag = buildSuccessResponse(data, mockCorsHeaders).headers.get("ETag")!;
+  const request = new Request("https://example.com/api/test", {
+    method: "POST",
+    headers: { "If-None-Match": `*` },
+  });
+
+  const response = buildSuccessResponse(data, mockCorsHeaders, { request });
+
+  assertEquals(response.status, 200);
+  assertEquals(response.headers.get("ETag"), etag);
+});
+
 Deno.test("Response Format - 200 OK when If-None-Match does not match", () => {
   const data = { id: "cache-miss" };
 
@@ -338,6 +448,12 @@ Deno.test("Response Format - buildNoContentResponse includes CORS headers", () =
   const response = buildNoContentResponse(mockCorsHeaders);
 
   assertEquals(response.headers.get("Access-Control-Allow-Origin"), "*");
+});
+
+Deno.test("Response Format - buildNoContentResponse is never cacheable", () => {
+  const response = buildNoContentResponse(mockCorsHeaders);
+
+  assertEquals(response.headers.get("Cache-Control"), "private, no-store");
 });
 
 // =============================================================================

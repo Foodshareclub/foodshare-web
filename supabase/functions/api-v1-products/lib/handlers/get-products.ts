@@ -24,6 +24,21 @@ import { transformProduct, transformProductDetail } from "../transformers.ts";
 const VERSION = "2.0.0";
 const healthCheck = createHealthHandler("api-v1-products", VERSION);
 
+// Only anonymous catalog reads are safe for shared caches. The browser may
+// reuse a list for 30s; the edge may reuse it for 60s and refresh it in the
+// background for another 120s. Authenticated requests fall back to the
+// response adapter's `private, no-store`.
+const PUBLIC_LIST_CACHE = {
+  maxAge: 30,
+  sMaxAge: 60,
+  staleWhileRevalidate: 120,
+};
+const PUBLIC_DETAIL_CACHE = {
+  maxAge: 60,
+  sMaxAge: 120,
+  staleWhileRevalidate: 240,
+};
+
 /**
  * Aggregated feed with unread counts
  */
@@ -77,6 +92,10 @@ export async function listProducts(
   ctx: HandlerContext<unknown, ListQuery>,
 ): Promise<Response> {
   const { supabase, userId: authUserId, query } = ctx;
+  // A bearer header must never share a cache entry, even if token validation
+  // ultimately rejects it or treats it as anonymous. The edge bypass rule
+  // matches the header; the origin uses the same signal here.
+  const carriesAuthHeader = Boolean(ctx.headers?.get("authorization"));
 
   // The validated query identifies the public listing owner to filter by.
   // Authentication separately determines coordinate privacy; an owner filter
@@ -101,7 +120,7 @@ export async function listProducts(
       limit: cached.limit,
       total: cached.total,
       nextCursor: cached.nextCursor,
-    });
+    }, authUserId || carriesAuthHeader ? undefined : PUBLIC_LIST_CACHE);
   }
 
   const limit = normalizeLimit(parseIntSafe(query.limit, 20));
@@ -215,6 +234,7 @@ export async function listProducts(
       total: count || resultItems.length,
       nextCursor,
     },
+    authUserId || carriesAuthHeader ? undefined : PUBLIC_LIST_CACHE,
   );
 }
 
@@ -226,6 +246,7 @@ export async function getProduct(
 ): Promise<Response> {
   const { supabase, query, userId } = ctx;
   const productId = query.id;
+  const carriesAuthHeader = Boolean(ctx.headers?.get("authorization"));
 
   if (!productId) {
     throw new ValidationError("Product ID is required");
@@ -330,8 +351,14 @@ export async function getProduct(
     result.canContact = userId !== data.profile_id;
   }
 
-  const response = ok(result, ctx, userId ? undefined : { cacheTTL: 60 });
-  if (userId) response.headers.set("Cache-Control", "private, no-store");
+  const response = ok(
+    result,
+    ctx,
+    userId || carriesAuthHeader ? undefined : { cache: PUBLIC_DETAIL_CACHE },
+  );
+  if (userId || carriesAuthHeader) {
+    response.headers.set("Cache-Control", "private, no-store");
+  }
   return response;
 }
 

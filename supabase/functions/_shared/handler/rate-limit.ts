@@ -7,6 +7,7 @@
 
 import type { HandlerRateLimitConfig } from "./types.ts";
 import type { HandlerContext } from "./types.ts";
+import { getClientIp } from "../request-ip.ts";
 
 const MAX_RATE_LIMIT_ENTRIES = 10_000;
 const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
@@ -59,25 +60,23 @@ export function getRateLimitKey(
     case "user":
       return ctx.userId
         ? `user:${ctx.userId}:${service}`
-        : `anon:${getClientIp(ctx.request)}:${service}`;
+        : `anon:${rateLimitIp(ctx.request)}:${service}`;
     case "device": {
       const deviceId = ctx.headers.get("x-device-id") ||
         ctx.headers.get("x-client-id");
       return deviceId
         ? `device:${deviceId}:${service}`
-        : `ip:${getClientIp(ctx.request)}:${service}`;
+        : `ip:${rateLimitIp(ctx.request)}:${service}`;
     }
     case "ip":
     default:
-      return `ip:${getClientIp(ctx.request)}:${service}`;
+      return `ip:${rateLimitIp(ctx.request)}:${service}`;
   }
 }
 
-export function getClientIp(request: Request): string {
-  return (
-    request.headers.get("cf-connecting-ip") ||
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "unknown"
-  );
+// `getClientIp` returns null when no header carries a valid IP literal. The
+// limiter still needs a stable key, so all such requests share one bucket
+// rather than each getting an unlimited key of its own.
+function rateLimitIp(request: Request): string {
+  return getClientIp(request) ?? "unknown";
 }
