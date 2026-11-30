@@ -41,6 +41,48 @@ export const MOBILE_ORIGINS = [
   "app://localhost", // Custom app scheme
 ];
 
+/**
+ * Request headers the browser may send on a cross-origin API call.
+ */
+export const CORS_ALLOWED_HEADERS =
+  "authorization, x-client-info, apikey, content-type, x-correlation-id, x-request-id, x-client-platform, x-app-version";
+
+/**
+ * Methods the API layer serves. HEAD is a safelisted method and is answered by
+ * every GET route; PATCH is supported by the handler but no route declares it
+ * yet, so it is not advertised until one does.
+ */
+export const CORS_ALLOWED_METHODS = "GET, POST, PUT, DELETE, OPTIONS";
+
+/**
+ * Response headers a cross-origin caller may read.
+ *
+ * The Fetch standard hides every non-safelisted response header from browser
+ * JavaScript unless it is named here. `ETag` is the one with real cost: without
+ * it the web app cannot read the validator and therefore can never send
+ * `If-None-Match`, so conditional revalidation stays unreachable for the
+ * browser even though the API supports it. The versioning and deprecation
+ * headers are part of the same client contract.
+ *
+ * Both the originless (native) and web branches use this single list so the
+ * two policies cannot drift.
+ */
+export const CORS_EXPOSED_HEADERS = [
+  "x-request-id",
+  "x-correlation-id",
+  "x-response-time",
+  "retry-after",
+  "x-ratelimit-limit",
+  "x-ratelimit-remaining",
+  "x-ratelimit-reset",
+  "etag",
+  "x-api-version",
+  "deprecation",
+  "sunset",
+  "x-deprecation-warning",
+  "link",
+].join(", ");
+
 // =============================================================================
 // CORS Header Cache (memoized by origin + additionalOrigins)
 // =============================================================================
@@ -100,12 +142,10 @@ function computeCorsHeaders(
   if (origin === "null") {
     return {
       "Access-Control-Allow-Origin": DEFAULT_ALLOWED_ORIGINS[0],
-      "Access-Control-Allow-Headers":
-        "authorization, x-client-info, apikey, content-type, x-correlation-id, x-request-id, x-client-platform, x-app-version",
-      "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+      "Access-Control-Allow-Headers": CORS_ALLOWED_HEADERS,
+      "Access-Control-Allow-Methods": CORS_ALLOWED_METHODS,
       "Access-Control-Max-Age": "3600",
-      "Access-Control-Expose-Headers":
-        "x-request-id, x-correlation-id, x-response-time, retry-after, x-ratelimit-limit, x-ratelimit-remaining, x-ratelimit-reset",
+      "Access-Control-Expose-Headers": CORS_EXPOSED_HEADERS,
     };
   }
 
@@ -120,13 +160,11 @@ function computeCorsHeaders(
   const isFileOrigin = allowedOrigin === "file://";
   return {
     "Access-Control-Allow-Origin": allowedOrigin,
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-correlation-id, x-request-id, x-client-platform, x-app-version",
-    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": CORS_ALLOWED_HEADERS,
+    "Access-Control-Allow-Methods": CORS_ALLOWED_METHODS,
     ...(isFileOrigin ? {} : { "Access-Control-Allow-Credentials": "true" }),
     "Access-Control-Max-Age": "3600",
-    "Access-Control-Expose-Headers":
-      "x-request-id, x-correlation-id, x-response-time, retry-after, x-ratelimit-limit, x-ratelimit-remaining, x-ratelimit-reset",
+    "Access-Control-Expose-Headers": CORS_EXPOSED_HEADERS,
   };
 }
 
