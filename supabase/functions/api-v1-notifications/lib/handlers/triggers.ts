@@ -210,9 +210,9 @@ export function renderNewUserTelegramMessage(
     record.nickname ||
     "New User";
 
-  const telegramId = record.telegram_id ? String(record.telegram_id) : null;
+  const telegramId = record.telegram_id ? truncate(String(record.telegram_id), 32) : null;
   const rawHandle = record.username ?? record.nickname;
-  const handle = typeof rawHandle === "string" ? rawHandle : null;
+  const handle = typeof rawHandle === "string" ? truncate(rawHandle, 64) : null;
   const username = handle ? `@${escapeHtml(handle)}` : null;
   const source = telegramId
     ? `🤖 <b>Telegram Bot</b> ${username ? `(${username})` : `[ID: ${telegramId}]`}`
@@ -221,30 +221,47 @@ export function renderNewUserTelegramMessage(
   const isVerified = record.email_verified === true ||
     record.is_verified === true;
   const statusBadge = isVerified ? "✅ Verified" : "⏳ Pending Email Verification";
-  const createdDate = record.created_time || record.created_at ||
-    new Date().toISOString();
+  const createdDate = truncate(
+    String(
+      record.created_time || record.created_at || new Date().toISOString(),
+    ),
+    64,
+  );
 
-  const device = enrichment?.device?.label || "not provided";
+  const device = truncate(enrichment?.device?.label || "not provided", 120);
   const location = enrichment?.location;
-  const locationLabel = location
-    ? `${location.label} (${
-      location.kind === "coordinates"
-        ? "approx. coordinates"
-        : location.source === "ip_lookup"
-        ? "approx. from IP"
-        : "approx."
-    })`
-    : "not provided";
+  const locationLabel = truncate(
+    location
+      ? `${location.label} (${
+        location.kind === "coordinates"
+          ? "approx. coordinates"
+          : location.source === "ip_lookup"
+          ? "approx. from IP"
+          : "approx."
+      })`
+      : "not provided",
+    180,
+  );
 
   let message = `🎉 <b>New Registration on FoodShare!</b>\n━━━━━━━━━━━━━━━━━━━━\n\n`;
-  message += `👤 <b>Name:</b> ${escapeHtml(String(name))}\n`;
-  message += `📧 <b>Email:</b> <code>${escapeHtml(String(record.email || "N/A"))}</code>\n`;
+  message += `👤 <b>Name:</b> ${escapeHtml(truncate(name, 160))}\n`;
+  message += `📧 <b>Email:</b> <code>${
+    escapeHtml(truncate(String(record.email || "N/A"), 254))
+  }</code>\n`;
   message += `📱 <b>Source:</b> ${source}\n`;
   message += `🖥️ <b>Device:</b> ${escapeHtml(device)}\n`;
   message += `🌍 <b>Location:</b> ${escapeHtml(locationLabel)}\n`;
   message += `🛡️ <b>Status:</b> ${statusBadge}\n`;
-  message += `📅 <b>Joined:</b> ${escapeHtml(String(createdDate))}\n\n`;
-  message += `🔧 <a href="${getAppUrl()}/admin/users">Manage in Admin Dashboard</a>`;
+  message += `📅 <b>Joined:</b> ${escapeHtml(createdDate)}\n`;
+
+  const footer = `\n🔧 <a href="${getAppUrl()}/admin/users">Manage in Admin Dashboard</a>`;
+  const telegramMax = 4096;
+  if (message.length + footer.length > telegramMax) {
+    const limit = telegramMax - footer.length - 2;
+    const cut = message.lastIndexOf("\n", limit);
+    message = message.slice(0, cut > 0 ? cut : limit) + "\n…";
+  }
+  message += footer;
 
   return message;
 }
@@ -728,17 +745,19 @@ export async function handleTriggerUserVerified(
     (record.nickname as string) ||
     "User";
 
-  const telegramId = record.telegram_id ? String(record.telegram_id) : null;
+  const telegramId = record.telegram_id ? truncate(String(record.telegram_id), 32) : null;
   const rawHandle = record.username ?? record.nickname;
-  const handle = typeof rawHandle === "string" ? rawHandle : null;
+  const handle = typeof rawHandle === "string" ? truncate(rawHandle, 64) : null;
   const username = handle ? `@${escapeHtml(handle)}` : null;
   const source = telegramId
     ? `🤖 <b>Telegram Bot</b> ${username ? `(${username})` : `[ID: ${telegramId}]`}`
     : `🌐 <b>Web / App</b>`;
 
   let message = `🎉 <b>User Email Verified!</b>\n━━━━━━━━━━━━━━━━━━━━\n\n`;
-  message += `👤 <b>Name:</b> ${escapeHtml(name as string)}\n`;
-  message += `📧 <b>Email:</b> <code>${escapeHtml((record.email as string) || "N/A")}</code>\n`;
+  message += `👤 <b>Name:</b> ${escapeHtml(truncate(name as string, 160))}\n`;
+  message += `📧 <b>Email:</b> <code>${
+    escapeHtml(truncate((record.email as string) || "N/A", 254))
+  }</code>\n`;
   message += `📱 <b>Source:</b> ${source}\n`;
   message += `✅ <b>Status:</b> Account Verified & Activated\n\n`;
   message += `🔧 <a href="${getAppUrl()}/admin/users">View User in Admin Dashboard</a>`;

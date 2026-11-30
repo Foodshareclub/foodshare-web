@@ -4,7 +4,7 @@
  * Tests for handleTriggerNewUser in api-v1-notifications/lib/handlers/triggers.ts
  */
 
-import { assertEquals, assertStringIncludes } from "@std/assert";
+import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import {
   handleTriggerNewUser,
   handleTriggerUserVerified,
@@ -334,6 +334,33 @@ Deno.test("new user message: reports missing enrichment and escapes values", () 
     username: "<b>bad</b>",
   });
   assertStringIncludes(sourceEscaped, "@&lt;b&gt;bad&lt;/b&gt;");
+});
+
+Deno.test("new user message: caps hostile field lengths below Telegram's limit", () => {
+  const long = "x".repeat(5000);
+  const message = renderNewUserTelegramMessage({
+    id: "user-1",
+    email: `${long}@example.com`,
+    first_name: long,
+    second_name: long,
+    nickname: long,
+    telegram_id: 987654321,
+    created_time: long,
+  }, {
+    fullName: long,
+    device: { label: long },
+    location: {
+      label: long,
+      kind: "region",
+      source: "signup_metadata",
+    },
+  });
+
+  assert(
+    message.length <= 4096,
+    `message length ${message.length} exceeds Telegram's limit`,
+  );
+  assertStringIncludes(message, "Manage in Admin Dashboard");
 });
 
 Deno.test("registration metadata: reads auth user metadata and degrades safely", async () => {

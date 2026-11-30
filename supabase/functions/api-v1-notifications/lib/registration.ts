@@ -250,18 +250,26 @@ function extractSignupIp(metadata: RegistrationMetadata): string | null {
   return stringValue(client.ip);
 }
 
+const MAX_REGION_PART = 60;
+const MAX_REGION_LABEL = 120;
+
 function formatRegion(
   city: string | null,
   region: string | null,
   country: string | null,
   countryCode: string | null,
 ): string | null {
+  const safeCity = city?.slice(0, MAX_REGION_PART) ?? null;
+  const safeRegion = region?.slice(0, MAX_REGION_PART) ?? null;
+  const safeCountry = country?.slice(0, MAX_REGION_PART) ?? null;
+  const safeCode = countryCode?.slice(0, 8) ?? null;
+
   const parts: string[] = [];
-  if (city) parts.push(city);
-  if (region && region !== city) parts.push(region);
-  if (country && country !== region) parts.push(country);
-  else if (!country && countryCode) parts.push(countryCode.toUpperCase());
-  return parts.length > 0 ? parts.join(", ") : null;
+  if (safeCity) parts.push(safeCity);
+  if (safeRegion && safeRegion !== safeCity) parts.push(safeRegion);
+  if (safeCountry && safeCountry !== safeRegion) parts.push(safeCountry);
+  else if (!safeCountry && safeCode) parts.push(safeCode.toUpperCase());
+  return parts.length > 0 ? parts.join(", ").slice(0, MAX_REGION_LABEL) : null;
 }
 
 function formatStoredLocation(
