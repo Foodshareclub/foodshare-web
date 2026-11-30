@@ -14,8 +14,10 @@ import {
 } from "@/lib/errors";
 import { createActionLogger } from "@/lib/structured-logger";
 import { createClient } from "@/lib/supabase/server";
+import { buildSignupClientMetadata } from "@/lib/auth/signup-client";
 import type { Session } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -272,6 +274,7 @@ export async function signUp(formData: FormData): Promise<AuthActionResult> {
   // Build display name from firstName/lastName or use name directly
   const displayName = firstName && lastName ? `${firstName} ${lastName}` : firstName || name || "";
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://foodshare.club";
+  const signupClient = buildSignupClientMetadata(await headers());
 
   const { data: _data, error } = await supabase.auth.signUp({
     email,
@@ -282,6 +285,7 @@ export async function signUp(formData: FormData): Promise<AuthActionResult> {
         name: displayName,
         first_name: firstName,
         last_name: lastName,
+        signup_client: signupClient,
       },
     },
   });

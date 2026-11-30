@@ -18,6 +18,9 @@ const mockState = {
   listing: null as { id: number; post_name: string; profile_id: string } | null,
   authError: null as { message: string } | null,
   dbError: null as { message: string; code?: string } | null,
+  lastSignUp: null as {
+    options?: { data?: Record<string, unknown> };
+  } | null,
 };
 
 // Mock next/navigation - redirect throws to simulate Next.js behavior
@@ -89,11 +92,14 @@ mock.module("@/lib/supabase/server", () => ({
             error: mockState.authError,
           }),
         ),
-        signUp: mock(() =>
-          Promise.resolve({
-            data: { user: mockState.user, session: mockState.session },
-            error: mockState.authError,
-          }),
+        signUp: mock(
+          (options: { options?: { data?: Record<string, unknown> } }) => {
+            mockState.lastSignUp = options;
+            return Promise.resolve({
+              data: { user: mockState.user, session: mockState.session },
+              error: mockState.authError,
+            });
+          },
         ),
         signOut: mock(() => Promise.resolve({ error: mockState.authError })),
         resetPasswordForEmail: mock(() =>
@@ -190,6 +196,7 @@ describe("Auth Server Actions", () => {
     mockState.userRoles = [];
     mockState.authError = null;
     mockState.dbError = null;
+    mockState.lastSignUp = null;
   };
 
   beforeEach(resetState);
@@ -369,6 +376,11 @@ describe("Auth Server Actions", () => {
       const result = await signUp(formData);
 
       expect(result.success).toBe(true);
+      expect(mockState.lastSignUp?.options?.data?.signup_client).toEqual({
+        platform: "web",
+        user_agent: null,
+        ip: null,
+      });
     });
 
     it("should return error when email already exists", async () => {
