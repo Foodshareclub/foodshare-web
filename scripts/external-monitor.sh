@@ -23,7 +23,6 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ALERT=1
 [ "${1:-}" = "--no-alert" ] && ALERT=0
-STATE_FILE="${MONITOR_STATE_FILE:-$HOME/.local/state/foodshare/monitor.state}"
 
 # The credentials the monitor needs. They live in a file rather than in the
 # environment, because the monitor runs from a timer with no login session
@@ -34,6 +33,11 @@ if [ -f "${MONITOR_ENV_FILE:-$HOME/.config/foodshare/monitor.env}" ]; then
   . "${MONITOR_ENV_FILE:-$HOME/.config/foodshare/monitor.env}"
   set +a
 fi
+
+# Resolve this after sourcing the monitor env: the timer's monitor.env is the
+# intended place to set MONITOR_STATE_FILE. Reading it before the source made
+# a configured state path silently ineffective.
+STATE_FILE="${MONITOR_STATE_FILE:-$HOME/.local/state/foodshare/monitor.state}"
 
 # The key Kong gates the API behind. It is the anon key, which is public by
 # design -- it is in every browser that uses the site -- and it is the only
