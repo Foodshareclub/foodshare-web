@@ -173,15 +173,16 @@ export const cacheOperationSchema = z.object({
   key: z.string().min(1).optional(),
   keys: z.array(z.string().min(1)).max(CONFIG.maxBatchSize).optional(),
   value: z.union([z.string(), z.number(), z.record(z.string())]).optional(),
-  values: z.array(z.union([z.string(), z.number()])).optional(),
+  values: z.array(z.union([z.string(), z.number()])).max(100).optional(),
   pairs: z.record(z.string()).optional(),
   field: z.string().optional(),
-  fields: z.array(z.string()).optional(),
+  fields: z.array(z.string()).max(100).optional(),
   fieldValues: z.record(z.string()).optional(),
   ttl: z.number().optional(),
   score: z.number().optional(),
   member: z.string().optional(),
   members: z.array(z.object({ score: z.number(), member: z.string() }))
+    .max(100)
     .optional(),
   min: z.union([z.number(), z.string()]).optional(),
   max: z.union([z.number(), z.string()]).optional(),

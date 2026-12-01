@@ -9,14 +9,14 @@ import { z } from "zod";
 export const postBodySchema = z
   .object({
     // Chat fields
-    messages: z.array(z.record(z.unknown())).optional(),
+    messages: z.array(z.record(z.unknown())).max(100).optional(),
     model: z.string().optional(),
     temperature: z.number().optional(),
     maxTokens: z.number().optional(),
     // Embeddings fields
-    input: z.union([z.string(), z.array(z.string())]).optional(),
+    input: z.union([z.string(), z.array(z.string()).max(100)]).optional(),
     // HF inference fields
-    inputs: z.union([z.string(), z.array(z.string())]).optional(),
+    inputs: z.union([z.string(), z.array(z.string()).max(100)]).optional(),
     parameters: z.record(z.unknown()).optional(),
     imageUrl: z.string().optional(),
     imageData: z.unknown().optional(),
@@ -40,7 +40,7 @@ export const postBodySchema = z
     source_domain: z.string().optional(),
     listing_website: z.string().optional(),
     host_company: z.string().optional(),
-    own_presence_urls: z.array(z.string()).optional(),
+    own_presence_urls: z.array(z.string()).max(20).optional(),
     listing_lat: z.number().optional(),
     listing_lng: z.number().optional(),
     // enrichListing field (backfill orchestrator dispatch, service-auth only)

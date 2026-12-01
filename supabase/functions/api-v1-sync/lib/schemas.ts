@@ -8,7 +8,10 @@ import { z } from "zod";
 import { ALLOWED_TABLES } from "./config.ts";
 
 export const syncRequestSchema = z.object({
-  tables: z.array(z.enum(ALLOWED_TABLES)).min(1, "At least one table required"),
+  tables: z.array(z.enum(ALLOWED_TABLES)).min(1, "At least one table required").max(
+    10,
+    "Maximum 10 tables per request",
+  ),
   checkpoints: z.record(z.number()).optional(),
 });
 
