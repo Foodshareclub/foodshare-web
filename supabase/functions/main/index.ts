@@ -3,13 +3,9 @@ import { getAdminClient } from "../_shared/supabase.ts";
 import { readVaultEntries } from "../_shared/vault-loader.ts";
 import { VAULT_PRELOAD_NAMES } from "../_shared/vault-secret-names.ts";
 import { isProxiedRequest, isTelemetryPath, isValidServiceName } from "./request-guards.ts";
-import { createServiceDirectory, functionPath } from "./service-directory.ts";
+import { functionPath, isKnownService } from "./service-manifest.ts";
 
 logger.info("main function started");
-
-// The directories the router can dispatch into. One instance, so concurrent
-// requests share the listing rather than each reading the filesystem.
-const serviceDirectory = createServiceDirectory();
 
 let cachedVaultSecrets: [string, string][] = [];
 let vaultSecretsLastFetched = 0;
@@ -163,14 +159,12 @@ Deno.serve(async (req: Request) => {
 
   // A name that is shaped like a function is not necessarily a function that
   // is deployed. The runtime answers a missing directory with a worker that
-  // fails to start, and this route reports that as a 500 -- the same answer
-  // as a function that ran and crashed. A typo, a removed function and a
-  // function that is down are then indistinguishable to a client and to
-  // whatever watches the 500s. 404 says which one it is.
-  //
-  // Only a definite absence answers 404: an unreadable directory is not
-  // evidence that the function is gone, and falls through to the runtime.
-  if ((await serviceDirectory.isKnown(serviceName)) === false) {
+  // fails to boot, and this route reports that as a 500 -- the same answer as
+  // a function that ran and crashed. A typo, a removed function and an
+  // outage are then indistinguishable, to a client and to whatever watches
+  // the 500s. 404 says which one it is. The manifest is contract-tested
+  // against the function directories, so it is as current as the deployment.
+  if (!isKnownService(serviceName)) {
     return new Response(
       JSON.stringify({
         success: false,
