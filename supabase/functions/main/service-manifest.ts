@@ -8,11 +8,12 @@
  * and crashed. A typo, a removed function and an outage are then
  * indistinguishable, to a client and to whatever watches the 500s.
  *
- * This list, not the filesystem, is the answer. Reading the directory at
- * request time was tried and does not work here: the main worker cannot list
- * `/home/deno/functions`, so the lookup fell through to the runtime and the
- * 500s stayed. The list is therefore part of the source, and the contract
- * test `main-service-manifest.test.ts` fails unless it is exactly the set of
+ * A request-time listing of `/home/deno/functions` answers the same question,
+ * and it does work in this image. It is still the wrong place for the
+ * answer: it is a runtime permission the router does not otherwise need, and
+ * its failure mode is a silent fall-through to the runtime, which is the 500
+ * this removes. The list is part of the source instead, and the contract test
+ * `main-service-manifest.test.ts` fails unless it is exactly the set of
  * function directories in this repository. Adding a function without adding
  * it here fails CI, before it can reach a deployment.
  */
