@@ -55,6 +55,12 @@ condition = "AND"
 commits = [ "fd14f3c339561fcfd9815c104fc8dd7379a4f08d" ]
 paths = [ '^supabase/functions/update\-post\-coordinates/README\.md$' ]
 
+[[allowlists]]
+description = "fixture-class placeholder, private-key (runtime-generated stub PEM) @ 1f9b0f78:supabase/functions/__tests__/fcm-delivery-contract.test.ts"
+condition = "AND"
+commits = [ "1f9b0f78391bb93524efdbcb4881456b9072fdfc" ]
+paths = [ '^supabase/functions/__tests__/fcm-delivery-contract\.test\.ts$' ]
+
 
 # ---------------------------------------------------------------------------
 # KNOWN HISTORICAL LEAKS - pinned by (commit, path), 2026-11-15, rev 2026-11-21
