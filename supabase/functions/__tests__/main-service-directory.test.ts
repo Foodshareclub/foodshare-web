@@ -3,6 +3,8 @@ import {
   createServiceDirectory,
   type DirectoryEntry,
   type DirectoryLister,
+  functionPath,
+  FUNCTIONS_ROOT,
   namesFromEntries,
 } from "../main/service-directory.ts";
 
@@ -28,30 +30,61 @@ Deno.test("known directories answer true and everything else false", async () =>
   assertEquals(await directory.isKnown("api-v1-product"), false);
 });
 
-Deno.test("an unreadable directory is not evidence that a function is missing", async () => {
-  const { lister } = countingLister(new Error("EIO"));
-  const directory = createServiceDirectory(lister, ROOT);
+Deno.test("an unreadable directory is retried once per TTL and reported once", async () => {
+  const calls = { count: 0 };
+  const errors: unknown[] = [];
+  let nowMs = 0;
+  const directory = createServiceDirectory(
+    () => {
+      calls.count += 1;
+      return Promise.reject(new Error("EIO"));
+    },
+    ROOT,
+    30_000,
+    () => nowMs,
+    (error) => errors.push(error),
+  );
 
   // `null`, never `false`: the router must fall through to the runtime rather
   // than answer 404 for a function it could not see.
   assertEquals(await directory.isKnown("api-v1-health"), null);
+  assertEquals(await directory.isKnown("api-v1-health"), null);
+
+  // A listing that stays unreadable is retried and reported once per TTL, not
+  // on every request. A fix that quietly stops looking is the failure this
+  // module exists to remove, so the failure is reported rather than swallowed.
+  assertEquals(calls.count, 1);
+  assertEquals(errors.length, 1);
+
+  nowMs += 30_000;
+  assertEquals(await directory.isKnown("api-v1-health"), null);
+  assertEquals(calls.count, 2);
+  assertEquals(errors.length, 2);
 });
 
 Deno.test("a failed refresh keeps the last known listing", async () => {
   const calls = { count: 0 };
+  const errors: unknown[] = [];
   let fail = false;
   let nowMs = 0;
   const lister: DirectoryLister = () => {
     calls.count += 1;
     return fail ? Promise.reject(new Error("EIO")) : Promise.resolve(["api-v1-health"]);
   };
-  const directory = createServiceDirectory(lister, ROOT, 30_000, () => nowMs);
+  const directory = createServiceDirectory(
+    lister,
+    ROOT,
+    30_000,
+    () => nowMs,
+    (error) => errors.push(error),
+  );
 
   assertEquals(await directory.isKnown("api-v1-health"), true);
   fail = true;
   nowMs += 60_000; // past the TTL, so the failed refresh is attempted
   assertEquals(await directory.isKnown("api-v1-health"), true);
   assertEquals(calls.count, 2);
+  assertEquals(errors.length, 1);
 });
 
 Deno.test("the listing is reused within the TTL and refreshable after it", async () => {
@@ -125,4 +158,21 @@ Deno.test("an unreadable directory yields no names rather than an empty set", as
     rejected = true;
   }
   assertEquals(rejected, true);
+});
+
+Deno.test("the router's path is the functions root, with one owner", () => {
+  assertEquals(functionPath("api-v1-health"), `${FUNCTIONS_ROOT}/api-v1-health`);
+  assertEquals(FUNCTIONS_ROOT, "/home/deno/functions");
+});
+
+Deno.test("the functions root is the path compose mounts the directory at", async () => {
+  const compose = await Deno.readTextFile(new URL("../../../compose.yaml", import.meta.url));
+  const mounts = compose.split("\n").map((line) => line.trim());
+
+  // The registry reads this path inside the container. If the mount moves and
+  // the root does not, every listing fails, and a fail-open registry would
+  // silently restore the 500s it was added to remove. The storage service
+  // mounts the same directory at a different target, which is why the exact
+  // line is asserted rather than the first line naming the directory.
+  assertEquals(mounts.includes(`- ./volumes/functions:${FUNCTIONS_ROOT}:Z`), true);
 });

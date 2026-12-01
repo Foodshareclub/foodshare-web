@@ -3,7 +3,7 @@ import { getAdminClient } from "../_shared/supabase.ts";
 import { readVaultEntries } from "../_shared/vault-loader.ts";
 import { VAULT_PRELOAD_NAMES } from "../_shared/vault-secret-names.ts";
 import { isProxiedRequest, isTelemetryPath, isValidServiceName } from "./request-guards.ts";
-import { createServiceDirectory } from "./service-directory.ts";
+import { createServiceDirectory, functionPath } from "./service-directory.ts";
 
 logger.info("main function started");
 
@@ -184,7 +184,7 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  const servicePath = `/home/deno/functions/${serviceName}`;
+  const servicePath = functionPath(serviceName);
 
   const createWorker = async () => {
     const envVarsObj = Deno.env.toObject();

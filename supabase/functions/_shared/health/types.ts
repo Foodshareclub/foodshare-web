@@ -165,5 +165,11 @@ export const STORAGE_DEGRADED_THRESHOLD_MS = 1000;
 /** Function response degraded threshold (ms) */
 export const FUNCTION_DEGRADED_THRESHOLD_MS = 5000;
 
-/** Health system version */
-export const HEALTH_VERSION = "3.0.0";
+/**
+ * Service version, reported by every health payload. It is the version the
+ * backend image is built from, so `package.json` owns it: a health payload
+ * that states a version no release has is a false statement in the one
+ * response meant to tell an operator what is running. The contract test
+ * `health-version.test.ts` keeps the two equal.
+ */
+export const HEALTH_VERSION = "3.0.2";
