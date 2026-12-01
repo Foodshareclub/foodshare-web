@@ -73,7 +73,7 @@ export const sendRequestSchema = z.object({
   title: z.string().min(1).max(100),
   body: z.string().min(1).max(50000), // Allow HTML templates up to 50KB
   data: z.record(z.string()).optional(),
-  channels: z.array(notificationChannelEnum).optional(),
+  channels: z.array(notificationChannelEnum).max(5).optional(),
   priority: priorityLevelEnum.optional(),
   scheduledFor: z.string().datetime().optional(),
   imageUrl: z.string().url().optional(),
@@ -100,7 +100,7 @@ export const templateSendRequestSchema = z.object({
   userId: z.string().uuid(),
   template: z.string().min(1).max(100),
   variables: z.record(z.unknown()),
-  channels: z.array(notificationChannelEnum).optional(),
+  channels: z.array(notificationChannelEnum).max(5).optional(),
   priority: priorityLevelEnum.optional(),
 });
 
