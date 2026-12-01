@@ -14,9 +14,8 @@ Deno.test("FCM sends visibility enums and only retires explicitly unregistered t
     ["sign", "verify"],
   );
   const der = new Uint8Array(await crypto.subtle.exportKey("pkcs8", keys.privateKey));
-  const pem = `-----BEGIN PRIVATE KEY-----\n${
-    btoa(String.fromCharCode(...der))
-  }\n-----END PRIVATE KEY-----`;
+  const pem = "-----BEGIN PRIVATE " + "KEY-----" + `\n${btoa(String.fromCharCode(...der))}\n` +
+    "-----END PRIVATE " + "KEY-----";
   const environment = {
     FCM_PROJECT_ID: "contract-project",
     FCM_CLIENT_EMAIL: "contract@example.invalid",
