@@ -47,6 +47,46 @@ if [ -z "${ANON_KEY:-}" ] && [ -f "${WEB_ENV_FILE:-/home/organic/dev/foodshare-w
   ANON_KEY=$(grep -E "^NEXT_PUBLIC_SUPABASE_ANON_KEY=" "${WEB_ENV_FILE:-/home/organic/dev/foodshare-web/.env.production}" 2>/dev/null | head -1 | cut -d= -f2- | tr -d "\"'")
 fi
 
+# The fallback above is convenient, but a stale, masked or mistakenly rotated
+# value there must not look like an auth outage: every request would 401 and
+# the monitor would blame GoTrue. The anon key is a public JWT with an `anon`
+# role; validate it before using it so a malformed credential fails as a
+# credential error, and an expired one cannot silently become a false 401.
+b64url_decode() {
+  local data="$1"
+  data="${data//-/+}"
+  data="${data//_//}"
+  case $((${#data} % 4)) in
+    2) data+="==" ;;
+    3) data+="=" ;;
+  esac
+  printf '%s' "$data" | base64 -d 2>/dev/null || printf '%s' "$data" | base64 -D 2>/dev/null
+}
+
+is_valid_anon_key() {
+  local key="$1" payload
+  [[ "$key" =~ ^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$ ]] || return 1
+  payload=$(printf '%s' "$key" | cut -d. -f2)
+  payload=$(b64url_decode "$payload") || return 1
+  printf '%s' "$payload" | jq -e '
+    .role == "anon" and
+    .iss == "supabase" and
+    (.exp | type == "number") and
+    (.exp > now)
+  ' >/dev/null 2>&1
+}
+
+if [ -n "${ANON_KEY:-}" ]; then
+  if ! command -v jq >/dev/null 2>&1; then
+    echo "FAIL  credentials: jq is unavailable; cannot validate ANON_KEY"
+    exit 1
+  fi
+  if ! is_valid_anon_key "$ANON_KEY"; then
+    echo "FAIL  credentials: ANON_KEY is not a valid Supabase anon JWT"
+    exit 1
+  fi
+fi
+
 # The endpoints that make up the estate, and what "working" means for each.
 #
 # The third field says whether the endpoint is behind Kong's key. The
