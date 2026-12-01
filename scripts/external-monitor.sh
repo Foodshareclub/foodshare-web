@@ -39,12 +39,17 @@ fi
 # thing that lets a request past Kong to the service behind it.
 if [ -z "${ANON_KEY:-}" ] && [ -n "${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}" ]; then
   ANON_KEY="$NEXT_PUBLIC_SUPABASE_ANON_KEY"
+  ANON_KEY_SOURCE="NEXT_PUBLIC_SUPABASE_ANON_KEY"
 fi
 if [ -z "${ANON_KEY:-}" ] && [ -f "${WEB_ENV_FILE:-/home/organic/dev/foodshare-web/.env.production}" ]; then
   # The web app's own environment carries the key it uses, and the monitor
   # runs on the same host, so it reads it from there rather than asking for
   # a second copy of it.
   ANON_KEY=$(grep -E "^NEXT_PUBLIC_SUPABASE_ANON_KEY=" "${WEB_ENV_FILE:-/home/organic/dev/foodshare-web/.env.production}" 2>/dev/null | head -1 | cut -d= -f2- | tr -d "\"'")
+  ANON_KEY_SOURCE="WEB_ENV_FILE:${WEB_ENV_FILE:-/home/organic/dev/foodshare-web/.env.production}"
+fi
+if [ -n "${ANON_KEY:-}" ] && [ -z "${ANON_KEY_SOURCE:-}" ]; then
+  ANON_KEY_SOURCE="environment or monitor env file"
 fi
 
 # The fallback above is convenient, but a stale, masked or mistakenly rotated
@@ -82,7 +87,7 @@ if [ -n "${ANON_KEY:-}" ]; then
     exit 1
   fi
   if ! is_valid_anon_key "$ANON_KEY"; then
-    echo "FAIL  credentials: ANON_KEY is not a valid Supabase anon JWT"
+    echo "FAIL  credentials: ANON_KEY from ${ANON_KEY_SOURCE:-unknown source} is not a valid Supabase anon JWT"
     exit 1
   fi
 fi
