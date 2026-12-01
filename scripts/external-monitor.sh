@@ -105,6 +105,33 @@ done
 
 # A process health route can be green while public product reads are broken.
 # Exercise the same anonymous feed -> owner-detail path as the web preflight.
+#
+# Conditional reads are part of the public catalog contract: an ETag from a
+# normal GET must make the next GET with If-None-Match a bodyless 304. A
+# process check cannot detect an edge or proxy that strips either header.
+check_conditional_get() {
+  local name="$1" url="$2" headers etag code
+  headers=$(curl -fsS --max-time 20 --max-filesize 1048576 -D - -o /dev/null \
+    -H "apikey: ${ANON_KEY}" "$url" 2>/dev/null) || {
+    echo "FAIL  listing journey: $name validator request failed"
+    return 1
+  }
+  etag=$(printf '%s\n' "$headers" | tr -d '\r' | \
+    sed -n '/^[Ee][Tt][Aa][Gg]:[[:space:]]*/{s///;p;q;}')
+  if [ -z "$etag" ]; then
+    echo "FAIL  listing journey: $name did not return an ETag"
+    return 1
+  fi
+  code=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' \
+    -H "apikey: ${ANON_KEY}" -H "If-None-Match: ${etag}" "$url" 2>/dev/null)
+  [ -z "$code" ] && code=000
+  if [ "$code" != "304" ]; then
+    echo "FAIL  listing journey: $name conditional GET returned $code (expected 304)"
+    return 1
+  fi
+  echo "ok    listing journey: $name conditional GET -> 304"
+}
+
 check_listing_flow() {
   if ! command -v jq >/dev/null 2>&1; then
     echo "FAIL  listing journey: jq is unavailable"
@@ -138,6 +165,8 @@ check_listing_flow() {
     echo "FAIL  listing journey: detail did not match the feed"
     return 1
   }
+  check_conditional_get "list" "$base?postType=food&limit=1" || return 1
+  check_conditional_get "detail" "$base?id=$listing_id&include=owner" || return 1
   echo "ok    listing journey: feed and owner detail agree"
 }
 
