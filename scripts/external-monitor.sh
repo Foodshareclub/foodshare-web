@@ -23,6 +23,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ALERT=1
 [ "${1:-}" = "--no-alert" ] && ALERT=0
+STATE_FILE="${MONITOR_STATE_FILE:-$HOME/.local/state/foodshare/monitor.state}"
 
 # The credentials the monitor needs. They live in a file rather than in the
 # environment, because the monitor runs from a timer with no login session
@@ -81,14 +82,26 @@ is_valid_anon_key() {
   ' >/dev/null 2>&1
 }
 
+fail_closed() {
+  local message="$1" previous
+  echo "FAIL  credentials: $message"
+  mkdir -p "$(dirname "$STATE_FILE")" 2>/dev/null || true
+  previous=$(cat "$STATE_FILE" 2>/dev/null || echo "")
+  if [ "$ALERT" = 1 ] && [ "$previous" != "$message" ]; then
+    bash "$SCRIPT_DIR/notify-telegram.sh" "FoodShare is down" \
+      "The FoodShare estate is not healthy:\n- $message" || \
+      echo "external-monitor: the alert could not be sent" >&2
+  fi
+  printf '%s' "$message" > "$STATE_FILE" 2>/dev/null || true
+  exit 1
+}
+
 if [ -n "${ANON_KEY:-}" ]; then
   if ! command -v jq >/dev/null 2>&1; then
-    echo "FAIL  credentials: jq is unavailable; cannot validate ANON_KEY"
-    exit 1
+    fail_closed "jq is unavailable; cannot validate ANON_KEY"
   fi
   if ! is_valid_anon_key "$ANON_KEY"; then
-    echo "FAIL  credentials: ANON_KEY from ${ANON_KEY_SOURCE:-unknown source} is not a valid Supabase anon JWT"
-    exit 1
+    fail_closed "ANON_KEY from ${ANON_KEY_SOURCE:-unknown source} is not a valid Supabase anon JWT"
   fi
 fi
 
@@ -251,7 +264,6 @@ fi
 # only on a failure, and the healthy path returned before the "back" alert
 # could fire — so the monitor could announce an outage and never announce
 # its end, and the state it compared against was always a failure.
-STATE_FILE="${MONITOR_STATE_FILE:-$HOME/.local/state/foodshare/monitor.state}"
 mkdir -p "$(dirname "$STATE_FILE")" 2>/dev/null || true
 previous=$(cat "$STATE_FILE" 2>/dev/null || echo "")
 current=""
