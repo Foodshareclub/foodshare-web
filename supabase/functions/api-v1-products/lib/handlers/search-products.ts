@@ -1,6 +1,7 @@
 /** Full listing search contract shared by mobile clients. No semantic-search fallback. */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { HandlerContext } from "../../../_shared/api-handler.ts";
+import { getSupabaseClient } from "../../../_shared/supabase.ts";
 import { ok } from "../../../_shared/handler/responses.ts";
 import { ValidationError } from "../../../_shared/errors.ts";
 import { fuzzProductCoordinates } from "../location-fuzzer.ts";
@@ -68,7 +69,17 @@ export async function searchProducts(ctx: HandlerContext<unknown, ListQuery>): P
   if (!parsed.success) {
     throw new ValidationError("Unsupported or invalid listing search filters", parsed.error.issues);
   }
-  const result = await fetchSearchProducts(ctx.supabase, parsed.data, ctx.userId);
+  // The search RPC is service-role-only by contract: 20261128020000 revokes
+  // EXECUTE on search_food_items from PUBLIC/anon/authenticated (granting
+  // service_role only), and the request-scoped client is the anon/RLS-bound
+  // one. A request-scoped search would 500 with permission denied — which
+  // is exactly the failing CI contract. Reach the RPC through the shared
+  // service-role client instead (the migration intends edge serving paths to
+  // go through service_role). The response is still reduced and fuzzed
+  // server-side by fetchSearchProducts, so this does not widen what guests
+  // can read. Tests inject the RPC client through ctx.rpcClient.
+  const rpcClient = ctx.rpcClient ?? getSupabaseClient();
+  const result = await fetchSearchProducts(rpcClient, parsed.data, ctx.userId);
   const response = ok(result, ctx);
   response.headers.set("Cache-Control", "private, no-store");
   return response;

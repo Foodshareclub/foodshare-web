@@ -53,6 +53,22 @@ export interface HandlerContext<
   /** Supabase client (authenticated if userId is set) */
   // deno-lint-ignore no-explicit-any
   supabase: SupabaseClient<any, any, any>;
+  /**
+   * Optional client for RPCs that are service-role-only by contract.
+   *
+   * The request-scoped `supabase` client is the anon/RLS-bound client: an
+   * RPC revoked from `anon` (e.g. `search_food_items`, see the
+   * 20261128020000 location-paths containment migration) cannot be called
+   * through it and returns 500. Handlers for such RPCs must reach them via
+   * the shared service-role client (`getSupabaseClient()` from
+   * `_shared/supabase.ts`) instead, which is what the containment migration
+   * intends for edge serving paths ("Edge functions use service_role").
+   *
+   * Production never sets this — the handler builds the service-role client
+   * itself. Tests set it to a mock to document and pin the contract.
+   */
+  // deno-lint-ignore no-explicit-any
+  rpcClient?: SupabaseClient<any, any, any>;
   /** Parsed and validated request body */
   body: TBody;
   /**

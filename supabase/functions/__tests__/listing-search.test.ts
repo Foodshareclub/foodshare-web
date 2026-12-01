@@ -125,7 +125,10 @@ Deno.test("search route rejects unknown filters and returns an uncached typed en
   const requestURL = new URL("https://example.com/functions/v1/api-v1-products");
   for (const [key, value] of Object.entries(query)) requestURL.searchParams.set(key, value);
   const context = {
-    supabase: client,
+    // The route must reach the RPC through the injected RPC client, never the
+    // request-scoped anon client (search_food_items is service-role-only).
+    supabase: null,
+    rpcClient: client,
     userId: null,
     corsHeaders: {},
     query,
@@ -138,4 +141,40 @@ Deno.test("search route rejects unknown filters and returns an uncached typed en
   assertEquals(payload.data, { items: [], totalCount: 0, hasMore: false, categoryBreakdown: {} });
   requestURL.searchParams.set("expiringWithinHours", "12");
   await assertRejects(() => searchProducts({ ...context, request: new Request(requestURL) }));
+});
+
+Deno.test("search route never calls search_food_items through the request-scoped anon client", async () => {
+  // The containment migration (20261128020000) revokes EXECUTE on
+  // search_food_items from anon, so the per-request client is not a valid
+  // RPC client for this path. If the route ever regresses to ctx.supabase,
+  // the rpc() mock on the request client must never be called.
+  const requestClient = {
+    rpc() {
+      throw new Error("request-scoped client must not reach search_food_items");
+    },
+  } as unknown as SupabaseClient;
+  let rpcCalled = false;
+  const rpcClient = {
+    rpc(name: string) {
+      assertEquals(name, "search_food_items");
+      rpcCalled = true;
+      return Promise.resolve({
+        data: { items: [], totalCount: 0, hasMore: false, categoryBreakdown: {} },
+        error: null,
+      });
+    },
+  } as unknown as SupabaseClient;
+  const requestURL = new URL("https://example.com/functions/v1/api-v1-products");
+  for (const [key, value] of Object.entries(query)) requestURL.searchParams.set(key, value);
+  const context = {
+    supabase: requestClient,
+    rpcClient,
+    userId: null,
+    corsHeaders: {},
+    query,
+    request: new Request(requestURL),
+  } as unknown as HandlerContext;
+  const response = await searchProducts(context);
+  assertEquals(response.status, 200);
+  assertEquals(rpcCalled, true);
 });

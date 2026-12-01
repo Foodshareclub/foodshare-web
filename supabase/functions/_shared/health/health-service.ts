@@ -27,6 +27,7 @@ import { checkDatabase } from "./checkers/database-checker.ts";
 import { checkStorage } from "./checkers/storage-checker.ts";
 import { createTelegramAlerter, TelegramAlerter } from "./alerting/telegram-alerter.ts";
 import { AlertStateManager, getAlertStateManager } from "./alerting/alert-state.ts";
+import { resolveDeployedRevision } from "./revision.ts";
 
 // =============================================================================
 // Service Configuration
@@ -65,7 +66,13 @@ export class HealthService {
    * Quick health check - just database status
    */
   async checkQuickHealth(): Promise<
-    { status: string; timestamp: string; version: string; database: string }
+    {
+      status: string;
+      timestamp: string;
+      version: string;
+      revision: string | null;
+      database: string;
+    }
   > {
     const supabase = getSupabaseClient();
     const dbHealth = await checkDatabase(supabase);
@@ -74,6 +81,8 @@ export class HealthService {
       status: dbHealth.status === "healthy" ? "ok" : dbHealth.status,
       timestamp: new Date().toISOString(),
       version: HEALTH_VERSION,
+      // Which commit is answering, rather than which commit CI last saw.
+      revision: resolveDeployedRevision(),
       database: dbHealth.status,
     };
   }
@@ -85,6 +94,7 @@ export class HealthService {
     status: HealthStatus;
     timestamp: string;
     version: string;
+    revision: string | null;
     uptime: number;
     services: ServiceHealth[];
     circuitBreakers: { name: string; state: string; failureCount: number }[];
@@ -151,6 +161,7 @@ export class HealthService {
       status: overallStatus,
       timestamp: new Date().toISOString(),
       version: HEALTH_VERSION,
+      revision: resolveDeployedRevision(),
       uptime: this.getUptime(),
       services,
       circuitBreakers,
