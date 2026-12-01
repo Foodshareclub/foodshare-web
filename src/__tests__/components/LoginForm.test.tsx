@@ -357,6 +357,11 @@ describe("sign-in form renders its own locale", () => {
     expect(html).toContain('name="password"');
     expect(html).toContain('autoComplete="new-password"');
     expect(html).toContain('minLength="8"');
+    // The server-rendered form must not be natively submittable before React
+    // attaches its handler: that fallback would put the password in the URL.
+    expect(html).toContain('method="post"');
+    const submitButton = html.match(/<button[^>]*type="submit"[^>]*>/)?.[0] ?? "";
+    expect(submitButton).toContain("disabled");
     mockSearchParams = new URLSearchParams();
   });
 });

@@ -90,6 +90,15 @@ export function LoginForm() {
   const [lastName, setLastName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  // The server-rendered form has no submit handler yet. Without this gate, an
+  // early click or Enter performs the browser's native submission and puts the
+  // password in the URL. `method="post"` on the form is the fallback for an
+  // implicit submission that fires before this effect enables the button.
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
 
   // Get redirect URL from query params
   const from = safeInternalPath(searchParams.get("from"));
@@ -273,7 +282,7 @@ export function LoginForm() {
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit} method="post">
               <div className="flex flex-col gap-5">
                 {/* Name Fields (Signup only) */}
                 {mode === "signup" && (
@@ -388,7 +397,7 @@ export function LoginForm() {
                 {/* Submit Button */}
                 <Button
                   type="submit"
-                  disabled={isPending}
+                  disabled={!isHydrated || isPending}
                   className="w-full h-12 rounded-xl bg-brand hover:bg-brand-hover active:scale-95 text-white font-semibold text-base shadow-xs hover:shadow-sm transition-all cursor-pointer"
                 >
                   {isPending
