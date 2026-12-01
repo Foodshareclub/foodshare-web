@@ -85,7 +85,10 @@ jobs:
 
   e2e:
     name: Playwright E2E (${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
-    runs-on: [self-hosted, Linux]
+    # The self-hosted pool is sized for backend jobs; four nightly builds
+    # exceeded the 45-minute budget. GitHub-hosted Ubuntu matches the push
+    # pipeline and builds the same commit comfortably within the budget.
+    runs-on: ubuntu-24.04
     needs: quality
     timeout-minutes: 45
     strategy:
@@ -134,20 +137,9 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
 
       - name: Install Playwright browsers
-        # Do not use --with-deps here. That flag runs `playwright install-deps`
-        # after the browser download, which escalates with sudo to apt-get the
-        # browser's shared libraries. The self-hosted runner is a rootless
-        # Podman container with NoNewPrivileges=true and CAP_SETUID dropped, so
-        # sudo cannot start and the job fails before testing anything:
-        #
-        #   sudo: The "no new privileges" flag is set, which prevents sudo
-        #   from running as root.
-        #
-        # The runner image already carries Chromium's shared libraries (see the
-        # ghrunner Containerfile), so install the browser only. If the image
-        # ever loses one, the browser launch names the missing library instead
-        # of the job failing in apt.
-        run: bunx --bun playwright install chromium
+        # GitHub-hosted runners need Playwright's system dependencies; the
+        # self-hosted-specific no-sudo workaround no longer applies.
+        run: bun run playwright install --with-deps chromium
 
       - name: Build production bundle
         run: bun run build
