@@ -4,7 +4,7 @@ import { requireServiceAuth } from "../_shared/service-auth.ts";
 import { getAdminClient } from "../_shared/supabase.ts";
 import { fetchDirectory } from "./notion.ts";
 import { stagePhoto } from "./photo.ts";
-import { readPublication, snapshotId, verifyStagedCovers } from "./publication.ts";
+import { readPublication, reviewDirectory, snapshotId, verifyStagedCovers } from "./publication.ts";
 
 async function publish(request: Request): Promise<Response> {
   const input = readPublication(await request.json().catch(() => null));
@@ -15,7 +15,7 @@ async function publish(request: Request): Promise<Response> {
     if (await snapshotId(directory) !== input.snapshot) {
       return Response.json({ outcome: "directory_changed" }, { status: 409 });
     }
-    const sites = directory.filter((site) => site.active);
+    const { publishable: sites, held } = reviewDirectory(directory);
     const ids = new Set(sites.map((site) => site.sourceId));
     if ([...input.covers.keys()].some((id) => !ids.has(id))) {
       return Response.json({ outcome: "cover_for_unknown_site" }, { status: 400 });
@@ -32,7 +32,7 @@ async function publish(request: Request): Promise<Response> {
       logger.warn("Sacramento pantry publication rejected", { code: error.code });
       return Response.json({ outcome: "publication_rejected" }, { status: 409 });
     }
-    return Response.json({ outcome: "ok", actions: data });
+    return Response.json({ outcome: "ok", actions: data, held });
   } catch {
     logger.warn("Sacramento pantry publication failed");
     return Response.json({ outcome: "publication_failed" }, { status: 502 });
@@ -80,10 +80,11 @@ Deno.serve(createAPIHandler({
           if (new URL(request.url).searchParams.get("mode") !== "plan") {
             return Response.json({ outcome: "ok", mode: "preview", sites });
           }
+          const { publishable, held } = reviewDirectory(sites);
           const { data, error } = await getAdminClient().rpc(
             "apply_sacramento_pantry_import",
             {
-              p_sites: sites.filter((site) => site.active),
+              p_sites: publishable,
               p_live: false,
             },
           );
@@ -97,6 +98,7 @@ Deno.serve(createAPIHandler({
             snapshot: await snapshotId(sites),
             sites,
             actions: data,
+            held,
           });
         } catch (error) {
           logger.warn("Sacramento pantry directory preview failed", {

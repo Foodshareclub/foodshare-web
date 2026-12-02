@@ -5,6 +5,16 @@ type Site = Awaited<ReturnType<typeof fetchDirectory>>[number];
 const COVER_URL =
   /^https:\/\/api[.]foodshare[.]club\/storage\/v1\/object\/public\/posts\/00000000-0000-0000-0000-000000000001\/partner-sacramento\/[0-9a-f]{64}[.](jpeg|png|webp|gif)$/;
 
+export function reviewDirectory(sites: Site[]) {
+  const active = sites.filter((site) => site.active);
+  const held = active.filter((site) =>
+    site.sourceId === "382bb00f-8f3e-80ad-a602-d7c55bbff9f7" &&
+    /^928\s+Lampasas\s+Ave\b/i.test(site.address.trim())
+  ).map(({ sourceId, address }) => ({ sourceId, address, reason: "address_conflict" as const }));
+  const heldIds = new Set(held.map(({ sourceId }) => sourceId));
+  return { publishable: active.filter(({ sourceId }) => !heldIds.has(sourceId)), held };
+}
+
 export async function snapshotId(sites: Site[]): Promise<string> {
   const sorted = [...sites].sort((a, b) => a.sourceId.localeCompare(b.sourceId));
   const digest = await crypto.subtle.digest(

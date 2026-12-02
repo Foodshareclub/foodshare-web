@@ -1,5 +1,5 @@
 import { deepStrictEqual, rejects } from "node:assert";
-import { readPublication, snapshotId, verifyStagedCovers } from "./publication.ts";
+import { readPublication, reviewDirectory, snapshotId, verifyStagedCovers } from "./publication.ts";
 
 const sourceId = "382bb00f-8f3e-8016-86b3-d3233ff715cc";
 const snapshot = "a".repeat(64);
@@ -49,4 +49,24 @@ Deno.test("snapshot fingerprints are independent of directory row order", async 
   };
   const second = { ...first, sourceId: "382bb00f-8f3e-8016-a079-c9a9940b4608" };
   deepStrictEqual(await snapshotId([first, second]), await snapshotId([second, first]));
+});
+
+Deno.test("the disputed Lampasas address is held while other active sites can publish", () => {
+  const site = {
+    sourceId: "382bb00f-8f3e-80ad-a602-d7c55bbff9f7",
+    sourceUrl: "",
+    sourcePhotoUrl: null,
+    address: "928 Lampasas Ave, Sacramento, CA",
+    description: "",
+    latitude: 38.58,
+    longitude: -121.49,
+    active: true,
+    postType: "pantry",
+    hasPantry: true,
+  };
+  const other = { ...site, sourceId, address: "1322 F St" };
+  deepStrictEqual(reviewDirectory([site, other]), {
+    publishable: [other],
+    held: [{ sourceId: site.sourceId, address: site.address, reason: "address_conflict" }],
+  });
 });
