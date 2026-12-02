@@ -237,7 +237,10 @@ export function HomeClient({
           setIsClientLocationFiltered(true);
           const appliedRadius = Number.isFinite(result.radius) ? result.radius : radius;
           setDisplayRadius(appliedRadius);
-          setDisplayCountry(country ?? null);
+          // GPS coordinates can arrive without a country. If the radius came
+          // from the SSR location, keep that location's country for the unit
+          // instead of losing it on the upgrade.
+          setDisplayCountry(country ?? initialLocation?.country ?? null);
           setHasMore(result.hasMore);
           setNearbyCursor(result.nextCursor);
           setProductsCursor(null);
@@ -248,7 +251,7 @@ export function HomeClient({
         setIsFetchingNearby(false);
       }
     },
-    [],
+    [initialLocation?.country],
   );
   const effectiveHasMore = hasMore && !paginationFailed && !initialFetchFailed;
 

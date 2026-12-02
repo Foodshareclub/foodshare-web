@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 
 type MockLocation = {
   latitude: number;
@@ -91,9 +91,9 @@ function nearbyCalls() {
   return fetchCalls.filter((url) => url.pathname === "/api/listings/nearby");
 }
 
-function expectOnlyLocalRequests(expectedRadiusMeters: number) {
+async function expectOnlyLocalRequests(expectedRadiusMeters: number) {
+  await waitFor(() => expect(nearbyCalls().length).toBeGreaterThan(0));
   const nearby = nearbyCalls();
-  expect(nearby.length).toBeGreaterThan(0);
   for (const url of nearby) {
     expect(url.searchParams.get("radius")).toBe(String(expectedRadiusMeters));
   }
@@ -107,7 +107,7 @@ describe("HomeClient local-only feed", () => {
     render(<HomeClient initialProducts={[]} productType="food" radiusMeters={64374} radiusSource="default" />);
 
     expect(await screen.findByText("Nothing shared within 40 miles yet")).toBeTruthy();
-    expectOnlyLocalRequests(64374);
+    await expectOnlyLocalRequests(64374);
   });
 
   test("a client-resolved metric location with no results shows 40 km and only fetches 40 km", async () => {
@@ -115,7 +115,7 @@ describe("HomeClient local-only feed", () => {
     render(<HomeClient initialProducts={[]} productType="food" radiusMeters={40000} radiusSource="default" />);
 
     expect(await screen.findByText("Nothing shared within 40 km yet")).toBeTruthy();
-    expectOnlyLocalRequests(40000);
+    await expectOnlyLocalRequests(40000);
   });
 
   test("an SSR-resolved US location with no results renders 40 miles without a client refetch", () => {
@@ -160,12 +160,37 @@ describe("HomeClient local-only feed", () => {
     expect(fetchCalls).toHaveLength(0);
   });
 
+  test("keeps the SSR country when a GPS upgrade has no country", async () => {
+    // The server resolved New York as US; the client upgrades to Los Angeles
+    // coordinates without a country. The radius stays the server's 40 miles,
+    // so the unit must stay miles rather than falling back to km.
+    resolverLocation = { latitude: 34.0522, longitude: -118.2437, source: "gps" };
+    render(
+      <HomeClient
+        initialProducts={[]}
+        nearbyPosts={[]}
+        isLocationFiltered
+        radiusMeters={64374}
+        radiusSource="default"
+        initialLocation={{
+          latitude: 40.7128,
+          longitude: -74.006,
+          country: "US",
+          source: "cookie",
+        }}
+      />,
+    );
+
+    expect(await screen.findByText("Nothing shared within 40 miles yet")).toBeTruthy();
+    await expectOnlyLocalRequests(64374);
+  });
+
   test("an explicit query radius is preserved exactly", async () => {
     resolverLocation = { latitude: 52.52, longitude: 13.405, country: "DE", source: "gps" };
     render(<HomeClient initialProducts={[]} productType="food" radiusMeters={25000} radiusSource="explicit" />);
 
     expect(await screen.findByText("Nothing shared within 25 km yet")).toBeTruthy();
-    expectOnlyLocalRequests(25000);
+    await expectOnlyLocalRequests(25000);
   });
 
   test("a saved profile radius is preserved instead of being replaced by the regional default", async () => {
@@ -173,6 +198,6 @@ describe("HomeClient local-only feed", () => {
     render(<HomeClient initialProducts={[]} productType="food" radiusMeters={5000} radiusSource="profile" />);
 
     expect(await screen.findByText("Nothing shared within 3 miles yet")).toBeTruthy();
-    expectOnlyLocalRequests(5000);
+    await expectOnlyLocalRequests(5000);
   });
 });
