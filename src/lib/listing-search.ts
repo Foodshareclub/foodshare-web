@@ -1,4 +1,6 @@
 /** URL state shared by the search controls, category pages and pagination. */
+import { clampRadiusMeters, parseRadiusWithFallback } from "@/lib/location/search-radius";
+
 export interface SearchLocation {
   lat: number;
   lng: number;
@@ -19,12 +21,10 @@ export function parseSearchLocation(params: { get(name: string): string | null }
     : null;
 }
 
-export function parseSearchRadius(value: string | null | undefined, fallback = 5000): number {
-  const parsed = value?.trim() ? Number(value) : fallback;
-  // Matches the server/route hard ceiling: 160 km (100 miles). The old 50 km
-  // cap silently turned a valid 40-mile or 100 km selection into 50 km.
-  return Math.min(160000, Math.max(100, Number.isFinite(parsed) ? parsed : fallback));
-}
+// Compatibility name for existing callers. The parser and clamp contract live
+// in search-radius.ts so the header, URL builder, server pages and route cannot
+// drift apart again.
+export const parseSearchRadius = parseRadiusWithFallback;
 
 export function buildListingSearchUrl({
   category,
@@ -45,7 +45,7 @@ export function buildListingSearchUrl({
     if (radius !== null && location) {
       params.set("lat", String(location.lat));
       params.set("lng", String(location.lng));
-      params.set("radius", String(parseSearchRadius(String(radius))));
+      params.set("radius", String(clampRadiusMeters(radius)));
       params.set("distance", "nearby");
     } else {
       // An explicit unrestricted search must not be replaced by auto-geolocation.

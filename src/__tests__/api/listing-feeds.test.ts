@@ -85,6 +85,14 @@ describe("GET /api/listings/nearby", () => {
     expect(nearbyArgs()?.radiusMeters).toBe(160000);
   });
 
+  it("keeps a valid 100 km radius instead of reducing it to 50 km", async () => {
+    const response = await nearbyGET(url("/api/listings/nearby", "lat=51.5&lng=-0.1&radius=100000"));
+    const body = await response.json();
+
+    expect(body.radius).toBe(100000);
+    expect(nearbyArgs()?.radiusMeters).toBe(100000);
+  });
+
   it("clamps a radius below the floor", async () => {
     const response = await nearbyGET(url("/api/listings/nearby", "lat=51.5&lng=-0.1&radius=1"));
     expect((await response.json()).radius).toBe(100);

@@ -6,19 +6,15 @@
  * Client-side fetching of nearby posts after geolocation detection.
  * Supports keyset (cursor) pagination for infinite scroll.
  *
- * IMPORTANT: the user's configured search radius is now honored exactly — the
- * feed is genuinely scoped to `radius` meters. Radius expansion on scroll is
- * driven by the client (HomeClient), which passes a growing `radius` here.
+ * The feed is scoped to the requested radius. Radius parsing and clamping
+ * come from the shared search-radius policy; this action never widens it.
  */
 
+import { parseRadiusMeters } from "@/lib/location/search-radius";
 import { getNearbyPosts } from "@/lib/data/nearby-posts";
 import { getProductsPaginated } from "@/lib/data/products";
 import type { NearbyCursor, NearbyPost } from "@/lib/data/nearby-posts";
 import type { InitialProductStateType } from "@/types/product.types";
-
-/** Clamp bounds for the radius the client is allowed to request. */
-const MIN_RADIUS_METERS = 100; // 100m
-const MAX_RADIUS_METERS = 160000; // 160km (100 miles) hard cap (matches HomeClient MAX_RADIUS)
 
 export interface FetchNearbyListingsParams {
   lat: number;
@@ -77,7 +73,7 @@ export async function fetchNearbyListings({
     };
   }
 
-  const clampedRadius = Math.max(MIN_RADIUS_METERS, Math.min(MAX_RADIUS_METERS, radius));
+  const clampedRadius = parseRadiusMeters(radius) ?? 40000;
 
   try {
     const result = await getNearbyPosts({

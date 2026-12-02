@@ -92,6 +92,30 @@ describe("category feed policy", () => {
     expect((props.initialLocation as { country: string }).country).toBe("US");
   });
 
+  test("a 100 km explicit radius survives the SSR nearby fetch and reaches the rendered shell", async () => {
+    serverLocation = {
+      lat: 40.7128,
+      lng: -74.006,
+      radius: 100000,
+      country: "US",
+      source: "manual",
+      approximate: false,
+    };
+
+    const result = await CategoryPageContent({
+      type: "food",
+      searchParams: Promise.resolve({ lat: "40.7128", lng: "-74.006", radius: "100000" }),
+    });
+    const props = homeClientProps(result);
+
+    // The old 50 km parser cap would have turned this into 50000 here.
+    expect(nearbyCalls).toEqual([{ radiusMeters: 100000, postType: "food" }]);
+    expect(paginatedCalls).toHaveLength(0);
+    expect(props.radiusMeters).toBe(100000);
+    expect(props.radiusSource).toBe("explicit");
+    expect(props.nearbyPosts).toEqual([]);
+  });
+
   test("a listing tab with no resolvable location renders the local shell and never the global feed", async () => {
     const result = await CategoryPageContent({
       type: "food",

@@ -9,7 +9,7 @@ import { getAuthSession } from "@/lib/data/auth";
 import { getNearbyPosts } from "@/lib/data/nearby-posts";
 import { getProductsPaginated } from "@/lib/data/products";
 import { getDefaultSearchDistance } from "@/lib/location/default-distance";
-import { parseExplicitRadiusMeters, resolveServerRadius } from "@/lib/location/search-radius";
+import { parseRadiusMeters, resolveServerRadius } from "@/lib/location/search-radius";
 import { resolveServerLocation, type ResolvedServerLocation } from "@/lib/location/server-location";
 import { generateBreadcrumbJsonLd, safeJsonLdStringify } from "@/lib/jsonld";
 import { generatePageMetadata, siteConfig } from "@/lib/metadata";
@@ -116,7 +116,7 @@ export default async function Home({ searchParams }: PageProps) {
   // Preserve a user-chosen radius exactly; only a regional default may be
   // re-derived when the client later resolves a different country.
   const { radiusMeters: effectiveRadiusMeters, source: radiusSource } = resolveServerRadius({
-    explicitRadiusMeters: parseExplicitRadiusMeters(params.radius),
+    explicitRadiusMeters: parseRadiusMeters(params.radius),
     profileRadiusMeters: customProfileRadiusMeters,
     locationRadiusMeters: locationParams?.radius,
     dbRadiusMeters: dbDistance.radiusMeters,

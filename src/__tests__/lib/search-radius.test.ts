@@ -3,7 +3,10 @@ import {
   DB_DEFAULT_KM_METERS,
   DB_DEFAULT_MILES_METERS,
   formatSearchRadius,
-  parseExplicitRadiusMeters,
+  MAX_RADIUS_METERS,
+  MIN_RADIUS_METERS,
+  parseRadiusMeters,
+  parseRadiusWithFallback,
   resolveClientRadiusMeters,
   resolveServerRadius,
 } from "@/lib/location/search-radius";
@@ -100,12 +103,18 @@ describe("search radius policy", () => {
     ).toEqual({ radiusMeters: 64374, source: "default" });
   });
 
-  test("parses and clamps an explicit radius in meters", () => {
-    expect(parseExplicitRadiusMeters(null)).toBeNull();
-    expect(parseExplicitRadiusMeters("")).toBeNull();
-    expect(parseExplicitRadiusMeters("not-a-number")).toBeNull();
-    expect(parseExplicitRadiusMeters("25000")).toBe(25000);
-    expect(parseExplicitRadiusMeters("50")).toBe(100);
-    expect(parseExplicitRadiusMeters("999999")).toBe(160000);
+  test("uses one parser and clamp contract for every caller", () => {
+    expect(MIN_RADIUS_METERS).toBe(100);
+    expect(MAX_RADIUS_METERS).toBe(160000);
+    expect(parseRadiusMeters(null)).toBeNull();
+    expect(parseRadiusMeters("")).toBeNull();
+    expect(parseRadiusMeters("not-a-number")).toBeNull();
+    expect(parseRadiusMeters("25000")).toBe(25000);
+    expect(parseRadiusMeters("1e3")).toBe(1000);
+    expect(parseRadiusMeters("100000")).toBe(100000);
+    expect(parseRadiusMeters("50")).toBe(100);
+    expect(parseRadiusMeters("999999")).toBe(160000);
+    expect(parseRadiusWithFallback("invalid")).toBe(5000);
+    expect(parseRadiusWithFallback("100000", 5000)).toBe(100000);
   });
 });

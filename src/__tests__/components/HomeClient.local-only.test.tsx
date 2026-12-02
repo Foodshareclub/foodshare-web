@@ -221,6 +221,16 @@ describe("HomeClient local-only feed", () => {
     await expectOnlyLocalRequests(25000);
   });
 
+  test("a 100 km explicit radius survives to the nearby fetch and the rendered empty state", async () => {
+    resolverLocation = { latitude: 40.7128, longitude: -74.006, country: "US", source: "gps" };
+    render(<HomeClient initialProducts={[]} productType="food" radiusMeters={100000} radiusSource="explicit" />);
+
+    expect(await screen.findByText("Nothing shared within 62.1 miles yet")).toBeTruthy();
+    // 100 km is the metric value the URL requested. In a US unit context the
+    // empty state formats it in miles; the fetch must still carry 100000 m.
+    await expectOnlyLocalRequests(100000);
+  });
+
   test("a saved profile radius is preserved instead of being replaced by the regional default", async () => {
     resolverLocation = { latitude: 40.7128, longitude: -74.006, country: "US", source: "gps" };
     render(<HomeClient initialProducts={[]} productType="food" radiusMeters={5000} radiusSource="profile" />);

@@ -10,7 +10,7 @@ import {
   resolveApproximateLocationFromHeaders,
 } from "@/lib/location/approximate-location";
 import { getDefaultSearchDistance } from "@/lib/location/default-distance";
-import { parseExplicitRadiusMeters } from "@/lib/location/search-radius";
+import { parseRadiusMeters } from "@/lib/location/search-radius";
 import { resolvePublicIpLocation } from "@/lib/location/ip-geolocator";
 import { cookies, headers } from "next/headers";
 
@@ -99,7 +99,7 @@ export async function resolveServerLocation({
   // The radius is independent of where the coordinates come from. Parsing it
   // once means a cookie/edge/IP location still honors ?radius= and a malformed
   // value can never become NaN downstream.
-  const explicitRadius = parseExplicitRadiusMeters(searchParams.radius);
+  const explicitRadius = parseRadiusMeters(searchParams.radius);
 
   // Read request hints once. A manually shared lat/lng link still benefits
   // from the visitor's edge/cookie country for its default radius and unit.

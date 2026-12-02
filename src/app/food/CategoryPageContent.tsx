@@ -7,7 +7,7 @@ import { getNearbyPosts } from "@/lib/data/nearby-posts";
 import { getProductsPaginated } from "@/lib/data/products";
 import { generateItemListJsonLd, safeJsonLdStringify } from "@/lib/jsonld";
 import { getDefaultSearchDistance } from "@/lib/location/default-distance";
-import { parseExplicitRadiusMeters, resolveServerRadius } from "@/lib/location/search-radius";
+import { parseRadiusMeters, resolveServerRadius } from "@/lib/location/search-radius";
 import { resolveServerLocation } from "@/lib/location/server-location";
 import { categoryMetadata, generatePageMetadata, siteConfig } from "@/lib/metadata";
 import { createRequestLogger } from "@/lib/structured-logger";
@@ -91,7 +91,7 @@ export default async function CategoryPageContent({ type, searchParams }: { type
   // only a regional default is re-derived when the client later resolves a
   // different country than SSR did.
   const { radiusMeters: effectiveRadiusMeters, source: radiusSource } = resolveServerRadius({
-    explicitRadiusMeters: parseExplicitRadiusMeters(params.radius),
+    explicitRadiusMeters: parseRadiusMeters(params.radius),
     profileRadiusMeters: customProfileRadiusMeters,
     locationRadiusMeters: locationParams?.radius,
     dbRadiusMeters: dbDistance.radiusMeters,

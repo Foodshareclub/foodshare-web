@@ -1,4 +1,5 @@
 import { decodeNearbyCursor, encodeNearbyCursor } from "@/lib/api/listing-cursor";
+import { parseRadiusMeters } from "@/lib/location/search-radius";
 import { getNearbyPosts } from "@/lib/data/nearby-posts";
 import { NextResponse } from "next/server";
 
@@ -10,10 +11,9 @@ import { NextResponse } from "next/server";
  * limiter, so infinite scroll with a detected location exhausted the same
  * budget that real writes share.
  *
- * Radius clamping stays here, server-side. The client also clamps, and it
- * used to be free to disagree: a client that asked for 500 km got 50 km back
- * and the response told it what actually happened. That contract is
- * preserved — `radius` in the response is the radius used.
+ * Radius parsing/clamping uses the shared 160 km policy. The response's
+ * `radius` is the radius actually used, so the client can keep its own state
+ * honest even after a hand-edited URL is clamped.
  *
  * `private` rather than `public` caching: the result is scoped to a
  * coordinate pair supplied in the URL, and while the coordinates do not
@@ -21,11 +21,8 @@ import { NextResponse } from "next/server";
  * through a shared cache.
  */
 
-/** Clamp bounds for the radius the client is allowed to request. */
-const MIN_RADIUS_METERS = 100; // 100m
-const MAX_RADIUS_METERS = 160000; // 160km (100 miles) hard cap (matches HomeClient MAX_RADIUS)
-
 const LIMIT = 20;
+const DEFAULT_RADIUS_METERS = 40000;
 
 /**
  * Coordinates are user input and go straight into a PostGIS envelope, so they
@@ -49,10 +46,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "Invalid coordinates (lat, lng)" }, { status: 400 });
   }
 
-  const requestedRadius = Number(searchParams.get("radius"));
-  const radius = Number.isFinite(requestedRadius)
-    ? Math.max(MIN_RADIUS_METERS, Math.min(MAX_RADIUS_METERS, requestedRadius))
-    : 40000;
+  const radius = parseRadiusMeters(searchParams.get("radius")) ?? DEFAULT_RADIUS_METERS;
 
   const postType = searchParams.get("type") ?? "food";
   const searchTerm = searchParams.get("q") ?? undefined;

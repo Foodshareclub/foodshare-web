@@ -15,6 +15,10 @@ export const DB_DEFAULT_KM = 40;
 export const DB_DEFAULT_MILES_METERS = Math.round(DB_DEFAULT_MILES * METERS_PER_MILE); // 64374
 export const DB_DEFAULT_KM_METERS = DB_DEFAULT_KM * 1000; // 40000
 
+/** The single radius bounds contract for URL parsing, the feed and the route. */
+export const MIN_RADIUS_METERS = 100;
+export const MAX_RADIUS_METERS = 160000; // 160 km / 100 miles
+
 /** Why the tab is searching at its current radius. */
 export type RadiusSource = "explicit" | "profile" | "default";
 
@@ -51,15 +55,28 @@ export function resolveServerRadius({
   };
 }
 
+/** Clamp any finite radius into the one supported range. */
+export function clampRadiusMeters(meters: number): number {
+  if (!Number.isFinite(meters)) return MIN_RADIUS_METERS;
+  return Math.max(MIN_RADIUS_METERS, Math.min(MAX_RADIUS_METERS, meters));
+}
+
 /**
- * Parses an explicit `?radius=` value in meters. Returns null when absent or
- * invalid, and clamps to the same bounds as the server (100 m..160 km).
+ * The one radius parser. Takes a URL value or number, returns null when absent
+ * or malformed, and otherwise clamps to [100 m, 160 km].
  */
-export function parseExplicitRadiusMeters(raw?: string | null): number | null {
-  if (raw === null || raw === undefined || raw.trim() === "") return null;
-  const parsed = Number.parseInt(raw, 10);
-  if (!Number.isFinite(parsed)) return null;
-  return Math.max(100, Math.min(160000, parsed));
+export function parseRadiusMeters(value?: string | number | null): number | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "string" && value.trim() === "") return null;
+  // Number(), not parseInt(): a URL value like "1e3" is a valid 1 km radius,
+  // while a malformed suffix must be rejected rather than silently truncated.
+  const parsed = typeof value === "number" ? value : Number(value.trim());
+  return Number.isFinite(parsed) ? clampRadiusMeters(Math.round(parsed)) : null;
+}
+
+/** UI/search-box adapter: a malformed value falls back to the supported default. */
+export function parseRadiusWithFallback(value?: string | number | null, fallback = 5000): number {
+  return parseRadiusMeters(value) ?? clampRadiusMeters(fallback);
 }
 
 /**

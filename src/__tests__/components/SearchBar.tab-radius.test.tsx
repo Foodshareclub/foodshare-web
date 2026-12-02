@@ -83,4 +83,13 @@ describe("SearchBar tab radius", () => {
 
     expect(screen.getByTestId("selected-distance").textContent).toBe("25 km");
   });
+
+  test("does not reduce a 100 km explicit radius to 50 km", () => {
+    mockParams = new URLSearchParams("radius=100000");
+    useUIStore.setState({ tabSearch: { radiusMeters: 64374, country: "DE" } });
+
+    render(<SearchBar onSearchClick={mock()} />);
+
+    expect(screen.getByTestId("selected-distance").textContent).toBe("100 km");
+  });
 });
