@@ -41,12 +41,12 @@ export default function NavbarLogo({ onNavigate, isCompact = false }: NavbarLogo
       aria-label="Go to homepage"
     >
       <Image
-        src="/straw.svg"
+        src="/app-logo.png"
         alt="Foodshare logo"
         width={isCompact ? 36 : 40}
         height={isCompact ? 36 : 40}
         className={cn(
-          "transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
+          "rounded-[9px] object-cover shadow-[0_3px_10px_rgba(46,125,50,0.28)] transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
           isCompact ? "w-9 h-9" : "w-10 h-10",
         )}
         priority
