@@ -1,5 +1,6 @@
 "use client";
 
+import { SacramentoDonationCard } from "@/components/oneProduct/SacramentoDonationCard";
 import { useState } from "react";
 
 import { updateRoom } from "@/app/actions/chat";
@@ -242,6 +243,8 @@ export function OneProduct({ chat, product, buttonValue, navigateHandler, size, 
               </p>
             </div>
           )}
+
+          <SacramentoDonationCard listing={product} />
 
           {/* Transportation */}
           {product.transportation && (

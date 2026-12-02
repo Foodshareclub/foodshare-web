@@ -2,6 +2,7 @@
 
 const STAR_VALUES = [1, 2, 3, 4, 5] as const;
 
+import { SacramentoDonationCard } from "@/components/oneProduct/SacramentoDonationCard";
 import { togglePostLike } from "@/app/actions/post-engagement";
 import { PostTypeBadge } from "@/components/post/PostTypeBadge";
 import { ReportPostDialog } from "@/components/reports";
@@ -298,6 +299,8 @@ export function PostDetailContent({
           </section>
 
           {/* Description */}
+          <SacramentoDonationCard listing={post} />
+
           {post.post_description?.trim() && (
             <section className={section} aria-labelledby="pd-about">
               <div

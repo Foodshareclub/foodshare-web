@@ -45,6 +45,7 @@ export type InitialProductStateType = {
   post_type: string;
   /** Partner network status, verbatim. Only set on network-managed listings. */
   partner_status?: string | null;
+  network_key?: string | null;
   /** Machine-readable weekly hours; null means unknown, never closed. */
   opening_hours?: WeeklyHours | null;
   /** IANA zone the hours are evaluated in. */
