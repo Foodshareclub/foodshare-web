@@ -300,33 +300,9 @@ export async function getNearbyPosts(options: NearbyPostsOptions): Promise<Nearb
     throw new Error(`Failed to fetch nearby posts: ${error.message}`);
   }
 
-  let items = (data ?? []) as NearbyPost[];
-
-  // Regions with only community fridges / foodbanks (e.g. Sacramento) have 0
-  // peer-to-peer `post_type = 'food'` rows. Fall back on page 1 so the Food tab
-  // still surfaces local food-sharing resources.
-  let usedFoodFallback = false;
-  if (items.length === 0 && validatedType === "food" && cursor === null) {
-    const FOOD_SHARING_TYPES = new Set(["food", "fridge", "foodbank", "zerowaste", "vegan"]);
-    const fallbackRes = await supabase.rpc("get_nearby_posts", {
-      user_lat: lat,
-      user_lng: lng,
-      radius_meters: radiusMeters,
-      post_type_filter: null,
-      cursor_distance: null,
-      cursor_id: null,
-      page_limit: Math.min(limit * 2, 40),
-    });
-    if (!fallbackRes.error && Array.isArray(fallbackRes.data)) {
-      items = (fallbackRes.data as NearbyPost[]).filter((p) =>
-        FOOD_SHARING_TYPES.has((p.post_type ?? "").toLowerCase()),
-      );
-      usedFoodFallback = true;
-    }
-  }
-
-  const hasMore = !usedFoodFallback && items.length > limit;
-  const resultItems = items.slice(0, limit);
+  const items = (data ?? []) as NearbyPost[];
+  const hasMore = items.length > limit;
+  const resultItems = hasMore ? items.slice(0, limit) : items;
 
   // Keyset cursor = the (distance, id) of the last returned row. Combined with
   // ORDER BY distance ASC, id DESC, the next page's resume predicate is:

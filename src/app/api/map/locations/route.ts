@@ -79,12 +79,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     Number.isFinite(requested) && requested > 0 ? Math.min(Math.floor(requested), MAX_LIMIT) : DEFAULT_LIMIT;
 
   try {
-    let locations: LocationType[] = await getNearbyLocations(bounds, productType, limit);
-    if (locations.length === 0 && productType === "food") {
-      const FOOD_SHARING_TYPES = new Set(["food", "fridge", "foodbank", "zerowaste", "vegan"]);
-      const allNearby = await getNearbyLocations(bounds, undefined, limit);
-      locations = allNearby.filter((loc) => FOOD_SHARING_TYPES.has((loc.post_type ?? "").toLowerCase()));
-    }
+    const locations: LocationType[] = await getNearbyLocations(bounds, productType, limit);
     return NextResponse.json(
       { locations },
       { headers: { "Cache-Control": "public, max-age=15, stale-while-revalidate=45" } },
