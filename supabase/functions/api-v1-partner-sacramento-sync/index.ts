@@ -59,9 +59,9 @@ async function sync(requestId: string): Promise<Response> {
         .filter((action) => action.hasCover)
         .map((action) => action.sourceId),
     );
-    const sites = [];
+    const sites: (typeof publishable[number] & { coverUrl: string | null })[] = [];
     for (const site of publishable) {
-      let coverUrl = null;
+      let coverUrl: string | null = null;
       if (!covered.has(site.sourceId)) {
         if (site.sourcePhotoUrl) {
           coverUrl = await stagePhoto(site.sourcePhotoUrl).catch(() => null);
