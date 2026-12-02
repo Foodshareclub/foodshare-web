@@ -140,7 +140,7 @@ function Navbar({
       {/* SINGLE MERGED NAVBAR - Always Visible */}
       <header
         className={cn(
-          "navbar sticky top-0 z-[100] w-full border-b border-border/50 transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]",
+          "navbar sticky top-0 z-[100] isolate w-full border-b border-border/50 transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]",
           navbarBg,
         )}
         style={{
@@ -149,14 +149,14 @@ function Navbar({
           perspective: 1000,
         }}
       >
+        <GradientBackground />
         {/* Stable primary row; search moves below the actions on smaller screens. */}
         <div
           className={cn(
             LISTING_CONTAINER,
-            "relative isolate z-20 grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-3 py-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:py-3.5",
+            "relative z-20 grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-3 py-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:py-3.5",
           )}
         >
-          <GradientBackground />
           {/* Keep the logo and actions outside the scrollable category region. */}
           <div className="shrink-0">
             <NavbarLogo onNavigate={handleLogoClick} />
