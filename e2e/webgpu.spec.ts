@@ -15,12 +15,13 @@ import { expect, test, type Page } from "@playwright/test";
  * Mirrors the decorative shader's own gates so the paint test skips only where the
  * effect is deliberately disabled, and fails where it should have rendered.
  *
- * This must run in a throwaway context: on the SwiftShader Vulkan backend a
- * second `requestAdapter()` drops the live device's instance, so probing the
- * page under test tears down the very device the assertion waits for.
+ * It must run on a navigated document: `about:blank` is not a secure context and
+ * has no `navigator.gpu`, so probing it would skip the test everywhere. It must
+ * also never share a document with the canvas it checks: on the SwiftShader
+ * Vulkan backend a second `requestAdapter()` drops that document's live device.
  */
-async function canRenderWebGPU(probe: Page): Promise<boolean> {
-  return probe.evaluate(async () => {
+async function canRenderWebGPU(page: Page): Promise<boolean> {
+  return page.evaluate(async () => {
     type GPULike = { requestAdapter(): Promise<{ requestDevice(): Promise<{ destroy(): void }> } | null> };
     const nav = navigator as Navigator & { gpu?: GPULike; connection?: { saveData?: boolean } };
     if (!nav.gpu || nav.connection?.saveData) return false;
@@ -72,16 +73,15 @@ test.describe("WebGPU Rendering", () => {
     await expect(backgroundElement).toBeVisible();
   });
 
-  test("paints the GPU background when a WebGPU adapter is available", async ({ browser, page }) => {
-    // Probe before the app's page exists, then close the probe so nothing it
-    // created can outlive it and pull the rug from under the app's device.
-    const probeContext = await browser.newContext();
-    let supported: boolean;
-    try {
-      supported = await canRenderWebGPU(await probeContext.newPage());
-    } finally {
-      await probeContext.close();
-    }
+  test("paints the GPU background when a WebGPU adapter is available", async ({ page }) => {
+    // A slow navigation plus the cold pipeline must not surface as a bare test
+    // timeout instead of the assertion it deserves.
+    test.setTimeout(90_000);
+
+    // `/api/ready` is a navigated, secure app route with no canvas: the probe
+    // gets a real `navigator.gpu` and the effect still gets a fresh document.
+    await page.goto("/api/ready");
+    const supported = await canRenderWebGPU(page);
     test.skip(!supported, "This browser cannot create a WebGPU device; the fallback test covers it.");
 
     await page.goto("/auth/login");
