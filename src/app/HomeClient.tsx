@@ -231,7 +231,6 @@ export function HomeClient({
         setNearbyCursor(result.nextCursor);
         setProductsCursor(null);
         setExtraProducts([]);
-        setHasAttemptedLoadMore(false);
         locationRef.current = { lat, lng, queryRadius: radius };
       }
     } finally {
@@ -276,7 +275,6 @@ export function HomeClient({
       }
 
       setIsFetchingMore(true);
-      setHasAttemptedLoadMore(true);
       try {
         const { lat, lng, queryRadius } = locationRef.current;
         const result = await requestNearbyListings({
@@ -308,7 +306,6 @@ export function HomeClient({
     // Non-location mode: id-based keyset pagination (separate cursor scheme).
     if (hasMore && productsCursor !== null) {
       setIsFetchingMore(true);
-      setHasAttemptedLoadMore(true);
       try {
         const result = await requestListingPage(productType, productsCursor, searchTerm);
         if (result.success) {
