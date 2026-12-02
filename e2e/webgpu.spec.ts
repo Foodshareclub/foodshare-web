@@ -17,8 +17,9 @@ import { expect, test, type Page } from "@playwright/test";
  *
  * It must run on a navigated document: `about:blank` is not a secure context and
  * has no `navigator.gpu`, so probing it would skip the test everywhere. It must
- * also never share a document with the canvas it checks: on the SwiftShader
- * Vulkan backend a second `requestAdapter()` drops that document's live device.
+ * also never share a document with the canvas it checks: in the failing CI trace
+ * a second `requestAdapter()` on that page was followed within 64 ms by Dawn
+ * dropping the page's live device.
  */
 async function canRenderWebGPU(page: Page): Promise<boolean> {
   return page.evaluate(async () => {
@@ -74,9 +75,9 @@ test.describe("WebGPU Rendering", () => {
   });
 
   test("paints the GPU background when a WebGPU adapter is available", async ({ page }) => {
-    // A slow navigation plus the cold pipeline must not surface as a bare test
-    // timeout instead of the assertion it deserves.
-    test.setTimeout(90_000);
+    // Two navigations (30s each) plus the 45s paint budget must fit inside the
+    // test's own timeout, so a slow load cannot mask the assertion.
+    test.setTimeout(120_000);
 
     // `/api/ready` is a navigated, secure app route with no canvas: the probe
     // gets a real `navigator.gpu` and the effect still gets a fresh document.
