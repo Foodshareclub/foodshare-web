@@ -9,6 +9,9 @@
 [functions.api-v1-partner-lacf-sync]
 verify_jwt = false
 
+[functions.api-v1-partner-sacramento-sync]
+verify_jwt = false
+
 [functions.api-v1-cache]
 verify_jwt = false
 

@@ -58,7 +58,7 @@ export interface ProcessQueueResult {
  * workers cannot own the same pending or stale row.
  *
  * @param batchSize rows to process in this call.
- * @param dryRun claim + report without calling the pipeline.
+ * @param dryRun preview eligible rows without claiming them.
  */
 // deno-lint-ignore no-explicit-any
 export async function processEnrichQueue(
@@ -74,15 +74,14 @@ export async function processEnrichQueue(
     failed: 0,
   };
 
-  const claimed = await claimEnrichQueue(supabase, batchSize);
+  const claimed = await claimEnrichQueue(supabase, batchSize, dryRun);
+  if (dryRun) return { ...result, processed: claimed.length };
   if (!claimed || claimed.length === 0) return result;
 
   for (const row of claimed) {
     const rowId = row.id as number;
     const postId = row.post_id as number;
     result.processed++;
-
-    if (dryRun) continue;
 
     try {
       const out = await enrichListing({ post_id: postId }, supabase);

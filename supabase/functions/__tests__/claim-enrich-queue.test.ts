@@ -84,3 +84,17 @@ Deno.test("empty cover queue performs no mutation and read errors propagate", as
     "database unavailable",
   );
 });
+
+Deno.test("cover queue preview returns candidates without claiming them", async () => {
+  const candidates = [{ id: 1, post_id: 101 }];
+  const query = {
+    select: () => query,
+    or: () => query,
+    order: () => query,
+    limit: (limit: number) => {
+      assertEquals(limit, 1);
+      return { data: candidates, error: null };
+    },
+  };
+  assertEquals(await claimEnrichQueue({ from: () => query }, 1, true), candidates);
+});

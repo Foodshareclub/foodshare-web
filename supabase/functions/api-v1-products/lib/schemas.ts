@@ -71,6 +71,7 @@ export const listQuerySchema = z.object({
   id: z.string().optional(),
   include: z.string().optional(), // e.g., "owner,related"
   postType: z.enum([
+    "pantry",
     "food",
     "thing",
     "borrow",

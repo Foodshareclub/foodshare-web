@@ -43,7 +43,7 @@ export const REVIEWED_PROFILE_LISTING_IDS: ReadonlySet<number> = new Set([
   11591, // "Hollnagel "
 ]);
 
-const DIRECTORY_TYPES = new Set(["foodbank", "fridge", "organisation"]);
+const DIRECTORY_TYPES = new Set(["foodbank", "pantry", "fridge", "organisation"]);
 const PEER_LISTING_TYPES = new Set(["food", "thing", "wanted", "borrow"]);
 
 const SYNTHETIC_TEST_TITLES = new Set([

@@ -2,7 +2,7 @@
  * PostgREST's representation limit must never be used to bound an UPDATE.
  */
 // deno-lint-ignore no-explicit-any
-export async function claimEnrichQueue(supabase: any, batchSize: number) {
+export async function claimEnrichQueue(supabase: any, batchSize: number, dryRun = false) {
   if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 100) {
     throw new Error("Cover queue batch size must be an integer from 1 to 100");
   }
@@ -11,10 +11,11 @@ export async function claimEnrichQueue(supabase: any, batchSize: number) {
     new Date(now.getTime() - 600_000).toISOString()
   })`;
   const { data: candidates, error: readError } = await supabase
-    .from("listing_enrich_queue").select("id").or(eligible)
+    .from("listing_enrich_queue").select("id, post_id").or(eligible)
     .order("created_at").order("id").limit(batchSize);
   if (readError) throw readError;
   if (!candidates?.length) return [];
+  if (dryRun) return candidates;
   // Rechecking eligibility makes simultaneous selectors safe: a row claimed
   // by another worker no longer matches pending or the stale cutoff.
   const { data, error } = await supabase.from("listing_enrich_queue")

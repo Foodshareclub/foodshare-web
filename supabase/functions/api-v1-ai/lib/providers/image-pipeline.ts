@@ -1140,7 +1140,7 @@ export async function enrichListing(
   }
 
   const postType = post.post_type || "food";
-  const isLocation = postType === "fridge" || postType === "foodbank";
+  const isLocation = postType === "fridge" || postType === "foodbank" || postType === "pantry";
   const name = post.post_name || "";
   const address = post.post_address || undefined;
   // posts has no city/state columns — the host listing carries them, plus the
