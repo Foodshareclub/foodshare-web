@@ -8,24 +8,11 @@ import { useLocationResolver } from "@/hooks/useLocationResolver";
 import { encodeNearbyCursor } from "@/lib/api/listing-cursor";
 import type { NearbyCursor, NearbyPost } from "@/lib/data/nearby-posts";
 import { isLegacyHardcodedCoordinates } from "@/lib/location/approximate-location";
-import { MAX_NEARBY_RADIUS_METERS, fetchNearbyWithExpansion, nextRadiusStep } from "@/lib/location/nearby-expansion";
 import { type Coordinates, useUIStore } from "@/store/zustand/useUIStore";
 import type { InitialProductStateType } from "@/types/product.types";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-
-const MAX_RADIUS_METERS = MAX_NEARBY_RADIUS_METERS;
-
-/** Format distance for display - miles for US (en), km for others */
-function formatDistance(meters: number, locale: string): string {
-  if (locale === "en") {
-    const miles = meters / 1609.34;
-    return `${Math.round(miles)} miles`;
-  }
-  const km = meters / 1000;
-  return `${Math.round(km)} km`;
-}
 
 // ============================================================================
 // Feed requests
@@ -150,8 +137,6 @@ export function HomeClient({
   const searchParams = useSearchParams();
   const router = useRouter();
   const t = useTranslations();
-  const hasExplicitDistance = searchParams.get("distance") === "nearby";
-  const locale = useLocale();
 
   // Get stored location from Zustand
   const userLocation = useUIStore((state) => state.userLocation);
@@ -164,6 +149,7 @@ export function HomeClient({
   // Used only for the "Nothing shared within X" empty message, so it reflects
   // the genuine local radius, not the grown expansion radius.
   const [displayRadius, setDisplayRadius] = useState(radiusMeters);
+  const locale = useLocale();
   const [isFetchingNearby, setIsFetchingNearby] = useState(false);
 
   // Auto-resolve user location with permissions query and IP approximation fallback
@@ -240,26 +226,20 @@ export function HomeClient({
   const fetchNearby = useCallback(async (lat: number, lng: number, radius: number, postType: string) => {
     setIsFetchingNearby(true);
     try {
-      // Widen the first page until it has rows: an approximate (IP) location
-      // can sit in an empty area while listings exist a little further out.
-      const { page: result, radius: usedRadius } = await fetchNearbyWithExpansion(
-        (r) => requestNearbyListings({ lat, lng, radius: r, postType, cursor: null }),
-        radius,
-      );
-      // A location-scoped tab stays location-scoped even when the location is
-      // approximate: an empty nearby result renders the empty state instead of
-      // silently replacing the tab with the global feed.
+      // A location-scoped tab stays location-scoped within the requested
+      // radius: an empty nearby result renders the empty state instead of
+      // silently widening the search or replacing the tab with the global feed.
+      const result = await requestNearbyListings({ lat, lng, radius, postType, cursor: null });
       if (result.success) {
         setClientNearbyPosts(result.data);
         setIsClientLocationFiltered(true);
-        // displayRadius captures the user's configured radius at first load.
         setDisplayRadius(radius);
         setHasMore(result.hasMore);
         setNearbyCursor(result.nextCursor);
         setProductsCursor(null);
         setExtraProducts([]);
         setHasAttemptedLoadMore(false);
-        locationRef.current = { lat, lng, queryRadius: usedRadius };
+        locationRef.current = { lat, lng, queryRadius: radius };
       }
     } finally {
       setIsFetchingNearby(false);
@@ -298,10 +278,9 @@ export function HomeClient({
 
     // Location mode: keyset pagination with radius expansion on drain.
     if (effectiveIsLocationFiltered && locationRef.current) {
-      const canPageCurrentTier = hasMore && nearbyCursor !== null;
-      const atRadiusCap = locationRef.current.queryRadius >= MAX_RADIUS_METERS;
-      if (!canPageCurrentTier && (atRadiusCap || hasExplicitDistance || !!searchTerm)) {
-        // Exhausted at max radius — feed is genuinely done.
+      // Page forward only within the requested radius. A drained tier is the
+      // end of a local feed; widening it would show items outside the radius.
+      if (!hasMore || nearbyCursor === null) {
         setHasMore(false);
         return;
       }
@@ -310,38 +289,21 @@ export function HomeClient({
       setHasAttemptedLoadMore(true);
       try {
         const { lat, lng, queryRadius } = locationRef.current;
-        // Within the current tier: page forward with the cursor.
-        // Tier drained: widen the radius and re-query from the SAME cursor —
-        // the keyset predicate excludes all already-seen rows, so a wider net
-        // can only surface farther items (no dupes, no skips).
-        // Same cursor either way: paging forward and widening the radius both
-        // resume from the last row the client has seen, which is what keeps
-        // the already-seen rows out of the wider query.
-        const usingCursor = nearbyCursor;
-        const radius = canPageCurrentTier ? queryRadius : nextRadiusStep(queryRadius);
-
         const result = await requestNearbyListings({
           lat,
           lng,
-          radius,
+          radius: queryRadius,
           postType: productType,
           searchTerm,
-          cursor: usingCursor,
+          cursor: nearbyCursor,
         });
 
         if (result.success) {
           if (result.data.length > 0) {
             appendDeduped(result.data);
           }
-          locationRef.current = { lat, lng, queryRadius: radius };
           setHasMore(result.hasMore);
           setNearbyCursor(result.nextCursor);
-
-          // Tier drained but a larger radius remains: keep infinite scroll
-          // armed so the next trigger expands the net again.
-          if (!result.hasMore && radius < MAX_RADIUS_METERS && !hasExplicitDistance && !searchTerm) {
-            setHasMore(true);
-          }
         } else {
           setPaginationFailed(true);
         }
@@ -384,7 +346,6 @@ export function HomeClient({
     effectiveIsLocationFiltered,
     productType,
     searchTerm,
-    hasExplicitDistance,
     baseProducts,
     appendDeduped,
   ]);
@@ -490,6 +451,7 @@ export function HomeClient({
           isLocationFiltered={effectiveIsLocationFiltered}
           radiusMeters={displayRadius}
           locale={locale}
+          country={initialLocation?.country}
           onClearSearch={searchTerm ? handleClearSearch : undefined}
         />
       )}

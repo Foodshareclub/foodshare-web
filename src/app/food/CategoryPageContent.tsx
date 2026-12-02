@@ -8,7 +8,6 @@ import { getProductsPaginated } from "@/lib/data/products";
 import { generateItemListJsonLd, safeJsonLdStringify } from "@/lib/jsonld";
 import { parseSearchLocation, parseSearchRadius } from "@/lib/listing-search";
 import { getDefaultSearchDistance } from "@/lib/location/default-distance";
-import { fetchNearbyWithExpansion } from "@/lib/location/nearby-expansion";
 import { resolveServerLocation } from "@/lib/location/server-location";
 import { categoryMetadata, generatePageMetadata, siteConfig } from "@/lib/metadata";
 import { createRequestLogger } from "@/lib/structured-logger";
@@ -116,8 +115,6 @@ export default async function CategoryPageContent({ type, searchParams }: { type
         defaultRadius: customProfileRadiusMeters,
       })
     : null;
-  let isLocationFiltered = locationParams !== null;
-
   // Resolve DB default distance from backend (40 miles for US/imperial, 40 km for metric)
   const dbDistance = await getDefaultSearchDistance(locationParams?.country);
   const effectiveRadiusMeters = customProfileRadiusMeters ?? locationParams?.radius ?? dbDistance.radiusMeters;
@@ -130,55 +127,46 @@ export default async function CategoryPageContent({ type, searchParams }: { type
       hasMore: false,
       nextCursor: null,
     };
-    let nearbyRadius = locationParams.radius;
     try {
-      // Use the user's configured radius (NOT a hardcoded 50km) so the first
-      // page is genuinely local; widen only while it is empty. Expansion on
-      // scroll is handled client-side.
-      const expanded = await fetchNearbyWithExpansion(
-        (radiusMeters) =>
-          getNearbyPosts({
-            lat: locationParams.lat,
-            lng: locationParams.lng,
-            radiusMeters,
-            postType: productType === "challenge" ? null : productType,
-            searchTerm,
-            limit: 20,
-          }),
-        locationParams.radius,
-      );
-      nearbyResult = expanded.page;
-      nearbyRadius = expanded.radius;
+      // A tab is local within the requested radius. It does not silently widen
+      // the search when the radius is empty: that showed listings up to 160 km
+      // away under a 5 km setting, which is neither local nor the stated radius.
+      nearbyResult = await getNearbyPosts({
+        lat: locationParams.lat,
+        lng: locationParams.lng,
+        radiusMeters: locationParams.radius,
+        postType: productType === "challenge" ? null : productType,
+        searchTerm,
+        limit: 20,
+      });
     } catch (error) {
       initialLoadFailed = true;
       logger.error("Failed to fetch nearby posts", error);
     }
-    if (isLocationFiltered) {
-      return (
-        <Suspense fallback={<ProductsPageSkeleton />}>
-          <HomeClient
-            key={`${productType}:${searchTerm}:${locationParams.lat}:${locationParams.lng}:${locationParams.radius}:${params.distance}`}
-            initialProducts={[]}
-            initialLoadFailed={initialLoadFailed}
-            searchTerm={searchTerm}
-            productType={productType}
-            nearbyPosts={nearbyResult.data}
-            isLocationFiltered={true}
-            radiusMeters={nearbyRadius}
-            initialHasMore={nearbyResult.hasMore}
-            initialNextCursor={nearbyResult.nextCursor}
-            initialLocation={{
-              latitude: locationParams.lat,
-              longitude: locationParams.lng,
-              city: locationParams.city,
-              country: locationParams.country,
-              source: locationParams.source,
-              approximate: locationParams.approximate,
-            }}
-          />
-        </Suspense>
-      );
-    }
+    return (
+      <Suspense fallback={<ProductsPageSkeleton />}>
+        <HomeClient
+          key={`${productType}:${searchTerm}:${locationParams.lat}:${locationParams.lng}:${locationParams.radius}:${params.distance}`}
+          initialProducts={[]}
+          initialLoadFailed={initialLoadFailed}
+          searchTerm={searchTerm}
+          productType={productType}
+          nearbyPosts={nearbyResult.data}
+          isLocationFiltered={true}
+          radiusMeters={locationParams.radius}
+          initialHasMore={nearbyResult.hasMore}
+          initialNextCursor={nearbyResult.nextCursor}
+          initialLocation={{
+            latitude: locationParams.lat,
+            longitude: locationParams.lng,
+            city: locationParams.city,
+            country: locationParams.country,
+            source: locationParams.source,
+            approximate: locationParams.approximate,
+          }}
+        />
+      </Suspense>
+    );
   }
 
   // No location filter - fetch paginated products of type

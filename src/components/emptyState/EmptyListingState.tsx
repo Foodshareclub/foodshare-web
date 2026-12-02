@@ -226,8 +226,13 @@ const EXPLORE_CATEGORIES = [
   { href: "/wanted", label: "Wanted", type: "wanted" },
 ];
 
-function formatDistance(meters: number, locale: string): string {
-  if (locale === "en") {
+const MILES_COUNTRIES = new Set(["US", "GB", "MM", "LR"]);
+
+function formatDistance(meters: number, locale: string, country?: string): string {
+  // A locale alone cannot choose the unit: "en" is used in both the US and
+  // Kenya. Prefer the resolved country; fall back to a region-qualified locale.
+  const usesMiles = country ? MILES_COUNTRIES.has(country.toUpperCase()) : locale === "en-US" || locale === "en_US";
+  if (usesMiles) {
     const miles = meters / 1609.34;
     return `${Math.round(miles)} miles`;
   }
@@ -241,6 +246,7 @@ export interface EmptyListingStateProps {
   isLocationFiltered?: boolean;
   radiusMeters?: number;
   locale?: string;
+  country?: string;
   onClearSearch?: () => void;
 }
 
@@ -250,6 +256,7 @@ export function EmptyListingState({
   isLocationFiltered = false,
   radiusMeters = 40000,
   locale = "en",
+  country,
   onClearSearch,
 }: EmptyListingStateProps) {
   const router = useRouter();
@@ -286,7 +293,7 @@ export function EmptyListingState({
     headline = `No listings matching "${searchTerm}"`;
     subheadline = `Nothing matched your search in your area. Be the first to add a listing in ${config.name} for your neighborhood!`;
   } else if (isLocationFiltered && radiusMeters) {
-    const formattedDist = formatDistance(radiusMeters, locale);
+    const formattedDist = formatDistance(radiusMeters, locale, country);
     headline = `Nothing shared within ${formattedDist} yet`;
     subheadline = `Be the first to post in your area! Help neighbors connect and reduce waste in your local community.`;
   }
