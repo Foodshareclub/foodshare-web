@@ -2,6 +2,7 @@ import { createAPIHandler } from "../_shared/api-handler.ts";
 import { logger } from "../_shared/logger.ts";
 import { requireServiceAuth } from "../_shared/service-auth.ts";
 import { getAdminClient } from "../_shared/supabase.ts";
+import { defaultCoverEnsureDependencies } from "../api-v1-images/lib/cover-ensure.ts";
 import { fetchDirectory } from "./notion.ts";
 import { stagePhoto } from "./photo.ts";
 import { readPublication, reviewDirectory, snapshotId, verifyStagedCovers } from "./publication.ts";
@@ -39,6 +40,65 @@ async function publish(request: Request): Promise<Response> {
   }
 }
 
+async function sync(requestId: string): Promise<Response> {
+  try {
+    const directory = await fetchDirectory();
+    const { publishable, held } = reviewDirectory(directory);
+    const admin = getAdminClient();
+    const plan = await admin.rpc("apply_sacramento_pantry_import", {
+      p_sites: publishable,
+      p_live: false,
+    });
+    if (plan.error || !Array.isArray(plan.data) || plan.data.length !== publishable.length) {
+      logger.warn("Sacramento pantry sync plan rejected", { code: plan.error?.code });
+      return Response.json({ outcome: "publication_rejected", held }, { status: 409 });
+    }
+    const dependencies = defaultCoverEnsureDependencies(admin, requestId);
+    const covered = new Set(
+      (plan.data as { sourceId: string; hasCover: boolean }[])
+        .filter((action) => action.hasCover)
+        .map((action) => action.sourceId),
+    );
+    const sites = [];
+    for (const site of publishable) {
+      let coverUrl = null;
+      if (!covered.has(site.sourceId)) {
+        if (site.sourcePhotoUrl) {
+          coverUrl = await stagePhoto(site.sourcePhotoUrl).catch(() => null);
+        }
+        if (!coverUrl) {
+          const bytes = await dependencies.generate({
+            title: site.postType === "fridge"
+              ? "Community fridge illustration"
+              : "Community pantry illustration",
+            description: site.description,
+            postType: site.postType,
+            images: [],
+          });
+          coverUrl = await stagePhoto(site.sourceId, () => Promise.resolve(bytes));
+        }
+      }
+      sites.push({ ...site, coverUrl });
+    }
+    if (await snapshotId(await fetchDirectory()) !== await snapshotId(directory)) {
+      return Response.json({ outcome: "directory_changed" }, { status: 409 });
+    }
+    const { data, error } = await admin.rpc("apply_sacramento_pantry_import", {
+      p_sites: sites,
+      p_live: true,
+    });
+    if (error) {
+      logger.warn("Sacramento pantry sync publication rejected", { code: error.code });
+      return Response.json({ outcome: "publication_rejected", held }, { status: 409 });
+    }
+    logger.info("Sacramento pantry sync completed", { count: sites.length, held: held.length });
+    return Response.json({ outcome: "ok", actions: data, held });
+  } catch {
+    logger.warn("Sacramento pantry sync failed");
+    return Response.json({ outcome: "sync_failed" }, { status: 502 });
+  }
+}
+
 Deno.serve(createAPIHandler({
   service: "api-v1-partner-sacramento-sync",
   version: "1.0.0",
@@ -47,9 +107,10 @@ Deno.serve(createAPIHandler({
   rateLimit: { limit: 6, windowMs: 60_000, keyBy: "ip" },
   routes: {
     POST: {
-      handler: async ({ request }) => {
+      handler: async ({ request, ctx }) => {
         requireServiceAuth(request);
         const params = new URL(request.url).searchParams;
+        if (params.get("mode") === "sync") return await sync(ctx?.requestId ?? "");
         if (params.get("mode") === "live") return await publish(request);
         const sourceId = params.get("stage_cover");
         if (!sourceId || !/^[0-9a-f-]{36}$/.test(sourceId)) {

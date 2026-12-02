@@ -1,5 +1,10 @@
 import { deepStrictEqual, rejects } from "node:assert";
-import { readPublication, reviewDirectory, snapshotId, verifyStagedCovers } from "./publication.ts";
+import {
+  readPublication,
+  reviewDirectory,
+  snapshotId,
+  verifyStagedCovers,
+} from "../api-v1-partner-sacramento-sync/publication.ts";
 
 const sourceId = "382bb00f-8f3e-8016-86b3-d3233ff715cc";
 const snapshot = "a".repeat(64);

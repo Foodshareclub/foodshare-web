@@ -1,5 +1,5 @@
 import { deepStrictEqual, throws } from "node:assert";
-import { parseDirectory } from "./notion.ts";
+import { parseDirectory } from "../api-v1-partner-sacramento-sync/notion.ts";
 
 const siteId = "382bb00f-8f3e-8016-86b3-d3233ff715cc";
 const infoId = "383bb00f-8f3e-8001-8798-f33085e14c77";

@@ -245,6 +245,40 @@ export async function getNearbyPosts(options: NearbyPostsOptions): Promise<Nearb
   cacheTag(CACHE_TAGS.PRODUCTS);
   if (postType) cacheTag(CACHE_TAGS.PRODUCTS_BY_TYPE(validatedType ?? postType));
 
+  async function fetchPage(pageCursor: NearbyCursor | null, pageLimit: number): Promise<NearbyPost[]> {
+    if (validatedType === "pantry") {
+      const params = new URLSearchParams({
+        view: "nearby",
+        lat: String(lat),
+        lng: String(lng),
+        radiusMeters: String(radiusMeters),
+        limit: String(pageLimit),
+      });
+      if (pageCursor) {
+        params.set("cursorDistance", String(pageCursor.distance));
+        params.set("cursorId", String(pageCursor.id));
+      }
+      const { data, error } = await supabase.functions.invoke(
+        `api-v1-pantries?${params}`,
+        { method: "GET" },
+      );
+      if (error || !Array.isArray(data?.data)) throw new Error("Failed to fetch nearby pantries");
+      return data.data as NearbyPost[];
+    }
+
+    const { data, error } = await supabase.rpc("get_nearby_posts", {
+      user_lat: lat,
+      user_lng: lng,
+      radius_meters: radiusMeters,
+      post_type_filter: validatedType,
+      cursor_distance: pageCursor?.distance ?? null,
+      cursor_id: pageCursor?.id ?? null,
+      page_limit: pageLimit,
+    });
+    if (error) throw new Error(`Failed to fetch nearby posts: ${error.message}`);
+    return (data ?? []) as NearbyPost[];
+  }
+
   if (searchTerm.trim()) {
     // The deployed RPC has no keyword argument. Scan bounded keyset pages so
     // matching listings beyond the first source page remain reachable. Resume
@@ -252,19 +286,9 @@ export async function getNearbyPosts(options: NearbyPostsOptions): Promise<Nearb
     const needle = searchTerm.trim().toLocaleLowerCase();
     const matches: NearbyPost[] = [];
     let scanCursor = cursor;
-    const batchSize = 100;
+    const batchSize = validatedType === "pantry" ? 99 : 100;
     for (let batch = 0; batch < 4; batch++) {
-      const { data, error } = await supabase.rpc("get_nearby_posts", {
-        user_lat: lat,
-        user_lng: lng,
-        radius_meters: radiusMeters,
-        post_type_filter: validatedType,
-        cursor_distance: scanCursor?.distance ?? null,
-        cursor_id: scanCursor?.id ?? null,
-        page_limit: batchSize + 1,
-      });
-      if (error) throw new Error(`Failed to fetch nearby posts: ${error.message}`);
-      const rows = (data ?? []) as NearbyPost[];
+      const rows = await fetchPage(scanCursor, batchSize + 1);
       for (let index = 0; index < Math.min(rows.length, batchSize); index++) {
         const row = rows[index];
         scanCursor = { distance: row.distance_meters, id: row.id };
@@ -286,21 +310,7 @@ export async function getNearbyPosts(options: NearbyPostsOptions): Promise<Nearb
 
   // page_limit is limit+1 so we can detect hasMore without a second round-trip;
   // the RPC's keyset predicate handles resume via cursor_distance/cursor_id.
-  const { data, error } = await supabase.rpc("get_nearby_posts", {
-    user_lat: lat,
-    user_lng: lng,
-    radius_meters: radiusMeters,
-    post_type_filter: validatedType,
-    cursor_distance: cursor?.distance ?? null,
-    cursor_id: cursor?.id ?? null,
-    page_limit: limit + 1,
-  });
-
-  if (error) {
-    throw new Error(`Failed to fetch nearby posts: ${error.message}`);
-  }
-
-  const items = (data ?? []) as NearbyPost[];
+  const items = await fetchPage(cursor, limit + 1);
   const hasMore = items.length > limit;
   const resultItems = hasMore ? items.slice(0, limit) : items;
 

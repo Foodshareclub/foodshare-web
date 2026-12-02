@@ -198,32 +198,45 @@ export async function getProductsPaginated(
 
   const supabase = createCachedClient();
 
-  // Order by id DESC for stable cursor pagination; only include geopositioned items
-  let query = supabase.from("posts_with_location").select("*").eq("is_active", true);
+  let items: InitialProductStateType[];
+  if (normalizedType === "pantry") {
+    const params = new URLSearchParams({ view: "directory", limit: String(limit + 1) });
+    if (cursor) params.set("cursor", String(cursor));
+    if (options?.searchTerm?.trim()) params.set("q", options.searchTerm.trim());
+    const { data, error } = await supabase.functions.invoke(
+      `api-v1-pantries?${params}`,
+      { method: "GET" },
+    );
+    if (error || !Array.isArray(data?.data)) throw new Error("Failed to fetch pantry directory");
+    items = data.data as InitialProductStateType[];
+  } else {
+    // Order by id DESC for stable cursor pagination; only include geopositioned items
+    let query = supabase.from("posts_with_location").select("*").eq("is_active", true);
 
-  if (typeof query.not === "function") {
-    query = query.not("location_json", "is", null);
+    if (typeof query.not === "function") {
+      query = query.not("location_json", "is", null);
+    }
+
+    if (normalizedType !== "all")
+      query = query.eq("post_type", normalizedType === "organisation" ? "business" : normalizedType);
+
+    const searchTerm = typeof options?.searchTerm === "string" ? options.searchTerm.trim() : "";
+    if (searchTerm) {
+      // Treat user-entered wildcard characters literally, including on later pages.
+      const pattern = searchTerm.replace(/[\\%_]/g, "\\$&");
+      query = query.ilike("post_name", `%${pattern}%`);
+    }
+
+    if (cursor) {
+      query = query.lt("id", cursor);
+    }
+
+    const { data, error } = await query.order("id", { ascending: false }).limit(limit + 1);
+
+    if (error) throw new Error(error.message);
+
+    items = (data ?? []) as InitialProductStateType[];
   }
-
-  if (normalizedType !== "all")
-    query = query.eq("post_type", normalizedType === "organisation" ? "business" : normalizedType);
-
-  const searchTerm = typeof options?.searchTerm === "string" ? options.searchTerm.trim() : "";
-  if (searchTerm) {
-    // Treat user-entered wildcard characters literally, including on later pages.
-    const pattern = searchTerm.replace(/[\\%_]/g, "\\$&");
-    query = query.ilike("post_name", `%${pattern}%`);
-  }
-
-  if (cursor) {
-    query = query.lt("id", cursor);
-  }
-
-  const { data, error } = await query.order("id", { ascending: false }).limit(limit + 1);
-
-  if (error) throw new Error(error.message);
-
-  const items = (data ?? []) as InitialProductStateType[];
   const hasMore = items.length > limit;
   const resultItems = hasMore ? items.slice(0, limit) : items;
   const nextCursor = hasMore && resultItems.length > 0 ? resultItems[resultItems.length - 1].id : null;

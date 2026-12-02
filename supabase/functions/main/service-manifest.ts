@@ -55,6 +55,8 @@ export const SERVICE_NAMES: readonly string[] = [
   "api-v1-localization",
   "api-v1-metrics",
   "api-v1-notifications",
+  "api-v1-pantries",
+
   "api-v1-partner-lacf-sync",
   "api-v1-partner-sacramento-sync",
   "api-v1-products",

@@ -283,7 +283,6 @@ export function MapClient({ type, initialLocations, initialLocation = null, user
     isUserLocation: isUserLocation && !hasSavedPosition, // Don't auto-zoom if we have saved position
     hasProducts: hasLocations,
     productCount: locations.length,
-    radiusMeters,
   });
 
   // Use saved zoom if available, otherwise use smart zoom

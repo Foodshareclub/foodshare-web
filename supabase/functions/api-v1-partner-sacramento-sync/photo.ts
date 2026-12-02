@@ -24,13 +24,16 @@ async function downloadNotionImage(source: string): Promise<Uint8Array> {
   return await downloadImage(notionImageRedirect(response.headers.get("location")));
 }
 
-export async function stagePhoto(source: string): Promise<string> {
+export async function stagePhoto(
+  source: string,
+  download = downloadNotionImage,
+): Promise<string> {
   const admin = getAdminClient();
   const { url } = await storeVerifiedPartnerPhoto(
     source,
     (digest, format) => `${SYSTEM_OWNER}/partner-sacramento/${digest}.${format}`,
     {
-      download: downloadNotionImage,
+      download,
       store: async (path, bytes, contentType) =>
         (await uploadImage(admin, STORAGE_BUCKETS.POSTS, path, bytes, contentType)).publicUrl,
       readback: downloadImage,
