@@ -116,6 +116,7 @@ export function PostDetailContent({
   };
 
   const isOrg = post.post_type === "fridge" || post.post_type === "foodbank";
+  const isCommunitySite = post.post_type === "pantry" || post.post_type === "fridge";
   const metadata = post.metadata as Record<string, unknown> | undefined;
   const pointPerson = post.point_person_name || metadata?.point_person_name;
   const address = standardizeDisplayAddress(post.post_stripped_address || post.post_address);
@@ -297,14 +298,18 @@ export function PostDetailContent({
           </section>
 
           {/* Description */}
-          {post.post_description && (
+          {post.post_description?.trim() && (
             <section className={section} aria-labelledby="pd-about">
-              <h2 id="pd-about" className="mb-3 text-xl font-semibold">
-                {t("description")}
-              </h2>
-              <p className="whitespace-pre-line text-base leading-relaxed text-foreground/90">
-                {post.post_description}
-              </p>
+              <div
+                className={isCommunitySite ? "rounded-2xl border border-primary/15 bg-primary/5 p-5 sm:p-6" : undefined}
+              >
+                <h2 id="pd-about" className="mb-3 text-xl font-semibold">
+                  {t("description")}
+                </h2>
+                <p className="max-w-prose whitespace-pre-line text-base leading-relaxed text-foreground/90 [overflow-wrap:anywhere]">
+                  {post.post_description.trim()}
+                </p>
+              </div>
             </section>
           )}
 

@@ -41,6 +41,7 @@ export type OneProductType = {
  */
 export function OneProduct({ chat, product, buttonValue, navigateHandler, size, requesterId, roomId }: OneProductType) {
   const t = useTranslations();
+  const isCommunitySite = product.post_type === "pantry" || product.post_type === "fridge";
   const router = useRouter();
   const [rating, setRating] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
@@ -218,13 +219,27 @@ export function OneProduct({ chat, product, buttonValue, navigateHandler, size, 
           </div>
 
           {/* Description/Quantity */}
-          {product.post_description && (
-            <div className="flex justify-between items-center">
+          {product.post_description?.trim() && (
+            <div
+              className={
+                isCommunitySite
+                  ? "space-y-2 rounded-xl border border-primary/15 bg-primary/5 p-4"
+                  : "flex items-center justify-between gap-3"
+              }
+            >
               <div className="flex items-center gap-2 text-foreground/80">
                 <Package className="size-4 text-primary/70" aria-hidden="true" />
                 <p className="font-medium">{t("details")}</p>
               </div>
-              <p className="text-muted-foreground text-end max-w-[60%]">{product.post_description}</p>
+              <p
+                className={
+                  isCommunitySite
+                    ? "max-w-prose whitespace-pre-line leading-relaxed text-foreground/90 [overflow-wrap:anywhere]"
+                    : "max-w-[60%] text-end text-muted-foreground [overflow-wrap:anywhere]"
+                }
+              >
+                {product.post_description.trim()}
+              </p>
             </div>
           )}
 
