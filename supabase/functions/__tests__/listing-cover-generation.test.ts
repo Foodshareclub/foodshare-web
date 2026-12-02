@@ -54,6 +54,51 @@ Deno.test("provider failures and invalid image URLs fail without reflecting prov
   }
 });
 
+Deno.test("background cover generation submits once and reads the asynchronous image result", async () => {
+  const calls: string[] = [];
+  const result = await generateListingCover(input, {
+    apiKey: "test-key",
+    background: true,
+    fetch: ((url, init) => {
+      calls.push(String(url));
+      assertEquals(init?.redirect, "error");
+      if (init?.method === "POST") {
+        assertEquals(JSON.parse(String(init.body)).quality, undefined);
+        return Promise.resolve(Response.json({ id: "task_123", task_status: "PROCESSING" }));
+      }
+      return Promise.resolve(
+        Response.json({
+          task_status: "SUCCESS",
+          image_result: [{ url: "https://images.example.org/temporary.png" }],
+        }),
+      );
+    }) as typeof fetch,
+  });
+  assertEquals(calls, [
+    "https://api.z.ai/api/paas/v4/async/images/generations",
+    "https://api.z.ai/api/paas/v4/async-result/task_123",
+  ]);
+  assertEquals(result.imageUrl, "https://images.example.org/temporary.png");
+});
+
+Deno.test("a malformed background task cannot redirect the status request", async () => {
+  let calls = 0;
+  await assertRejects(
+    () =>
+      generateListingCover(input, {
+        apiKey: "test-key",
+        background: true,
+        fetch: (() => {
+          calls++;
+          return Promise.resolve(Response.json({ id: "../private" }));
+        }) as typeof fetch,
+      }),
+    ServiceUnavailableError,
+    "Cover generation failed",
+  );
+  assertEquals(calls, 1);
+});
+
 function dependencies(): CoverDependencies {
   return {
     quota: () => Promise.resolve(true),

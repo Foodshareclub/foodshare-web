@@ -528,6 +528,39 @@ export function cleanTokens(text: string): string[] {
     .filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
 }
 
+const LOCATION_CATEGORY_WORDS = new Set([
+  "aid",
+  "bank",
+  "charity",
+  "community",
+  "distribution",
+  "food",
+  "foodbank",
+  "fridge",
+  "groceries",
+  "hub",
+  "network",
+  "pantry",
+  "project",
+  "refrigerator",
+  "sharing",
+  "shelf",
+]);
+
+/** A place reference needs source evidence for its name. A generic food match is insufficient. */
+export function matchesLocationName(candidate: ReferenceCandidate, title: string): boolean {
+  const normalize = (value: string) =>
+    " " + value.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "")
+      .replace(/[^\p{L}\p{N}]+/gu, " ").trim() +
+    " ";
+  const name = normalize(title);
+  const hasDistinctiveWord = name.trim().split(" ").some((word) =>
+    word.length >= 3 && !STOP_WORDS.has(word) && !LOCATION_CATEGORY_WORDS.has(word)
+  );
+  return hasDistinctiveWord &&
+    (normalize(candidate.title).includes(name) || normalize(candidate.caption).includes(name));
+}
+
 export function buildDeterministicQueries(
   input: CoverInput,
 ): { queries: string[]; categoryOnly: boolean } {
@@ -650,7 +683,8 @@ export async function searchListingReferenceDeterministic(
     // Filter out already-used candidates to avoid fake/reused duplicate covers across listings
     const candidates = rawCandidates.filter((c) =>
       !input.excludePageIds?.includes(c.pageId) &&
-      !input.excludeUrls?.includes(c.imageUrl)
+      !input.excludeUrls?.includes(c.imageUrl) &&
+      (!input.requireSubjectMatch || matchesLocationName(c, input.title))
     );
     if (!candidates.length) continue;
 
@@ -770,7 +804,8 @@ export async function searchListingReference(
       // Filter out already-used candidates to avoid fake/reused duplicate covers across listings
       const candidates = rawCandidates.filter((c) =>
         !input.excludePageIds?.includes(c.pageId) &&
-        !input.excludeUrls?.includes(c.imageUrl)
+        !input.excludeUrls?.includes(c.imageUrl) &&
+        (!input.requireSubjectMatch || matchesLocationName(c, input.title))
       );
       if (!candidates.length) continue;
 

@@ -1140,6 +1140,7 @@ export async function enrichListing(
   }
 
   const postType = post.post_type || "food";
+  const isLocation = postType === "fridge" || postType === "foodbank";
   const name = post.post_name || "";
   const address = post.post_address || undefined;
   // posts has no city/state columns — the host listing carries them, plus the
@@ -1166,7 +1167,12 @@ export async function enrichListing(
   // provenance and a live secondary URL cannot prove the displayed cover works.
   const primary = Array.isArray(post.images) ? post.images[0] : undefined;
   const provenance = post.metadata?.image_provenance;
-  if (typeof primary === "string" && provenance?.status === "placed") {
+  const unverifiedLocationReference = isLocation &&
+    post.metadata?.cover?.locationNameVerified !== true &&
+    typeof primary === "string" && primary.includes("/reference-covers/");
+  if (
+    typeof primary === "string" && provenance?.status === "placed" && !unverifiedLocationReference
+  ) {
     try {
       if (await isOwnStorageUrl(primary)) {
         rasterType(await (deps.readPlacedCover ?? downloadImage)(primary));
@@ -1255,12 +1261,16 @@ export async function enrichListing(
   // 3. A1/A2 tier: scrape website or SERP for fridge/foodbank
   let candidates: ImageCandidate[] = [];
   let source = "a1-own-domain";
-  const website = (post.website && post.website !== "-" && post.website.trim() !== "")
-    ? post.website.trim()
-    : null;
+  const explicitWebsite = post.website?.trim();
+  // Legacy location imports put the official URL in a dedicated description section.
+  const website = explicitWebsite && explicitWebsite !== "-"
+    ? explicitWebsite
+    : post.post_description?.match(/^\[WEBSITE\][ \t]*\r?\n[ \t]*(https?:\/\/[^\s]+)[ \t]*\r?$/mi)
+      ?.[1] ??
+      null;
 
   let placeFallbackReason: string | undefined;
-  authenticPlace: if (postType === "fridge" || postType === "foodbank") {
+  authenticPlace: if (isLocation) {
     if (website) {
       try {
         candidates = await a1Scrape(website, { fetchHtml: deps.fetchHtml });
@@ -1443,8 +1453,9 @@ export async function enrichListing(
       {
         title: post.post_name || "Community Food",
         description: post.post_description || undefined,
-        postType: post.post_type || "food",
+        postType,
         images: [],
+        requireSubjectMatch: isLocation,
       },
       post.profile_id || "system",
       supabase,
@@ -1452,7 +1463,7 @@ export async function enrichListing(
       {
         quota: () => Promise.resolve(true),
         // This existing queue tier has no interactive client waiting for creation.
-        generate: (input) => generateListingCover(input, { timeoutMs: 90_000 }),
+        generate: (input) => generateListingCover(input, { background: true, timeoutMs: 90_000 }),
       },
     );
 

@@ -103,8 +103,8 @@ Deno.test("enrichListing: a1 scrape runs before the gated a2 tier", async () => 
   // observable on their own.
   const website = "https://ownsite.example";
   const PRIVATE_IP = "10.2.3.4";
-  const supabase = stubSupabase({ ...basePost, website }, null, selects);
   const urls: string[] = [];
+  const resolvedHosts: string[] = [];
   const originalFetch = globalThis.fetch;
   // Indirect reference: the repo tsrs shim's Deno surface lacks resolveDns.
   // Deno resolveDns resolves to string[] (addresses), not record objects.
@@ -112,9 +112,10 @@ Deno.test("enrichListing: a1 scrape runs before the gated a2 tier", async () => 
     resolveDns?: (_name: string, _type: "A" | "AAAA") => Promise<string[]>;
   };
   const originalDns = deno.resolveDns;
-  deno.resolveDns =
-    ((_name: string, _type: "A" | "AAAA") =>
-      Promise.resolve(_type === "A" ? [PRIVATE_IP] : [])) as NonNullable<typeof deno.resolveDns>;
+  deno.resolveDns = ((name: string, type: "A" | "AAAA") => {
+    resolvedHosts.push(name);
+    return Promise.resolve(type === "A" ? [PRIVATE_IP] : []);
+  }) as NonNullable<typeof deno.resolveDns>;
   globalThis.fetch = ((input: RequestInfo | URL) => {
     const url = String(input instanceof Request ? input.url : input);
     urls.push(url);
@@ -122,12 +123,25 @@ Deno.test("enrichListing: a1 scrape runs before the gated a2 tier", async () => 
   }) as typeof fetch;
   try {
     await withEnv({ ALLOW_SERP_FALLBACK: undefined }, async () => {
-      const result = await enrichListing({ post_id: 7 }, supabase, {
-        createCover: () => Promise.reject(new Error("reference provider unavailable")),
-      });
-      assertEquals(result.status, "fell_through");
+      for (
+        const post of [
+          { ...basePost, website },
+          {
+            ...basePost,
+            website: null,
+            post_description: `[WEBSITE]\n${website}\n\n[SOURCE]\nImported`,
+          },
+        ]
+      ) {
+        resolvedHosts.length = 0;
+        const result = await enrichListing({ post_id: 7 }, stubSupabase(post, null, selects), {
+          createCover: () => Promise.reject(new Error("reference provider unavailable")),
+        });
+        assertEquals(result.status, "fell_through");
+        assertEquals(result.error?.includes("a2 gated"), true);
+        assertEquals(resolvedHosts.includes("ownsite.example"), true);
+      }
       assertEquals(urls, []);
-      assertEquals(result.error?.includes("a2 gated"), true);
     });
   } finally {
     globalThis.fetch = originalFetch;

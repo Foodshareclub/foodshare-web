@@ -65,6 +65,83 @@ Deno.test("image search consumes quota before provider access", async () => {
   };
   await assertRejects(() => ensureListingCover(input, "user", deps), RateLimitError);
 });
+Deno.test("unusable reference downloads fall back to a generated cover", async () => {
+  for (
+    const referenceDownload of [
+      () => Promise.reject(new Error("Reference is unavailable")),
+      () => Promise.resolve(new TextEncoder().encode("Not an image")),
+    ]
+  ) {
+    const deps = dependencies();
+    const generatedUrl = "https://example.org/generated.png";
+    deps.generate = (context) => {
+      assertEquals(context, input);
+      return Promise.resolve({ imageUrl: generatedUrl, model: "glm-image" });
+    };
+    deps.download = (url) => url === generatedUrl ? Promise.resolve(png) : referenceDownload();
+
+    const result = await ensureListingCover(input, "user", deps);
+    assertEquals(result.images[0].includes("user/generated-covers/"), true);
+    assertEquals(result.cover?.kind, "generated");
+    assertEquals(result.cover?.pageId, undefined);
+  }
+});
+Deno.test("location backfill generates a cover when search lacks evidence of the named place", async () => {
+  const deps = dependencies();
+  const match = await deps.search(input);
+  const location = {
+    ...input,
+    title: "Café Linden Community Fridge",
+    postType: "fridge",
+    requireSubjectMatch: true,
+  };
+  const generatedUrl = "https://example.org/location.png";
+  deps.generate = (context) => {
+    assertEquals(context, location);
+    return Promise.resolve({ imageUrl: generatedUrl, model: "glm-image" });
+  };
+  deps.download = (url) => {
+    assertEquals(url, generatedUrl);
+    return Promise.resolve(png);
+  };
+  for (const scope of ["category", "subject"] as const) {
+    deps.search = () =>
+      Promise.resolve({
+        ...match,
+        scope,
+        candidate: {
+          ...match.candidate,
+          title: "File:Maple Community Fridge.jpg",
+          caption: "A community refrigerator",
+        },
+      });
+    const result = await ensureListingCover(location, "user", deps);
+    assertEquals(result.cover?.kind, "generated");
+    assertEquals(result.cover?.matchScope, "subject");
+  }
+});
+Deno.test("a licensed reference of the named location retains verification provenance", async () => {
+  const deps = dependencies();
+  const match = await deps.search(input);
+  const location = {
+    ...input,
+    title: "Café Linden Community Fridge",
+    postType: "fridge",
+    requireSubjectMatch: true,
+  };
+  deps.search = () =>
+    Promise.resolve({
+      ...match,
+      candidate: {
+        ...match.candidate,
+        title: "File:Cafe Linden Community Fridge.jpg",
+        caption: "Outside the café",
+      },
+    });
+  const result = await ensureListingCover(location, "user", deps);
+  assertEquals(result.cover?.kind, "reference");
+  assertEquals(result.cover?.locationNameVerified, true);
+});
 Deno.test("searched cover retains source and license after owner-scoped upload and public readback", async () => {
   const deps = dependencies();
   deps.generate = () => {

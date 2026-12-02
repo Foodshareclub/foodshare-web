@@ -4,6 +4,7 @@ import { checkRateLimit, uploadImage } from "../../api-v1-images/lib/storage.ts"
 import { downloadImage } from "../../_shared/image-utils.ts";
 import {
   coverSearchContext,
+  matchesLocationName,
   type ReferenceMatch,
   searchListingReference,
 } from "./listing-cover-search.ts";
@@ -19,6 +20,7 @@ export interface CoverInput {
   images: string[];
   excludePageIds?: number[];
   excludeUrls?: string[];
+  requireSubjectMatch?: boolean;
 }
 export interface CoverProvenance {
   kind: "reference" | "generated";
@@ -28,6 +30,7 @@ export interface CoverProvenance {
   matchedAt: string;
   query: string;
   matchScope: "subject" | "category";
+  locationNameVerified?: true;
   confidence?: number;
   sourcePageUrl?: string;
   sourceImageUrl?: string;
@@ -114,16 +117,22 @@ export async function ensureListingCover(
   if (!await dependencies.quota()) throw new RateLimitError("Cover search quota exceeded");
   let match: ReferenceMatch | undefined;
   let generated: GeneratedCover | undefined;
+  let bytes: Uint8Array;
+  let format: ReturnType<typeof rasterType>;
   try {
     match = await dependencies.search(input);
+    if (
+      input.requireSubjectMatch &&
+      (match.scope !== "subject" || !matchesLocationName(match.candidate, input.title))
+    ) throw coverUnavailable();
+    bytes = await dependencies.download(match.candidate.imageUrl);
+    format = rasterType(bytes);
   } catch (error) {
     if (!dependencies.generate) throw error;
     generated = await dependencies.generate(input);
+    bytes = await dependencies.download(generated.imageUrl);
+    format = rasterType(bytes);
   }
-  const imageUrl = generated?.imageUrl ?? match?.candidate.imageUrl;
-  if (!imageUrl) throw new ServerError("Cover provider returned no image");
-  const bytes = await dependencies.download(imageUrl);
-  const format = rasterType(bytes);
   const hex = (buffer: ArrayBuffer) =>
     [...new Uint8Array(buffer)].map((v) => v.toString(16).padStart(2, "0")).join("");
   const digest = hex(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes)));
@@ -161,6 +170,7 @@ export async function ensureListingCover(
         matchedAt: new Date().toISOString(),
         query: match.query,
         matchScope: match.scope,
+        ...(input.requireSubjectMatch ? { locationNameVerified: true as const } : {}),
         confidence: match.confidence,
         sourcePageUrl: match.candidate.sourcePageUrl,
         sourceImageUrl: match.candidate.imageUrl,
@@ -241,7 +251,7 @@ export async function createListingCover(
       verify: overrides?.verify ?? downloadImage,
     });
   } catch (err) {
-    if (overrides || err instanceof RateLimitError) {
+    if (overrides || input.requireSubjectMatch || err instanceof RateLimitError) {
       throw err;
     }
     return await verifiedCatalogCover(input, excludeUrls);

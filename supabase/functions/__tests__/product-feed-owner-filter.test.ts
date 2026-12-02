@@ -23,6 +23,7 @@ const rows = [viewer, otherOwner].map((owner, index) => ({
 
 function database() {
   const ownerFilters: unknown[] = [];
+  const nearbyRadii: unknown[] = [];
   const client = {
     rpc(name: string, params: Record<string, unknown>) {
       if (name === "get_user_unread_counts") {
@@ -30,6 +31,7 @@ function database() {
         return Promise.resolve({ data: [{ unread_notifications: 2 }], error: null });
       }
       assertEquals(name, "get_nearby_posts");
+      nearbyRadii.push(params.radius_meters);
       return Promise.resolve({ data: rows, error: null });
     },
     from(table: string) {
@@ -65,7 +67,7 @@ function database() {
       return builder;
     },
   } as unknown as SupabaseClient;
-  return { client, ownerFilters };
+  return { client, ownerFilters, nearbyRadii };
 }
 
 function context(client: SupabaseClient, userId: string | null, query: ListQuery) {
@@ -144,3 +146,16 @@ for (const location of [{}, { lat: "38", lng: "-121" }]) {
     cache.clear();
   });
 }
+
+Deno.test("nearby food requests honor the radius above 100 km on both feed endpoints", async () => {
+  const db = database();
+  const query = listQuerySchema.parse({
+    lat: "38",
+    lng: "-121",
+    postType: "food",
+    radiusKm: "160",
+  });
+  await listProducts(context(db.client, viewer, query));
+  await getFeed(context(db.client, viewer, query));
+  assertEquals(db.nearbyRadii, [160_000, 160_000]);
+});

@@ -33,6 +33,8 @@ const PUBLIC_LIST_CACHE = {
   sMaxAge: 60,
   staleWhileRevalidate: 120,
 };
+// Keep this within the get_nearby_posts keyset RPC limit.
+const MAX_NEARBY_RADIUS_KM = 805;
 const PUBLIC_DETAIL_CACHE = {
   maxAge: 60,
   sMaxAge: 120,
@@ -55,7 +57,12 @@ export async function getFeed(
 
   const lat = parseFloatSafe(query.lat, 0);
   const lng = parseFloatSafe(query.lng, 0);
-  const searchRadiusKm = parseFloatSafeWithBounds(query.radiusKm || query.radius, 0.1, 100, 50);
+  const searchRadiusKm = parseFloatSafeWithBounds(
+    query.radiusKm || query.radius,
+    0.1,
+    MAX_NEARBY_RADIUS_KM,
+    50,
+  );
   const limit = normalizeLimit(query.limit);
   const cursor = Math.max(0, parseIntSafe(query.cursor, 0));
 
@@ -133,7 +140,7 @@ export async function listProducts(
   const radius = parseFloatSafeWithBounds(
     query.radiusKm || query.radius,
     0.1,
-    100,
+    MAX_NEARBY_RADIUS_KM,
     10,
   );
 

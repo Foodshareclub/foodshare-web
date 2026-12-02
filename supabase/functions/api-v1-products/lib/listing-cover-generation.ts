@@ -5,6 +5,8 @@ import type { CoverInput } from "./listing-cover.ts";
 import { coverSearchContext } from "./listing-cover-search.ts";
 
 export const COVER_GENERATION_MODEL = "glm-image";
+const ZAI_API_URL = "https://api.z.ai/api/paas/v4";
+const ASYNC_POLL_INTERVAL_MS = 3_000;
 export interface GeneratedCover {
   imageUrl: string;
   model: string;
@@ -12,7 +14,7 @@ export interface GeneratedCover {
 
 export async function generateListingCover(
   input: CoverInput,
-  options: { apiKey?: string; fetch?: typeof fetch; timeoutMs?: number } = {},
+  options: { apiKey?: string; fetch?: typeof fetch; timeoutMs?: number; background?: boolean } = {},
 ): Promise<GeneratedCover> {
   const apiKey = options.apiKey ?? await getSecret("ZAI_API_KEY");
   if (!apiKey) throw new ServiceUnavailableError("Cover generation is not configured", 30_000);
@@ -27,25 +29,49 @@ export async function generateListingCover(
     coverSearchContext(input),
   ].join("\n");
   try {
-    const response = await (options.fetch ?? fetch)(
-      "https://api.z.ai/api/paas/v4/images/generations",
+    const send = options.fetch ?? fetch;
+    const signal = AbortSignal.timeout(options.timeoutMs ?? 25_000);
+    const headers = { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" };
+    const response = await send(
+      `${ZAI_API_URL}${options.background ? "/async" : ""}/images/generations`,
       {
         method: "POST",
         redirect: "error",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           model: COVER_GENERATION_MODEL,
           prompt,
           size: "1280x1280",
-          quality: "standard",
+          ...(options.background ? {} : { quality: "standard" }),
         }),
-        signal: AbortSignal.timeout(options.timeoutMs ?? 25_000),
+        signal,
       },
     );
     // Never propagate provider bodies: they may echo prompts or signed URLs.
     if (!response.ok) throw new Error("provider response rejected");
-    const document = await response.json() as { data?: { url?: unknown }[] };
-    const value = document.data?.[0]?.url;
+    const document = await response.json() as { id?: unknown; data?: { url?: unknown }[] };
+    let value = document.data?.[0]?.url;
+    if (options.background) {
+      if (typeof document.id !== "string" || !/^[\w-]{1,256}$/.test(document.id)) {
+        throw new Error("invalid image task");
+      }
+      const resultUrl = `${ZAI_API_URL}/async-result/${document.id}`;
+      while (true) {
+        signal.throwIfAborted();
+        const result = await send(resultUrl, { headers, signal, redirect: "error" });
+        if (!result.ok) throw new Error("image task result rejected");
+        const status = await result.json() as {
+          task_status?: string;
+          image_result?: { url?: unknown }[];
+        };
+        if (status.task_status === "SUCCESS") {
+          value = status.image_result?.[0]?.url;
+          break;
+        }
+        if (status.task_status !== "PROCESSING") throw new Error("image task failed");
+        await new Promise((resolve) => setTimeout(resolve, ASYNC_POLL_INTERVAL_MS));
+      }
+    }
     if (typeof value !== "string" || value.length > 8192) throw new Error("missing image");
     const url = new URL(value);
     if (url.protocol !== "https:" || url.username || url.password) {
