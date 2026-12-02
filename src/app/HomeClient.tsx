@@ -406,7 +406,15 @@ export function HomeClient({
     return () => {
       cancelled = true;
     };
-  }, [searchParams, initialProducts.length, initialLoadFailed, isLocationFiltered, productType, searchTerm, initialFeedKey]);
+  }, [
+    searchParams,
+    initialProducts.length,
+    initialLoadFailed,
+    isLocationFiltered,
+    productType,
+    searchTerm,
+    initialFeedKey,
+  ]);
 
   const lastAttemptRef = useRef<string | null>(null);
   // Synchronize resolved location changes to the feed
