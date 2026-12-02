@@ -140,14 +140,12 @@ export function HomeClient({
 
   // Get stored location from Zustand
   const userLocation = useUIStore((state) => state.userLocation);
-  const geoDistance = useUIStore((state) => state.geoDistance);
 
   // Client-side nearby posts state (populated after geolocation detection)
   const [clientNearbyPosts, setClientNearbyPosts] = useState<NearbyPost[] | null>(null);
   const [isClientLocationFiltered, setIsClientLocationFiltered] = useState(false);
-  // Track the *display* radius: the user's configured radius at first load.
-  // Used only for the "Nothing shared within X" empty message, so it reflects
-  // the genuine local radius, not the grown expansion radius.
+  // The radius shown in the "Nothing shared within X" empty message. It is the
+  // tab's requested radius; it never grows behind the user's back.
   const [displayRadius, setDisplayRadius] = useState(radiusMeters);
   const locale = useLocale();
   const [isFetchingNearby, setIsFetchingNearby] = useState(false);
@@ -177,15 +175,10 @@ export function HomeClient({
   );
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [paginationFailed, setPaginationFailed] = useState(false);
-  // True once at least one load-more has fired. Gates the "Nothing shared"
-  // message to initial load only, so it never reflects the expansion radius.
-  const [_hasAttemptedLoadMore, setHasAttemptedLoadMore] = useState(false);
-
-  // Track location + the *currently-active query radius* for nearby fetching.
-  // queryRadius grows during expansion; displayRadius (state) stays at the user's
-  // configured value for messaging. Keeping queryRadius in a ref avoids stale
-  // closures inside handleLoadMore without adding it to the dependency array
-  // on every render.
+  // Track location and the radius actually queried. `queryRadius` is the tab's
+  // radius for the life of the tab; keeping it in a ref avoids stale closures
+  // inside handleLoadMore without adding it to the dependency array on every
+  // render.
   const locationRef = useRef<{ lat: number; lng: number; queryRadius: number } | null>(
     isLocationFiltered && searchParams.has("lat") && searchParams.has("lng")
       ? {
@@ -265,12 +258,9 @@ export function HomeClient({
   /**
    * Load more products (infinite scroll).
    *
-   * Location mode uses keyset pagination over (distance_meters, id). When a
-   * radius tier is exhausted (hasMore=false) we EXPAND the search radius
-   * (doubling, capped at 50km) and re-query with the SAME keyset cursor.
-   * Because the keyset predicate excludes every already-seen row regardless of
-   * radius, expansion can only add farther items — no dupes, no skips, and the
-   * ORDER BY stays globally consistent.
+   * Location mode pages forward over (distance_meters, id) within the tab's
+   * requested radius. When that radius is drained the local feed ends; it is
+   * never widened to surface farther items.
    */
   const handleLoadMore = useCallback(async () => {
     if (isFetchingMore) return;
@@ -375,7 +365,9 @@ export function HomeClient({
     if (searchTerm || searchParams.get("distance") === "any" || initialLocation?.source === "manual") return;
     if (!resolvedLocation) return;
 
-    const radius = geoDistance || radiusMeters;
+    // The tab's radius is authoritative. A stale 5 km value left in the global
+    // UI store must not silently replace a 40 km tab on a client refetch.
+    const radius = radiusMeters;
     const currentLat = locationRef.current?.lat;
     const currentLng = locationRef.current?.lng;
 
@@ -402,7 +394,6 @@ export function HomeClient({
     resolvedLocation,
     searchTerm,
     searchParams,
-    geoDistance,
     radiusMeters,
     fetchNearby,
     productType,
@@ -451,7 +442,7 @@ export function HomeClient({
           isLocationFiltered={effectiveIsLocationFiltered}
           radiusMeters={displayRadius}
           locale={locale}
-          country={initialLocation?.country}
+          country={initialLocation?.country ?? resolvedLocation?.country}
           onClearSearch={searchTerm ? handleClearSearch : undefined}
         />
       )}

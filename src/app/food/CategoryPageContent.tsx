@@ -6,7 +6,6 @@ import { getChallenges } from "@/lib/data/challenges";
 import { getNearbyPosts } from "@/lib/data/nearby-posts";
 import { getProductsPaginated } from "@/lib/data/products";
 import { generateItemListJsonLd, safeJsonLdStringify } from "@/lib/jsonld";
-import { parseSearchLocation, parseSearchRadius } from "@/lib/listing-search";
 import { getDefaultSearchDistance } from "@/lib/location/default-distance";
 import { resolveServerLocation } from "@/lib/location/server-location";
 import { categoryMetadata, generatePageMetadata, siteConfig } from "@/lib/metadata";
@@ -17,21 +16,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 const PRODUCTS_PAGE_SKELETON_KEYS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"] as const;
-
-export const CATEGORY_PATHS = [
-  "food",
-  "thing",
-  "borrow",
-  "wanted",
-  "fridge",
-  "foodbank",
-  "business",
-  "volunteer",
-  "challenge",
-  "zerowaste",
-  "vegan",
-  "forum",
-];
 
 // Map URL params to categoryMetadata keys
 export const categoryKeyMap: Record<string, keyof typeof categoryMetadata> = {
@@ -64,21 +48,6 @@ export interface PageProps {
     radius?: string;
     distance?: string;
   }>;
-}
-
-/**
- * Parse and validate location params from URL
- */
-export function parseLocationParams(
-  params: {
-    lat?: string;
-    lng?: string;
-    radius?: string;
-  },
-  defaultRadius = 5000,
-): { lat: number; lng: number; radius: number } | null {
-  const location = parseSearchLocation({ get: (name) => params[name as "lat" | "lng"] ?? null });
-  return location ? { ...location, radius: parseSearchRadius(params.radius, defaultRadius) } : null;
 }
 
 export async function generateCategoryMetadata(
@@ -169,7 +138,29 @@ export default async function CategoryPageContent({ type, searchParams }: { type
     );
   }
 
-  // No location filter - fetch paginated products of type
+  // A listing tab with no resolvable location must not fall back to the global
+  // feed. Render the location-scoped shell and let the client resolve location
+  // and fetch within the radius; an unresolvable visitor sees the empty state.
+  const explicitUnrestricted = params.distance === "any";
+  if (canUseNearby && !explicitUnrestricted) {
+    return (
+      <Suspense fallback={<ProductsPageSkeleton />}>
+        <HomeClient
+          key={`${productType}:${searchTerm}:no-location`}
+          initialProducts={[]}
+          initialLoadFailed={false}
+          searchTerm={searchTerm}
+          productType={productType}
+          radiusMeters={effectiveRadiusMeters}
+          initialHasMore={false}
+          initialNextCursor={null}
+        />
+      </Suspense>
+    );
+  }
+
+  // Non-location categories (challenge, forum) and an explicit distance=any
+  // request keep the paginated feed.
   let initialLoadFailed = false;
   let paginatedResult: Awaited<ReturnType<typeof getProductsPaginated>> = {
     data: [],
