@@ -1,0 +1,77 @@
+import { describe, expect, test } from "bun:test";
+import {
+  DB_DEFAULT_KM_METERS,
+  DB_DEFAULT_MILES_METERS,
+  formatSearchRadius,
+  parseExplicitRadiusMeters,
+  resolveClientRadiusMeters,
+} from "@/lib/location/search-radius";
+
+describe("search radius policy", () => {
+  test("formats the regional default in the resolved country's unit", () => {
+    expect(DB_DEFAULT_MILES_METERS).toBe(64374);
+    expect(DB_DEFAULT_KM_METERS).toBe(40000);
+    expect(formatSearchRadius(DB_DEFAULT_MILES_METERS, { country: "US" })).toBe("40 miles");
+    expect(formatSearchRadius(DB_DEFAULT_MILES_METERS, { country: "gb" })).toBe("40 miles");
+    expect(formatSearchRadius(DB_DEFAULT_KM_METERS, { country: "DE" })).toBe("40 km");
+    expect(formatSearchRadius(DB_DEFAULT_KM_METERS, { country: "JP" })).toBe("40 km");
+  });
+
+  test("preserves an explicit or profile radius exactly", () => {
+    expect(formatSearchRadius(25000, { country: "DE" })).toBe("25 km");
+    expect(formatSearchRadius(32187, { country: "US" })).toBe("20 miles");
+    expect(formatSearchRadius(5000, { country: "US" })).toBe("3 miles");
+  });
+
+  test("only re-derives a regional default when the client resolves another country", () => {
+    expect(resolveClientRadiusMeters({ source: "default", fallbackMeters: 40000 })).toBe(40000);
+    expect(
+      resolveClientRadiusMeters({
+        country: "US",
+        source: "default",
+        fallbackMeters: 40000,
+      }),
+    ).toBe(DB_DEFAULT_MILES_METERS);
+    expect(
+      resolveClientRadiusMeters({
+        country: "DE",
+        source: "default",
+        fallbackMeters: 40000,
+      }),
+    ).toBe(DB_DEFAULT_KM_METERS);
+    // Same country as SSR: the server-provided radius stays authoritative
+    // (it can come from the database or a profile, not just constants).
+    expect(
+      resolveClientRadiusMeters({
+        country: "US",
+        source: "default",
+        fallbackMeters: 63000,
+        initialCountry: "US",
+      }),
+    ).toBe(63000);
+    // Explicit URL radius and saved profile radius are never replaced.
+    expect(
+      resolveClientRadiusMeters({
+        country: "US",
+        source: "explicit",
+        fallbackMeters: 25000,
+      }),
+    ).toBe(25000);
+    expect(
+      resolveClientRadiusMeters({
+        country: "US",
+        source: "profile",
+        fallbackMeters: 5000,
+      }),
+    ).toBe(5000);
+  });
+
+  test("parses and clamps an explicit radius in meters", () => {
+    expect(parseExplicitRadiusMeters(null)).toBeNull();
+    expect(parseExplicitRadiusMeters("")).toBeNull();
+    expect(parseExplicitRadiusMeters("not-a-number")).toBeNull();
+    expect(parseExplicitRadiusMeters("25000")).toBe(25000);
+    expect(parseExplicitRadiusMeters("50")).toBe(100);
+    expect(parseExplicitRadiusMeters("999999")).toBe(160000);
+  });
+});

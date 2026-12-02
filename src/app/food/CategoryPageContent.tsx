@@ -7,6 +7,7 @@ import { getNearbyPosts } from "@/lib/data/nearby-posts";
 import { getProductsPaginated } from "@/lib/data/products";
 import { generateItemListJsonLd, safeJsonLdStringify } from "@/lib/jsonld";
 import { getDefaultSearchDistance } from "@/lib/location/default-distance";
+import { type RadiusSource, parseExplicitRadiusMeters } from "@/lib/location/search-radius";
 import { resolveServerLocation } from "@/lib/location/server-location";
 import { categoryMetadata, generatePageMetadata, siteConfig } from "@/lib/metadata";
 import { createRequestLogger } from "@/lib/structured-logger";
@@ -86,7 +87,14 @@ export default async function CategoryPageContent({ type, searchParams }: { type
     : null;
   // Resolve DB default distance from backend (40 miles for US/imperial, 40 km for metric)
   const dbDistance = await getDefaultSearchDistance(locationParams?.country);
-  const effectiveRadiusMeters = customProfileRadiusMeters ?? locationParams?.radius ?? dbDistance.radiusMeters;
+  // A radius chosen by the user (URL or saved profile) is preserved exactly;
+  // only a regional default is re-derived when the client later resolves a
+  // different country than SSR did.
+  const explicitRadiusMeters = parseExplicitRadiusMeters(params.radius);
+  const radiusSource: RadiusSource =
+    explicitRadiusMeters !== null ? "explicit" : customProfileRadiusMeters ? "profile" : "default";
+  const effectiveRadiusMeters =
+    explicitRadiusMeters ?? customProfileRadiusMeters ?? locationParams?.radius ?? dbDistance.radiusMeters;
 
   // If location params provided, fetch nearby posts using PostGIS
   if (locationParams) {
@@ -123,6 +131,7 @@ export default async function CategoryPageContent({ type, searchParams }: { type
           nearbyPosts={nearbyResult.data}
           isLocationFiltered={true}
           radiusMeters={locationParams.radius}
+          radiusSource={radiusSource}
           initialHasMore={nearbyResult.hasMore}
           initialNextCursor={nearbyResult.nextCursor}
           initialLocation={{
@@ -152,6 +161,7 @@ export default async function CategoryPageContent({ type, searchParams }: { type
           searchTerm={searchTerm}
           productType={productType}
           radiusMeters={effectiveRadiusMeters}
+          radiusSource={radiusSource}
           initialHasMore={false}
           initialNextCursor={null}
         />
@@ -208,6 +218,7 @@ export default async function CategoryPageContent({ type, searchParams }: { type
           searchTerm={searchTerm}
           productType={productType}
           radiusMeters={effectiveRadiusMeters}
+          radiusSource={radiusSource}
           initialHasMore={paginatedResult.hasMore}
           initialNextCursor={paginatedResult.nextCursor}
         />

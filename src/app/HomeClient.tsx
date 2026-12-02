@@ -8,6 +8,7 @@ import { useLocationResolver } from "@/hooks/useLocationResolver";
 import { encodeNearbyCursor } from "@/lib/api/listing-cursor";
 import type { NearbyCursor, NearbyPost } from "@/lib/data/nearby-posts";
 import { isLegacyHardcodedCoordinates } from "@/lib/location/approximate-location";
+import { type RadiusSource, resolveClientRadiusMeters } from "@/lib/location/search-radius";
 import { type Coordinates, useUIStore } from "@/store/zustand/useUIStore";
 import type { InitialProductStateType } from "@/types/product.types";
 import { useLocale, useTranslations } from "next-intl";
@@ -101,6 +102,8 @@ interface HomeClientProps {
   isLocationFiltered?: boolean;
   /** Current radius in meters */
   radiusMeters?: number;
+  /** Why that radius was chosen: URL, saved profile, or regional default */
+  radiusSource?: RadiusSource;
   /** Whether more pages are available (from server) */
   initialHasMore?: boolean;
   /** Keyset cursor for next page (from server) */
@@ -130,6 +133,7 @@ export function HomeClient({
   nearbyPosts,
   isLocationFiltered = false,
   radiusMeters = 40000,
+  radiusSource = "default",
   initialHasMore = false,
   initialNextCursor = null,
   initialLocation = null,
@@ -144,9 +148,12 @@ export function HomeClient({
   // Client-side nearby posts state (populated after geolocation detection)
   const [clientNearbyPosts, setClientNearbyPosts] = useState<NearbyPost[] | null>(null);
   const [isClientLocationFiltered, setIsClientLocationFiltered] = useState(false);
-  // The radius shown in the "Nothing shared within X" empty message. It is the
-  // tab's requested radius; it never grows behind the user's back.
+  // The radius and country shown in the "Nothing shared within X" empty
+  // message. Both come from the same fetch that produced the results; the
+  // radius never grows behind the user's back and the unit follows the
+  // location that was actually searched.
   const [displayRadius, setDisplayRadius] = useState(radiusMeters);
+  const [displayCountry, setDisplayCountry] = useState<string | null>(initialLocation?.country ?? null);
   const locale = useLocale();
   const [isFetchingNearby, setIsFetchingNearby] = useState(false);
 
@@ -216,27 +223,33 @@ export function HomeClient({
   // exhausted it within a few pages and the feed showed "Something went
   // wrong" instead of the next page. The same bucket is what real writes
   // share, so scrolling also rate-limited the user's next actual mutation.
-  const fetchNearby = useCallback(async (lat: number, lng: number, radius: number, postType: string) => {
-    setIsFetchingNearby(true);
-    try {
-      // A location-scoped tab stays location-scoped within the requested
-      // radius: an empty nearby result renders the empty state instead of
-      // silently widening the search or replacing the tab with the global feed.
-      const result = await requestNearbyListings({ lat, lng, radius, postType, cursor: null });
-      if (result.success) {
-        setClientNearbyPosts(result.data);
-        setIsClientLocationFiltered(true);
-        setDisplayRadius(radius);
-        setHasMore(result.hasMore);
-        setNearbyCursor(result.nextCursor);
-        setProductsCursor(null);
-        setExtraProducts([]);
-        locationRef.current = { lat, lng, queryRadius: radius };
+  const fetchNearby = useCallback(
+    async (lat: number, lng: number, radius: number, postType: string, country?: string | null) => {
+      setIsFetchingNearby(true);
+      try {
+        // A location-scoped tab stays location-scoped within the requested
+        // radius: an empty nearby result renders the empty state instead of
+        // silently widening the search or replacing the tab with the global
+        // feed. The response's radius is the server's actual radius.
+        const result = await requestNearbyListings({ lat, lng, radius, postType, cursor: null });
+        if (result.success) {
+          setClientNearbyPosts(result.data);
+          setIsClientLocationFiltered(true);
+          const appliedRadius = Number.isFinite(result.radius) ? result.radius : radius;
+          setDisplayRadius(appliedRadius);
+          setDisplayCountry(country ?? null);
+          setHasMore(result.hasMore);
+          setNearbyCursor(result.nextCursor);
+          setProductsCursor(null);
+          setExtraProducts([]);
+          locationRef.current = { lat, lng, queryRadius: appliedRadius };
+        }
+      } finally {
+        setIsFetchingNearby(false);
       }
-    } finally {
-      setIsFetchingNearby(false);
-    }
-  }, []);
+    },
+    [],
+  );
   const effectiveHasMore = hasMore && !paginationFailed && !initialFetchFailed;
 
   /**
@@ -364,7 +377,14 @@ export function HomeClient({
 
     // The tab's radius is authoritative. A stale 5 km value left in the global
     // UI store must not silently replace a 40 km tab on a client refetch.
-    const radius = radiusMeters;
+    // If the client resolved a different country than SSR, re-derive only the
+    // regional default; an explicit or profile radius is preserved exactly.
+    const radius = resolveClientRadiusMeters({
+      country: resolvedLocation.country,
+      source: radiusSource,
+      fallbackMeters: radiusMeters,
+      initialCountry: initialLocation?.country,
+    });
     const currentLat = locationRef.current?.lat;
     const currentLng = locationRef.current?.lng;
 
@@ -384,7 +404,7 @@ export function HomeClient({
     if (lastAttemptRef.current === attemptKey) return;
     const timer = setTimeout(() => {
       lastAttemptRef.current = attemptKey;
-      fetchNearby(resolvedLocation.latitude, resolvedLocation.longitude, radius, productType);
+      fetchNearby(resolvedLocation.latitude, resolvedLocation.longitude, radius, productType, resolvedLocation.country);
     }, 0);
     return () => clearTimeout(timer);
   }, [
@@ -392,10 +412,12 @@ export function HomeClient({
     searchTerm,
     searchParams,
     radiusMeters,
+    radiusSource,
     fetchNearby,
     productType,
     effectiveIsLocationFiltered,
     initialLocation?.source,
+    initialLocation?.country,
   ]);
 
   const handleClearSearch = useCallback(() => {
@@ -439,7 +461,7 @@ export function HomeClient({
           isLocationFiltered={effectiveIsLocationFiltered}
           radiusMeters={displayRadius}
           locale={locale}
-          country={initialLocation?.country ?? resolvedLocation?.country}
+          country={displayCountry ?? undefined}
           onClearSearch={searchTerm ? handleClearSearch : undefined}
         />
       )}

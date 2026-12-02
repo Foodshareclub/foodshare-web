@@ -3,6 +3,7 @@
 import AuthenticationUserModal from "@/components/modals/AuthenticationUser/AuthenticationUserModal";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { formatSearchRadius } from "@/lib/location/search-radius";
 import {
   Apple,
   HandHelping,
@@ -226,20 +227,6 @@ const EXPLORE_CATEGORIES = [
   { href: "/wanted", label: "Wanted", type: "wanted" },
 ];
 
-const MILES_COUNTRIES = new Set(["US", "GB", "MM", "LR"]);
-
-function formatDistance(meters: number, locale: string, country?: string): string {
-  // A locale alone cannot choose the unit: "en" is used in both the US and
-  // Kenya. Prefer the resolved country; fall back to a region-qualified locale.
-  const usesMiles = country ? MILES_COUNTRIES.has(country.toUpperCase()) : locale === "en-US" || locale === "en_US";
-  if (usesMiles) {
-    const miles = meters / 1609.34;
-    return `${Math.round(miles)} miles`;
-  }
-  const km = meters / 1000;
-  return `${Math.round(km)} km`;
-}
-
 export interface EmptyListingStateProps {
   productType?: string;
   searchTerm?: string;
@@ -293,7 +280,7 @@ export function EmptyListingState({
     headline = `No listings matching "${searchTerm}"`;
     subheadline = `Nothing matched your search in your area. Be the first to add a listing in ${config.name} for your neighborhood!`;
   } else if (isLocationFiltered && radiusMeters) {
-    const formattedDist = formatDistance(radiusMeters, locale, country);
+    const formattedDist = formatSearchRadius(radiusMeters, { country, locale });
     headline = `Nothing shared within ${formattedDist} yet`;
     subheadline = `Be the first to post in your area! Help neighbors connect and reduce waste in your local community.`;
   }

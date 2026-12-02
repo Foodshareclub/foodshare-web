@@ -95,6 +95,24 @@ describe("EmptyListingState", () => {
     expect(screen.getByTestId("auth-modal")).toBeTruthy();
   });
 
+  test("renders a 40 mile US search in miles", () => {
+    render(<EmptyListingState productType="food" isLocationFiltered radiusMeters={64374} country="US" />);
+
+    expect(screen.getByText("Nothing shared within 40 miles yet")).toBeTruthy();
+  });
+
+  test("renders a metric search in kilometres", () => {
+    render(<EmptyListingState productType="food" isLocationFiltered radiusMeters={40000} country="DE" />);
+
+    expect(screen.getByText("Nothing shared within 40 km yet")).toBeTruthy();
+  });
+
+  test("renders an explicit radius value rather than a wider default", () => {
+    render(<EmptyListingState productType="food" isLocationFiltered radiusMeters={25000} country="DE" />);
+
+    expect(screen.getByText("Nothing shared within 25 km yet")).toBeTruthy();
+  });
+
   test("renders exploration category links", () => {
     render(<EmptyListingState productType="zerowaste" />);
 

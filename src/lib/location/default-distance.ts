@@ -20,23 +20,26 @@ export interface DefaultDistanceResult {
   source: "db_rpc" | "db_config" | "fallback";
 }
 
-/**
- * Countries that primarily use miles for distance (ISO 3166-1 alpha-2)
- */
-export const MILES_COUNTRIES = new Set(["US", "GB", "MM", "LR"]);
+// The pure constants live in search-radius.ts so client components can use the
+// same rules without pulling this module's Supabase import into the browser.
+// Re-exported here for the existing server imports and tests.
+import {
+  DB_DEFAULT_KM,
+  DB_DEFAULT_KM_METERS,
+  DB_DEFAULT_MILES,
+  DB_DEFAULT_MILES_METERS,
+  METERS_PER_MILE,
+  MILES_COUNTRIES,
+} from "./search-radius";
 
-/**
- * Conversion constant: 1 mile = 1609.344 meters
- */
-export const METERS_PER_MILE = 1609.344;
-
-/**
- * Standard default distances defined in the database
- */
-export const DB_DEFAULT_MILES = 40;
-export const DB_DEFAULT_KM = 40;
-export const DB_DEFAULT_MILES_METERS = Math.round(DB_DEFAULT_MILES * METERS_PER_MILE); // 64374
-export const DB_DEFAULT_KM_METERS = DB_DEFAULT_KM * 1000; // 40000
+export {
+  DB_DEFAULT_KM,
+  DB_DEFAULT_KM_METERS,
+  DB_DEFAULT_MILES,
+  DB_DEFAULT_MILES_METERS,
+  METERS_PER_MILE,
+  MILES_COUNTRIES,
+};
 
 // In-memory cache for fast SSR lookups
 const distanceCache = new Map<string, DefaultDistanceResult>();
