@@ -66,11 +66,17 @@ function pruneCacheIfNeeded() {
   }
 }
 
+/** Injected fetch keeps the resolver testable without live network calls. */
+export type GeoFetch = (input: string, init: RequestInit) => Promise<Response>;
+
 /**
  * Resolves geolocation for a given IP address or the caller's outbound public IP.
  * Uses ipwho.is with fallback handling and caching.
  */
-export async function resolvePublicIpLocation(ip?: string | null): Promise<ApproximateLocation | null> {
+export async function resolvePublicIpLocation(
+  ip?: string | null,
+  fetchImpl: GeoFetch = (input, init) => fetch(input, init),
+): Promise<ApproximateLocation | null> {
   const isPrivate = isPrivateOrLoopbackIp(ip);
   const cacheKey = isPrivate ? "__outbound_self__" : ip?.trim() || "__outbound_self__";
 
@@ -84,7 +90,7 @@ export async function resolvePublicIpLocation(ip?: string | null): Promise<Appro
     // When IP is private or loopback (e.g. running on localhost), call ipwho.is without an IP
     // so it geolocates the caller's outbound public IP.
     const url = isPrivate ? "https://ipwho.is/" : `https://ipwho.is/${encodeURIComponent(cacheKey)}`;
-    const response = await fetch(url, {
+    const response = await fetchImpl(url, {
       signal: AbortSignal.timeout(2500),
       headers: {
         Accept: "application/json",
