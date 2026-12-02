@@ -163,6 +163,7 @@ export function HomeClient({
   // distance=any; fetch that first page once on the client rather than leaving
   // the visitor on a false "nothing shared" empty state.
   const [isFetchingInitial, setIsFetchingInitial] = useState(false);
+  const [initialRefetchFailed, setInitialRefetchFailed] = useState(false);
 
   // Auto-resolve user location with permissions query and IP approximation fallback
   const { location: resolvedLocation } = useLocationResolver({
@@ -401,9 +402,10 @@ export function HomeClient({
       .then((result) => {
         if (cancelled) return;
         if (!result.success) {
-          setPaginationFailed(true);
+          setInitialRefetchFailed(true);
           return;
         }
+        setInitialRefetchFailed(false);
         setExtraProducts(result.data);
         setProductsCursor(result.nextCursor);
         setHasMore(result.hasMore);
@@ -489,6 +491,7 @@ export function HomeClient({
 
   const isEmpty =
     !initialFetchFailed &&
+    !initialRefetchFailed &&
     !paginationFailed &&
     products.length === 0 &&
     !isFetchingNearby &&
@@ -506,10 +509,17 @@ export function HomeClient({
         isFetchingMore={isFetchingMore}
         hasMore={effectiveHasMore}
       />
-      {(initialFetchFailed || paginationFailed) && (
+      {(initialFetchFailed || initialRefetchFailed || paginationFailed) && (
         <div role="alert" className="flex flex-col items-center gap-3 px-4 py-8">
           <p className="text-muted-foreground">{t("something_went_wrong")}</p>
-          <Button variant="outline" onClick={() => (initialFetchFailed ? router.refresh() : handleLoadMore())}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (initialFetchFailed) router.refresh();
+              else if (initialRefetchFailed) window.location.reload();
+              else void handleLoadMore();
+            }}
+          >
             {t("try_again")}
           </Button>
         </div>
