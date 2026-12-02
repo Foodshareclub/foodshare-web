@@ -1,6 +1,7 @@
-import { assertEquals } from "./test-utils.ts";
+import { assertEquals, assertRejects } from "./test-utils.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { HandlerContext } from "../_shared/api-handler.ts";
+import { AuthenticationError } from "../_shared/errors.ts";
 import { cache } from "../_shared/cache.ts";
 import { getFeed, listProducts } from "../api-v1-products/lib/handlers/get-products.ts";
 import { type ListQuery, listQuerySchema } from "../api-v1-products/lib/schemas.ts";
@@ -86,6 +87,19 @@ Deno.test("authenticated aggregated feed includes other owners while counts and 
   assertEquals(payload.data.counts.notifications, 2);
   assertEquals(payload.data.listings[0].coordinates_approximate, false);
   assertEquals(payload.data.listings[1].coordinates_approximate, true);
+});
+
+Deno.test("the feed rejects a missing session as unauthenticated, before any read", async () => {
+  const error = await assertRejects(
+    () =>
+      getFeed(
+        context({} as SupabaseClient, null, listQuerySchema.parse({ lat: "38", lng: "-121" })),
+      ),
+    AuthenticationError,
+  );
+  if (!(error instanceof AuthenticationError)) throw error;
+  assertEquals(error.statusCode, 401);
+  assertEquals(error.code, "AUTHENTICATION_ERROR");
 });
 
 Deno.test("a bearer header makes the list non-cacheable before token validation", async () => {

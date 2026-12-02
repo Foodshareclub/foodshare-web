@@ -1,5 +1,5 @@
 /** Listing covers are durable Supabase references, never temporary search URLs. */
-import { RateLimitError, ServerError } from "../../_shared/errors.ts";
+import { RateLimitError, ServerError, ValidationError } from "../../_shared/errors.ts";
 import { checkRateLimit, uploadImage } from "../../api-v1-images/lib/storage.ts";
 import { downloadImage } from "../../_shared/image-utils.ts";
 import {
@@ -55,6 +55,18 @@ export interface CoverDependencies {
   store(path: string, bytes: Uint8Array, contentType: string): Promise<string>;
   verify(url: string): Promise<Uint8Array>;
 }
+/**
+ * An unmatched title is a client-actionable request problem (the caller can
+ * upload a photo), not an internal failure. Returning a ServerError here made
+ * a schema-valid imageless create fail with an opaque 500.
+ */
+function coverUnavailable(): ValidationError {
+  const message = "No automatic cover matched this listing; add a photo";
+  return new ValidationError(message, [
+    { field: "images", code: "COVER_UNAVAILABLE", message },
+  ]);
+}
+
 /** The emergency catalog is usable only after a relevant, durable object readback. */
 export async function verifiedCatalogCover(
   input: CoverInput,
@@ -63,14 +75,14 @@ export async function verifiedCatalogCover(
 ): Promise<{ images: string[]; cover: CoverProvenance }> {
   // This catalog contains food and fridges, not the other listing categories.
   if (input.postType !== "food" && input.postType !== "fridge") {
-    throw new ServerError("No relevant catalog cover for this listing category");
+    throw coverUnavailable();
   }
   const realistic = resolveRealisticCover({ ...input, excludeUrls });
   if (input.postType === "fridge" && realistic.subject !== "fridge") {
-    throw new ServerError("No matched catalog subject for this listing");
+    throw coverUnavailable();
   }
   if (!realistic.subjectMatched && input.postType !== "fridge") {
-    throw new ServerError("No matched catalog subject for this listing");
+    throw coverUnavailable();
   }
   rasterType(await verify(realistic.url));
   const contextHash = [

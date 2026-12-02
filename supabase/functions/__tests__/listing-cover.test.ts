@@ -7,7 +7,7 @@ import {
   rasterType,
   verifiedCatalogCover,
 } from "../api-v1-products/lib/listing-cover.ts";
-import { RateLimitError, ServerError } from "../_shared/errors.ts";
+import { RateLimitError, ServerError, ValidationError } from "../_shared/errors.ts";
 const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
 const input = {
   title: "Organic apples",
@@ -197,9 +197,12 @@ Deno.test("catalog fallback rejects missing, non-image and unrelated covers", as
       { ...input, postType: "fridge" },
     ]
   ) {
-    await assertRejects(() =>
+    const error = await assertRejects(() =>
       verifiedCatalogCover(fixture, [], () => {
         throw new Error("Unrelated catalog must not be fetched");
-      }), ServerError);
+      })
+    );
+    assertEquals(error instanceof ValidationError, true);
+    assertEquals((error as ValidationError).statusCode, 400);
   }
 });

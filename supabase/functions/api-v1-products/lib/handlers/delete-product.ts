@@ -11,6 +11,7 @@ import {
   ValidationError,
 } from "../../../_shared/errors.ts";
 import { logger } from "../../../_shared/logger.ts";
+import { getSupabaseClient } from "../../../_shared/supabase.ts";
 import type { ListQuery } from "../schemas.ts";
 import { cache, invalidateListingCache } from "../../../_shared/cache.ts";
 
@@ -43,7 +44,11 @@ export async function deleteProduct(
     throw new AuthorizationError("You can only delete your own products");
   }
 
-  const { data, error } = await supabase
+  // Deactivation is a listing write and therefore service-role-only after the
+  // containment migrations. Resolve the write client only after auth and
+  // ownership, which must reject first. Tests inject `ctx.rpcClient`.
+  const writeClient = ctx.rpcClient ?? getSupabaseClient();
+  const { data, error } = await writeClient
     .from("posts")
     .update({
       is_active: false,

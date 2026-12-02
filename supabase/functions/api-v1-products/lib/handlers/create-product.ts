@@ -5,6 +5,7 @@
 import type { HandlerContext } from "../../../_shared/api-handler.ts";
 import { created } from "../../../_shared/api-handler.ts";
 import { AuthenticationError, ServerError, ValidationError } from "../../../_shared/errors.ts";
+import { getSupabaseClient } from "../../../_shared/supabase.ts";
 import { logger } from "../../../_shared/logger.ts";
 import { sanitizeHtml } from "../../../_shared/validation-rules.ts";
 import { validateProductImageUrls } from "../../../_shared/storage-urls.ts";
@@ -15,8 +16,15 @@ import { classifyListing } from "../classification.ts";
 import { predictListingCategory } from "../classification-ai.ts";
 import { createListingCover } from "../listing-cover.ts";
 
+/** Narrow seams for tests; production always uses the real implementations. */
+export interface CreateProductDependencies {
+  validateImages?: typeof validateProductImageUrls;
+  cover?: typeof createListingCover;
+}
+
 export async function createProduct(
   ctx: HandlerContext<CreateProductBody>,
+  dependencies: CreateProductDependencies = {},
 ): Promise<Response> {
   const { supabase, userId, body } = ctx;
 
@@ -24,7 +32,7 @@ export async function createProduct(
     throw new AuthenticationError();
   }
 
-  const imageCheck = await validateProductImageUrls(body.images);
+  const imageCheck = await (dependencies.validateImages ?? validateProductImageUrls)(body.images);
   if (!imageCheck.valid) {
     throw new ValidationError(
       "Images must be available in our storage. Upload them through our image API",
@@ -49,7 +57,13 @@ export async function createProduct(
     ]);
   }
 
-  const coverResult = await createListingCover(
+  // `ctx.supabase` carries the caller's JWT and the anon key, so RLS applies.
+  // The containment migrations revoke direct listing writes from client roles:
+  // serving a write is the edge function's job, through service_role. Resolve
+  // it only here: an unauthenticated or invalid request must fail before any
+  // privileged client is constructed. Tests inject `ctx.rpcClient`.
+  const writeClient = ctx.rpcClient ?? getSupabaseClient();
+  const coverResult = await (dependencies.cover ?? createListingCover)(
     {
       title: sanitizedTitle,
       description: sanitizedDescription,
@@ -57,7 +71,7 @@ export async function createProduct(
       images: body.images,
     },
     userId,
-    supabase,
+    writeClient,
     ctx.ctx?.requestId || "",
   );
 
@@ -114,7 +128,7 @@ export async function createProduct(
     categoryMode: body.categoryMode,
   }, predictListingCategory);
 
-  const { data, error } = await supabase
+  const { data, error } = await writeClient
     .from("posts")
     .insert({
       profile_id: userId,

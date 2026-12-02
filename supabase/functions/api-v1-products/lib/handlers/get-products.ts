@@ -4,7 +4,7 @@
 
 import type { HandlerContext } from "../../../_shared/api-handler.ts";
 import { ok, paginated } from "../../../_shared/handler/responses.ts";
-import { NotFoundError, ValidationError } from "../../../_shared/errors.ts";
+import { AuthenticationError, NotFoundError, ValidationError } from "../../../_shared/errors.ts";
 import { logger } from "../../../_shared/logger.ts";
 import { cache } from "../../../_shared/cache.ts";
 import {
@@ -48,7 +48,9 @@ export async function getFeed(
   const { supabase, userId, query } = ctx;
 
   if (!userId) {
-    throw new ValidationError("Authentication required");
+    // A missing session is an auth failure, not malformed input: clients and
+    // gateways distinguish 401 from 400 when deciding to sign the user in.
+    throw new AuthenticationError();
   }
 
   const lat = parseFloatSafe(query.lat, 0);

@@ -12,6 +12,7 @@ import {
   ValidationError,
 } from "../../../_shared/errors.ts";
 import { logger } from "../../../_shared/logger.ts";
+import { getSupabaseClient } from "../../../_shared/supabase.ts";
 import { sanitizeHtml } from "../../../_shared/validation-rules.ts";
 import { validateProductImageUrls } from "../../../_shared/storage-urls.ts";
 import type { ListQuery, UpdateProductBody } from "../schemas.ts";
@@ -87,6 +88,12 @@ export async function updateProduct(
   if (sanitizedDescription !== undefined) {
     updates.post_description = sanitizedDescription;
   }
+  // `ctx.supabase` carries the caller's JWT and the anon key, so RLS applies.
+  // The containment migrations revoke direct listing writes from client roles;
+  // resolve the privileged writer only after auth, ownership, version and image
+  // validation, so those contracts fail before it is constructed. Tests inject
+  // `ctx.rpcClient`.
+  const writeClient = ctx.rpcClient ?? getSupabaseClient();
   if (body.images !== undefined) {
     if (body.images.length > 0) {
       updates.images = body.images;
@@ -101,7 +108,7 @@ export async function updateProduct(
           images: [],
         },
         userId,
-        supabase,
+        writeClient,
         ctx.ctx?.requestId || "",
       );
       updates.images = coverResult.images;
@@ -147,7 +154,7 @@ export async function updateProduct(
     updates.metadata = mergedMetadata;
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await writeClient
     .from("posts")
     .update(updates)
     .eq("id", productId)

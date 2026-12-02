@@ -86,6 +86,7 @@ Deno.test("updateProduct generates a canonical cover and archives prior images w
 
   const ctx = {
     supabase: mockSupabase as unknown as HandlerContext<UpdateProductBody, ListQuery>["supabase"],
+    rpcClient: mockSupabase as unknown as HandlerContext<UpdateProductBody, ListQuery>["supabase"],
     userId: OWNER,
     body: {
       version: 3,
@@ -166,6 +167,7 @@ Deno.test("updateProduct rejects external image URLs when non-empty images array
 
   const ctx = {
     supabase: mockSupabase as unknown as HandlerContext<UpdateProductBody, ListQuery>["supabase"],
+    rpcClient: mockSupabase as unknown as HandlerContext<UpdateProductBody, ListQuery>["supabase"],
     userId: OWNER,
     body: {
       version: 1,
