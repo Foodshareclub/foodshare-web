@@ -237,37 +237,34 @@ export function HomeClient({
   // exhausted it within a few pages and the feed showed "Something went
   // wrong" instead of the next page. The same bucket is what real writes
   // share, so scrolling also rate-limited the user's next actual mutation.
-  const fetchNearby = useCallback(
-    async (lat: number, lng: number, radius: number, postType: string, approximate: boolean) => {
-      setIsFetchingNearby(true);
-      try {
-        // Widen the first page until it has rows: an approximate (IP) location
-        // can sit in an empty area while listings exist a little further out.
-        const { page: result, radius: usedRadius } = await fetchNearbyWithExpansion(
-          (r) => requestNearbyListings({ lat, lng, radius: r, postType, cursor: null }),
-          radius,
-        );
-        // An approximate location is a guess. If nothing is found even at the
-        // widest radius, keep the unfiltered feed rather than replacing it with
-        // an empty state, so guests without a usable location still get a feed.
-        if (result.success && (result.data.length > 0 || !approximate)) {
-          setClientNearbyPosts(result.data);
-          setIsClientLocationFiltered(true);
-          // displayRadius captures the user's configured radius at first load.
-          setDisplayRadius(radius);
-          setHasMore(result.hasMore);
-          setNearbyCursor(result.nextCursor);
-          setProductsCursor(null);
-          setExtraProducts([]);
-          setHasAttemptedLoadMore(false);
-          locationRef.current = { lat, lng, queryRadius: usedRadius };
-        }
-      } finally {
-        setIsFetchingNearby(false);
+  const fetchNearby = useCallback(async (lat: number, lng: number, radius: number, postType: string) => {
+    setIsFetchingNearby(true);
+    try {
+      // Widen the first page until it has rows: an approximate (IP) location
+      // can sit in an empty area while listings exist a little further out.
+      const { page: result, radius: usedRadius } = await fetchNearbyWithExpansion(
+        (r) => requestNearbyListings({ lat, lng, radius: r, postType, cursor: null }),
+        radius,
+      );
+      // A location-scoped tab stays location-scoped even when the location is
+      // approximate: an empty nearby result renders the empty state instead of
+      // silently replacing the tab with the global feed.
+      if (result.success) {
+        setClientNearbyPosts(result.data);
+        setIsClientLocationFiltered(true);
+        // displayRadius captures the user's configured radius at first load.
+        setDisplayRadius(radius);
+        setHasMore(result.hasMore);
+        setNearbyCursor(result.nextCursor);
+        setProductsCursor(null);
+        setExtraProducts([]);
+        setHasAttemptedLoadMore(false);
+        locationRef.current = { lat, lng, queryRadius: usedRadius };
       }
-    },
-    [],
-  );
+    } finally {
+      setIsFetchingNearby(false);
+    }
+  }, []);
   const effectiveHasMore = hasMore && !paginationFailed && !initialFetchFailed;
 
   /**
@@ -432,18 +429,12 @@ export function HomeClient({
       return;
     }
 
-    // One attempt per location: a kept unfiltered feed must not trigger a refetch loop.
+    // One attempt per location: an empty local feed must not trigger a refetch loop.
     const attemptKey = `${productType}:${resolvedLocation.latitude}:${resolvedLocation.longitude}:${radius}`;
     if (lastAttemptRef.current === attemptKey) return;
     const timer = setTimeout(() => {
       lastAttemptRef.current = attemptKey;
-      fetchNearby(
-        resolvedLocation.latitude,
-        resolvedLocation.longitude,
-        radius,
-        productType,
-        Boolean(resolvedLocation.approximate) || resolvedLocation.source === "ip",
-      );
+      fetchNearby(resolvedLocation.latitude, resolvedLocation.longitude, radius, productType);
     }, 0);
     return () => clearTimeout(timer);
   }, [
