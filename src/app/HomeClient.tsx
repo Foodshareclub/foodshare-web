@@ -257,8 +257,8 @@ export function HomeClient({
   // Publish the radius/country the tab actually uses so the header search
   // control shows the same figure. Cleared when the listing tab unmounts.
   useEffect(() => {
-    setTabSearch(displayedSearch);
-    return () => setTabSearch(null);
+    setTabSearch?.(displayedSearch);
+    return () => setTabSearch?.(null);
   }, [displayedSearch, setTabSearch]);
 
   const effectiveHasMore = hasMore && !paginationFailed && !initialFetchFailed;

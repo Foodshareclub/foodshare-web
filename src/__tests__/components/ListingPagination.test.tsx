@@ -33,7 +33,7 @@ mock.module("next-intl", () => ({
 }));
 mock.module("@/store/zustand/useUIStore", () => ({
   useUIStore: (selector: (state: unknown) => unknown) =>
-    selector({ userLocation: null, geoDistance: null, setUserLocation: mock() }),
+    selector({ userLocation: null, geoDistance: null, setUserLocation: mock(), setTabSearch: mock() }),
 }));
 mock.module("@/components/navigateButtons/NavigateButtons", () => ({ default: () => null }));
 mock.module("@/components/productCard/ProductGrid", () => ({
