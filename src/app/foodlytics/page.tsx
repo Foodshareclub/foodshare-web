@@ -3,9 +3,9 @@ import { siteConfig } from "@/lib/metadata";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Foodlytics — Sustainable Household Food Waste Tracker & AI Advisor",
+  title: "Foodlytics — Global Food Waste Intelligence & AI Advisor",
   description:
-    "Track household food waste cost, weight, carbon emissions, and water footprint alongside US supply-chain benchmarks and an AI preservation advisor.",
+    "Explore global food waste scale, US sector benchmarks, and an AI preservation advisor. Household waste logging lives in the api-v1-waste edge function.",
   alternates: {
     canonical: `${siteConfig.url}/foodlytics`,
   },

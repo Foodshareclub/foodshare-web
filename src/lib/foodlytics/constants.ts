@@ -2,17 +2,13 @@ export type FoodlyticsTabId = "dashboard" | "campaign" | "interventions" | "us-w
 
 export const FOODLYTICS_COPY = {
   brandTitle: "Foodlytics",
-  brandSubtitle: "Sustainable household food waste tracker & AI advisor",
+  brandSubtitle: "Global food waste intelligence & AI preservation advisor",
   navAriaLabel: "Foodlytics sections",
   welcomeMessage:
     "Hello! Feed me your kitchen waste questions! Ask me how to store ingredients to double their lifespan, extract recipes from culinary scraps, or plan a zero-waste grocery run.",
   welcomeTimePlaceholder: "Ready",
-  dbConnectionFallbackError: "Could not connect to the Supabase database.",
-  saveLogError: "Error saving log to Supabase",
-  deleteLogErrorPrefix: "Error deleting entry from Supabase: ",
   edgeFunctionError: "An error occurred calling the cloud Edge Function.",
   emptyReplyFallback: "No response received.",
-  unknownError: "Unknown error",
   loadingCampaign: "Loading campaign tracker...",
   loadingQueue: "Loading priority queue...",
   loadingUsWaste: "Loading US waste telemetry...",
@@ -46,7 +42,6 @@ export const FOODLYTICS_COPY = {
     exploreSegmentsCta: "Explore All US Segments",
     millionTonsSuffix: "M tons",
   },
-  dividerLabel: "Your Household Footprint",
   didYouKnowTitle: "Did you know?",
   didYouKnowLead: "Almost ",
   didYouKnowBold1: "40% of all food",

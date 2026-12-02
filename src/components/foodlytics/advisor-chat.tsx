@@ -3,7 +3,17 @@
 import { Button } from "@/components/foodlytics/ui/button";
 import { Card, CardContent } from "@/components/foodlytics/ui/card";
 import { Input } from "@/components/foodlytics/ui/input";
-import { CATEGORY_METRIC_MAP, type ChatMessage } from "@/lib/foodlytics/types";
+import type { ChatMessage } from "@/lib/foodlytics/types";
+
+const CATEGORY_SHORTCUTS: Array<{ label: string; color: string }> = [
+  { label: "Produce (Fruits & Veggies)", color: "#22c55e" },
+  { label: "Dairy & Eggs", color: "#3b82f6" },
+  { label: "Meat & Seafood", color: "#ef4444" },
+  { label: "Bakery & Bread", color: "#f59e0b" },
+  { label: "Dry Goods & Pantry", color: "#a855f7" },
+  { label: "Prepared Meals", color: "#ec4899" },
+  { label: "Other", color: "#6b7280" },
+];
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, Bot, ChevronRight, HelpCircle, Info, RotateCcw, Send } from "lucide-react";
 import type React from "react";
@@ -16,7 +26,6 @@ interface AdvisorChatProps {
   chatInput: string;
   isChatLoading: boolean;
   apiWarning: string | null;
-  hasConnectionIssue?: boolean;
   onSetChatInput: (val: string) => void;
   onSendChatMessage: (text: string) => Promise<void>;
   onClearChat: () => void;
@@ -27,7 +36,6 @@ export function AdvisorChat({
   chatInput,
   isChatLoading,
   apiWarning,
-  hasConnectionIssue = false,
   onSetChatInput,
   onSendChatMessage,
   onClearChat,
@@ -108,10 +116,10 @@ export function AdvisorChat({
             </h4>
 
             <div className="space-y-2 text-xs">
-              {Object.entries(CATEGORY_METRIC_MAP).map(([key, val]) => (
+              {CATEGORY_SHORTCUTS.map((val) => (
                 <button
                   type="button"
-                  key={key}
+                  key={val.label}
                   onClick={() => handleShortcutClick(val.label)}
                   disabled={isChatLoading}
                   className="w-full p-2.5 rounded-xl bg-white/[0.02] hover:bg-white/[0.05] border border-white/10 hover:border-emerald-500/30 text-stone-200 hover:text-white flex items-center justify-between gap-2 text-start font-bold transition duration-200 cursor-pointer disabled:opacity-50"
@@ -160,17 +168,13 @@ export function AdvisorChat({
               </h3>
               <div
                 className={`text-[11px] font-bold flex items-center gap-1.5 mt-0.5 ${
-                  apiWarning || hasConnectionIssue ? "text-amber-400" : "text-emerald-400"
+                  apiWarning ? "text-amber-400" : "text-emerald-400"
                 }`}
               >
                 <span
-                  className={`h-2 w-2 rounded-full inline-block ${
-                    apiWarning || hasConnectionIssue ? "bg-amber-400" : "bg-emerald-500"
-                  }`}
+                  className={`h-2 w-2 rounded-full inline-block ${apiWarning ? "bg-amber-400" : "bg-emerald-500"}`}
                 />
-                {apiWarning || hasConnectionIssue
-                  ? "Offline / cloud connection unavailable"
-                  : "Cloud sync active & online"}
+                {apiWarning ? "Offline / cloud connection unavailable" : "Cloud sync active & online"}
               </div>
             </div>
           </div>

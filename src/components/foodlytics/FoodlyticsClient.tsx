@@ -2,21 +2,8 @@
 
 import { FloatingOrbs } from "@/components/gpu/FloatingOrbs";
 import { FOODLYTICS_COPY, type FoodlyticsTabId } from "@/lib/foodlytics/constants";
-import {
-  type UsCategoryRow,
-  createWasteLogEntry,
-  deleteWasteLogEntry,
-  fetchUsFoodCategories,
-  fetchWasteLogs,
-  invokeAiAdvisory,
-} from "@/lib/foodlytics/queries";
-import {
-  CATEGORY_METRIC_MAP,
-  type ChatMessage,
-  type FoodCategory,
-  type WasteEntry,
-  type WasteReason,
-} from "@/lib/foodlytics/types";
+import { type UsCategoryRow, fetchUsFoodCategories, invokeAiAdvisory } from "@/lib/foodlytics/queries";
+import type { ChatMessage } from "@/lib/foodlytics/types";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { FoodlyticsHeader } from "./FoodlyticsHeader";
@@ -55,11 +42,14 @@ function createWelcomeMessage(): ChatMessage {
 
 /**
  * Interactive Foodlytics workspace client shell with code-split secondary modules.
+ *
+ * Household food-waste logging was removed from this page — it is owned by
+ * the `api-v1-waste` edge function (real-time CO2 & water impact computed
+ * server-side). This page keeps global scale benchmarks, US sector
+ * breakdown, campaign tracker, priority queue and the AI advisor.
  */
 export function FoodlyticsClient() {
   const [activeTab, setActiveTab] = useState<FoodlyticsTabId>("dashboard");
-  const [logs, setLogs] = useState<WasteEntry[]>([]);
-  const [logsError, setLogsError] = useState<string | null>(null);
   const [usCategories, setUsCategories] = useState<UsCategoryRow[]>([]);
   const [isLoadingUsCategories, setIsLoadingUsCategories] = useState(true);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() => [createWelcomeMessage()]);
@@ -67,68 +57,13 @@ export function FoodlyticsClient() {
   const [isChatLoading, setIsChatLoading] = useState(false);
   const [apiWarning, setApiWarning] = useState<string | null>(null);
 
-  const fetchLogs = async () => {
-    try {
-      const nextLogs = await fetchWasteLogs();
-      setLogs(nextLogs);
-      setLogsError(null);
-    } catch (err) {
-      setLogsError(err instanceof Error ? err.message : FOODLYTICS_COPY.dbConnectionFallbackError);
-    }
-  };
-
   useEffect(() => {
     void (async () => {
-      const [fetchedLogs, fetchedCategories] = await Promise.all([
-        fetchWasteLogs().catch((err: unknown) => {
-          setLogsError(err instanceof Error ? err.message : FOODLYTICS_COPY.dbConnectionFallbackError);
-          return null;
-        }),
-        fetchUsFoodCategories().catch(() => [] as UsCategoryRow[]),
-      ]);
-      if (fetchedLogs) {
-        setLogs(fetchedLogs);
-        setLogsError(null);
-      }
+      const fetchedCategories = await fetchUsFoodCategories().catch(() => [] as UsCategoryRow[]);
       setUsCategories(fetchedCategories);
       setIsLoadingUsCategories(false);
     })();
   }, []);
-
-  const handleAddLog = async (logData: {
-    foodName: string;
-    category: FoodCategory;
-    weight: number;
-    cost: number;
-    reason: WasteReason;
-    date: string;
-  }) => {
-    try {
-      const metrics = CATEGORY_METRIC_MAP[logData.category];
-      const co2Val = Number((logData.weight * metrics.co2PerLb).toFixed(1));
-      const waterVal = Math.round(logData.weight * metrics.waterPerLb);
-
-      await createWasteLogEntry({
-        ...logData,
-        co2Impact: co2Val,
-        waterImpact: waterVal,
-      });
-      await fetchLogs();
-    } catch (err) {
-      throw new Error(err instanceof Error ? err.message : FOODLYTICS_COPY.saveLogError);
-    }
-  };
-
-  const handleDeleteLog = async (id: string) => {
-    try {
-      await deleteWasteLogEntry(id);
-      await fetchLogs();
-    } catch (err) {
-      setLogsError(
-        `${FOODLYTICS_COPY.deleteLogErrorPrefix}${err instanceof Error ? err.message : FOODLYTICS_COPY.unknownError}`,
-      );
-    }
-  };
 
   const handleSendChatMessage = async (textToSend: string) => {
     if (!textToSend.trim() || isChatLoading) return;
@@ -167,45 +102,6 @@ export function FoodlyticsClient() {
     }
   };
 
-  const handleAskCategoryAdvisor = (cat: FoodCategory) => {
-    setActiveTab("advisor");
-    const query = `Provide practical storage, life-extension hacks, and recipe ideas specifically for the ${CATEGORY_METRIC_MAP[cat].label} category.`;
-    void handleSendChatMessage(query);
-  };
-
-  const totalCost = logs.reduce((sum, item) => sum + item.cost, 0);
-  const totalWeight = logs.reduce((sum, item) => sum + item.weight, 0);
-  const totalCO2 = logs.reduce((sum, item) => sum + item.co2Impact, 0);
-  const totalWater = logs.reduce((sum, item) => sum + item.waterImpact, 0);
-
-  const costByCategory = logs.reduce(
-    (acc, item) => {
-      acc[item.category] = (acc[item.category] || 0) + item.cost;
-      return acc;
-    },
-    {} as Record<FoodCategory, number>,
-  );
-
-  const weightByCategory = logs.reduce(
-    (acc, item) => {
-      acc[item.category] = (acc[item.category] || 0) + item.weight;
-      return acc;
-    },
-    {} as Record<FoodCategory, number>,
-  );
-
-  const maxCategoryWeight = Math.max(...(Object.values(weightByCategory) as number[]), 1);
-
-  const reasonCounts = logs.reduce(
-    (acc, item) => {
-      acc[item.reason] = (acc[item.reason] || 0) + 1;
-      return acc;
-    },
-    {} as Record<WasteReason, number>,
-  );
-
-  const totalReasons = (Object.values(reasonCounts) as number[]).reduce((s, c) => s + c, 0) || 1;
-
   return (
     <div className="min-h-screen bg-[#120e0c] text-stone-200 font-sans antialiased flex flex-col flex-1 pb-12">
       <FloatingOrbs opacity={0.15} />
@@ -218,33 +114,10 @@ export function FoodlyticsClient() {
         <FoodlyticsSidebar activeTab={activeTab} onSelectTab={setActiveTab} />
 
         <div className="flex-1 min-w-0 flex flex-col justify-start">
-          {logsError && (
-            <div
-              role="alert"
-              className="mb-6 p-4 bg-rose-500/15 border border-rose-500/30 text-rose-200 rounded-2xl text-xs font-bold flex items-center gap-2.5"
-            >
-              <span className="h-2 w-2 rounded-full bg-rose-400 shrink-0" aria-hidden="true" />
-              <span>{logsError}</span>
-            </div>
-          )}
-
           {activeTab === "dashboard" && (
             <ImpactDashboardTab
               usCategories={usCategories}
               isLoadingUsCategories={isLoadingUsCategories}
-              logs={logs}
-              totalCost={totalCost}
-              totalWeight={totalWeight}
-              totalCO2={totalCO2}
-              totalWater={totalWater}
-              weightByCategory={weightByCategory}
-              costByCategory={costByCategory}
-              maxCategoryWeight={maxCategoryWeight}
-              reasonCounts={reasonCounts}
-              totalReasons={totalReasons}
-              onAddLog={handleAddLog}
-              onDeleteLog={handleDeleteLog}
-              onAskCategoryAdvisor={handleAskCategoryAdvisor}
               onOpenUsWaste={() => setActiveTab("us-waste")}
               onOpenAdvisor={() => setActiveTab("advisor")}
             />
@@ -253,7 +126,6 @@ export function FoodlyticsClient() {
           {activeTab === "campaign" && (
             <DynamicCampaignTracker
               initialCategories={isLoadingUsCategories ? undefined : usCategories}
-              initialLogs={logs}
               onReviewCandidates={() => setActiveTab("interventions")}
             />
           )}
@@ -269,7 +141,6 @@ export function FoodlyticsClient() {
               chatInput={chatInput}
               isChatLoading={isChatLoading}
               apiWarning={apiWarning}
-              hasConnectionIssue={Boolean(logsError)}
               onSetChatInput={setChatInput}
               onSendChatMessage={handleSendChatMessage}
               onClearChat={() => setChatMessages([createWelcomeMessage()])}

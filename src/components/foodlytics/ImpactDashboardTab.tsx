@@ -1,12 +1,7 @@
 "use client";
 
-import { BentoStats } from "@/components/foodlytics/bento-stats";
-import { CategoryInsights } from "@/components/foodlytics/category-insights";
-import { LogsTable } from "@/components/foodlytics/logs-table";
-import { WasteForm } from "@/components/foodlytics/waste-form";
 import { FOODLYTICS_COPY } from "@/lib/foodlytics/constants";
 import type { UsCategoryRow } from "@/lib/foodlytics/queries";
-import type { FoodCategory, WasteEntry, WasteReason } from "@/lib/foodlytics/types";
 import {
   BarChart2,
   ChevronRight,
@@ -16,7 +11,6 @@ import {
   Flame,
   Globe,
   Info,
-  Leaf,
   RotateCw,
   Scale,
   Sparkles,
@@ -25,26 +19,6 @@ import {
 interface ImpactDashboardTabProps {
   usCategories: UsCategoryRow[];
   isLoadingUsCategories: boolean;
-  logs: WasteEntry[];
-  totalCost: number;
-  totalWeight: number;
-  totalCO2: number;
-  totalWater: number;
-  weightByCategory: Record<FoodCategory, number>;
-  costByCategory: Record<FoodCategory, number>;
-  maxCategoryWeight: number;
-  reasonCounts: Record<WasteReason, number>;
-  totalReasons: number;
-  onAddLog: (logData: {
-    foodName: string;
-    category: FoodCategory;
-    weight: number;
-    cost: number;
-    reason: WasteReason;
-    date: string;
-  }) => Promise<void>;
-  onDeleteLog: (id: string) => Promise<void>;
-  onAskCategoryAdvisor: (cat: FoodCategory) => void;
   onOpenUsWaste: () => void;
   onOpenAdvisor: () => void;
 }
@@ -58,24 +32,16 @@ function getCategoryBarGradient(categoryName: string): string {
 }
 
 /**
- * Primary Foodlytics impact dashboard view combining macro benchmarks and household logging.
+ * Primary Foodlytics impact dashboard view combining macro benchmarks.
+ *
+ * Household food-waste logging was removed from this page — it is owned by
+ * the `api-v1-waste` edge function (real-time CO2 & water impact computed
+ * server-side). This tab keeps the global scale cards, the US sector
+ * breakdown and the advisor CTA.
  */
 export function ImpactDashboardTab({
   usCategories,
   isLoadingUsCategories,
-  logs,
-  totalCost,
-  totalWeight,
-  totalCO2,
-  totalWater,
-  weightByCategory,
-  costByCategory,
-  maxCategoryWeight,
-  reasonCounts,
-  totalReasons,
-  onAddLog,
-  onDeleteLog,
-  onAskCategoryAdvisor,
   onOpenUsWaste,
   onOpenAdvisor,
 }: ImpactDashboardTabProps) {
@@ -250,62 +216,30 @@ export function ImpactDashboardTab({
         </div>
       </div>
 
-      {/* Divider */}
-      <div className="relative py-1 flex items-center">
-        <div className="flex-grow border-t border-white/10" />
-        <span className="flex-shrink mx-4 text-[11px] font-black uppercase tracking-widest text-emerald-400 flex items-center gap-1.5 bg-black/20 px-4 py-1.5 rounded-full border border-white/10">
-          <Leaf className="h-3.5 w-3.5" aria-hidden="true" />
-          {FOODLYTICS_COPY.dividerLabel}
-        </span>
-        <div className="flex-grow border-t border-white/10" />
-      </div>
-
-      <BentoStats totalCost={totalCost} totalWeight={totalWeight} totalCO2={totalCO2} totalWater={totalWater} />
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <div className="lg:col-span-2 space-y-6">
-          <CategoryInsights
-            logs={logs}
-            weightByCategory={weightByCategory}
-            costByCategory={costByCategory}
-            maxCategoryWeight={maxCategoryWeight}
-            reasonCounts={reasonCounts}
-            totalReasons={totalReasons}
-            onAskCategoryAdvisor={onAskCategoryAdvisor}
-          />
-
-          <div className="glass-panel rounded-2xl p-6 bg-gradient-to-br from-emerald-950/30 to-emerald-900/15 border border-emerald-500/15 flex flex-col md:flex-row items-start md:items-center gap-6 justify-between shadow-xl">
-            <div className="space-y-2">
-              <h3 className="text-sm font-black text-white flex items-center gap-2">
-                <CookingPot className="h-5 w-5 text-emerald-400" aria-hidden="true" />
-                {FOODLYTICS_COPY.didYouKnowTitle}
-              </h3>
-              <p className="text-xs text-stone-300 leading-relaxed max-w-xl font-medium">
-                {FOODLYTICS_COPY.didYouKnowLead}
-                <strong>{FOODLYTICS_COPY.didYouKnowBold1}</strong>
-                {FOODLYTICS_COPY.didYouKnowMid}
-                <strong>{FOODLYTICS_COPY.didYouKnowBold2}</strong>
-                {FOODLYTICS_COPY.didYouKnowTail}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenAdvisor}
-              className="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs uppercase tracking-wider px-5 py-3 rounded-xl flex items-center gap-2 shadow-lg border border-emerald-500/20 hover:border-emerald-400 transition-all duration-200 cursor-pointer h-11"
-            >
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              {FOODLYTICS_COPY.askAdvisorCta}
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
+      <div className="glass-panel rounded-2xl p-6 bg-gradient-to-br from-emerald-950/30 to-emerald-900/15 border border-emerald-500/15 flex flex-col md:flex-row items-start md:items-center gap-6 justify-between shadow-xl">
+        <div className="space-y-2">
+          <h3 className="text-sm font-black text-white flex items-center gap-2">
+            <CookingPot className="h-5 w-5 text-emerald-400" aria-hidden="true" />
+            {FOODLYTICS_COPY.didYouKnowTitle}
+          </h3>
+          <p className="text-xs text-stone-300 leading-relaxed max-w-xl font-medium">
+            {FOODLYTICS_COPY.didYouKnowLead}
+            <strong>{FOODLYTICS_COPY.didYouKnowBold1}</strong>
+            {FOODLYTICS_COPY.didYouKnowMid}
+            <strong>{FOODLYTICS_COPY.didYouKnowBold2}</strong>
+            {FOODLYTICS_COPY.didYouKnowTail}
+          </p>
         </div>
-
-        <div className="w-full">
-          <WasteForm onAddLog={onAddLog} />
-        </div>
+        <button
+          type="button"
+          onClick={onOpenAdvisor}
+          className="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs uppercase tracking-wider px-5 py-3 rounded-xl flex items-center gap-2 shadow-lg border border-emerald-500/20 hover:border-emerald-400 transition-all duration-200 cursor-pointer h-11"
+        >
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+          {FOODLYTICS_COPY.askAdvisorCta}
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </button>
       </div>
-
-      <LogsTable logs={logs} onDeleteLog={onDeleteLog} />
     </div>
   );
 }

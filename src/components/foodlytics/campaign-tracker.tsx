@@ -1,44 +1,35 @@
 "use client";
 
-import { type UsCategoryRow, fetchUsFoodCategories, fetchWasteLogs } from "@/lib/foodlytics/queries";
-import type { WasteEntry } from "@/lib/foodlytics/types";
+import { type UsCategoryRow, fetchUsFoodCategories } from "@/lib/foodlytics/queries";
 import { Award, Scale, ShieldAlert, TrendingDown } from "lucide-react";
 import React, { useEffect, useState } from "react";
 
 interface CampaignTrackerProps {
   initialCategories?: UsCategoryRow[];
-  initialLogs?: WasteEntry[];
   onReviewCandidates?: () => void;
 }
 
-export function CampaignTracker({ initialCategories, initialLogs, onReviewCandidates }: CampaignTrackerProps) {
+export function CampaignTracker({ initialCategories, onReviewCandidates }: CampaignTrackerProps) {
   const [categories, setCategories] = useState<UsCategoryRow[]>(initialCategories ?? []);
-  const [householdLogs, setHouseholdLogs] = useState<WasteEntry[]>(initialLogs ?? []);
   const [isLoading, setIsLoading] = useState(initialCategories === undefined);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (initialCategories !== undefined && initialLogs !== undefined) {
+    if (initialCategories !== undefined) {
       setCategories(initialCategories);
-      setHouseholdLogs(initialLogs);
       setIsLoading(false);
       return;
     }
     void (async () => {
       try {
-        const [cats, logs] = await Promise.all([
-          fetchUsFoodCategories(),
-          fetchWasteLogs().catch(() => [] as WasteEntry[]),
-        ]);
-        setCategories(cats);
-        setHouseholdLogs(logs);
+        setCategories(await fetchUsFoodCategories());
       } catch (err) {
         setLoadError(err instanceof Error ? err.message : "Unable to load campaign metrics.");
       } finally {
         setIsLoading(false);
       }
     })();
-  }, [initialCategories, initialLogs]);
+  }, [initialCategories]);
 
   if (isLoading) {
     return (
@@ -53,8 +44,6 @@ export function CampaignTracker({ initialCategories, initialLogs, onReviewCandid
 
   const totalBaselineTonnes = categories.reduce((sum, c) => sum + Number(c.waste_tonnes), 0);
   const campaignTargetTonnes = totalBaselineTonnes * 0.5;
-  const householdLoggedWeightLbs = householdLogs.reduce((sum, entry) => sum + entry.weight, 0);
-  const householdLoggedCo2Lbs = householdLogs.reduce((sum, entry) => sum + entry.co2Impact, 0);
   const totalCostBillions = categories.reduce((sum, c) => sum + Number(c.cost_usd_billions || 0), 0);
 
   return (
@@ -68,7 +57,7 @@ export function CampaignTracker({ initialCategories, initialLogs, onReviewCandid
             </h2>
             <p className="text-xs text-stone-400">
               Target halving benchmarks computed directly from{" "}
-              <code className="text-emerald-400">us_foodwaste_categories</code> and household logs
+              <code className="text-emerald-400">us_foodwaste_categories</code>
             </p>
           </div>
 
@@ -119,12 +108,10 @@ export function CampaignTracker({ initialCategories, initialLogs, onReviewCandid
           <div className="rounded-xl bg-black/25 border border-white/5 p-4">
             <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider flex items-center gap-1.5">
               <ShieldAlert className="h-3.5 w-3.5 text-sky-400" />
-              Your Logged Footprint
+              Benchmark Coverage
             </span>
-            <p className="text-xl font-black text-white mt-1 tabular-nums">{householdLoggedWeightLbs.toFixed(1)} lbs</p>
-            <p className="text-[11px] text-stone-400 mt-0.5">
-              {householdLogs.length} entries ({householdLoggedCo2Lbs.toFixed(1)} lbs CO2e)
-            </p>
+            <p className="text-xl font-black text-white mt-1 tabular-nums">{categories.length} sectors</p>
+            <p className="text-[11px] text-stone-400 mt-0.5">Sector benchmarks queried live from PostgreSQL</p>
           </div>
         </div>
       </div>
