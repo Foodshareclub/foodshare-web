@@ -9,6 +9,7 @@ import { getAuthSession } from "@/lib/data/auth";
 import { getNearbyPosts } from "@/lib/data/nearby-posts";
 import { getProductsPaginated } from "@/lib/data/products";
 import { getDefaultSearchDistance } from "@/lib/location/default-distance";
+import { type RadiusSource, parseExplicitRadiusMeters } from "@/lib/location/search-radius";
 import { resolveServerLocation, type ResolvedServerLocation } from "@/lib/location/server-location";
 import { generateBreadcrumbJsonLd, safeJsonLdStringify } from "@/lib/jsonld";
 import { generatePageMetadata, siteConfig } from "@/lib/metadata";
@@ -112,7 +113,13 @@ export default async function Home({ searchParams }: PageProps) {
 
   // Resolve DB default distance from backend (40 miles for US/imperial, 40 km for metric)
   const dbDistance = await getDefaultSearchDistance(locationParams?.country);
-  const effectiveRadiusMeters = customProfileRadiusMeters ?? locationParams?.radius ?? dbDistance.radiusMeters;
+  // Preserve a user-chosen radius exactly; only a regional default may be
+  // re-derived when the client later resolves a different country.
+  const explicitRadiusMeters = parseExplicitRadiusMeters(params.radius);
+  const radiusSource: RadiusSource =
+    explicitRadiusMeters !== null ? "explicit" : customProfileRadiusMeters ? "profile" : "default";
+  const effectiveRadiusMeters =
+    explicitRadiusMeters ?? customProfileRadiusMeters ?? locationParams?.radius ?? dbDistance.radiusMeters;
 
   // Fetch data outside of JSX rendering
   const homeData = await fetchHomeData(locationParams);
@@ -151,6 +158,7 @@ export default async function Home({ searchParams }: PageProps) {
             nearbyPosts={homeData.data}
             isLocationFiltered={true}
             radiusMeters={homeData.radius}
+            radiusSource={radiusSource}
             initialHasMore={homeData.hasMore}
             initialNextCursor={homeData.nextCursor}
             initialLocation={
@@ -171,6 +179,7 @@ export default async function Home({ searchParams }: PageProps) {
             initialProducts={homeData.data}
             productType="food"
             radiusMeters={effectiveRadiusMeters}
+            radiusSource={radiusSource}
             initialHasMore={homeData.hasMore}
             initialNextCursor={homeData.nextCursor}
           />
