@@ -1,5 +1,6 @@
 "use client";
 
+import { AddListingButton } from "@/components/becomeSharerBlock/AddListingButton";
 import AuthenticationUserModal from "@/components/modals/AuthenticationUser/AuthenticationUserModal";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -331,14 +332,12 @@ export function EmptyListingState({
 
         {/* Primary and Secondary Actions */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-6">
-          <Button
-            type="button"
+          <AddListingButton
             onClick={handleAction}
-            className="w-full sm:w-auto min-h-12 px-7 rounded-xl text-sm font-semibold bg-gradient-to-r from-[#FF2D55] to-[#FF385C] hover:from-[#E02447] hover:to-[#E0284D] active:scale-95 text-white shadow-md hover:shadow-lg transition-all inline-flex items-center justify-center gap-2"
+            className="w-full sm:w-auto min-h-12 px-7 justify-center shadow-md hover:shadow-lg active:scale-95"
           >
-            <Plus className="size-5 stroke-[2.5]" aria-hidden="true" />
-            <span>{config.actionLabel}</span>
-          </Button>
+            {config.actionLabel}
+          </AddListingButton>
 
           {searchTerm && onClearSearch && (
             <Button
