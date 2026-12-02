@@ -155,6 +155,11 @@ export function HomeClient({
   });
   const locale = useLocale();
   const [isFetchingNearby, setIsFetchingNearby] = useState(false);
+  // The unrestricted feed is normally server-rendered. Browser Back can restore
+  // this route with an empty server payload while the URL still says
+  // distance=any; fetch that first page once on the client rather than leaving
+  // the visitor on a false "nothing shared" empty state.
+  const [isFetchingInitial, setIsFetchingInitial] = useState(false);
 
   // Auto-resolve user location with permissions query and IP approximation fallback
   const { location: resolvedLocation } = useLocationResolver({
@@ -378,6 +383,31 @@ export function HomeClient({
     }
   }, [searchParams]);
 
+  const initialFeedAttemptRef = useRef<string | null>(null);
+  const initialFeedKey = `${productType}:${searchTerm}`;
+  useEffect(() => {
+    if (searchParams.get("distance") !== "any" || initialProducts.length > 0 || initialLoadFailed) return;
+    if (isLocationFiltered || initialFeedAttemptRef.current === initialFeedKey) return;
+    initialFeedAttemptRef.current = initialFeedKey;
+
+    let cancelled = false;
+    setIsFetchingInitial(true);
+    void requestListingPage(productType, null, searchTerm)
+      .then((result) => {
+        if (cancelled || !result.success) return;
+        setExtraProducts(result.data);
+        setProductsCursor(result.nextCursor);
+        setHasMore(result.hasMore);
+      })
+      .finally(() => {
+        if (!cancelled) setIsFetchingInitial(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams, initialProducts.length, initialLoadFailed, isLocationFiltered, productType, searchTerm, initialFeedKey]);
+
   const lastAttemptRef = useRef<string | null>(null);
   // Synchronize resolved location changes to the feed
   useEffect(() => {
@@ -442,6 +472,7 @@ export function HomeClient({
     !paginationFailed &&
     products.length === 0 &&
     !isFetchingNearby &&
+    !isFetchingInitial &&
     !isFetchingMore &&
     !hasMore;
 
@@ -450,7 +481,7 @@ export function HomeClient({
       <NavigateButtons title="Show map" />
       <ProductGrid
         products={products}
-        isLoading={isFetchingNearby}
+        isLoading={isFetchingNearby || isFetchingInitial}
         onLoadMore={handleLoadMore}
         isFetchingMore={isFetchingMore}
         hasMore={effectiveHasMore}
