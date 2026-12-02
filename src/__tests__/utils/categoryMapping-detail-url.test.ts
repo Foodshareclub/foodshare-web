@@ -28,6 +28,7 @@ describe("getProductDetailUrl", () => {
       "borrow",
       "wanted",
       "foodbank",
+      "pantry",
       "fridge",
       "business",
       "volunteer",
@@ -83,6 +84,7 @@ describe("getProductDetailUrl", () => {
       "borrow",
       "wanted",
       "foodbank",
+      "pantry",
       "fridge",
       "business",
       "volunteer",
@@ -105,6 +107,7 @@ describe("url slug <-> post_type mapping", () => {
   it("maps plural URL slugs to singular column values", () => {
     expect(urlToDbType("things")).toBe("thing");
     expect(urlToDbType("foodbanks")).toBe("foodbank");
+    expect(urlToDbType("pantries")).toBe("pantry");
     expect(urlToDbType("fridges")).toBe("fridge");
     expect(urlToDbType("organisations")).toBe("business");
     expect(urlToDbType("volunteers")).toBe("volunteer");
@@ -126,7 +129,7 @@ describe("url slug <-> post_type mapping", () => {
   });
 
   it("round-trips db -> url -> db", () => {
-    for (const dbType of ["thing", "foodbank", "fridge", "business", "volunteer", "zerowaste", "vegan"]) {
+    for (const dbType of ["thing", "foodbank", "pantry", "fridge", "business", "volunteer", "zerowaste", "vegan"]) {
       expect(urlToDbType(dbToUrlType(dbType))).toBe(dbType);
     }
   });

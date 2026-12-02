@@ -130,6 +130,7 @@ const VALID_POST_TYPES = new Set([
   "thing",
   "borrow",
   "wanted",
+  "pantry",
   "fridge",
   "foodbank",
   "business",

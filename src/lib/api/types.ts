@@ -80,6 +80,7 @@ export type ListingPostType =
   | "borrow"
   | "wanted"
   | "foodbank"
+  | "pantry"
   | "fridge"
   | "zerowaste"
   | "vegan"

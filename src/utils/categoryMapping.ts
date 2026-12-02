@@ -26,6 +26,8 @@ export const URL_TO_DB_MAP: Record<string, string> = {
   foodbank: "foodbank",
   foodbanks: "foodbank",
   foodBank: "foodbank",
+  pantry: "pantry",
+  pantries: "pantry",
   // Fridge (singular and plural)
   fridge: "fridge",
   fridges: "fridge",
@@ -56,6 +58,7 @@ export const DB_TO_URL_MAP: Record<string, string> = {
   borrow: "borrow",
   wanted: "wanted",
   foodbank: "foodbanks",
+  pantry: "pantries",
   fridge: "fridges",
   business: "organisations",
   volunteer: "volunteers",

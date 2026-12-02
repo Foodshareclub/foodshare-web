@@ -181,6 +181,12 @@ export const categoryMetadata = {
     emoji: "🏛️",
     keywords: ["organisation donation", "food donation", "commercial surplus", "corporate giving", "charity donations"],
   },
+  pantries: {
+    title: "Community Pantries",
+    description: "Find community pantries near you where neighbors share shelf-stable food.",
+    emoji: "🥫",
+    keywords: ["community pantry", "little free pantry", "free food"],
+  },
   fridges: {
     title: "Community Fridges",
     description:

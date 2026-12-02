@@ -9,6 +9,7 @@ mock.module("next-intl", () => ({
       borrow: "Borrow",
       wanted: "Wanted",
       foodbanks: "Food Banks",
+      pantries: "Pantries",
       fridges: "Community Fridges",
       volunteers: "Volunteers",
       challenges: "Challenges",
@@ -26,6 +27,12 @@ describe("CategoryNav - Airbnb Pill & Tab Navigation", () => {
     expect(screen.getByRole("tablist")).toBeDefined();
     expect(screen.getByRole("tab", { name: "Food" })).toBeDefined();
     expect(screen.getByRole("tab", { name: "Things" })).toBeDefined();
+
+    const tabs = screen.getAllByRole("tab");
+    const pantryTab = screen.getByRole("tab", { name: "Pantries" });
+    const index = tabs.indexOf(pantryTab);
+    expect(tabs[index - 1]).toBe(screen.getByRole("tab", { name: "Food Banks" }));
+    expect(tabs[index + 1]).toBe(screen.getByRole("tab", { name: "Community Fridges" }));
 
     const activeTab = screen.getByRole("tab", { name: "Food" });
     expect(activeTab.getAttribute("aria-selected")).toBe("true");

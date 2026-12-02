@@ -10,7 +10,7 @@
  * already returns the exact point and the full address for these types, so the
  * client must not move them again and must not draw an uncertainty circle.
  */
-const PUBLIC_PLACE_POST_TYPES = new Set(["fridge", "foodbank"]);
+const PUBLIC_PLACE_POST_TYPES = new Set(["fridge", "foodbank", "pantry"]);
 
 export function hasExactPublicLocation(postType: string | null | undefined): boolean {
   return postType ? PUBLIC_PLACE_POST_TYPES.has(postType.toLowerCase()) : false;

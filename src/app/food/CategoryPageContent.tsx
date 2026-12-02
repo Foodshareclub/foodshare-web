@@ -23,6 +23,8 @@ export const categoryKeyMap: Record<string, keyof typeof categoryMetadata> = {
   things: "things",
   borrow: "borrow",
   wanted: "wanted",
+  pantry: "pantries",
+  pantries: "pantries",
   fridge: "fridges",
   fridges: "fridges",
   foodbank: "foodbanks",

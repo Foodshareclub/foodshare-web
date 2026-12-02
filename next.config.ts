@@ -282,6 +282,10 @@ const nextConfig: NextConfig = {
         destination: "/food?type=thing",
       },
       {
+        source: "/pantries",
+        destination: "/pantry",
+      },
+      {
         source: "/fridges",
         destination: "/food?type=fridge",
       },

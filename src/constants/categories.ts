@@ -6,6 +6,7 @@
 import {
   Apple,
   BarChart3,
+  Boxes,
   HandHelping,
   HeartHandshake,
   LampDesk,
@@ -27,6 +28,7 @@ export const CATEGORIES = [
   { id: "borrow", labelKey: "categories.borrow", icon: HandHelping },
   { id: "wanted", labelKey: "categories.wanted", icon: PackageSearch },
   { id: "foodbank", labelKey: "categories.foodbanks", icon: Warehouse },
+  { id: "pantry", labelKey: "categories.pantries", icon: Boxes },
   { id: "fridge", labelKey: "categories.fridges", icon: Refrigerator },
   { id: "zerowaste", labelKey: "categories.zerowaste", icon: Recycle },
   { id: "vegan", labelKey: "categories.vegan", icon: Sprout },

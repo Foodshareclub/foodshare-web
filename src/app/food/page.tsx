@@ -43,6 +43,7 @@ const REDIRECT_TARGETS = [
   "thing",
   "borrow",
   "wanted",
+  "pantry",
   "fridge",
   "foodbank",
   "organisation",
@@ -56,6 +57,7 @@ const REDIRECT_TARGETS = [
 const LEGACY_TYPE_MAP: Record<string, string> = {
   things: "thing",
   foodbanks: "foodbank",
+  pantries: "pantry",
   fridges: "fridge",
   organisations: "organisation",
   business: "organisation",
