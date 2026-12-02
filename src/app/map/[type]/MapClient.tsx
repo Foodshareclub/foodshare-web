@@ -26,6 +26,7 @@ import type { AuthUser } from "@/lib/data/auth";
 import type { Coordinates as StoreCoordinates } from "@/store/zustand/useUIStore";
 import { type LocationType, getCoordinates } from "@/types/product.types";
 import type L from "leaflet";
+import { MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 // Dynamic imports for Leaflet components (SSR: false is critical!)
@@ -99,9 +100,11 @@ interface MapClientProps {
   initialLocations: LocationType[];
   initialLocation?: StoreCoordinates | null;
   user: AuthUser | null;
+  /** Effective search radius in meters (the radius setting), drives the map zoom */
+  radiusMeters?: number;
 }
 
-export function MapClient({ type, initialLocations, initialLocation = null, user }: MapClientProps) {
+export function MapClient({ type, initialLocations, initialLocation = null, user, radiusMeters }: MapClientProps) {
   const router = useRouter();
   const t = useTranslations();
 
@@ -280,6 +283,7 @@ export function MapClient({ type, initialLocations, initialLocation = null, user
     isUserLocation: isUserLocation && !hasSavedPosition, // Don't auto-zoom if we have saved position
     hasProducts: hasLocations,
     productCount: locations.length,
+    radiusMeters,
   });
 
   // Use saved zoom if available, otherwise use smart zoom
@@ -305,9 +309,7 @@ export function MapClient({ type, initialLocations, initialLocation = null, user
         <div className="relative flex-1 min-h-0 w-full isolate">
           <div className="absolute inset-0 animate-pulse bg-muted flex items-center justify-center">
             <div className="text-center">
-              <div className="text-4xl mb-4" aria-hidden="true">
-                {"🗺️"}
-              </div>
+              <MapPin className="mx-auto mb-3 size-10 text-muted-foreground" aria-hidden="true" />
               <p className="text-muted-foreground">{t("loading")}</p>
             </div>
           </div>
@@ -337,9 +339,7 @@ export function MapClient({ type, initialLocations, initialLocation = null, user
           {isCenterLoading ? (
             <div className="h-full w-full animate-pulse bg-muted flex items-center justify-center">
               <div className="text-center">
-                <div className="text-4xl mb-4" aria-hidden="true">
-                  {"🗺️"}
-                </div>
+                <MapPin className="mx-auto mb-3 size-10 text-muted-foreground" aria-hidden="true" />
                 <p className="text-muted-foreground">{t("loading")}</p>
               </div>
             </div>

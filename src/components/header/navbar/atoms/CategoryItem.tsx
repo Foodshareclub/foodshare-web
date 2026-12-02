@@ -81,12 +81,12 @@ export function CategoryItem({
       {Icon && (
         <span
           className={cn(
-            "transition-colors duration-200",
+            "transition-all duration-200 group-hover:scale-105 motion-reduce:transition-none",
             isActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground",
           )}
           aria-hidden="true"
         >
-          <Icon className="size-5 md:size-6" strokeWidth={isActive ? 2 : 1.75} />
+          <Icon className="size-5 md:size-6" strokeWidth={isActive ? 2.1 : 1.6} />
         </span>
       )}
       <span

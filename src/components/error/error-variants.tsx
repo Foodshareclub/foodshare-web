@@ -1,4 +1,4 @@
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, AlertTriangle, Package } from "lucide-react";
 import type { ReactNode } from "react";
 
 export type ErrorVariant = "default" | "admin" | "chat" | "food" | "compact";
@@ -74,7 +74,7 @@ export function getVariantConfig(variant: ErrorVariant): ErrorVariantConfig {
       return {
         title: "Couldn't Load Products",
         description: "We had trouble loading the product listings. This might be a temporary issue.",
-        icon: "📦",
+        icon: <Package className="size-10 text-primary" aria-hidden="true" />,
         containerClass: "bg-gradient-to-br from-muted/30 to-background",
         iconContainerClass: "bg-primary/10",
         primaryButtonClass: "bg-primary hover:bg-primary/90 focus:ring-primary",
@@ -92,7 +92,7 @@ export function getVariantConfig(variant: ErrorVariant): ErrorVariantConfig {
       return {
         title: "Oops! Something went wrong",
         description: "We encountered an unexpected error. Don't worry, we're on it!",
-        icon: "⚠️",
+        icon: <AlertTriangle className="size-10 text-destructive" aria-hidden="true" />,
         containerClass: "bg-gradient-to-br from-red-50 to-orange-50 dark:from-red-950/20 dark:to-orange-950/20",
         iconContainerClass: "bg-gradient-to-br from-red-100 to-orange-100 dark:from-red-900/30 dark:to-orange-900/30",
         primaryButtonClass: "bg-primary hover:bg-primary/90 focus:ring-primary",

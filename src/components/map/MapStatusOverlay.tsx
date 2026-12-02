@@ -98,9 +98,7 @@ export function MapStatusOverlay({
       {hasLoadedOnce && !isFetchingLocations && !loadError && !hasLocations && (
         <div className="pointer-events-none absolute left-1/2 top-1/2 z-[1000] -translate-x-1/2 -translate-y-1/2">
           <div className="pointer-events-auto flex flex-col items-center gap-3 rounded-2xl border border-border bg-background/95 p-6 shadow-lg backdrop-blur-sm">
-            <span className="text-center text-4xl" aria-hidden="true">
-              {"🗺"}
-            </span>
+            <MapPin className="size-10 text-muted-foreground" aria-hidden="true" />
             <p className="text-lg font-semibold text-foreground">{HUD_TEXT.noItemsTitle}</p>
             <p className="max-w-[280px] text-center text-sm text-muted-foreground">{HUD_TEXT.emptyDescription(type)}</p>
             <div className="mt-1 flex flex-wrap items-center justify-center gap-2">

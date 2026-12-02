@@ -17,6 +17,7 @@ import { approximateLocation } from "@/utils/postgis";
 import { hasExactPublicLocation } from "@/utils/publicPlaces";
 import { DivIcon } from "leaflet";
 import L from "leaflet";
+import { MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 // Use Canvas renderer for GPU acceleration
@@ -56,7 +57,7 @@ const Leaflet: React.FC<LeafletProps> = ({ product }) => {
     return (
       <div className="h-full min-h-[300px] bg-muted flex items-center justify-center">
         <div className="text-center">
-          <span className="text-6xl mb-4 block">🗺️</span>
+          <MapPin className="mx-auto mb-4 size-12 text-muted-foreground" aria-hidden="true" />
           <p className="text-muted-foreground text-sm">Loading map...</p>
         </div>
       </div>

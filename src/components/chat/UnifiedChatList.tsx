@@ -12,26 +12,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  Heart,
-  Home,
-  LayoutGrid,
-  Leaf,
-  MessageCircle,
-  Package,
-  RefreshCw,
-  Search,
-  ShoppingBag,
-  User,
-  Users,
-  Warehouse,
-  X,
-} from "lucide-react";
+import { LayoutGrid, MessageCircle, Package, Search, User, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import React, { useState, useMemo, useCallback, memo } from "react";
 
-import { LISTING_CATEGORY_OPTIONS } from "@/constants/categories";
+import { CATEGORIES as APP_CATEGORIES, LISTING_CATEGORY_OPTIONS } from "@/constants/categories";
 import { cn } from "@/lib/utils";
 
 // Icon aliases for consistency
@@ -41,25 +27,11 @@ const FiPackage = Package;
 const FiX = X;
 const FiUser = User;
 const FiGrid = LayoutGrid;
-const FiShoppingBag = ShoppingBag;
-const FiRefreshCw = RefreshCw;
-const FiHeart = Heart;
-const FiHome = Home;
-const FiUsers = Users;
-const LuLeaf = Leaf;
-const LuWarehouse = Warehouse;
 import type { UnifiedChatRoom } from "@/lib/data/chat";
 
-const CHAT_CATEGORY_ICONS: Record<string, typeof FiGrid> = {
-  food: FiPackage,
-  thing: FiShoppingBag,
-  borrow: FiRefreshCw,
-  wanted: FiHeart,
-  fridge: FiHome,
-  foodbank: LuWarehouse,
-  volunteer: FiUsers,
-  vegan: LuLeaf,
-};
+const APP_CATEGORY_ICON_BY_ID = new Map(APP_CATEGORIES.map((c) => [c.id as string, c.icon]));
+
+const CHAT_CATEGORY_KEYS = ["food", "thing", "borrow", "wanted", "fridge", "foodbank", "volunteer", "vegan"] as const;
 
 const CHAT_CATEGORY_LABELS: Record<string, string> = {
   fridge: "Fridges",
@@ -68,10 +40,10 @@ const CHAT_CATEGORY_LABELS: Record<string, string> = {
 
 const CATEGORIES = [
   { id: "all", label: "All", icon: FiGrid },
-  ...LISTING_CATEGORY_OPTIONS.filter((c) => c.value in CHAT_CATEGORY_ICONS).map((c) => ({
+  ...LISTING_CATEGORY_OPTIONS.filter((c) => (CHAT_CATEGORY_KEYS as readonly string[]).includes(c.value)).map((c) => ({
     id: c.value,
     label: CHAT_CATEGORY_LABELS[c.value] ?? c.label,
-    icon: CHAT_CATEGORY_ICONS[c.value] ?? FiPackage,
+    icon: APP_CATEGORY_ICON_BY_ID.get(c.value) ?? FiPackage,
   })),
 ] as const;
 

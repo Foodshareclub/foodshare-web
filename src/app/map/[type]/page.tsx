@@ -1,9 +1,11 @@
 import { getUser } from "@/app/actions/auth";
+import { getDefaultSearchDistance } from "@/lib/location/default-distance";
 import { getNearbyLocations } from "@/lib/data/maps";
 import { resolveServerLocation } from "@/lib/location/server-location";
 import { categoryMetadata, siteConfig } from "@/lib/metadata";
 import type { LocationType } from "@/types/product.types";
 import { urlToDbType } from "@/utils/categoryMapping";
+import { MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MapClient } from "./MapLoader";
@@ -77,6 +79,10 @@ export default async function MapPage({ params, searchParams }: PageProps) {
     resolveServerLocation({ searchParams: resolvedSearch ?? {} }).catch(() => null),
   ]);
 
+  // Resolve the effective radius setting (URL radius wins, then cookie/edge default)
+  const dbDistance = await getDefaultSearchDistance(serverLocation?.country);
+  const effectiveRadiusMeters = serverLocation?.radius ?? dbDistance.radiusMeters;
+
   let initialLocations: LocationType[] = [];
   if (serverLocation) {
     try {
@@ -101,6 +107,7 @@ export default async function MapPage({ params, searchParams }: PageProps) {
     <Suspense fallback={<MapPageSkeleton type={type} />}>
       <MapClient
         type={type}
+        radiusMeters={effectiveRadiusMeters}
         initialLocations={initialLocations}
         initialLocation={
           serverLocation
@@ -133,7 +140,7 @@ function MapPageSkeleton({ type }: { type: string }) {
       <div className="relative flex-1 min-h-0 w-full">
         <div className="absolute inset-0 animate-pulse bg-muted flex items-center justify-center">
           <div className="text-center">
-            <div className="text-4xl mb-4">🗺️</div>
+            <MapPin className="mx-auto mb-3 size-10 text-muted-foreground" aria-hidden="true" />
             <p className="text-muted-foreground">Loading {type} map...</p>
           </div>
         </div>

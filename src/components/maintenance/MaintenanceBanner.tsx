@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import type { TimerHandle } from "@/types/timer.types";
+import { Wrench } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
@@ -135,7 +136,7 @@ export function MaintenanceBanner(): React.ReactElement | null {
         <div className="flex items-center justify-center gap-3">
           {/* Icon */}
           <div className="flex-shrink-0">
-            <span className="text-2xl">🔧</span>
+            <Wrench className="size-5 text-white" aria-hidden="true" />
           </div>
 
           {/* Message */}
@@ -145,11 +146,11 @@ export function MaintenanceBanner(): React.ReactElement | null {
                 <>
                   <span className="hidden sm:inline">We&apos;re sprucing things up! </span>
                   <span className="sm:hidden">Maintenance in progress </span>
-                  <span className="opacity-90">Back shortly — thanks for your patience! 💚</span>
+                  <span className="opacity-90">Back shortly — thanks for your patience!</span>
                 </>
               ) : (
                 <>
-                  Things might be a bit slow right now. <span className="opacity-90"> We&apos;re on it! 🚀</span>
+                  Things might be a bit slow right now. <span className="opacity-90"> We&apos;re on it!</span>
                 </>
               )}
             </p>

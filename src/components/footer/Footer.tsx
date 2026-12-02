@@ -1,16 +1,15 @@
-import facebook from "@/assets/facebook23.png";
-import feedback from "@/assets/feedbackIcon.svg";
-import donat from "@/assets/heartRed23.png";
-import instagram from "@/assets/insta23.png";
-import linked from "@/assets/linked23.png";
-import telegram from "@/assets/telega23.png";
-import twitter from "@/assets/twiter23.png";
 import { GlassCard } from "@/components/ui/glass-card";
 import { OrganicShapes } from "@/components/ui/organic-shapes";
 import { PATH } from "@/utils";
-import { Heart } from "lucide-react";
-import Image from "next/image";
+import { Heart, MessageSquarePlus } from "lucide-react";
 import type { ReactNode } from "react";
+import {
+  FacebookSocialIcon,
+  InstagramSocialIcon,
+  LinkedInSocialIcon,
+  TelegramSocialIcon,
+  TwitterSocialIcon,
+} from "./SocialIcons";
 
 import LanguageSelector from "@/components/languageSelector/LanguageSelector";
 import { CACHE_TAGS } from "@/lib/data/cache-keys";
@@ -78,19 +77,19 @@ export default async function Footer() {
             <div className="flex flex-col items-center gap-6">
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <SocialButton label="Twitter" href="https://twitter.com/foodshareclub">
-                  <Image className="size-5" src={twitter} alt="Twitter" width={20} height={20} />
+                  <TwitterSocialIcon className="size-5 text-muted-foreground transition-colors group-hover:text-foreground" />
                 </SocialButton>
                 <SocialButton label="Facebook" href="https://www.facebook.com/foodshareclub">
-                  <Image className="size-5" src={facebook} alt="Facebook" width={20} height={20} />
+                  <FacebookSocialIcon className="size-5 text-muted-foreground transition-colors group-hover:text-foreground" />
                 </SocialButton>
                 <SocialButton label="Instagram" href="https://www.instagram.com/foodshareclub/">
-                  <Image className="size-5" src={instagram} alt="Instagram" width={20} height={20} />
+                  <InstagramSocialIcon className="size-5 text-muted-foreground transition-colors group-hover:text-foreground" />
                 </SocialButton>
                 <SocialButton label="LinkedIn" href="https://www.linkedin.com/company/37215158">
-                  <Image className="size-5" src={linked} alt="LinkedIn" width={20} height={20} />
+                  <LinkedInSocialIcon className="size-5 text-muted-foreground transition-colors group-hover:text-foreground" />
                 </SocialButton>
                 <SocialButton label="Telegram" href="https://t.me/foodshare_club">
-                  <Image className="size-5" src={telegram} alt="Telegram" width={20} height={20} />
+                  <TelegramSocialIcon className="size-5 text-muted-foreground transition-colors group-hover:text-foreground" />
                 </SocialButton>
               </div>
 
@@ -101,14 +100,14 @@ export default async function Footer() {
                   href={PATH.feedbackPage}
                   className="flex items-center gap-2 text-muted-foreground transition-colors duration-200 hover:text-foreground"
                 >
-                  <Image className="size-4" src={feedback} alt="" width={16} height={16} />
+                  <MessageSquarePlus className="size-4" aria-hidden="true" />
                   Feedback
                 </a>
                 <a
                   href={PATH.donationPage}
                   className="flex items-center gap-2 text-primary transition-colors duration-200 hover:text-primary/80"
                 >
-                  <Image className="size-4" src={donat} alt="" width={16} height={16} />
+                  <Heart className="size-4 fill-primary text-primary" aria-hidden="true" />
                   {t("footer_donate")}
                 </a>
               </div>

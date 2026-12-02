@@ -2,7 +2,7 @@
 
 import { safeInternalPath } from "@/lib/security/redirect";
 import { cn } from "@/lib/utils";
-import { Check, Loader2, RefreshCw, X } from "lucide-react";
+import { Check, Loader2, RefreshCw, Sparkles, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -186,8 +186,9 @@ export function MaintenanceStatus(): React.ReactElement {
 
       {status?.status === "healthy" && (
         <div className="text-center py-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
-          <p className="text-green-600 dark:text-green-400 font-medium text-lg">
-            ✨ {t("allSystemsOperational", { fallback: "All systems operational!" })}
+          <p className="text-green-600 dark:text-green-400 font-medium text-lg inline-flex items-center justify-center gap-2">
+            <Sparkles className="size-5 shrink-0" aria-hidden="true" />
+            {t("allSystemsOperational", { fallback: "All systems operational!" })}
           </p>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 mb-3">
             {redirectCountdown !== null && redirectCountdown > 0

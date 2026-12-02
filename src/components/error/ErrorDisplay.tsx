@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { AlertCircle, Home, RefreshCw } from "lucide-react";
+import { AlertCircle, Bug, Home, RefreshCw, Search } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useSyncExternalStore } from "react";
 import { ERROR_COPY, type ErrorVariant, getVariantConfig } from "./error-variants";
@@ -181,7 +181,11 @@ export function ErrorDisplay({
               >
                 <div className="space-y-2">
                   <div className="flex items-start gap-3">
-                    <span className="text-xl shrink-0">{isFoodVariant ? "🔍" : "🐛"}</span>
+                    {isFoodVariant ? (
+                      <Search className="size-5 shrink-0 text-orange-700 dark:text-orange-400" aria-hidden="true" />
+                    ) : (
+                      <Bug className="size-5 shrink-0 text-red-700 dark:text-red-400" aria-hidden="true" />
+                    )}
                     <div className="flex-1 min-w-0">
                       <p
                         className={cn(
