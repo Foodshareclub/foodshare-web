@@ -1,14 +1,12 @@
 import { HomeClient } from "@/app/HomeClient";
 import SkeletonCard from "@/components/productCard/SkeletonCard";
 import { LISTING_CONTAINER, LISTING_GRID } from "@/components/productCard/listing-layout";
-import { getAuthSession } from "@/lib/data/auth";
+
 import { getChallenges } from "@/lib/data/challenges";
 import { getNearbyPosts } from "@/lib/data/nearby-posts";
 import { getProductsPaginated } from "@/lib/data/products";
 import { generateItemListJsonLd, safeJsonLdStringify } from "@/lib/jsonld";
-import { getDefaultSearchDistance } from "@/lib/location/default-distance";
-import { parseRadiusMeters, resolveServerRadius } from "@/lib/location/search-radius";
-import { resolveServerLocation } from "@/lib/location/server-location";
+import { resolveListingSearchContext } from "@/lib/location/listing-search-context";
 import { categoryMetadata, generatePageMetadata, siteConfig } from "@/lib/metadata";
 import { createRequestLogger } from "@/lib/structured-logger";
 import { cn } from "@/lib/utils";
@@ -72,30 +70,12 @@ export default async function CategoryPageContent({ type, searchParams }: { type
   const productType = type;
   const searchTerm = typeof params.key_word === "string" ? params.key_word.trim() : "";
 
-  // Fetch session to check for explicit user profile search radius preference
-  const session = await getAuthSession();
-  const customProfileRadiusKm = session.user?.profile?.search_radius_km;
-  const customProfileRadiusMeters =
-    customProfileRadiusKm && customProfileRadiusKm > 0 ? customProfileRadiusKm * 1000 : undefined;
-
   const canUseNearby = productType !== "challenge" && productType !== "forum";
-  const locationParams = canUseNearby
-    ? await resolveServerLocation({
-        searchParams: params,
-        defaultRadius: customProfileRadiusMeters,
-      })
-    : null;
-  // Resolve DB default distance from backend (40 miles for US/imperial, 40 km for metric)
-  const dbDistance = await getDefaultSearchDistance(locationParams?.country);
-  // A radius chosen by the user (URL or saved profile) is preserved exactly;
-  // only a regional default is re-derived when the client later resolves a
-  // different country than SSR did.
-  const { radiusMeters: effectiveRadiusMeters, source: radiusSource } = resolveServerRadius({
-    explicitRadiusMeters: parseRadiusMeters(params.radius),
-    profileRadiusMeters: customProfileRadiusMeters,
-    locationRadiusMeters: locationParams?.radius,
-    dbRadiusMeters: dbDistance.radiusMeters,
-  });
+  const {
+    locationParams,
+    radiusMeters: effectiveRadiusMeters,
+    radiusSource,
+  } = await resolveListingSearchContext({ searchParams: params, resolveLocation: canUseNearby });
 
   // If location params provided, fetch nearby posts using PostGIS
   if (locationParams) {

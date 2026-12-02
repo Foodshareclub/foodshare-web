@@ -5,12 +5,11 @@ import { Suspense } from "react";
 import SkeletonCard from "@/components/productCard/SkeletonCard";
 import { LISTING_CONTAINER, LISTING_GRID } from "@/components/productCard/listing-layout";
 import { MobileNav } from "@/components/ui/mobile-nav";
-import { getAuthSession } from "@/lib/data/auth";
+
 import { getNearbyPosts } from "@/lib/data/nearby-posts";
 import { getProductsPaginated } from "@/lib/data/products";
-import { getDefaultSearchDistance } from "@/lib/location/default-distance";
-import { parseRadiusMeters, resolveServerRadius } from "@/lib/location/search-radius";
-import { resolveServerLocation, type ResolvedServerLocation } from "@/lib/location/server-location";
+import { resolveListingSearchContext } from "@/lib/location/listing-search-context";
+import type { ResolvedServerLocation } from "@/lib/location/server-location";
 import { generateBreadcrumbJsonLd, safeJsonLdStringify } from "@/lib/jsonld";
 import { generatePageMetadata, siteConfig } from "@/lib/metadata";
 import { createRequestLogger } from "@/lib/structured-logger";
@@ -100,27 +99,11 @@ export default async function Home({ searchParams }: PageProps) {
   const params = await searchParams;
   const t = await getTranslations("Home");
 
-  // Fetch session to check for explicit user profile search radius preference
-  const session = await getAuthSession();
-  const customProfileRadiusKm = session.user?.profile?.search_radius_km;
-  const customProfileRadiusMeters =
-    customProfileRadiusKm && customProfileRadiusKm > 0 ? customProfileRadiusKm * 1000 : undefined;
-
-  const locationParams = await resolveServerLocation({
-    searchParams: params,
-    defaultRadius: customProfileRadiusMeters,
-  });
-
-  // Resolve DB default distance from backend (40 miles for US/imperial, 40 km for metric)
-  const dbDistance = await getDefaultSearchDistance(locationParams?.country);
-  // Preserve a user-chosen radius exactly; only a regional default may be
-  // re-derived when the client later resolves a different country.
-  const { radiusMeters: effectiveRadiusMeters, source: radiusSource } = resolveServerRadius({
-    explicitRadiusMeters: parseRadiusMeters(params.radius),
-    profileRadiusMeters: customProfileRadiusMeters,
-    locationRadiusMeters: locationParams?.radius,
-    dbRadiusMeters: dbDistance.radiusMeters,
-  });
+  const {
+    locationParams,
+    radiusMeters: effectiveRadiusMeters,
+    radiusSource,
+  } = await resolveListingSearchContext({ searchParams: params });
 
   // Fetch data outside of JSX rendering
   const homeData = await fetchHomeData(locationParams, effectiveRadiusMeters);
