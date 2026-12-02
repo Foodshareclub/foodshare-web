@@ -30,7 +30,12 @@ test.beforeEach(async ({ context }) => {
 });
 
 async function firstListing(page: Page) {
-  await page.goto("/food");
+  // This spec tests card navigation, not the runner's geography. /food scopes
+  // itself to the visitor's resolved location by design, and a CI runner's
+  // datacenter IP can resolve to an area with no listings -- a correct empty
+  // state, but not a card to navigate. "distance=any" is the supported
+  // unrestricted feed and keeps the navigation assertions deterministic.
+  await page.goto("/food?distance=any");
   const card = page.locator(LISTING_CARD).first();
   await expect(card).toBeVisible({ timeout: FEED_TIMEOUT });
   const titleLink = card.locator("h3 a");
@@ -95,7 +100,7 @@ for (const viewport of [
       await page.keyboard.press("Enter");
       await expectDetails(page, href, title);
       await page.goBack();
-      await expect(page).toHaveURL(/\/food(?:[?#]|$)/);
+      await expect(page).toHaveURL(/\/food(?:\?distance=any)?(?:[?#]|$)/);
       await expect(page.locator(LISTING_CARD).first()).toBeVisible({
         timeout: FEED_TIMEOUT,
       });
