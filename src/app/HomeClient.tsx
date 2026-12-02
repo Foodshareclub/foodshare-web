@@ -399,7 +399,11 @@ export function HomeClient({
     setIsFetchingInitial(true);
     void requestListingPage(productType, null, searchTerm)
       .then((result) => {
-        if (cancelled || !result.success) return;
+        if (cancelled) return;
+        if (!result.success) {
+          setPaginationFailed(true);
+          return;
+        }
         setExtraProducts(result.data);
         setProductsCursor(result.nextCursor);
         setHasMore(result.hasMore);
