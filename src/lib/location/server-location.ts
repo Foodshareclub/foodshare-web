@@ -9,6 +9,7 @@ import {
   resolveApproximateLocationFromHeaders,
 } from "@/lib/location/approximate-location";
 import { getDefaultSearchDistance } from "@/lib/location/default-distance";
+import { resolvePublicIpLocation } from "@/lib/location/ip-geolocator";
 import { cookies, headers } from "next/headers";
 
 export interface ResolvedServerLocation {
@@ -144,6 +145,32 @@ export async function resolveServerLocation({
     } catch {
       // Headers processing failed
     }
+  }
+
+  // 5. Dynamic Public IP Geolocation lookup (local dev, staging, or non-edge hosting)
+  try {
+    const clientIp =
+      reqHeaders?.get("cf-connecting-ip") ||
+      reqHeaders?.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      reqHeaders?.get("x-real-ip") ||
+      null;
+    const ipLoc = await resolvePublicIpLocation(clientIp);
+    if (ipLoc) {
+      const dbDistance = defaultRadius ? null : await getDefaultSearchDistance(ipLoc.country);
+      const radius = defaultRadius ?? dbDistance?.radiusMeters ?? 40000;
+
+      return {
+        lat: ipLoc.latitude,
+        lng: ipLoc.longitude,
+        radius,
+        city: ipLoc.city,
+        country: ipLoc.country,
+        source: ipLoc.source,
+        approximate: ipLoc.approximate,
+      };
+    }
+  } catch {
+    // Public IP lookup failed
   }
 
   // Zero hardcoded guessing: if unknown, return null for clean client resolution

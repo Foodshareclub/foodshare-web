@@ -153,11 +153,6 @@ export default async function CategoryPageContent({ type, searchParams }: { type
       initialLoadFailed = true;
       logger.error("Failed to fetch nearby posts", error);
     }
-    // An approximate (edge/IP/cookie) location is a guess. If nothing is nearby at any radius,
-    // fall through to the unfiltered feed so the guest still sees listings.
-    if (locationParams.approximate && !initialLoadFailed && nearbyResult.data.length === 0) {
-      isLocationFiltered = false;
-    }
     if (isLocationFiltered) {
       return (
         <Suspense fallback={<ProductsPageSkeleton />}>

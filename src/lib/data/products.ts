@@ -198,8 +198,15 @@ export async function getProductsPaginated(
 
   const supabase = createCachedClient();
 
-  // Order by id DESC for stable cursor pagination
-  let query = supabase.from("posts_with_location").select("*").eq("is_active", true);
+  // Order by id DESC for stable cursor pagination; only include geopositioned items
+  let query = supabase
+    .from("posts_with_location")
+    .select("*")
+    .eq("is_active", true);
+
+  if (typeof query.not === "function") {
+    query = query.not("location_json", "is", null);
+  }
 
   if (normalizedType !== "all")
     query = query.eq("post_type", normalizedType === "organisation" ? "business" : normalizedType);
