@@ -8,6 +8,19 @@ const INFORMATIONAL_RECORDS = new Set([
   "383bb00f-8f3e-8041-869e-e1d50b642359",
 ]);
 
+type DirectorySite = {
+  sourceId: string;
+  sourceUrl: string;
+  address: string;
+  description: string;
+  sourcePhotoUrl: string | null;
+  latitude: number;
+  longitude: number;
+  active: boolean;
+  postType: "fridge" | "pantry";
+  hasPantry: boolean;
+};
+
 type RecordData = Record<string, unknown>;
 
 function object(value: unknown): RecordData {
@@ -41,7 +54,7 @@ function photoUrl(properties: RecordData, id: string): string | null {
   return `${DIRECTORY}/image/${encodeURIComponent(attachment)}?${query}`;
 }
 
-export function parseDirectory(payload: unknown) {
+export function parseDirectory(payload: unknown): DirectorySite[] {
   const root = object(payload);
   const result = object(root.result);
   const group = object(object(result.reducerResults).collection_group_results);
@@ -54,7 +67,7 @@ export function parseDirectory(payload: unknown) {
     throw new Error("Notion directory returned an incomplete snapshot");
   }
   const blocks = object(object(root.recordMap).block);
-  const sites = [];
+  const sites: DirectorySite[] = [];
   for (const id of ids) {
     if (INFORMATIONAL_RECORDS.has(id)) continue;
     let block = object(blocks[id]);

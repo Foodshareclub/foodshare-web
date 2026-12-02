@@ -44,7 +44,7 @@ Deno.test("snapshot fingerprints are independent of directory row order", async 
     latitude: 38.58,
     longitude: -121.49,
     active: true,
-    postType: "fridge",
+    postType: "fridge" as const,
     hasPantry: true,
   };
   const second = { ...first, sourceId: "382bb00f-8f3e-8016-a079-c9a9940b4608" };
@@ -61,7 +61,7 @@ Deno.test("the disputed Lampasas address is held while other active sites can pu
     latitude: 38.58,
     longitude: -121.49,
     active: true,
-    postType: "pantry",
+    postType: "pantry" as const,
     hasPantry: true,
   };
   const other = { ...site, sourceId, address: "1322 F St" };
