@@ -258,10 +258,7 @@ export async function getNearbyPosts(options: NearbyPostsOptions): Promise<Nearb
         params.set("cursorDistance", String(pageCursor.distance));
         params.set("cursorId", String(pageCursor.id));
       }
-      const { data, error } = await supabase.functions.invoke(
-        `api-v1-pantries?${params}`,
-        { method: "GET" },
-      );
+      const { data, error } = await supabase.functions.invoke(`api-v1-pantries?${params}`, { method: "GET" });
       if (error || !Array.isArray(data?.data)) throw new Error("Failed to fetch nearby pantries");
       return data.data as NearbyPost[];
     }

@@ -203,10 +203,7 @@ export async function getProductsPaginated(
     const params = new URLSearchParams({ view: "directory", limit: String(limit + 1) });
     if (cursor) params.set("cursor", String(cursor));
     if (options?.searchTerm?.trim()) params.set("q", options.searchTerm.trim());
-    const { data, error } = await supabase.functions.invoke(
-      `api-v1-pantries?${params}`,
-      { method: "GET" },
-    );
+    const { data, error } = await supabase.functions.invoke(`api-v1-pantries?${params}`, { method: "GET" });
     if (error || !Array.isArray(data?.data)) throw new Error("Failed to fetch pantry directory");
     items = data.data as InitialProductStateType[];
   } else {
