@@ -2,6 +2,9 @@
 import { ServiceUnavailableError } from "../../_shared/errors.ts";
 import type { CoverInput } from "./listing-cover.ts";
 
+import { coverSearchContext } from "../../_shared/cover-search-context.ts";
+export { coverSearchContext };
+
 export const COVER_SEARCH_MODEL = "openai/gpt-oss-20b";
 const AGENT = "FoodShare-CoverSearch/1.0 (+https://foodshare.club)";
 const matchCache = new Map<string, { selection: unknown; expiresAt: number }>();
@@ -24,22 +27,6 @@ export interface ReferenceMatch {
   confidence: number;
   scope: "subject" | "category";
   model: string;
-}
-export function coverSearchContext(input: CoverInput): string {
-  const clean = (text: string) =>
-    text
-      .replace(
-        /https?:\/\/\S+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,
-        "[contact removed]",
-      )
-      .replace(/(?:\+?\d[\d ()-]{6,}\d)/g, "[contact removed]")
-      // deno-lint-ignore no-control-regex -- intentionally strips control characters from text sent to the AI search
-      .replace(/[\u0000-\u001f]/g, " ").slice(0, 1200);
-  return JSON.stringify({
-    title: clean(input.title),
-    description: clean(input.description ?? ""),
-    category: input.postType,
-  });
 }
 function plain(value: unknown): string {
   return typeof value === "string"

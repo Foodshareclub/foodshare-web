@@ -2,7 +2,7 @@ import { createAPIHandler } from "../_shared/api-handler.ts";
 import { logger } from "../_shared/logger.ts";
 import { requireServiceAuth } from "../_shared/service-auth.ts";
 import { getAdminClient } from "../_shared/supabase.ts";
-import { defaultCoverEnsureDependencies } from "../api-v1-images/lib/cover-ensure.ts";
+import { generateCoverImage } from "../_shared/generate-cover-image.ts";
 import { fetchDirectory } from "./notion.ts";
 import { stagePhoto } from "./photo.ts";
 import { readPublication, reviewDirectory, snapshotId, verifyStagedCovers } from "./publication.ts";
@@ -40,7 +40,7 @@ async function publish(request: Request): Promise<Response> {
   }
 }
 
-async function sync(requestId: string): Promise<Response> {
+async function sync(): Promise<Response> {
   try {
     const directory = await fetchDirectory();
     const { publishable, held } = reviewDirectory(directory);
@@ -53,7 +53,6 @@ async function sync(requestId: string): Promise<Response> {
       logger.warn("Sacramento pantry sync plan rejected", { code: plan.error?.code });
       return Response.json({ outcome: "publication_rejected", held }, { status: 409 });
     }
-    const dependencies = defaultCoverEnsureDependencies(admin, requestId);
     const covered = new Set(
       (plan.data as { sourceId: string; hasCover: boolean }[])
         .filter((action) => action.hasCover)
@@ -67,13 +66,12 @@ async function sync(requestId: string): Promise<Response> {
           coverUrl = await stagePhoto(site.sourcePhotoUrl).catch(() => null);
         }
         if (!coverUrl) {
-          const bytes = await dependencies.generate({
+          const bytes = await generateCoverImage({
             title: site.postType === "fridge"
               ? "Community fridge illustration"
               : "Community pantry illustration",
             description: site.description,
             postType: site.postType,
-            images: [],
           });
           coverUrl = await stagePhoto(site.sourceId, () => Promise.resolve(bytes));
         }
@@ -107,10 +105,10 @@ Deno.serve(createAPIHandler({
   rateLimit: { limit: 6, windowMs: 60_000, keyBy: "ip" },
   routes: {
     POST: {
-      handler: async ({ request, ctx }) => {
+      handler: async ({ request }) => {
         requireServiceAuth(request);
         const params = new URL(request.url).searchParams;
-        if (params.get("mode") === "sync") return await sync(ctx?.requestId ?? "");
+        if (params.get("mode") === "sync") return await sync();
         if (params.get("mode") === "live") return await publish(request);
         const sourceId = params.get("stage_cover");
         if (!sourceId || !/^[0-9a-f-]{36}$/.test(sourceId)) {

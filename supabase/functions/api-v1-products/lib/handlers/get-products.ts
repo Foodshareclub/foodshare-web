@@ -3,16 +3,15 @@
  */
 
 import type { HandlerContext } from "../../../_shared/api-handler.ts";
-import { ok, paginated } from "../../../_shared/handler/responses.ts";
+import { ok } from "../../../_shared/handler/responses.ts";
 import { AuthenticationError, NotFoundError, ValidationError } from "../../../_shared/errors.ts";
 import { logger } from "../../../_shared/logger.ts";
-import { cache } from "../../../_shared/cache.ts";
 import {
   parseFloatSafe,
   parseFloatSafeWithBounds,
   parseIntSafe,
 } from "../../../_shared/validation-rules.ts";
-import { decodeCursor, encodeCursor, normalizeLimit } from "../../../_shared/pagination.ts";
+import { normalizeLimit } from "../../../_shared/pagination.ts";
 import { aggregateCounts } from "../../../_shared/aggregation.ts";
 import { createHealthHandler } from "../../../_shared/health-handler.ts";
 import { fuzzProductCoordinates, fuzzProductListCoordinates } from "../location-fuzzer.ts";
@@ -21,20 +20,13 @@ import { searchProducts } from "./search-products.ts";
 import { fetchNearbyProducts } from "../nearby-products.ts";
 import { transformProduct, transformProductDetail } from "../transformers.ts";
 
+import { listProducts } from "../../../_shared/product-list.ts";
+export { listProducts };
+
+const MAX_NEARBY_RADIUS_KM = 805;
 const VERSION = "2.0.0";
 const healthCheck = createHealthHandler("api-v1-products", VERSION);
 
-// Only anonymous catalog reads are safe for shared caches. The browser may
-// reuse a list for 30s; the edge may reuse it for 60s and refresh it in the
-// background for another 120s. Authenticated requests fall back to the
-// response adapter's `private, no-store`.
-const PUBLIC_LIST_CACHE = {
-  maxAge: 30,
-  sMaxAge: 60,
-  staleWhileRevalidate: 120,
-};
-// Keep this within the get_nearby_posts keyset RPC limit.
-const MAX_NEARBY_RADIUS_KM = 805;
 const PUBLIC_DETAIL_CACHE = {
   maxAge: 60,
   sMaxAge: 120,
@@ -97,156 +89,6 @@ export async function getFeed(
 /**
  * List products with filters and pagination
  */
-export async function listProducts(
-  ctx: HandlerContext<unknown, ListQuery>,
-): Promise<Response> {
-  const { supabase, userId: authUserId, query } = ctx;
-  // A bearer header must never share a cache entry, even if token validation
-  // ultimately rejects it or treats it as anonymous. The edge bypass rule
-  // matches the header; the origin uses the same signal here.
-  const carriesAuthHeader = Boolean(ctx.headers?.get("authorization"));
-
-  // The validated query identifies the public listing owner to filter by.
-  // Authentication separately determines coordinate privacy; an owner filter
-  // must never grant the viewer that owner's privileges.
-  const ownerFilter = query.userId;
-
-  const cacheKey = `products:list:${ownerFilter ?? "all"}:${JSON.stringify(query)}`;
-  interface CachedListResult {
-    items: Record<string, unknown>[];
-    total: number;
-    nextCursor: string | null;
-    limit: number;
-  }
-  const cached = cache.get<CachedListResult>(cacheKey);
-  if (cached) {
-    const fuzzedCachedItems = fuzzProductListCoordinates(
-      cached.items,
-      authUserId,
-    );
-    return paginated(fuzzedCachedItems, ctx, {
-      offset: 0,
-      limit: cached.limit,
-      total: cached.total,
-      nextCursor: cached.nextCursor,
-    }, authUserId || carriesAuthHeader ? undefined : PUBLIC_LIST_CACHE);
-  }
-
-  const limit = normalizeLimit(parseIntSafe(query.limit, 20));
-  const postType = query.postType;
-  const categoryId = query.categoryId ? parseIntSafe(query.categoryId) : undefined;
-  const lat = query.lat ? parseFloatSafe(query.lat) : undefined;
-  const lng = query.lng ? parseFloatSafe(query.lng) : undefined;
-  const radius = parseFloatSafeWithBounds(
-    query.radiusKm || query.radius,
-    0.1,
-    MAX_NEARBY_RADIUS_KM,
-    10,
-  );
-
-  let dbQuery;
-  let isDistanceSorted = false;
-  let offset = 0;
-
-  if (lat !== undefined && lng !== undefined) {
-    isDistanceSorted = true;
-    if (query.cursor) {
-      const parsedInt = parseIntSafe(query.cursor, -1);
-      if (parsedInt !== -1) {
-        offset = parsedInt;
-      }
-    }
-
-    dbQuery = fetchNearbyProducts(supabase, {
-      lat,
-      lng,
-      radiusKm: radius,
-      limit,
-      offset: Math.max(0, offset),
-      postType,
-      categoryId,
-      userId: ownerFilter,
-    }).then((data) => ({ data, error: null, count: null }));
-  } else {
-    const compositeCursor = query.cursor ? decodeCursor(query.cursor) : null;
-
-    dbQuery = supabase
-      .from("posts_with_location")
-      .select("*", { count: "exact" })
-      .eq("is_active", true)
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(limit + 1);
-
-    if (postType) {
-      dbQuery = dbQuery.eq("post_type", postType);
-    }
-
-    if (categoryId) {
-      dbQuery = dbQuery.eq("category_id", categoryId);
-    }
-
-    if (ownerFilter) {
-      dbQuery = dbQuery.eq("profile_id", ownerFilter);
-    }
-
-    if (compositeCursor) {
-      dbQuery = dbQuery.or(
-        `created_at.lt.${compositeCursor.timestamp},and(created_at.eq.${compositeCursor.timestamp},id.lt.${compositeCursor.id})`,
-      );
-    }
-  }
-
-  const { data, error, count } = await dbQuery;
-
-  if (error) {
-    logger.error("Failed to list products", new Error(error.message));
-    throw error;
-  }
-
-  const items = data || [];
-  const hasMore = items.length > limit;
-  const resultItems = hasMore ? items.slice(0, -1) : items;
-
-  let nextCursor: string | null = null;
-  if (hasMore) {
-    if (isDistanceSorted) {
-      nextCursor = String(offset + limit);
-    } else {
-      const lastItem = resultItems[resultItems.length - 1];
-      if (lastItem) {
-        nextCursor = encodeCursor({
-          timestamp: lastItem.created_at,
-          id: String(lastItem.id),
-        });
-      }
-    }
-  }
-
-  const transformedItems = resultItems.map(transformProduct);
-
-  cache.set(cacheKey, {
-    items: transformedItems,
-    total: count || resultItems.length,
-    nextCursor,
-    limit,
-  }, 60_000);
-
-  const fuzzedItems = fuzzProductListCoordinates(transformedItems, authUserId);
-
-  return paginated(
-    fuzzedItems,
-    ctx,
-    {
-      offset: 0,
-      limit,
-      total: count || resultItems.length,
-      nextCursor,
-    },
-    authUserId || carriesAuthHeader ? undefined : PUBLIC_LIST_CACHE,
-  );
-}
-
 /**
  * Get single product by ID
  */

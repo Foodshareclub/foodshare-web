@@ -7,6 +7,7 @@
  */
 
 import { ServerError, ValidationError } from "../../../_shared/errors.ts";
+import { generateHuggingFaceImage } from "../../../_shared/huggingface-image.ts";
 import { downloadImage } from "../../../_shared/image-utils.ts";
 import { generateCacheKey, getCachedResult, setCachedResult } from "../cache.ts";
 import type { PostBody } from "../schemas.ts";
@@ -49,14 +50,7 @@ export async function runHfInference(
   // Binary output must not use the JSON cache (or its truncated base64 key).
   // The current SDK routes through supported inference providers.
   if (task === "textToImage") {
-    const { InferenceClient } = await import("@huggingface/inference");
-    const hf = new InferenceClient(hfToken);
-    const result = await hf.textToImage({
-      provider: "fal-ai",
-      model: body?.model || "black-forest-labs/FLUX.1-schnell",
-      inputs: (body?.inputs as string) || "",
-      parameters: { width: 768, height: 768, num_inference_steps: 4 },
-    }, { signal: AbortSignal.timeout(45_000) });
+    const result = await generateHuggingFaceImage((body?.inputs as string) || "", body?.model);
     return { result, contentType: result.type || "image/jpeg", cached: false };
   }
 

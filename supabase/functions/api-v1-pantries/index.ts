@@ -2,8 +2,8 @@ import { createAPIHandler } from "../_shared/api-handler.ts";
 import { createHealthHandler } from "../_shared/health-handler.ts";
 import { ok } from "../_shared/handler/responses.ts";
 import { z } from "../_shared/schemas/common.ts";
-import { listProducts } from "../api-v1-products/lib/handlers/get-products.ts";
-import { listQuerySchema } from "../api-v1-products/lib/schemas.ts";
+import { listProducts } from "../_shared/product-list.ts";
+import { listQuerySchema } from "../_shared/product-list-query.ts";
 
 const service = "api-v1-pantries";
 const version = "1.0.0";
