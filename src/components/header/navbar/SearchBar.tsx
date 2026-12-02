@@ -14,9 +14,10 @@ import {
   parseSearchRadius,
   supportsNearbySearch,
 } from "@/lib/listing-search";
+import { formatSearchRadius } from "@/lib/location/search-radius";
 import { useUIStore } from "@/store/zustand/useUIStore";
 import { Search } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import type React from "react";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
@@ -35,6 +36,7 @@ const DEFAULT_CATEGORY_FALLBACK = "All categories";
 
 function SearchBar({ isCompact = false, onSearchClick, defaultCategory = "all" }: SearchBarProps) {
   const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const searchId = useId();
@@ -50,14 +52,19 @@ function SearchBar({ isCompact = false, onSearchClick, defaultCategory = "all" }
     [],
   );
 
-  const [selectedRadius, setSelectedRadius] = useState<number | null>(null);
+  const [selectedRadius, setSelectedRadius] = useState<number | null>(25000);
   const [isLocating, setIsLocating] = useState(false);
   const [isNavigating, startNavigation] = useTransition();
   const [locationError, setLocationError] = useState(false);
   const userLocation = useUIStore((state) => state.userLocation);
   const setUserLocation = useUIStore((state) => state.setUserLocation);
+  const tabSearch = useUIStore((state) => state.tabSearch);
   const [selectedCategory, setSelectedCategory] = useState(defaultCategory);
-  const selectedDistance = selectedRadius === null ? t("search_filters.any_distance") : `${selectedRadius / 1000} km`;
+  const displayCountry = tabSearch?.country ?? userLocation?.country;
+  const selectedDistance =
+    selectedRadius === null
+      ? t("search_filters.any_distance")
+      : formatSearchRadius(selectedRadius, { country: displayCountry, locale });
   const canSearchNearby = supportsNearbySearch(selectedCategory);
   const categoryDefinition = CATEGORIES.find((category) => category.id === selectedCategory);
   const allCategoriesLabel = t.has("forum_all_categories") ? t("forum_all_categories") : DEFAULT_CATEGORY_FALLBACK;
@@ -107,8 +114,16 @@ function SearchBar({ isCompact = false, onSearchClick, defaultCategory = "all" }
     setIsLocating(false);
     setSearchTerm(appliedTerm);
     setSelectedCategory(appliedCategory);
-    setSelectedRadius(appliedDistance === "any" || !appliedRadius ? null : parseSearchRadius(appliedRadius));
+    setSelectedRadius(appliedDistance === "any" ? null : appliedRadius ? parseSearchRadius(appliedRadius) : 25000);
   }
+
+  // When the tab did not put a radius in the URL, adopt the radius HomeClient
+  // actually searched so the trigger and the feed cannot disagree.
+  useEffect(() => {
+    if (appliedDistance !== "any" && !appliedRadius && tabSearch?.radiusMeters) {
+      setSelectedRadius(tabSearch.radiusMeters);
+    }
+  }, [appliedDistance, appliedRadius, tabSearch?.radiusMeters]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: invalidates pending geolocation when URL params change
   useEffect(() => {
@@ -212,7 +227,7 @@ function SearchBar({ isCompact = false, onSearchClick, defaultCategory = "all" }
   };
 
   const distanceOptions = [
-    ...[1, 2, 5, 10].map((km) => ({
+    ...[5, 10, 25, 50, 100].map((km) => ({
       value: km * 1000,
       label: t("search_filters.within_km", { distance: km }),
     })),
@@ -297,7 +312,7 @@ function SearchBar({ isCompact = false, onSearchClick, defaultCategory = "all" }
         />
       )}
 
-      {!isCompact && activeSection === "distance" && canSearchNearby && (
+      {!isCompact && activeSection === "distance" && (
         <SearchDistancePopover
           searchId={searchId}
           selectedRadius={selectedRadius}

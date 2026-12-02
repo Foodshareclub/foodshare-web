@@ -90,6 +90,11 @@ interface UIState {
   geoDistance: number | null;
   setGeoDistance: (distance: number | null) => void;
 
+  // The active listing tab's effective search scope, published by HomeClient
+  // so the header can show the radius that was actually searched.
+  tabSearch: { radiusMeters: number; country: string | null } | null;
+  setTabSearch: (search: { radiusMeters: number; country: string | null } | null) => void;
+
   // Distance Unit Preference
   distanceUnit: DistanceUnit;
   setDistanceUnit: (unit: DistanceUnit) => void;
@@ -154,6 +159,10 @@ export const useUIStore = create<UIState>()(
       geoDistance: null,
       setGeoDistance: (distance) => set({ geoDistance: distance }),
 
+      // Active listing tab scope (not persisted)
+      tabSearch: null,
+      setTabSearch: (search) => set({ tabSearch: search }),
+
       // Distance Unit
       distanceUnit: "km",
       setDistanceUnit: (unit) => set({ distanceUnit: unit }),
@@ -212,6 +221,7 @@ export const useUIStore = create<UIState>()(
           language: "en",
           userLocation: null,
           geoDistance: null,
+          tabSearch: null,
           distanceUnit: "km",
           theme: "system",
           themeSchedule: {
@@ -274,6 +284,7 @@ export const selectLanguage = (state: UIState) => state.language;
 export const selectReducedMotion = (state: UIState) => state.reducedMotion;
 export const selectGeoDistance = (state: UIState) => state.geoDistance;
 export const selectDistanceUnit = (state: UIState) => state.distanceUnit;
+export const selectTabSearch = (state: UIState) => state.tabSearch;
 
 // ============================================================================
 // Custom Hooks (convenience hooks for common selections)

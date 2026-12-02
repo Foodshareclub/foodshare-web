@@ -63,6 +63,18 @@ describe("listing search navigation", () => {
     expect(parseSearchRadius("invalid")).toBe(5000);
     expect(parseSearchRadius("Infinity")).toBe(5000);
     expect(parseSearchRadius("0")).toBe(100);
-    expect(parseSearchRadius("90000")).toBe(50000);
+    expect(parseSearchRadius("90000")).toBe(90000);
+    expect(parseSearchRadius("100000")).toBe(100000);
+    expect(parseSearchRadius("999999")).toBe(160000);
+    const wide = new URL(
+      buildListingSearchUrl({
+        category: "food",
+        term: "",
+        radius: 100000,
+        location: { lat: 1, lng: 2 },
+      }),
+      "https://example.test",
+    );
+    expect(wide.searchParams.get("radius")).toBe("100000");
   });
 });

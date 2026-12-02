@@ -21,7 +21,9 @@ export function parseSearchLocation(params: { get(name: string): string | null }
 
 export function parseSearchRadius(value: string | null | undefined, fallback = 5000): number {
   const parsed = value?.trim() ? Number(value) : fallback;
-  return Math.min(50000, Math.max(100, Number.isFinite(parsed) ? parsed : fallback));
+  // Matches the server/route hard ceiling: 160 km (100 miles). The old 50 km
+  // cap silently turned a valid 40-mile or 100 km selection into 50 km.
+  return Math.min(160000, Math.max(100, Number.isFinite(parsed) ? parsed : fallback));
 }
 
 export function buildListingSearchUrl({

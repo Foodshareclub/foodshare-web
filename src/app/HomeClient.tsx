@@ -144,6 +144,7 @@ export function HomeClient({
 
   // Get stored location from Zustand
   const userLocation = useUIStore((state) => state.userLocation);
+  const setTabSearch = useUIStore((state) => state.setTabSearch);
 
   // Client-side nearby posts state (populated after geolocation detection)
   const [clientNearbyPosts, setClientNearbyPosts] = useState<NearbyPost[] | null>(null);
@@ -253,6 +254,13 @@ export function HomeClient({
     },
     [initialLocation?.country],
   );
+  // Publish the radius/country the tab actually uses so the header search
+  // control shows the same figure. Cleared when the listing tab unmounts.
+  useEffect(() => {
+    setTabSearch(displayedSearch);
+    return () => setTabSearch(null);
+  }, [displayedSearch, setTabSearch]);
+
   const effectiveHasMore = hasMore && !paginationFailed && !initialFetchFailed;
 
   /**
