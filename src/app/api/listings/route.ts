@@ -4,8 +4,7 @@ import { NextResponse } from "next/server";
 /**
  * Paginated listing feed for infinite scroll on the home page.
  *
- * This was a Server Action (`fetchProductsPaginated` in
- * `app/actions/nearby-listings.ts`). A read behind a POST spends one of the
+ * This was a Server Action. A read behind a POST spends one of the
  * **30/minute** mutation-limiter calls in `proxy.ts` — a limiter that has no
  * path filter, so it counted reads as writes. Scrolling the feed a few times
  * returned 429, `HomeClient` set `paginationFailed`, and the user saw

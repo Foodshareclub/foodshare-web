@@ -20,6 +20,10 @@ export const MIN_RADIUS_METERS = 100;
 export const MAX_RADIUS_METERS = 160000; // 160 km / 100 miles
 export const FALLBACK_RADIUS_METERS = DB_DEFAULT_KM_METERS; // 40 km
 
+/** The filter UI deliberately exposes a narrower product range than the server. */
+export const FILTER_MIN_RADIUS_KM = 1;
+export const FILTER_MAX_RADIUS_KM = 100;
+
 /** Why the tab is searching at its current radius. */
 export type RadiusSource = "explicit" | "profile" | "default";
 

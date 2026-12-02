@@ -26,8 +26,10 @@ export interface ResolvedServerLocation {
 
 /**
  * Parses location coordinates from the search query and automatically
- * discards legacy hardcoded Berlin fallbacks (52.52, 13.405). The radius is
- * parsed once by the caller so every location source honors it.
+ * discards legacy hardcoded Berlin fallbacks (52.52, 13.405). Radius
+ * resolution is separate: each resolved source goes through
+ * resolveLocationRadius, which delegates the precedence decision to
+ * resolveServerRadius.
  */
 function parseUrlCoordinates(params: { lat?: string; lng?: string }): { lat: number; lng: number } | null {
   const lat = params.lat ? Number.parseFloat(params.lat) : null;

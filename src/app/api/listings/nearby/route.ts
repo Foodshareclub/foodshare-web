@@ -6,7 +6,7 @@ import { NextResponse } from "next/server";
 /**
  * Location-scoped listing feed.
  *
- * Was `fetchNearbyListings`, a Server Action. Same defect as
+ * This feed used to be a Server Action. Same defect as
  * `app/api/listings/route.ts`: a read billed against the 30/minute mutation
  * limiter, so infinite scroll with a detected location exhausted the same
  * budget that real writes share.

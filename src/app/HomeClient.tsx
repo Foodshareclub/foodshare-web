@@ -111,8 +111,6 @@ interface HomeClientProps {
   initialLocation?: Coordinates | null;
 }
 
-// Default search radius in meters when a caller does not provide one.
-
 /**
  * HomeClient - Client wrapper for the home page
  * Automatically detects user location and shows nearby posts

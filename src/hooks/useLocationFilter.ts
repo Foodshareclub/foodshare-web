@@ -9,6 +9,7 @@
 
 import { usePosition } from "@/hooks/usePosition";
 import { useUIStore } from "@/store/zustand/useUIStore";
+import { FILTER_MAX_RADIUS_KM, FILTER_MIN_RADIUS_KM } from "@/lib/location/search-radius";
 import { useCallback, useEffect, useState } from "react";
 
 export interface LocationFilterState {
@@ -98,10 +99,10 @@ export function useLocationFilter(): UseLocationFilterReturn {
 
   const setRadiusKm = useCallback(
     (km: number) => {
-      // The filter UI deliberately exposes a narrower 1..100 km range. A
-      // selected 100 km value passes through unchanged; the shared server
-      // policy owns the wider 100 m..160 km bounds for URL/feed requests.
-      const clampedKm = Math.min(Math.max(km, 1), 100);
+      // The filter UI deliberately exposes a narrower range. A selected
+      // maximum value passes through unchanged; the shared server policy owns
+      // the wider 100 m..160 km bounds for URL/feed requests.
+      const clampedKm = Math.min(Math.max(km, FILTER_MIN_RADIUS_KM), FILTER_MAX_RADIUS_KM);
       setGeoDistance(clampedKm * KM_TO_METERS);
     },
     [setGeoDistance],
