@@ -23,6 +23,19 @@ const MAX_CACHE_ENTRIES = 1000;
 const geoCache = new Map<string, CachedGeoLocation>();
 
 /**
+ * A clock a prerender accepts.
+ *
+ * `Date.now()` is refused while prerendering because it changes between
+ * renders. This resolver runs from the home page's location path, including
+ * the no-location path that a prerender takes, so a `Date.now()` here aborted
+ * the whole page when the data layer was unavailable. `performance` is the
+ * framework's documented timing API and is not refused.
+ */
+function nowMs(): number {
+  return performance.timeOrigin + performance.now();
+}
+
+/**
  * Checks whether an IP address is a private, loopback, or link-local address.
  */
 export function isPrivateOrLoopbackIp(ip?: string | null): boolean {
@@ -51,7 +64,7 @@ export function isPrivateOrLoopbackIp(ip?: string | null): boolean {
  */
 function pruneCacheIfNeeded() {
   if (geoCache.size <= MAX_CACHE_ENTRIES) return;
-  const now = Date.now();
+  const now = nowMs();
   for (const [key, entry] of geoCache.entries()) {
     if (entry.expiresAt <= now) {
       geoCache.delete(key);
@@ -82,7 +95,7 @@ export async function resolvePublicIpLocation(
 
   // Check in-memory cache
   const cached = geoCache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now()) {
+  if (cached && cached.expiresAt > nowMs()) {
     return cached.location;
   }
 
@@ -127,7 +140,7 @@ export async function resolvePublicIpLocation(
     pruneCacheIfNeeded();
     geoCache.set(cacheKey, {
       location,
-      expiresAt: Date.now() + CACHE_TTL_MS,
+      expiresAt: nowMs() + CACHE_TTL_MS,
     });
 
     return location;
