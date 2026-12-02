@@ -99,6 +99,8 @@ interface HomeClientProps {
   nearbyPosts?: NearbyPost[] | null;
   /** Whether location filter is currently active */
   isLocationFiltered?: boolean;
+  /** Server-confirmed distance=any: never resolve or fetch a radius */
+  isUnrestricted?: boolean;
   /** Current radius in meters */
   radiusMeters?: number;
   /** Why that radius was chosen: URL, saved profile, or regional default */
@@ -129,6 +131,7 @@ export function HomeClient({
   productType = "food",
   nearbyPosts,
   isLocationFiltered = false,
+  isUnrestricted = false,
   radiusMeters = FALLBACK_RADIUS_METERS,
   radiusSource = "default",
   initialHasMore = false,
@@ -164,7 +167,8 @@ export function HomeClient({
   // Auto-resolve user location with permissions query and IP approximation fallback
   const { location: resolvedLocation } = useLocationResolver({
     initialLocation: initialLocation || userLocation,
-    autoResolve: !searchTerm && searchParams.get("distance") !== "any" && initialLocation?.source !== "manual",
+    autoResolve:
+      !isUnrestricted && !searchTerm && searchParams.get("distance") !== "any" && initialLocation?.source !== "manual",
   });
 
   // Pagination state. Two disjoint cursor schemes coexist because the two fetch
@@ -386,7 +390,8 @@ export function HomeClient({
   const initialFeedAttemptRef = useRef<string | null>(null);
   const initialFeedKey = `${productType}:${searchTerm}`;
   useEffect(() => {
-    if (searchParams.get("distance") !== "any" || initialProducts.length > 0 || initialLoadFailed) return;
+    if (!isUnrestricted && searchParams.get("distance") !== "any") return;
+    if (initialProducts.length > 0 || initialLoadFailed) return;
     if (isLocationFiltered || initialFeedAttemptRef.current === initialFeedKey) return;
     initialFeedAttemptRef.current = initialFeedKey;
 
@@ -407,6 +412,7 @@ export function HomeClient({
       cancelled = true;
     };
   }, [
+    isUnrestricted,
     searchParams,
     initialProducts.length,
     initialLoadFailed,
@@ -419,7 +425,8 @@ export function HomeClient({
   const lastAttemptRef = useRef<string | null>(null);
   // Synchronize resolved location changes to the feed
   useEffect(() => {
-    if (searchTerm || searchParams.get("distance") === "any" || initialLocation?.source === "manual") return;
+    if (isUnrestricted || searchTerm || searchParams.get("distance") === "any") return;
+    if (initialLocation?.source === "manual") return;
     if (!resolvedLocation) return;
 
     // The tab's radius is authoritative. A stale 5 km value left in the global
@@ -455,6 +462,7 @@ export function HomeClient({
     }, 0);
     return () => clearTimeout(timer);
   }, [
+    isUnrestricted,
     resolvedLocation,
     searchTerm,
     searchParams,

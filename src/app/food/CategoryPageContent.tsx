@@ -198,6 +198,7 @@ export default async function CategoryPageContent({ type, searchParams }: { type
           initialLoadFailed={initialLoadFailed}
           searchTerm={searchTerm}
           productType={productType}
+          isUnrestricted={explicitUnrestricted}
           radiusMeters={effectiveRadiusMeters}
           radiusSource={radiusSource}
           initialHasMore={paginatedResult.hasMore}
