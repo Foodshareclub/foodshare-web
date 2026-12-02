@@ -28,6 +28,30 @@ export function defaultRadiusMeters(countryCode?: string | null): number {
 }
 
 /**
+ * Resolves the radius used by a server-rendered category or home tab. An
+ * explicit URL radius or saved profile radius always wins; otherwise the
+ * resolved location or the database regional default is used.
+ */
+export function resolveServerRadius({
+  explicitRadiusMeters,
+  profileRadiusMeters,
+  locationRadiusMeters,
+  dbRadiusMeters,
+}: {
+  explicitRadiusMeters: number | null;
+  profileRadiusMeters?: number;
+  locationRadiusMeters?: number;
+  dbRadiusMeters: number;
+}): { radiusMeters: number; source: RadiusSource } {
+  const source: RadiusSource =
+    explicitRadiusMeters !== null ? "explicit" : profileRadiusMeters !== undefined ? "profile" : "default";
+  return {
+    radiusMeters: explicitRadiusMeters ?? profileRadiusMeters ?? locationRadiusMeters ?? dbRadiusMeters,
+    source,
+  };
+}
+
+/**
  * Parses an explicit `?radius=` value in meters. Returns null when absent or
  * invalid, and clamps to the same bounds as the server (100 m..160 km).
  */
@@ -76,8 +100,10 @@ export function formatSearchRadius(
   const usesMiles = country
     ? isMilesCountry(country)
     : locale === "en-US" || locale === "en_US" || locale === "en-GB" || locale === "en_GB";
-  if (usesMiles) {
-    return `${Math.round(meters / METERS_PER_MILE)} miles`;
-  }
-  return `${Math.round(meters / 1000)} km`;
+  const value = usesMiles ? meters / METERS_PER_MILE : meters / 1000;
+  // Whole units read naturally for the regional defaults; an explicit or
+  // profile radius keeps one decimal so 12,345 m shows 12.3 km, not 12 km.
+  const rounded = Math.round(value * 10) / 10;
+  const display = Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(1);
+  return `${display} ${usesMiles ? "miles" : "km"}`;
 }

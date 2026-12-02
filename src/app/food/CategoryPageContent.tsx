@@ -7,7 +7,7 @@ import { getNearbyPosts } from "@/lib/data/nearby-posts";
 import { getProductsPaginated } from "@/lib/data/products";
 import { generateItemListJsonLd, safeJsonLdStringify } from "@/lib/jsonld";
 import { getDefaultSearchDistance } from "@/lib/location/default-distance";
-import { type RadiusSource, parseExplicitRadiusMeters } from "@/lib/location/search-radius";
+import { parseExplicitRadiusMeters, resolveServerRadius } from "@/lib/location/search-radius";
 import { resolveServerLocation } from "@/lib/location/server-location";
 import { categoryMetadata, generatePageMetadata, siteConfig } from "@/lib/metadata";
 import { createRequestLogger } from "@/lib/structured-logger";
@@ -90,11 +90,12 @@ export default async function CategoryPageContent({ type, searchParams }: { type
   // A radius chosen by the user (URL or saved profile) is preserved exactly;
   // only a regional default is re-derived when the client later resolves a
   // different country than SSR did.
-  const explicitRadiusMeters = parseExplicitRadiusMeters(params.radius);
-  const radiusSource: RadiusSource =
-    explicitRadiusMeters !== null ? "explicit" : customProfileRadiusMeters ? "profile" : "default";
-  const effectiveRadiusMeters =
-    explicitRadiusMeters ?? customProfileRadiusMeters ?? locationParams?.radius ?? dbDistance.radiusMeters;
+  const { radiusMeters: effectiveRadiusMeters, source: radiusSource } = resolveServerRadius({
+    explicitRadiusMeters: parseExplicitRadiusMeters(params.radius),
+    profileRadiusMeters: customProfileRadiusMeters,
+    locationRadiusMeters: locationParams?.radius,
+    dbRadiusMeters: dbDistance.radiusMeters,
+  });
 
   // If location params provided, fetch nearby posts using PostGIS
   if (locationParams) {

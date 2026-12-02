@@ -31,6 +31,8 @@ mock.module("@/lib/location/ip-geolocator", () => ({
 const { resolveServerLocation } = await import("@/lib/location/server-location");
 
 beforeEach(() => {
+  mockHeaders.clear();
+  mockCookies.clear();
   mockIpLocation = null;
 });
 
@@ -50,6 +52,79 @@ describe("resolveServerLocation (Zero-Hardcoding Architecture)", () => {
     expect(result?.radius).toBe(3000);
     expect(result?.source).toBe("manual");
     expect(result?.approximate).toBe(false);
+  });
+
+  it("uses the edge country for a manual US radius and unit", async () => {
+    mockHeaders.set("cf-ipcountry", "US");
+
+    const result = await resolveServerLocation({
+      searchParams: { lat: "40.7128", lng: "-74.006" },
+    });
+
+    expect(result).not.toBeNull();
+    expect(result?.radius).toBe(64374);
+    expect(result?.country).toBe("US");
+    expect(result?.source).toBe("manual");
+  });
+
+  it("uses the edge country for a manual metric radius", async () => {
+    mockHeaders.set("x-vercel-ip-country", "DE");
+
+    const result = await resolveServerLocation({
+      searchParams: { lat: "48.1351", lng: "11.5820" },
+    });
+
+    expect(result).not.toBeNull();
+    expect(result?.radius).toBe(40000);
+    expect(result?.country).toBe("DE");
+  });
+
+  it("keeps an explicit manual radius while attaching the country", async () => {
+    mockHeaders.set("cf-ipcountry", "US");
+
+    const result = await resolveServerLocation({
+      searchParams: { lat: "40.7128", lng: "-74.006", radius: "25000" },
+    });
+
+    expect(result).not.toBeNull();
+    expect(result?.radius).toBe(25000);
+    expect(result?.country).toBe("US");
+  });
+
+  it("uses the cookie country for a manual link when edge headers are absent", async () => {
+    mockCookies.set(
+      LOCATION_COOKIE_NAME,
+      serializeLocationCookie({
+        latitude: 38.5816,
+        longitude: -121.4944,
+        city: "Sacramento",
+        country: "US",
+        source: "ip",
+        approximate: true,
+      }),
+    );
+
+    const result = await resolveServerLocation({
+      searchParams: { lat: "40.7128", lng: "-74.006" },
+    });
+
+    expect(result).not.toBeNull();
+    expect(result?.radius).toBe(64374);
+    expect(result?.country).toBe("US");
+    expect(result?.source).toBe("manual");
+  });
+
+  it("never turns an invalid manual radius into NaN", async () => {
+    const invalid = await resolveServerLocation({
+      searchParams: { lat: "40.7128", lng: "-74.006", radius: "abc" },
+    });
+    const zero = await resolveServerLocation({
+      searchParams: { lat: "40.7128", lng: "-74.006", radius: "0" },
+    });
+
+    expect(invalid?.radius).toBe(40000);
+    expect(Number.isFinite(invalid?.radius)).toBe(true);
+    expect(zero?.radius).toBe(100);
   });
 
   it("rejects legacy hardcoded Berlin coordinates in URL search parameters", async () => {

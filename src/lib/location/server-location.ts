@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   LOCATION_COOKIE_NAME,
+  type ApproximateLocation,
   type LocationSource,
   isLegacyHardcodedCoordinates,
   isStaleFallbackLocation,
@@ -25,18 +26,17 @@ export interface ResolvedServerLocation {
 /**
  * Parses location params from search query (lat, lng, radius).
  * Automatically discards legacy hardcoded Berlin fallbacks (52.52, 13.405).
+ *
+ * `radius` is null when absent or invalid; the caller chooses the default so a
+ * malformed value can never become NaN downstream.
  */
-function parseUrlCoordinates(
-  params: {
-    lat?: string;
-    lng?: string;
-    radius?: string;
-  },
-  defaultRadius: number,
-): { lat: number; lng: number; radius: number } | null {
+function parseUrlCoordinates(params: {
+  lat?: string;
+  lng?: string;
+  radius?: string;
+}): { lat: number; lng: number; radius: number | null } | null {
   const lat = params.lat ? Number.parseFloat(params.lat) : null;
   const lng = params.lng ? Number.parseFloat(params.lng) : null;
-  const radius = params.radius ? Number.parseInt(params.radius, 10) : defaultRadius;
 
   if (
     lat === null ||
@@ -52,8 +52,27 @@ function parseUrlCoordinates(
     return null;
   }
 
-  // Lifted ceiling to 160,000m (100 miles) so 40-mile queries are never truncated
-  return { lat, lng, radius: Math.max(100, Math.min(160000, radius)) };
+  const parsedRadius = params.radius ? Number.parseInt(params.radius, 10) : null;
+  const radius =
+    parsedRadius !== null && Number.isFinite(parsedRadius)
+      ? // Lifted ceiling to 160,000m (100 miles) so 40-mile queries are never truncated
+        Math.max(100, Math.min(160000, parsedRadius))
+      : null;
+
+  return { lat, lng, radius };
+}
+
+/**
+ * A manual lat/lng link carries no country, but the browser's cookie or the
+ * edge's IP country is still a safe hint for the miles-vs-km unit and the
+ * regional default. It never replaces the manually chosen coordinates.
+ */
+function countryHint(
+  reqHeaders: { get(name: string): string | null } | null,
+  cookieLocation: ApproximateLocation | null,
+): string | undefined {
+  const headerCountry = reqHeaders?.get("cf-ipcountry") ?? reqHeaders?.get("x-vercel-ip-country");
+  return headerCountry || cookieLocation?.country || undefined;
 }
 
 /**
@@ -81,19 +100,8 @@ export async function resolveServerLocation({
     return null;
   }
 
-  // 2. Direct URL coordinates (rejects legacy hardcoded fallbacks)
-  const effectiveDefaultRadius = defaultRadius ?? 40000;
-  const urlCoords = parseUrlCoordinates(searchParams, effectiveDefaultRadius);
-  if (urlCoords) {
-    return {
-      lat: urlCoords.lat,
-      lng: urlCoords.lng,
-      radius: urlCoords.radius,
-      source: "manual",
-      approximate: false,
-    };
-  }
-
+  // Read request hints once. A manually shared lat/lng link still benefits
+  // from the visitor's edge/cookie country for its default radius and unit.
   let reqHeaders: { get(name: string): string | null } | null = null;
   try {
     reqHeaders = await headers();
@@ -101,27 +109,50 @@ export async function resolveServerLocation({
     // Headers read failed or unavailable
   }
 
-  // 3. Persistent location cookie (rejects legacy stale fallbacks)
+  let cookieLocation: ApproximateLocation | null = null;
   try {
     const cookieStore = await cookies();
-    const cookieVal = cookieStore.get(LOCATION_COOKIE_NAME)?.value;
-    const cookieLocation = parseLocationCookie(cookieVal);
-    if (cookieLocation && !isStaleFallbackLocation(cookieLocation)) {
-      const dbDistance = defaultRadius ? null : await getDefaultSearchDistance(cookieLocation.country);
-      const radius = defaultRadius ?? dbDistance?.radiusMeters ?? 40000;
-
-      return {
-        lat: cookieLocation.latitude,
-        lng: cookieLocation.longitude,
-        radius,
-        city: cookieLocation.city,
-        country: cookieLocation.country,
-        source: cookieLocation.source,
-        approximate: cookieLocation.approximate,
-      };
-    }
+    cookieLocation = parseLocationCookie(cookieStore.get(LOCATION_COOKIE_NAME)?.value);
   } catch {
     // Cookie read failed or unavailable
+  }
+
+  // 2. Direct URL coordinates (rejects legacy hardcoded fallbacks)
+  const urlCoords = parseUrlCoordinates(searchParams);
+  if (urlCoords) {
+    const country = countryHint(reqHeaders, cookieLocation);
+    // A user-chosen radius (URL or saved profile) always wins. Only a missing
+    // or invalid URL radius consults the resolved country's regional default.
+    const dbDistance =
+      urlCoords.radius === null && defaultRadius === undefined && country
+        ? await getDefaultSearchDistance(country)
+        : null;
+    const radius = urlCoords.radius ?? defaultRadius ?? dbDistance?.radiusMeters ?? 40000;
+
+    return {
+      lat: urlCoords.lat,
+      lng: urlCoords.lng,
+      radius,
+      country,
+      source: "manual",
+      approximate: false,
+    };
+  }
+
+  // 3. Persistent location cookie (rejects legacy stale fallbacks)
+  if (cookieLocation && !isStaleFallbackLocation(cookieLocation)) {
+    const dbDistance = defaultRadius ? null : await getDefaultSearchDistance(cookieLocation.country);
+    const radius = defaultRadius ?? dbDistance?.radiusMeters ?? 40000;
+
+    return {
+      lat: cookieLocation.latitude,
+      lng: cookieLocation.longitude,
+      radius,
+      city: cookieLocation.city,
+      country: cookieLocation.country,
+      source: cookieLocation.source,
+      approximate: cookieLocation.approximate,
+    };
   }
 
   // 4. Cloudflare / Vercel edge headers (real dynamic edge coordinates only)

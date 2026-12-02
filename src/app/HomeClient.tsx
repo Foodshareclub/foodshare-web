@@ -112,7 +112,7 @@ interface HomeClientProps {
   initialLocation?: Coordinates | null;
 }
 
-// Default search radius in meters (passed as prop, falls back to 5km if not provided)
+// Default search radius in meters when a caller does not provide one.
 
 /**
  * HomeClient - Client wrapper for the home page
@@ -149,11 +149,12 @@ export function HomeClient({
   const [clientNearbyPosts, setClientNearbyPosts] = useState<NearbyPost[] | null>(null);
   const [isClientLocationFiltered, setIsClientLocationFiltered] = useState(false);
   // The radius and country shown in the "Nothing shared within X" empty
-  // message. Both come from the same fetch that produced the results; the
-  // radius never grows behind the user's back and the unit follows the
-  // location that was actually searched.
-  const [displayRadius, setDisplayRadius] = useState(radiusMeters);
-  const [displayCountry, setDisplayCountry] = useState<string | null>(initialLocation?.country ?? null);
+  // message, written together so the value and its unit always come from the
+  // same fetch. The radius never grows behind the user's back.
+  const [displayedSearch, setDisplayedSearch] = useState<{ radiusMeters: number; country: string | null }>({
+    radiusMeters,
+    country: initialLocation?.country ?? null,
+  });
   const locale = useLocale();
   const [isFetchingNearby, setIsFetchingNearby] = useState(false);
 
@@ -236,11 +237,10 @@ export function HomeClient({
           setClientNearbyPosts(result.data);
           setIsClientLocationFiltered(true);
           const appliedRadius = Number.isFinite(result.radius) ? result.radius : radius;
-          setDisplayRadius(appliedRadius);
           // GPS coordinates can arrive without a country. If the radius came
           // from the SSR location, keep that location's country for the unit
           // instead of losing it on the upgrade.
-          setDisplayCountry(country ?? initialLocation?.country ?? null);
+          setDisplayedSearch({ radiusMeters: appliedRadius, country: country ?? initialLocation?.country ?? null });
           setHasMore(result.hasMore);
           setNearbyCursor(result.nextCursor);
           setProductsCursor(null);
@@ -281,7 +281,7 @@ export function HomeClient({
     if (isFetchingMore) return;
     setPaginationFailed(false);
 
-    // Location mode: keyset pagination with radius expansion on drain.
+    // Location mode: keyset pagination within the requested radius.
     if (effectiveIsLocationFiltered && locationRef.current) {
       // Page forward only within the requested radius. A drained tier is the
       // end of a local feed; widening it would show items outside the radius.
@@ -462,9 +462,9 @@ export function HomeClient({
           productType={productType}
           searchTerm={searchTerm}
           isLocationFiltered={effectiveIsLocationFiltered}
-          radiusMeters={displayRadius}
+          radiusMeters={displayedSearch.radiusMeters}
           locale={locale}
-          country={displayCountry ?? undefined}
+          country={displayedSearch.country ?? undefined}
           onClearSearch={searchTerm ? handleClearSearch : undefined}
         />
       )}

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 type MockLocation = {
   latitude: number;
@@ -47,7 +47,11 @@ mock.module("@/components/modals/AuthenticationUser/AuthenticationUserModal", ()
 }));
 
 mock.module("@/components/productCard/ProductGrid", () => ({
-  ProductGrid: () => <div data-testid="product-grid" />,
+  ProductGrid: ({ onLoadMore }: { onLoadMore?: () => void }) => (
+    <button type="button" onClick={onLoadMore}>
+      Load more
+    </button>
+  ),
 }));
 
 mock.module("@/components/navigateButtons/NavigateButtons", () => ({
@@ -185,6 +189,30 @@ describe("HomeClient local-only feed", () => {
     await expectOnlyLocalRequests(64374);
   });
 
+  test("loading more keeps the same local radius and never touches the global feed", async () => {
+    render(
+      <HomeClient
+        initialProducts={[]}
+        nearbyPosts={[]}
+        isLocationFiltered
+        radiusMeters={64374}
+        radiusSource="default"
+        initialHasMore
+        initialNextCursor={{ distance: 100, id: 1 }}
+        initialLocation={{
+          latitude: 40.7128,
+          longitude: -74.006,
+          country: "US",
+          source: "cookie",
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    await expectOnlyLocalRequests(64374);
+    expect(nearbyCalls()).toHaveLength(1);
+  });
+
   test("an explicit query radius is preserved exactly", async () => {
     resolverLocation = { latitude: 52.52, longitude: 13.405, country: "DE", source: "gps" };
     render(<HomeClient initialProducts={[]} productType="food" radiusMeters={25000} radiusSource="explicit" />);
@@ -197,7 +225,7 @@ describe("HomeClient local-only feed", () => {
     resolverLocation = { latitude: 40.7128, longitude: -74.006, country: "US", source: "gps" };
     render(<HomeClient initialProducts={[]} productType="food" radiusMeters={5000} radiusSource="profile" />);
 
-    expect(await screen.findByText("Nothing shared within 3 miles yet")).toBeTruthy();
+    expect(await screen.findByText("Nothing shared within 3.1 miles yet")).toBeTruthy();
     await expectOnlyLocalRequests(5000);
   });
 });

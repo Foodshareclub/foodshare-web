@@ -5,6 +5,7 @@ import {
   formatSearchRadius,
   parseExplicitRadiusMeters,
   resolveClientRadiusMeters,
+  resolveServerRadius,
 } from "@/lib/location/search-radius";
 
 describe("search radius policy", () => {
@@ -20,7 +21,8 @@ describe("search radius policy", () => {
   test("preserves an explicit or profile radius exactly", () => {
     expect(formatSearchRadius(25000, { country: "DE" })).toBe("25 km");
     expect(formatSearchRadius(32187, { country: "US" })).toBe("20 miles");
-    expect(formatSearchRadius(5000, { country: "US" })).toBe("3 miles");
+    expect(formatSearchRadius(5000, { country: "US" })).toBe("3.1 miles");
+    expect(formatSearchRadius(12345, { country: "DE" })).toBe("12.3 km");
   });
 
   test("only re-derives a regional default when the client resolves another country", () => {
@@ -64,6 +66,38 @@ describe("search radius policy", () => {
         fallbackMeters: 5000,
       }),
     ).toBe(5000);
+  });
+
+  test("resolves the server tab radius and preserves its source", () => {
+    expect(
+      resolveServerRadius({
+        explicitRadiusMeters: 25000,
+        profileRadiusMeters: 5000,
+        locationRadiusMeters: 40000,
+        dbRadiusMeters: 64374,
+      }),
+    ).toEqual({ radiusMeters: 25000, source: "explicit" });
+    expect(
+      resolveServerRadius({
+        explicitRadiusMeters: null,
+        profileRadiusMeters: 5000,
+        locationRadiusMeters: 40000,
+        dbRadiusMeters: 64374,
+      }),
+    ).toEqual({ radiusMeters: 5000, source: "profile" });
+    expect(
+      resolveServerRadius({
+        explicitRadiusMeters: null,
+        locationRadiusMeters: 40000,
+        dbRadiusMeters: 64374,
+      }),
+    ).toEqual({ radiusMeters: 40000, source: "default" });
+    expect(
+      resolveServerRadius({
+        explicitRadiusMeters: null,
+        dbRadiusMeters: 64374,
+      }),
+    ).toEqual({ radiusMeters: 64374, source: "default" });
   });
 
   test("parses and clamps an explicit radius in meters", () => {
