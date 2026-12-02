@@ -18,6 +18,7 @@ export const DB_DEFAULT_KM_METERS = DB_DEFAULT_KM * 1000; // 40000
 /** The single radius bounds contract for URL parsing, the feed and the route. */
 export const MIN_RADIUS_METERS = 100;
 export const MAX_RADIUS_METERS = 160000; // 160 km / 100 miles
+export const FALLBACK_RADIUS_METERS = DB_DEFAULT_KM_METERS; // 40 km
 
 /** Why the tab is searching at its current radius. */
 export type RadiusSource = "explicit" | "profile" | "default";
@@ -70,8 +71,9 @@ export function parseRadiusMeters(value?: string | number | null): number | null
   if (typeof value === "string" && value.trim() === "") return null;
   // Number(), not parseInt(): a URL value like "1e3" is a valid 1 km radius,
   // while a malformed suffix must be rejected rather than silently truncated.
+  // Meters are kept as given; only display rounds to a readable unit.
   const parsed = typeof value === "number" ? value : Number(value.trim());
-  return Number.isFinite(parsed) ? clampRadiusMeters(Math.round(parsed)) : null;
+  return Number.isFinite(parsed) ? clampRadiusMeters(parsed) : null;
 }
 
 /** UI/search-box adapter: a malformed value falls back to the supported default. */

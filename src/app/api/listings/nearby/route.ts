@@ -1,5 +1,5 @@
 import { decodeNearbyCursor, encodeNearbyCursor } from "@/lib/api/listing-cursor";
-import { parseRadiusMeters } from "@/lib/location/search-radius";
+import { FALLBACK_RADIUS_METERS, MIN_RADIUS_METERS, parseRadiusMeters } from "@/lib/location/search-radius";
 import { getNearbyPosts } from "@/lib/data/nearby-posts";
 import { NextResponse } from "next/server";
 
@@ -22,7 +22,6 @@ import { NextResponse } from "next/server";
  */
 
 const LIMIT = 20;
-const DEFAULT_RADIUS_METERS = 40000;
 
 /**
  * Coordinates are user input and go straight into a PostGIS envelope, so they
@@ -46,7 +45,14 @@ export async function GET(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "Invalid coordinates (lat, lng)" }, { status: 400 });
   }
 
-  const radius = parseRadiusMeters(searchParams.get("radius")) ?? DEFAULT_RADIUS_METERS;
+  // Preserve the historical contract: a missing/empty radius is the 100 m
+  // floor, while a malformed value uses the 40 km fallback. The app always
+  // supplies a radius; this only affects hand-built URLs.
+  const rawRadius = searchParams.get("radius");
+  const radius =
+    rawRadius === null || rawRadius.trim() === ""
+      ? MIN_RADIUS_METERS
+      : (parseRadiusMeters(rawRadius) ?? FALLBACK_RADIUS_METERS);
 
   const postType = searchParams.get("type") ?? "food";
   const searchTerm = searchParams.get("q") ?? undefined;

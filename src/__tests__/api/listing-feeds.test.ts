@@ -93,6 +93,17 @@ describe("GET /api/listings/nearby", () => {
     expect(nearbyArgs()?.radiusMeters).toBe(100000);
   });
 
+  it("keeps the historical 100 m radius when the parameter is absent or empty", async () => {
+    for (const query of ["lat=51.5&lng=-0.1", "lat=51.5&lng=-0.1&radius="]) {
+      mockState.nearbyArgs = null;
+      const response = await nearbyGET(url("/api/listings/nearby", query));
+      const body = await response.json();
+
+      expect(body.radius).toBe(100);
+      expect(nearbyArgs()?.radiusMeters).toBe(100);
+    }
+  });
+
   it("clamps a radius below the floor", async () => {
     const response = await nearbyGET(url("/api/listings/nearby", "lat=51.5&lng=-0.1&radius=1"));
     expect((await response.json()).radius).toBe(100);

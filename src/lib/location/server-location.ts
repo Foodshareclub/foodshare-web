@@ -10,7 +10,7 @@ import {
   resolveApproximateLocationFromHeaders,
 } from "@/lib/location/approximate-location";
 import { getDefaultSearchDistance } from "@/lib/location/default-distance";
-import { parseRadiusMeters } from "@/lib/location/search-radius";
+import { FALLBACK_RADIUS_METERS, parseRadiusMeters, resolveServerRadius } from "@/lib/location/search-radius";
 import { resolvePublicIpLocation } from "@/lib/location/ip-geolocator";
 import { cookies, headers } from "next/headers";
 
@@ -72,6 +72,36 @@ function countryHint(
 }
 
 /**
+ * Resolve the radius for a location source through the same precedence the
+ * listing pages use: explicit URL radius, saved profile, regional DB default.
+ * This helper only adapts the async DB lookup; the decision itself lives in
+ * resolveServerRadius.
+ */
+async function resolveLocationRadius({
+  explicitRadiusMeters,
+  profileRadiusMeters,
+  country,
+  useCountryDefault = true,
+}: {
+  explicitRadiusMeters: number | null;
+  profileRadiusMeters?: number;
+  country?: string;
+  useCountryDefault?: boolean;
+}): Promise<number> {
+  const dbDistance =
+    useCountryDefault && explicitRadiusMeters === null && profileRadiusMeters === undefined
+      ? await getDefaultSearchDistance(country)
+      : null;
+
+  return resolveServerRadius({
+    explicitRadiusMeters,
+    profileRadiusMeters,
+    locationRadiusMeters: dbDistance?.radiusMeters,
+    dbRadiusMeters: FALLBACK_RADIUS_METERS,
+  }).radiusMeters;
+}
+
+/**
  * Resolves user location for Server-Side Rendering (SSR):
  * 1. Honors explicit `distance=any` to show unrestricted global listings.
  * 2. Reads direct user-selected URL query params (`lat`, `lng`).
@@ -124,11 +154,12 @@ export async function resolveServerLocation({
     const country = countryHint(reqHeaders, cookieLocation);
     // A user-chosen radius (URL or saved profile) always wins. Only a missing
     // or invalid URL radius consults the resolved country's regional default.
-    const dbDistance =
-      explicitRadius === null && defaultRadius === undefined && country
-        ? await getDefaultSearchDistance(country)
-        : null;
-    const radius = explicitRadius ?? defaultRadius ?? dbDistance?.radiusMeters ?? 40000;
+    const radius = await resolveLocationRadius({
+      explicitRadiusMeters: explicitRadius,
+      profileRadiusMeters: defaultRadius,
+      country,
+      useCountryDefault: Boolean(country),
+    });
 
     return {
       lat: urlCoords.lat,
@@ -142,11 +173,11 @@ export async function resolveServerLocation({
 
   // 3. Persistent location cookie (rejects legacy stale fallbacks)
   if (cookieLocation && !isStaleFallbackLocation(cookieLocation)) {
-    const dbDistance =
-      explicitRadius === null && defaultRadius === undefined
-        ? await getDefaultSearchDistance(cookieLocation.country)
-        : null;
-    const radius = explicitRadius ?? defaultRadius ?? dbDistance?.radiusMeters ?? 40000;
+    const radius = await resolveLocationRadius({
+      explicitRadiusMeters: explicitRadius,
+      profileRadiusMeters: defaultRadius,
+      country: cookieLocation.country,
+    });
 
     return {
       lat: cookieLocation.latitude,
@@ -164,11 +195,11 @@ export async function resolveServerLocation({
     try {
       const edgeLoc = resolveApproximateLocationFromHeaders(reqHeaders);
       if (edgeLoc) {
-        const dbDistance =
-          explicitRadius === null && defaultRadius === undefined
-            ? await getDefaultSearchDistance(edgeLoc.country)
-            : null;
-        const radius = explicitRadius ?? defaultRadius ?? dbDistance?.radiusMeters ?? 40000;
+        const radius = await resolveLocationRadius({
+          explicitRadiusMeters: explicitRadius,
+          profileRadiusMeters: defaultRadius,
+          country: edgeLoc.country,
+        });
 
         return {
           lat: edgeLoc.latitude,
@@ -194,9 +225,11 @@ export async function resolveServerLocation({
       null;
     const ipLoc = await resolvePublicIpLocation(clientIp);
     if (ipLoc) {
-      const dbDistance =
-        explicitRadius === null && defaultRadius === undefined ? await getDefaultSearchDistance(ipLoc.country) : null;
-      const radius = explicitRadius ?? defaultRadius ?? dbDistance?.radiusMeters ?? 40000;
+      const radius = await resolveLocationRadius({
+        explicitRadiusMeters: explicitRadius,
+        profileRadiusMeters: defaultRadius,
+        country: ipLoc.country,
+      });
 
       return {
         lat: ipLoc.latitude,

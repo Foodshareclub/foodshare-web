@@ -98,6 +98,9 @@ export function useLocationFilter(): UseLocationFilterReturn {
 
   const setRadiusKm = useCallback(
     (km: number) => {
+      // The filter UI deliberately exposes a narrower 1..100 km range. A
+      // selected 100 km value passes through unchanged; the shared server
+      // policy owns the wider 100 m..160 km bounds for URL/feed requests.
       const clampedKm = Math.min(Math.max(km, 1), 100);
       setGeoDistance(clampedKm * KM_TO_METERS);
     },

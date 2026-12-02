@@ -112,6 +112,7 @@ describe("search radius policy", () => {
     expect(parseRadiusMeters("25000")).toBe(25000);
     expect(parseRadiusMeters("1e3")).toBe(1000);
     expect(parseRadiusMeters("100000")).toBe(100000);
+    expect(parseRadiusMeters("100000.5")).toBe(100000.5);
     expect(parseRadiusMeters("50")).toBe(100);
     expect(parseRadiusMeters("999999")).toBe(160000);
     expect(parseRadiusWithFallback("invalid")).toBe(5000);

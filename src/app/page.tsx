@@ -56,23 +56,23 @@ function generateJsonLdScripts(): React.ReactNode {
 }
 
 /**
- * Fetch data for the home page
- * Returns null on error to trigger skeleton fallback
+ * Fetch data for the home page using the caller's already-resolved radius, so
+ * the radius the feed uses cannot diverge from the one rendered in the tab.
+ * Returns null on error to trigger skeleton fallback.
  */
-async function fetchHomeData(locationParams: ResolvedServerLocation | null) {
+async function fetchHomeData(locationParams: ResolvedServerLocation | null, radiusMeters: number) {
   try {
     if (locationParams) {
       const result = await getNearbyPosts({
         lat: locationParams.lat,
         lng: locationParams.lng,
-        radiusMeters: locationParams.radius,
+        radiusMeters,
         postType: "food",
         limit: 20,
       });
       return {
         type: "nearby" as const,
         data: result.data,
-        radius: locationParams.radius,
         hasMore: result.hasMore,
         nextCursor: result.nextCursor,
       };
@@ -123,7 +123,7 @@ export default async function Home({ searchParams }: PageProps) {
   });
 
   // Fetch data outside of JSX rendering
-  const homeData = await fetchHomeData(locationParams);
+  const homeData = await fetchHomeData(locationParams, effectiveRadiusMeters);
   if (!homeData) {
     logger.error("Home data fetch failed");
     return <HomePageSkeleton />;
@@ -158,7 +158,7 @@ export default async function Home({ searchParams }: PageProps) {
             productType="food"
             nearbyPosts={homeData.data}
             isLocationFiltered={true}
-            radiusMeters={homeData.radius}
+            radiusMeters={effectiveRadiusMeters}
             radiusSource={radiusSource}
             initialHasMore={homeData.hasMore}
             initialNextCursor={homeData.nextCursor}

@@ -92,11 +92,13 @@ describe("category feed policy", () => {
     expect((props.initialLocation as { country: string }).country).toBe("US");
   });
 
-  test("a 100 km explicit radius survives the SSR nearby fetch and reaches the rendered shell", async () => {
+  test("a 100 km explicit radius wins over the location radius and reaches the HomeClient shell", async () => {
     serverLocation = {
       lat: 40.7128,
       lng: -74.006,
-      radius: 100000,
+      // Deliberately disagree with the URL: the shared resolver, not the
+      // location helper, must decide the effective radius used by the feed.
+      radius: 50000,
       country: "US",
       source: "manual",
       approximate: false,

@@ -8,7 +8,7 @@ import { useLocationResolver } from "@/hooks/useLocationResolver";
 import { encodeNearbyCursor } from "@/lib/api/listing-cursor";
 import type { NearbyCursor, NearbyPost } from "@/lib/data/nearby-posts";
 import { isLegacyHardcodedCoordinates } from "@/lib/location/approximate-location";
-import { type RadiusSource, resolveClientRadiusMeters } from "@/lib/location/search-radius";
+import { FALLBACK_RADIUS_METERS, type RadiusSource, resolveClientRadiusMeters } from "@/lib/location/search-radius";
 import { type Coordinates, useUIStore } from "@/store/zustand/useUIStore";
 import type { InitialProductStateType } from "@/types/product.types";
 import { useLocale, useTranslations } from "next-intl";
@@ -18,12 +18,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 // ============================================================================
 // Feed requests
 //
-// Both feeds are reads served by GET routes, not Server Actions. A read behind
-// a POST is billed against the 30/minute mutation limiter in proxy.ts, which
-// has no path filter, so scrolling the feed exhausted the same budget real
-// writes share. `success: false` on failure is load-bearing: the client keeps
-// the products it already has, whereas an empty `data` array would blank the
-// feed.
+// Both feeds are GET reads. proxy.ts applies its 30/minute mutation limiter to
+// POSTs without a path filter, so a read behind a Server Action would spend
+// the same budget as a real write. `success: false` on failure is load-bearing:
+// the client keeps the products it already has, whereas an empty `data` array
+// would blank the feed.
 // ============================================================================
 
 interface NearbyListingsResponse {
@@ -132,7 +131,7 @@ export function HomeClient({
   productType = "food",
   nearbyPosts,
   isLocationFiltered = false,
-  radiusMeters = 40000,
+  radiusMeters = FALLBACK_RADIUS_METERS,
   radiusSource = "default",
   initialHasMore = false,
   initialNextCursor = null,
@@ -219,12 +218,9 @@ export function HomeClient({
 
   // Fetch nearby posts from the read route (no server re-render).
   //
-  // This was a Server Action, and a read behind a POST spends one of the
-  // 30/minute mutation-limiter calls in proxy.ts — a limiter with no path
-  // filter, so it counted reads as writes. Infinite scroll in location mode
-  // exhausted it within a few pages and the feed showed "Something went
-  // wrong" instead of the next page. The same bucket is what real writes
-  // share, so scrolling also rate-limited the user's next actual mutation.
+  // This is a GET read. Keeping it off the Server Action path matters because
+  // proxy.ts's 30/minute mutation limiter has no route filter: location-mode
+  // infinite scroll would otherwise exhaust the bucket real writes share.
   const fetchNearby = useCallback(
     async (lat: number, lng: number, radius: number, postType: string, country?: string | null) => {
       setIsFetchingNearby(true);

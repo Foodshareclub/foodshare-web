@@ -112,7 +112,7 @@ export default async function CategoryPageContent({ type, searchParams }: { type
       nearbyResult = await getNearbyPosts({
         lat: locationParams.lat,
         lng: locationParams.lng,
-        radiusMeters: locationParams.radius,
+        radiusMeters: effectiveRadiusMeters,
         postType: productType === "challenge" ? null : productType,
         searchTerm,
         limit: 20,
@@ -124,14 +124,14 @@ export default async function CategoryPageContent({ type, searchParams }: { type
     return (
       <Suspense fallback={<ProductsPageSkeleton />}>
         <HomeClient
-          key={`${productType}:${searchTerm}:${locationParams.lat}:${locationParams.lng}:${locationParams.radius}:${params.distance}`}
+          key={`${productType}:${searchTerm}:${locationParams.lat}:${locationParams.lng}:${effectiveRadiusMeters}:${params.distance}`}
           initialProducts={[]}
           initialLoadFailed={initialLoadFailed}
           searchTerm={searchTerm}
           productType={productType}
           nearbyPosts={nearbyResult.data}
           isLocationFiltered={true}
-          radiusMeters={locationParams.radius}
+          radiusMeters={effectiveRadiusMeters}
           radiusSource={radiusSource}
           initialHasMore={nearbyResult.hasMore}
           initialNextCursor={nearbyResult.nextCursor}

@@ -10,7 +10,7 @@
  * come from the shared search-radius policy; this action never widens it.
  */
 
-import { parseRadiusMeters } from "@/lib/location/search-radius";
+import { FALLBACK_RADIUS_METERS, parseRadiusMeters } from "@/lib/location/search-radius";
 import { getNearbyPosts } from "@/lib/data/nearby-posts";
 import { getProductsPaginated } from "@/lib/data/products";
 import type { NearbyCursor, NearbyPost } from "@/lib/data/nearby-posts";
@@ -46,7 +46,7 @@ export interface NearbyListingsResult {
 export async function fetchNearbyListings({
   lat,
   lng,
-  radius = 40000,
+  radius = FALLBACK_RADIUS_METERS,
   postType = "food",
   limit = 20,
   cursor = null,
@@ -73,7 +73,7 @@ export async function fetchNearbyListings({
     };
   }
 
-  const clampedRadius = parseRadiusMeters(radius) ?? 40000;
+  const clampedRadius = parseRadiusMeters(radius) ?? FALLBACK_RADIUS_METERS;
 
   try {
     const result = await getNearbyPosts({
