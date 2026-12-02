@@ -65,6 +65,9 @@
   "exclude": [
     "node_modules",
     "supabase/**",
+    // Local gitignored scratch backups (artifacts/) — same reasoning as
+    // the e2e/__tmp exclusion below: they are not part of the checked tree.
+    "artifacts/**",
     // Scratch space for throwaway Playwright specs. It is gitignored, and a
     // half-written spec in it used to break `next build` outright: the
     // type-check covers every `*.ts` in the tree, and nothing excluded it.
