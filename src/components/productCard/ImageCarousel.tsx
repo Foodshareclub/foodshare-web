@@ -22,6 +22,13 @@ type ImageCarouselProps = {
   coverUrl?: string;
 };
 
+const STATIC_PLACEHOLDER_URLS = new Set([
+  "/placeholders/fridge.jpg",
+  "/placeholders/foodbank.jpg",
+  "https://api.foodshare.club/storage/v1/object/public/assets/listing-reference/894dde9782bab60c989c760adbcd15be6eb0ad8f65e2969d1a3e1f6c27ee9166/fridge.jpg",
+  "https://api.foodshare.club/storage/v1/object/public/assets/listing-reference/90786a0e89ada832fb6dda81264181f822f404f4078709abf1b647ea271d651f/foodbank.jpg",
+]);
+
 export function ImageCarousel({
   images,
   productUrl,
@@ -39,7 +46,7 @@ export function ImageCarousel({
   // removed is a URL this browser has already seen fail to load (known dead).
   const validImages = [
     ...new Set(images.filter(isValidImageUrl).map((url) => normalizeImageUrl(url) as string)),
-  ].filter((url) => !imageErrors[url]);
+  ].filter((url) => !imageErrors[url] && !STATIC_PLACEHOLDER_URLS.has(url));
   const placeholderLabel =
     postType === "food" || postType === "vegan"
       ? "Community Food"
