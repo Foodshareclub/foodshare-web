@@ -1,9 +1,17 @@
-import { describe, expect, it, mock } from "bun:test";
+import { beforeEach, describe, expect, it, mock } from "bun:test";
 import { LOCATION_COOKIE_NAME, serializeLocationCookie } from "@/lib/location/approximate-location";
 
 // Per-test state for next/headers
 let mockHeaders = new Map<string, string>();
 let mockCookies = new Map<string, string>();
+let mockIpLocation: {
+  latitude: number;
+  longitude: number;
+  city?: string;
+  country?: string;
+  source: "ip";
+  approximate: boolean;
+} | null = null;
 
 mock.module("next/headers", () => ({
   headers: () => Promise.resolve(mockHeaders),
@@ -15,7 +23,16 @@ mock.module("next/headers", () => ({
     }),
 }));
 
+// The public-IP fallback is a network call; unit tests must never make it.
+mock.module("@/lib/location/ip-geolocator", () => ({
+  resolvePublicIpLocation: async () => mockIpLocation,
+}));
+
 const { resolveServerLocation } = await import("@/lib/location/server-location");
+
+beforeEach(() => {
+  mockIpLocation = null;
+});
 
 describe("resolveServerLocation (Zero-Hardcoding Architecture)", () => {
   it("prioritizes legitimate direct URL search parameters", async () => {
@@ -110,9 +127,35 @@ describe("resolveServerLocation (Zero-Hardcoding Architecture)", () => {
     expect(result).toBeNull();
   });
 
-  it("returns null when cookie and edge headers are absent (no fake Berlin default)", async () => {
+  it("falls back to public IP geolocation when cookie and edge headers are absent", async () => {
     mockCookies.clear();
     mockHeaders.clear();
+    mockIpLocation = {
+      latitude: 38.5816,
+      longitude: -121.4944,
+      city: "Sacramento",
+      country: "US",
+      source: "ip",
+      approximate: true,
+    };
+
+    const result = await resolveServerLocation({
+      searchParams: {},
+      defaultRadius: 5000,
+    });
+
+    expect(result).not.toBeNull();
+    expect(result?.lat).toBeCloseTo(38.5816, 4);
+    expect(result?.lng).toBeCloseTo(-121.4944, 4);
+    expect(result?.city).toBe("Sacramento");
+    expect(result?.source).toBe("ip");
+    expect(result?.approximate).toBe(true);
+  });
+
+  it("returns null when no cookie, edge header, or public IP lookup resolves", async () => {
+    mockCookies.clear();
+    mockHeaders.clear();
+    mockIpLocation = null;
 
     const result = await resolveServerLocation({
       searchParams: {},
