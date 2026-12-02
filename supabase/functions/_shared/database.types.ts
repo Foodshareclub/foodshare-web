@@ -8847,6 +8847,10 @@ export type Database = {
       };
         Returns: Json;
       },
+      apply_sacramento_pantry_import: {
+        Args: { p_sites: Json; p_live?: boolean };
+        Returns: Json;
+      };
       apply_pending_operation: {
         Args: {
         p_operation_id: string | null;

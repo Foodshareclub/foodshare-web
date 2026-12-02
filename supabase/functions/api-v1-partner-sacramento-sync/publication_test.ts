@@ -1,0 +1,52 @@
+import { deepStrictEqual, rejects } from "node:assert";
+import { readPublication, snapshotId, verifyStagedCovers } from "./publication.ts";
+
+const sourceId = "382bb00f-8f3e-8016-86b3-d3233ff715cc";
+const snapshot = "a".repeat(64);
+const cover =
+  `https://api.foodshare.club/storage/v1/object/public/posts/00000000-0000-0000-0000-000000000001/partner-sacramento/${snapshot}.jpeg`;
+
+Deno.test("publication only accepts the Sacramento storage namespace", () => {
+  deepStrictEqual(
+    readPublication({ snapshot, covers: { [sourceId]: cover } })?.covers.get(sourceId),
+    cover,
+  );
+  deepStrictEqual(
+    readPublication({
+      snapshot,
+      covers: { [sourceId]: cover.replace("partner-sacramento", "partner-lacf") },
+    }),
+    null,
+  );
+});
+
+Deno.test("publication refuses a cover when public readback is an error page", async () => {
+  const covers = new Map([[sourceId, cover]]);
+  await rejects(
+    () =>
+      verifyStagedCovers(covers, () =>
+        Promise.resolve(
+          new Response(null, {
+            headers: { "content-type": "text/html" },
+          }),
+        )),
+    /unavailable/,
+  );
+});
+
+Deno.test("snapshot fingerprints are independent of directory row order", async () => {
+  const first = {
+    sourceId,
+    sourceUrl: "",
+    sourcePhotoUrl: null,
+    address: "1322 F St",
+    description: "",
+    latitude: 38.58,
+    longitude: -121.49,
+    active: true,
+    postType: "fridge",
+    hasPantry: true,
+  };
+  const second = { ...first, sourceId: "382bb00f-8f3e-8016-a079-c9a9940b4608" };
+  deepStrictEqual(await snapshotId([first, second]), await snapshotId([second, first]));
+});

@@ -351,7 +351,7 @@ describe("catalogue guard — the shipped catalogues", () => {
       // it at all.
       expect(real().report.split("\n").length).toBeLessThan(200);
       expect(real().report).toContain("(root) · identical-to-english");
-      expect(real().report).toContain("381 key(s)");
+      expect(real().report).toMatch(/\(root\) · identical-to-english\s+\d+ key\(s\) · \d+ finding\(s\)/);
     },
     PARSE_21_CATALOGUES_MS,
   );

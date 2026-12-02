@@ -114,6 +114,22 @@ function sameAttachment(
   return stored.url.length > 0;
 }
 
+export async function storeVerifiedPartnerPhoto(
+  sourceUrl: string,
+  buildPath: (digest: string, format: string) => string,
+  deps: PartnerPhotoDeps,
+): Promise<{ url: string; digest: string }> {
+  const bytes = await deps.download(sourceUrl);
+  const format = detectRaster(bytes);
+  const digest = await sha256Hex(bytes);
+  const url = await deps.store(buildPath(digest, format), bytes, `image/${format}`);
+  const readback = await deps.readback(url);
+  if ((await sha256Hex(readback)) !== digest) {
+    throw new ServerError("Partner photo public readback verification failed");
+  }
+  return { url, digest };
+}
+
 export async function resolvePartnerPhoto(
   input: PartnerPhotoInput,
   deps: PartnerPhotoDeps,
@@ -133,16 +149,11 @@ export async function resolvePartnerPhoto(
     };
   }
 
-  const bytes = await deps.download(input.attachment.url);
-  const format = detectRaster(bytes);
-  const digest = await sha256Hex(bytes);
-  const path = partnerPhotoPath(input.ownerId, digest, format);
-  const url = await deps.store(path, bytes, `image/${format}`);
-
-  const readback = await deps.readback(url);
-  if ((await sha256Hex(readback)) !== digest) {
-    throw new ServerError("Partner photo public readback verification failed");
-  }
+  const { url, digest } = await storeVerifiedPartnerPhoto(
+    input.attachment.url,
+    (digest, format) => partnerPhotoPath(input.ownerId, digest, format),
+    deps,
+  );
 
   return {
     images: [url],
