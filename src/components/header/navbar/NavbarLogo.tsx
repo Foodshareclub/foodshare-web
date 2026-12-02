@@ -1,8 +1,15 @@
 import { cn } from "@/lib/utils";
 import { PATH } from "@/utils";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import React from "react";
+
+const brandFont = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: "800",
+  display: "swap",
+});
 
 interface NavbarLogoProps {
   onNavigate?: () => void;
@@ -46,7 +53,8 @@ export default function NavbarLogo({ onNavigate, isCompact = false }: NavbarLogo
       />
       <span
         className={cn(
-          "hidden sm:block font-black text-primary tracking-[-0.5px]",
+          brandFont.className,
+          "hidden sm:block font-extrabold text-primary tracking-[-0.03em]",
           "transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
           isCompact ? "text-[22px]" : "text-[26px]",
         )}

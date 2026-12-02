@@ -1,6 +1,6 @@
 import { AvatarFallback, AvatarImage, Avatar as AvatarPrimitive } from "@/components/ui/avatar";
-import { DEFAULT_AVATAR_URL } from "@/constants/storage";
 import { cn } from "@/lib/utils";
+import { User } from "lucide-react";
 import type { FC } from "react";
 
 export interface NavbarAvatarProps {
@@ -109,8 +109,14 @@ export const NavbarAvatar: FC<NavbarAvatarProps> = ({
       tabIndex={onClick ? 0 : undefined}
     >
       <AvatarPrimitive className={sizeClasses[size]}>
-        <AvatarImage src={src?.trim() || DEFAULT_AVATAR_URL} alt={alt} />
-        <AvatarFallback>{getInitials(firstName, resolvedLastName)}</AvatarFallback>
+        {src?.trim() ? <AvatarImage src={src.trim()} alt={alt} /> : null}
+        <AvatarFallback className="bg-muted text-muted-foreground">
+          {firstName || resolvedLastName ? (
+            getInitials(firstName, resolvedLastName)
+          ) : (
+            <User className="size-4" aria-hidden="true" />
+          )}
+        </AvatarFallback>
       </AvatarPrimitive>
       {hasNotification && notificationCount && notificationCount > 0 && (
         <span

@@ -87,7 +87,7 @@ export function ProductCard({ product, coverUrl, onMouseEnter, onMouseLeave, onC
       <div
         className={cn(
           LISTING_PHOTO,
-          "relative z-10 isolate overflow-hidden rounded-2xl bg-muted transition-shadow duration-300 group-hover/card:shadow-md motion-reduce:transition-none",
+          "relative z-10 isolate overflow-hidden rounded-2xl bg-muted ring-1 ring-border/40 transition-all duration-300 group-hover/card:shadow-lg group-hover/card:ring-border/70 motion-reduce:transition-none",
         )}
       >
         <ProductCardActions product={product} />

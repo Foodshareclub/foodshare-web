@@ -72,7 +72,7 @@ export function SearchBarTrigger({
   return (
     <div
       className={cn(
-        "relative flex items-center overflow-hidden rounded-full border bg-background/80 backdrop-blur-xl backdrop-saturate-150 shadow-sm",
+        "relative flex items-center overflow-hidden rounded-full border bg-background/85 backdrop-blur-xl backdrop-saturate-150 shadow-sm ring-1 ring-black/5 dark:ring-white/10",
         "transition-all duration-300 motion-reduce:transition-none",
         isHovered || activeSection ? "border-foreground/30 shadow-md" : "border-border/50",
       )}
@@ -87,7 +87,7 @@ export function SearchBarTrigger({
         aria-controls={activeSection === "what" ? `${searchId}-what` : undefined}
         aria-expanded={activeSection === "what"}
         className={cn(
-          "flex h-14 min-w-0 flex-[1.5] flex-col items-start justify-center gap-0.5 rounded-full ps-4 pe-2 text-start sm:h-14 sm:px-5 cursor-pointer transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          "flex h-14 min-w-0 flex-[1.5] flex-col items-start justify-center gap-0.5 rounded-s-full rounded-e-none ps-4 pe-2 text-start sm:h-14 sm:px-5 cursor-pointer transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
           activeSection === "what" ? "bg-muted shadow-xs" : "hover:bg-muted/40",
         )}
         onClick={() => onToggleSection("what")}
@@ -101,66 +101,68 @@ export function SearchBarTrigger({
         </span>
       </Button>
 
-      {canSearchNearby && <div className="h-8 w-px shrink-0 bg-border" />}
-
-      {canSearchNearby && (
-        <Button
-          type="button"
-          variant="ghost"
-          aria-label={`${labels.distance}: ${selectedDistance || labels.selectDistanceRange}`}
-          data-search-field="distance"
-          id={`${searchId}-distance-trigger`}
-          aria-controls={activeSection === "distance" ? `${searchId}-distance` : undefined}
-          aria-expanded={activeSection === "distance"}
-          className={cn(
-            "flex h-14 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-full px-2 text-start sm:h-14 sm:w-auto sm:min-w-0 sm:flex-1 sm:items-start sm:px-5 cursor-pointer transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-            activeSection === "distance" ? "bg-muted shadow-xs" : "hover:bg-muted/40",
-          )}
-          onClick={() => onToggleSection("distance")}
-        >
-          <MapPin data-icon="inline-start" className="sm:hidden" />
-          <span className="hidden text-xs font-semibold sm:block">{labels.distance}</span>
-          <span className="hidden w-full truncate text-sm font-normal text-muted-foreground sm:block">
-            {selectedDistance || SEARCH_POPOVER_COPY.placeholderDash}
-          </span>
-        </Button>
-      )}
-
       <div className="h-8 w-px shrink-0 bg-border" />
 
       <Button
         type="button"
         variant="ghost"
-        data-search-field="category"
-        id={`${searchId}-category-trigger`}
-        aria-controls={activeSection === "category" ? `${searchId}-category` : undefined}
-        aria-expanded={activeSection === "category"}
-        aria-label={`${labels.category}: ${categoryLabel}`}
+        aria-label={`${labels.distance}: ${selectedDistance || labels.selectDistanceRange}`}
+        data-search-field="distance"
+        id={`${searchId}-distance-trigger`}
+        aria-controls={activeSection === "distance" ? `${searchId}-distance` : undefined}
+        aria-expanded={activeSection === "distance"}
         className={cn(
-          "flex h-14 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-full px-2 text-start sm:h-14 sm:w-auto sm:min-w-0 sm:flex-1 sm:items-start sm:px-5 cursor-pointer transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-          activeSection === "category" ? "bg-muted shadow-xs" : "hover:bg-muted/40",
+          "flex h-14 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-none px-2 text-start sm:h-14 sm:w-auto sm:min-w-0 sm:flex-1 sm:items-start sm:px-5 cursor-pointer transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          activeSection === "distance" ? "bg-muted shadow-xs" : "hover:bg-muted/40",
         )}
-        onClick={() => onToggleSection("category")}
+        onClick={() => onToggleSection("distance")}
       >
-        <SlidersHorizontal data-icon="inline-start" className="sm:hidden" />
-        <span className="hidden text-xs font-semibold sm:block">{labels.category}</span>
+        <MapPin data-icon="inline-start" className="sm:hidden" />
+        <span className="hidden text-xs font-semibold sm:block">{labels.distance}</span>
         <span className="hidden w-full truncate text-sm font-normal text-muted-foreground sm:block">
-          {categoryLabel}
+          {selectedDistance || SEARCH_POPOVER_COPY.placeholderDash}
         </span>
       </Button>
 
-      <Button
-        type="button"
-        variant="brand"
-        size="icon-lg"
-        aria-label={labels.search}
-        className="me-2 size-11 shrink-0 rounded-full shadow-sm transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none"
-        disabled={isBusy}
-        aria-busy={isBusy}
-        onClick={onSubmit}
+      <div className="h-8 w-px shrink-0 bg-border" />
+
+      <div
+        className={cn(
+          "flex shrink-0 items-center rounded-s-none rounded-e-full transition-colors duration-200 motion-reduce:transition-none sm:min-w-0 sm:flex-1",
+          activeSection === "category" ? "bg-muted shadow-xs" : "hover:bg-muted/40",
+        )}
       >
-        <Search className="size-5" aria-hidden="true" />
-      </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          data-search-field="category"
+          id={`${searchId}-category-trigger`}
+          aria-controls={activeSection === "category" ? `${searchId}-category` : undefined}
+          aria-expanded={activeSection === "category"}
+          aria-label={`${labels.category}: ${categoryLabel}`}
+          className="flex h-14 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-none bg-transparent px-2 text-start hover:bg-transparent sm:h-14 sm:w-auto sm:min-w-0 sm:flex-1 sm:items-start sm:px-5 cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          onClick={() => onToggleSection("category")}
+        >
+          <SlidersHorizontal data-icon="inline-start" className="sm:hidden" />
+          <span className="hidden text-xs font-semibold sm:block">{labels.category}</span>
+          <span className="hidden w-full truncate text-sm font-normal text-muted-foreground sm:block">
+            {categoryLabel}
+          </span>
+        </Button>
+
+        <Button
+          type="button"
+          variant="brand"
+          size="icon-lg"
+          aria-label={labels.search}
+          className="me-2 size-11 shrink-0 rounded-full shadow-sm transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none"
+          disabled={isBusy}
+          aria-busy={isBusy}
+          onClick={onSubmit}
+        >
+          <Search className="size-5" aria-hidden="true" />
+        </Button>
+      </div>
     </div>
   );
 }

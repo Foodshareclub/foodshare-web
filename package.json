@@ -158,7 +158,16 @@
     "esbuild": "0.28.2",
     "fast-uri": "3.1.9",
     "postcss-selector-parser": "7.1.7",
-    "ws": "8.21.3"
+    "ws": "8.21.3",
+    "react-email": {
+      "glob": ">=14.0.2"
+    },
+    "@sentry/bundler-plugin-core": {
+      "glob": ">=14.0.2"
+    },
+    "@sentry/bundler-plugins": {
+      "glob": ">=14.0.2"
+    }
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "21.0.4",
@@ -178,7 +187,7 @@
     "jsdom": "27.4.0",
     "postcss": "8.5.26",
     "tailwindcss": "4.3.3",
-    "tsrs": "0.18.0-ts7.1.0-dev.20260929",
+    "tsrs": "7.1.0-beta.tsrs8",
     "typescript": "7.0.2"
   },
   "patchedDependencies": {

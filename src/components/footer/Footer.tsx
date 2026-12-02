@@ -32,7 +32,7 @@ function SocialButton({ children, label, href, w, h, target }: SocialButtonProps
       href={href}
       target={target || "_blank"}
       rel="noopener noreferrer"
-      className="group inline-flex size-11 items-center justify-center rounded-full border border-border/50 bg-background/50 backdrop-blur-sm transition-all duration-300 hover:scale-110 hover:border-primary/30 hover:bg-primary/5 hover:shadow-[0_4px_16px_rgba(255,45,85,0.15)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="group inline-flex size-11 items-center justify-center rounded-full border border-border/50 bg-background/50 backdrop-blur-sm transition-all duration-300 motion-reduce:transition-none hover:scale-110 hover:border-primary/30 hover:bg-primary/5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       aria-label={label}
       style={{ width: w ? `${w * 0.25}rem` : undefined, height: h ? `${h * 0.25}rem` : undefined }}
     >

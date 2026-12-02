@@ -32,8 +32,8 @@
  * seconds.
  */
 
-import * as ast from "tsrs/unstable/ast";
-import { API } from "tsrs/unstable/async";
+import * as ast from "tsrs/ast";
+import { API } from "tsrs/async";
 
 /**
  * Every type guard (`isJsxText`, `isCallExpression`, …), every node type
@@ -41,7 +41,7 @@ import { API } from "tsrs/unstable/async";
  * (`getChildren`, `getChildren`, `SyntaxKind`) come straight from `tsrs`,
  * so a script's own code reads exactly as it did against `typescript`.
  */
-export * from "tsrs/unstable/ast";
+export * from "tsrs/ast";
 
 /**
  * `typescript` spells this `isStringLiteralLike`; `tsrs` spells it

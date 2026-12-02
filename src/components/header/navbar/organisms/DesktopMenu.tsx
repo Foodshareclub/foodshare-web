@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { CustomRoomType } from "@/api/chatAPI";
 import { ThemeToggleInline } from "@/components/theme/ThemeToggle";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useUIStore } from "@/store/zustand/useUIStore";
 import {
   ClipboardList,
   HelpCircle,
@@ -15,6 +16,7 @@ import {
   Menu,
   MessageCircle,
   Settings,
+  SlidersHorizontal,
   UserPlus,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -25,6 +27,8 @@ const DynamicAuthenticationUserModal = dynamic(
   () => import("@/components/modals/AuthenticationUser/AuthenticationUserModal"),
   { ssr: false },
 );
+
+const DynamicFiltersModal = dynamic(() => import("@/components/modals/FiltersModal"), { ssr: false });
 
 // Lucide icons
 
@@ -91,9 +95,13 @@ export function DesktopMenu({
   // ja/ko/ar/zh where word order and counters differ — hence the ICU plural in
   // messages/en.json rather than another template literal.
   const t = useTranslations("nav");
+  const tRoot = useTranslations();
+  const geoDistance = useUIStore((s) => s.geoDistance);
 
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
+  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
+  const hasActiveFilters = geoDistance !== null && geoDistance > 0;
 
   const hasNotifications = signalOfNewMessage.length > 0;
   const notificationCount = signalOfNewMessage.length;
@@ -110,10 +118,13 @@ export function DesktopMenu({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="flex items-center gap-2.5 rounded-full border border-border/80 bg-background/80 py-1.25 ps-3.5 pe-1.5 shadow-2xs backdrop-blur-xs transition-all duration-200 hover:border-border hover:shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-ring"
+              className="relative flex items-center gap-2.5 rounded-full border border-border/80 bg-background/80 py-1.25 ps-3.5 pe-1.5 shadow-2xs backdrop-blur-xs transition-all duration-200 hover:border-border hover:shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-ring"
               aria-label={t("seeMenu")}
             >
               <Menu className="size-4 text-foreground/80" aria-hidden="true" />
+              {hasActiveFilters && (
+                <span className="size-2 rounded-full bg-emerald-500 ring-2 ring-background" aria-hidden="true" />
+              )}
               <NavbarAvatar
                 src={imgUrl}
                 alt={t("userProfilePhoto")}
@@ -214,6 +225,20 @@ export function DesktopMenu({
             <hr className="my-1 border-border" />
 
             <DropdownMenuEntry
+              label={tRoot("distance_filter")}
+              icon={<SlidersHorizontal className="w-5 h-5" />}
+              onSelect={() => setIsFiltersOpen(true)}
+              variant={hasActiveFilters ? "accent" : "default"}
+              badge={
+                hasActiveFilters ? (
+                  <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                    {`${geoDistance} km`}
+                  </span>
+                ) : undefined
+              }
+              testId="menu-filters"
+            />
+            <DropdownMenuEntry
               label={t("help")}
               icon={<HelpCircle className="w-5 h-5" />}
               onSelect={onNavigateToHelp}
@@ -253,6 +278,7 @@ export function DesktopMenu({
           onClose={() => setIsRegisterOpen(false)}
         />
       )}
+      {isFiltersOpen && <DynamicFiltersModal open={isFiltersOpen} onOpenChange={setIsFiltersOpen} hideTrigger />}
     </>
   );
 }

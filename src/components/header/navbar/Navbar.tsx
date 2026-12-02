@@ -14,7 +14,6 @@ import NavbarLogo from "./NavbarLogo";
 import SearchBar from "./SearchBar";
 import { CategoryNavigation } from "./organisms";
 import type { NavbarProps } from "./types";
-import FiltersModal from "@/components/modals/FiltersModal";
 
 import { CATEGORIES } from "@/constants/categories";
 import { PATH } from "@/utils";
@@ -154,7 +153,7 @@ function Navbar({
         <div
           className={cn(
             LISTING_CONTAINER,
-            "relative isolate z-20 grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-3 py-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:py-4",
+            "relative isolate z-20 grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-3 py-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:py-3.5",
           )}
         >
           <GradientBackground />
@@ -190,7 +189,7 @@ function Navbar({
           )}
         </div>
         <div className="border-t border-border/60">
-          <div className={cn(LISTING_CONTAINER, "flex items-center justify-between gap-3 sm:gap-4")}>
+          <div className={cn(LISTING_CONTAINER, "flex items-center")}>
             <div className="min-w-0 flex-1">
               <CategoryNavigation
                 categories={translatedCategories}
@@ -199,11 +198,6 @@ function Navbar({
                 className="gap-3 py-2 sm:gap-5"
               />
             </div>
-            {activeCategory !== "foodwastelytics" && activeCategory !== "forum" && (
-              <div className="shrink-0 py-2">
-                <FiltersModal />
-              </div>
-            )}
           </div>
         </div>
       </header>

@@ -7,7 +7,19 @@ import { MinifiedUserInfo } from "@/components/minifiedUserInfo/MinifiedUserInfo
 import { ThemeToggleInline } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import UniversalDrawer from "@/components/universalDrawer/UniversalDrawer";
-import { ClipboardList, HelpCircle, Info, LayoutGrid, LogOut, Menu, MessageCircle, Settings, User } from "lucide-react";
+import { useUIStore } from "@/store/zustand/useUIStore";
+import {
+  ClipboardList,
+  HelpCircle,
+  Info,
+  LayoutGrid,
+  LogOut,
+  Menu,
+  MessageCircle,
+  Settings,
+  SlidersHorizontal,
+  User,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 
@@ -15,6 +27,8 @@ const DynamicAuthenticationUserModal = dynamic(
   () => import("@/components/modals/AuthenticationUser/AuthenticationUserModal"),
   { ssr: false },
 );
+
+const DynamicFiltersModal = dynamic(() => import("@/components/modals/FiltersModal"), { ssr: false });
 
 // Lucide icons
 
@@ -82,9 +96,13 @@ export function MobileMenu({
   // Labels were English literals; this is the mobile half of the primary
   // navigation, so it is on the same footing as DesktopMenu.
   const t = useTranslations("nav");
+  const tRoot = useTranslations();
+  const geoDistance = useUIStore((s) => s.geoDistance);
 
   const [isOpen, setIsOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<"login" | "signup" | null>(null);
+  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
+  const hasActiveFilters = geoDistance !== null && geoDistance > 0;
 
   const handleOpen = () => setIsOpen(true);
   const handleClose = () => setIsOpen(false);
@@ -226,6 +244,24 @@ export function MobileMenu({
             <div className="mt-4 pt-4 border-t border-border/40 flex flex-col gap-2.5">
               <button
                 type="button"
+                className="glass-subtle rounded-2xl p-3.5 cursor-pointer gpu flex items-center justify-between gap-3.5 w-full text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors hover:bg-muted/50"
+                onClick={() => handleNavigation(() => setIsFiltersOpen(true))}
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className="flex size-10 items-center justify-center rounded-xl bg-muted/60 text-foreground shrink-0">
+                    <SlidersHorizontal className="size-5" />
+                  </div>
+                  <span className="text-base font-semibold text-foreground">{tRoot("distance_filter")}</span>
+                </div>
+                {hasActiveFilters && (
+                  <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                    {`${geoDistance} km`}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
                 className="glass-subtle rounded-2xl p-3.5 cursor-pointer gpu flex items-center gap-3.5 w-full text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors hover:bg-muted/50"
                 onClick={() => handleNavigation(onNavigateToAboutUs)}
               >
@@ -266,6 +302,7 @@ export function MobileMenu({
           onClose={() => setAuthModalMode(null)}
         />
       )}
+      {isFiltersOpen && <DynamicFiltersModal open={isFiltersOpen} onOpenChange={setIsFiltersOpen} hideTrigger />}
     </div>
   );
 }

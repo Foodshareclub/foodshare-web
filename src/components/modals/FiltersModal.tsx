@@ -17,16 +17,28 @@ const DISTANCE_PRESETS = [
   { label: "Any distance", value: 0 },
 ] as const;
 
+export interface FiltersModalProps {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
+}
+
 /**
  * FiltersModal Component
  *
  * Airbnb-styled filter pill trigger and modal dialog for adjusting
  * geographic discovery radius and search boundaries.
  */
-export default function FiltersModal() {
+export default function FiltersModal({ open, onOpenChange, hideTrigger = false }: FiltersModalProps = {}) {
   const t = useTranslations();
   const { geoDistance, setGeoDistance } = useUIStore();
-  const [isOpen, setIsOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = open !== undefined;
+  const isOpen = isControlled ? open : internalOpen;
+  const setIsOpen = (next: boolean) => {
+    if (!isControlled) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
   const [sliderValue, setSliderValue] = useState(geoDistance || 0);
 
   const onOpen = () => setIsOpen(true);
@@ -51,26 +63,28 @@ export default function FiltersModal() {
 
   return (
     <>
-      <Button
-        variant="outline"
-        onClick={onOpen}
-        aria-label={t("distance_filter")}
-        className={cn(
-          "h-10 px-3.5 sm:px-4 rounded-xl border border-border/80 bg-background/80",
-          "hover:border-foreground/30 hover:bg-muted/40 shadow-2xs hover:shadow-xs",
-          "flex items-center gap-2 text-xs font-semibold text-foreground/80 hover:text-foreground",
-          "transition-all shrink-0 active:scale-95",
-          hasActiveFilters && "border-foreground/40 bg-muted/30 text-foreground",
-        )}
-      >
-        <SlidersHorizontal className="size-3.5 text-foreground/70" />
-        <span className="hidden sm:inline">{"Filters"}</span>
-        {hasActiveFilters && (
-          <span className="flex size-4 items-center justify-center rounded-full bg-foreground text-[10px] font-bold text-background">
-            1
-          </span>
-        )}
-      </Button>
+      {!hideTrigger && (
+        <Button
+          variant="outline"
+          onClick={onOpen}
+          aria-label={t("distance_filter")}
+          className={cn(
+            "h-10 px-3.5 sm:px-4 rounded-xl border border-border/80 bg-background/80",
+            "hover:border-foreground/30 hover:bg-muted/40 shadow-2xs hover:shadow-xs",
+            "flex items-center gap-2 text-xs font-semibold text-foreground/80 hover:text-foreground",
+            "transition-all shrink-0 active:scale-95",
+            hasActiveFilters && "border-foreground/40 bg-muted/30 text-foreground",
+          )}
+        >
+          <SlidersHorizontal className="size-3.5 text-foreground/70" />
+          <span className="hidden sm:inline">{"Filters"}</span>
+          {hasActiveFilters && (
+            <span className="flex size-4 items-center justify-center rounded-full bg-foreground text-[10px] font-bold text-background">
+              1
+            </span>
+          )}
+        </Button>
+      )}
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent

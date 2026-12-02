@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -27,6 +27,15 @@ const inter = Inter({
   subsets: ["latin"],
   display: "swap",
   preload: true,
+  variable: "--font-sans",
+  fallback: ["system-ui", "arial"],
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  display: "swap",
+  variable: "--font-display",
   fallback: ["system-ui", "arial"],
 });
 
@@ -135,7 +144,7 @@ export default function RootLayout({ children, modal }: RootLayoutProps) {
         <meta name="theme-color" content="#1a1a2e" media="(prefers-color-scheme: dark)" />
         <meta name="color-scheme" content="light dark" />
       </head>
-      <body className={inter.className} suppressHydrationWarning>
+      <body className={`${inter.className} ${inter.variable} ${plusJakartaSans.variable}`} suppressHydrationWarning>
         {/* Skip to main content link for keyboard accessibility */}
         <a
           href="#main-content"
