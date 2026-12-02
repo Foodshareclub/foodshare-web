@@ -121,9 +121,9 @@ interface HomeClientProps {
  * Flow:
  * 1. On mount, check if URL already has location params (server-rendered with nearby data)
  * 2. If not, request browser geolocation automatically
- * 3. Once location is obtained, fetch nearby posts via Server Action (no server re-render)
+ * 3. Once location is obtained, fetch nearby posts from the GET read route (no server re-render)
  * 4. Update URL with history.replaceState for shareability (no navigation)
- * 5. Infinite scroll loads more pages via Server Actions
+ * 5. Infinite scroll loads more pages from the GET read routes
  */
 export function HomeClient({
   initialProducts,

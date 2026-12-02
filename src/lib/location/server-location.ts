@@ -10,6 +10,7 @@ import {
   resolveApproximateLocationFromHeaders,
 } from "@/lib/location/approximate-location";
 import { getDefaultSearchDistance } from "@/lib/location/default-distance";
+import { parseExplicitRadiusMeters } from "@/lib/location/search-radius";
 import { resolvePublicIpLocation } from "@/lib/location/ip-geolocator";
 import { cookies, headers } from "next/headers";
 
@@ -24,17 +25,11 @@ export interface ResolvedServerLocation {
 }
 
 /**
- * Parses location params from search query (lat, lng, radius).
- * Automatically discards legacy hardcoded Berlin fallbacks (52.52, 13.405).
- *
- * `radius` is null when absent or invalid; the caller chooses the default so a
- * malformed value can never become NaN downstream.
+ * Parses location coordinates from the search query and automatically
+ * discards legacy hardcoded Berlin fallbacks (52.52, 13.405). The radius is
+ * parsed once by the caller so every location source honors it.
  */
-function parseUrlCoordinates(params: {
-  lat?: string;
-  lng?: string;
-  radius?: string;
-}): { lat: number; lng: number; radius: number | null } | null {
+function parseUrlCoordinates(params: { lat?: string; lng?: string }): { lat: number; lng: number } | null {
   const lat = params.lat ? Number.parseFloat(params.lat) : null;
   const lng = params.lng ? Number.parseFloat(params.lng) : null;
 
@@ -52,14 +47,7 @@ function parseUrlCoordinates(params: {
     return null;
   }
 
-  const parsedRadius = params.radius ? Number.parseInt(params.radius, 10) : null;
-  const radius =
-    parsedRadius !== null && Number.isFinite(parsedRadius)
-      ? // Lifted ceiling to 160,000m (100 miles) so 40-mile queries are never truncated
-        Math.max(100, Math.min(160000, parsedRadius))
-      : null;
-
-  return { lat, lng, radius };
+  return { lat, lng };
 }
 
 /**
@@ -67,12 +55,20 @@ function parseUrlCoordinates(params: {
  * edge's IP country is still a safe hint for the miles-vs-km unit and the
  * regional default. It never replaces the manually chosen coordinates.
  */
+function normalizeCountry(value?: string | null): string | undefined {
+  const country = value?.trim().toUpperCase();
+  if (!country || !/^[A-Z]{2}$/.test(country)) return undefined;
+  // Cloudflare uses XX for unknown and T1 for Tor; neither is a country.
+  if (country === "XX" || country === "T1") return undefined;
+  return country;
+}
+
 function countryHint(
   reqHeaders: { get(name: string): string | null } | null,
   cookieLocation: ApproximateLocation | null,
 ): string | undefined {
-  const headerCountry = reqHeaders?.get("cf-ipcountry") ?? reqHeaders?.get("x-vercel-ip-country");
-  return headerCountry || cookieLocation?.country || undefined;
+  const headerCountry = normalizeCountry(reqHeaders?.get("cf-ipcountry") ?? reqHeaders?.get("x-vercel-ip-country"));
+  return headerCountry ?? normalizeCountry(cookieLocation?.country);
 }
 
 /**
@@ -100,6 +96,11 @@ export async function resolveServerLocation({
     return null;
   }
 
+  // The radius is independent of where the coordinates come from. Parsing it
+  // once means a cookie/edge/IP location still honors ?radius= and a malformed
+  // value can never become NaN downstream.
+  const explicitRadius = parseExplicitRadiusMeters(searchParams.radius);
+
   // Read request hints once. A manually shared lat/lng link still benefits
   // from the visitor's edge/cookie country for its default radius and unit.
   let reqHeaders: { get(name: string): string | null } | null = null;
@@ -124,10 +125,10 @@ export async function resolveServerLocation({
     // A user-chosen radius (URL or saved profile) always wins. Only a missing
     // or invalid URL radius consults the resolved country's regional default.
     const dbDistance =
-      urlCoords.radius === null && defaultRadius === undefined && country
+      explicitRadius === null && defaultRadius === undefined && country
         ? await getDefaultSearchDistance(country)
         : null;
-    const radius = urlCoords.radius ?? defaultRadius ?? dbDistance?.radiusMeters ?? 40000;
+    const radius = explicitRadius ?? defaultRadius ?? dbDistance?.radiusMeters ?? 40000;
 
     return {
       lat: urlCoords.lat,
@@ -141,8 +142,11 @@ export async function resolveServerLocation({
 
   // 3. Persistent location cookie (rejects legacy stale fallbacks)
   if (cookieLocation && !isStaleFallbackLocation(cookieLocation)) {
-    const dbDistance = defaultRadius ? null : await getDefaultSearchDistance(cookieLocation.country);
-    const radius = defaultRadius ?? dbDistance?.radiusMeters ?? 40000;
+    const dbDistance =
+      explicitRadius === null && defaultRadius === undefined
+        ? await getDefaultSearchDistance(cookieLocation.country)
+        : null;
+    const radius = explicitRadius ?? defaultRadius ?? dbDistance?.radiusMeters ?? 40000;
 
     return {
       lat: cookieLocation.latitude,
@@ -160,8 +164,11 @@ export async function resolveServerLocation({
     try {
       const edgeLoc = resolveApproximateLocationFromHeaders(reqHeaders);
       if (edgeLoc) {
-        const dbDistance = defaultRadius ? null : await getDefaultSearchDistance(edgeLoc.country);
-        const radius = defaultRadius ?? dbDistance?.radiusMeters ?? 40000;
+        const dbDistance =
+          explicitRadius === null && defaultRadius === undefined
+            ? await getDefaultSearchDistance(edgeLoc.country)
+            : null;
+        const radius = explicitRadius ?? defaultRadius ?? dbDistance?.radiusMeters ?? 40000;
 
         return {
           lat: edgeLoc.latitude,
@@ -187,8 +194,9 @@ export async function resolveServerLocation({
       null;
     const ipLoc = await resolvePublicIpLocation(clientIp);
     if (ipLoc) {
-      const dbDistance = defaultRadius ? null : await getDefaultSearchDistance(ipLoc.country);
-      const radius = defaultRadius ?? dbDistance?.radiusMeters ?? 40000;
+      const dbDistance =
+        explicitRadius === null && defaultRadius === undefined ? await getDefaultSearchDistance(ipLoc.country) : null;
+      const radius = explicitRadius ?? defaultRadius ?? dbDistance?.radiusMeters ?? 40000;
 
       return {
         lat: ipLoc.latitude,

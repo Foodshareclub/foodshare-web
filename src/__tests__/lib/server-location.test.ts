@@ -180,6 +180,66 @@ describe("resolveServerLocation (Zero-Hardcoding Architecture)", () => {
     expect(result?.approximate).toBe(true);
   });
 
+  it("honors an explicit radius when the location comes from the cookie", async () => {
+    mockCookies.set(
+      LOCATION_COOKIE_NAME,
+      serializeLocationCookie({
+        latitude: 38.5816,
+        longitude: -121.4944,
+        city: "Sacramento",
+        country: "US",
+        source: "ip",
+        approximate: true,
+      }),
+    );
+
+    const result = await resolveServerLocation({
+      searchParams: { radius: "25000" },
+    });
+
+    expect(result).not.toBeNull();
+    expect(result?.radius).toBe(25000);
+    expect(result?.country).toBe("US");
+    expect(result?.lat).toBeCloseTo(38.5816, 2);
+  });
+
+  it("honors an explicit radius when the location comes from edge headers", async () => {
+    mockHeaders.set("cf-iplatitude", "48.1351");
+    mockHeaders.set("cf-iplongitude", "11.5820");
+    mockHeaders.set("cf-ipcountry", "DE");
+
+    const result = await resolveServerLocation({
+      searchParams: { radius: "25000" },
+    });
+
+    expect(result).not.toBeNull();
+    expect(result?.radius).toBe(25000);
+    expect(result?.country).toBe("DE");
+  });
+
+  it("ignores an unknown edge country in favour of a valid cookie country", async () => {
+    mockHeaders.set("cf-ipcountry", "XX");
+    mockCookies.set(
+      LOCATION_COOKIE_NAME,
+      serializeLocationCookie({
+        latitude: 38.5816,
+        longitude: -121.4944,
+        city: "Sacramento",
+        country: "US",
+        source: "ip",
+        approximate: true,
+      }),
+    );
+
+    const result = await resolveServerLocation({
+      searchParams: { lat: "40.7128", lng: "-74.006" },
+    });
+
+    expect(result).not.toBeNull();
+    expect(result?.radius).toBe(64374);
+    expect(result?.country).toBe("US");
+  });
+
   it("unconditionally rejects legacy Berlin fallback cookie", async () => {
     mockCookies.clear();
     mockHeaders.clear();

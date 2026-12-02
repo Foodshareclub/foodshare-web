@@ -12,14 +12,6 @@
  * - In-memory LRU cache to guarantee sub-millisecond SSR performance
  */
 
-export interface DefaultDistanceResult {
-  unit: "miles" | "km";
-  distance: number;
-  radiusMeters: number;
-  radiusKm: number;
-  source: "db_rpc" | "db_config" | "fallback";
-}
-
 // The pure constants live in search-radius.ts so client components can use the
 // same rules without pulling this module's Supabase import into the browser.
 // Re-exported here for the existing server imports and tests.
@@ -40,6 +32,14 @@ export {
   METERS_PER_MILE,
   MILES_COUNTRIES,
 };
+
+export interface DefaultDistanceResult {
+  unit: "miles" | "km";
+  distance: number;
+  radiusMeters: number;
+  radiusKm: number;
+  source: "db_rpc" | "db_config" | "fallback";
+}
 
 // In-memory cache for fast SSR lookups
 const distanceCache = new Map<string, DefaultDistanceResult>();
