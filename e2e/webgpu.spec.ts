@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /**
  * WebGPU GPU rendering E2E tests.
@@ -10,6 +10,32 @@ import { expect, test } from "@playwright/test";
  * 3. Fallback works on unsupported browsers
  * 4. Shader compilation doesn't crash the app
  */
+
+/**
+ * Mirrors the decorative shader's own gates so the paint test skips only where the
+ * effect is deliberately disabled, and fails where it should have rendered.
+ *
+ * This must run in a throwaway context: on the SwiftShader Vulkan backend a
+ * second `requestAdapter()` drops the live device's instance, so probing the
+ * page under test tears down the very device the assertion waits for.
+ */
+async function canRenderWebGPU(probe: Page): Promise<boolean> {
+  return probe.evaluate(async () => {
+    type GPULike = { requestAdapter(): Promise<{ requestDevice(): Promise<{ destroy(): void }> } | null> };
+    const nav = navigator as Navigator & { gpu?: GPULike; connection?: { saveData?: boolean } };
+    if (!nav.gpu || nav.connection?.saveData) return false;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+    const adapter = await nav.gpu.requestAdapter();
+    if (!adapter) return false;
+    try {
+      (await adapter.requestDevice()).destroy();
+    } catch {
+      // Some software backends expose an adapter whose device cannot be created.
+      return false;
+    }
+    return true;
+  });
+}
 
 test.describe("WebGPU Rendering", () => {
   test("detects WebGPU support", async ({ page }) => {
@@ -46,14 +72,24 @@ test.describe("WebGPU Rendering", () => {
     await expect(backgroundElement).toBeVisible();
   });
 
-  test("paints the GPU background when a WebGPU adapter is available", async ({ page }) => {
+  test("paints the GPU background when a WebGPU adapter is available", async ({ browser, page }) => {
+    // Probe before the app's page exists, then close the probe so nothing it
+    // created can outlive it and pull the rug from under the app's device.
+    const probeContext = await browser.newContext();
+    let supported: boolean;
+    try {
+      supported = await canRenderWebGPU(await probeContext.newPage());
+    } finally {
+      await probeContext.close();
+    }
+    test.skip(!supported, "This browser cannot create a WebGPU device; the fallback test covers it.");
+
     await page.goto("/auth/login");
-    const adapterAvailable = await page.evaluate(async () => {
-      const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
-      return Boolean(await gpu?.requestAdapter());
+    // SwiftShader compiles the pipeline on a cold cache, so the first frame can
+    // take far longer than the default expect timeout on a loaded CI runner.
+    await expect(page.locator('[data-gpu-effect="orbs"]')).toHaveAttribute("data-gpu-ready", "true", {
+      timeout: 45_000,
     });
-    test.skip(!adapterAvailable, "This browser has no GPU adapter; the fallback test covers it.");
-    await expect(page.locator('[data-gpu-effect="orbs"]')).toHaveAttribute("data-gpu-ready", "true");
     await expect(page.locator('[data-gpu-fallback="orbs"]')).toBeHidden();
   });
 
