@@ -62,7 +62,7 @@ export const listingSearchQuerySchema = z.object({
   lng: coordinateString(-180, 180),
   radiusKm: coordinateString(0.1, 100),
   categoryId: z.string().regex(/^[1-9]\d*$/).optional(),
-  postType: postTypeSchema.optional(),
+  postType: z.enum([...postTypeSchema.options, "pantry"]).optional(),
   availableOnly: z.enum(["true", "false"]).default("true"),
   arrangedOnly: z.enum(["true", "false"]).default("false"),
   sortBy: z.enum(["distance", "newest", "oldest", "popular"]).default("distance"),

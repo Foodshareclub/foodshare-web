@@ -7,8 +7,8 @@ import { fetchDirectory } from "./notion.ts";
 import { stagePhoto } from "./photo.ts";
 import { readPublication, reviewDirectory, snapshotId, verifyStagedCovers } from "./publication.ts";
 
-async function publish(request: Request): Promise<Response> {
-  const input = readPublication(await request.json().catch(() => null));
+async function publish(body: unknown): Promise<Response> {
+  const input = readPublication(body);
   if (!input) return Response.json({ outcome: "invalid_publication" }, { status: 400 });
 
   try {
@@ -105,11 +105,11 @@ Deno.serve(createAPIHandler({
   rateLimit: { limit: 6, windowMs: 60_000, keyBy: "ip" },
   routes: {
     POST: {
-      handler: async ({ request }) => {
+      handler: async ({ request, body }) => {
         requireServiceAuth(request);
         const params = new URL(request.url).searchParams;
         if (params.get("mode") === "sync") return await sync();
-        if (params.get("mode") === "live") return await publish(request);
+        if (params.get("mode") === "live") return await publish(body);
         const sourceId = params.get("stage_cover");
         if (!sourceId || !/^[0-9a-f-]{36}$/.test(sourceId)) {
           return Response.json({ outcome: "invalid_source_id" }, { status: 400 });

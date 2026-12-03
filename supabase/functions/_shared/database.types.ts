@@ -112,12 +112,20 @@ export type Database = {
         confirmation_token: string | null;
         created_at: string | null;
         email: string | null;
+        email_change: string | null;
+        email_change_confirm_status: number | null;
+        email_change_token_current: string | null;
+        email_change_token_new: string | null;
         email_confirmed_at: string | null;
         encrypted_password: string | null;
         id: string;
         instance_id: string | null;
+        phone_change: string | null;
+        phone_change_token: string | null;
         raw_app_meta_data: Json | null;
         raw_user_meta_data: Json | null;
+        reauthentication_token: string | null;
+        recovery_token: string | null;
         role: string | null;
         updated_at: string | null;
         };
@@ -126,12 +134,20 @@ export type Database = {
         confirmation_token?: string;
         created_at?: string;
         email?: string;
+        email_change?: string;
+        email_change_confirm_status?: number;
+        email_change_token_current?: string;
+        email_change_token_new?: string;
         email_confirmed_at?: string;
         encrypted_password?: string;
         id?: string;
         instance_id?: string;
+        phone_change?: string;
+        phone_change_token?: string;
         raw_app_meta_data?: Json;
         raw_user_meta_data?: Json;
+        reauthentication_token?: string;
+        recovery_token?: string;
         role?: string;
         updated_at?: string;
         };
@@ -140,12 +156,20 @@ export type Database = {
         confirmation_token?: string | null;
         created_at?: string | null;
         email?: string | null;
+        email_change?: string | null;
+        email_change_confirm_status?: number | null;
+        email_change_token_current?: string | null;
+        email_change_token_new?: string | null;
         email_confirmed_at?: string | null;
         encrypted_password?: string | null;
         id?: string;
         instance_id?: string | null;
+        phone_change?: string | null;
+        phone_change_token?: string | null;
         raw_app_meta_data?: Json | null;
         raw_user_meta_data?: Json | null;
+        reauthentication_token?: string | null;
+        recovery_token?: string | null;
         role?: string | null;
         updated_at?: string | null;
         };
@@ -6415,6 +6439,39 @@ export type Database = {
         };
         Relationships: [];
       },
+      partner_network_admins: {
+        Row: {
+        accepted_at: string | null;
+        created_at: string;
+        email: string;
+        id: string;
+        network_key: string;
+        profile_id: string | null;
+        role: string;
+        updated_at: string;
+        };
+        Insert: {
+        accepted_at?: string;
+        created_at?: string;
+        email: string;
+        id?: string;
+        network_key: string;
+        profile_id?: string;
+        role?: string;
+        updated_at?: string;
+        };
+        Update: {
+        accepted_at?: string | null;
+        created_at?: string;
+        email?: string;
+        id?: string;
+        network_key?: string;
+        profile_id?: string | null;
+        role?: string;
+        updated_at?: string;
+        };
+        Relationships: [];
+      },
       pending_operations: {
         Row: {
         client_timestamp: string;
@@ -9189,6 +9246,10 @@ export type Database = {
       };
         Returns: Array<Record<string, unknown>>;
       },
+      claim_partner_network_admin: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
       claim_queue_item: {
         Args: {
         p_queue_id: string | null;
@@ -10953,6 +11014,12 @@ export type Database = {
       is_email_suppressed: {
         Args: {
         p_email: string | null;
+      };
+        Returns: boolean;
+      },
+      is_partner_network_admin: {
+        Args: {
+        p_network_key: string | null;
       };
         Returns: boolean;
       },
