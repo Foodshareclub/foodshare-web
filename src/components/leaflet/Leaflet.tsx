@@ -12,6 +12,7 @@ import { Circle, MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import "./leaflet.css";
 import "./leaflet-glass.css";
 import "leaflet/dist/leaflet.css";
+import { MAP_CONFIG } from "@/lib/config";
 import { type InitialProductStateType, getCoordinates } from "@/types/product.types";
 import { approximateLocation } from "@/utils/postgis";
 import { hasExactPublicLocation } from "@/utils/publicPlaces";
@@ -99,10 +100,11 @@ const Leaflet: React.FC<LeafletProps> = ({ product }) => {
         zoomControl={true}
         scrollWheelZoom={true}
       >
-        {/* Beautiful Carto Light Map Tiles */}
+        {/* Map Tiles (OSM by default, CARTO Voyager when API key is provided) */}
         <TileLayer
-          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          url={MAP_CONFIG.tileUrl}
+          attribution={MAP_CONFIG.tileAttribution}
+          maxZoom={19}
           updateWhenIdle={true}
           updateWhenZooming={false}
           keepBuffer={2}

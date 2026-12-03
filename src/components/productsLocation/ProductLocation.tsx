@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 
 import { ProductPopup } from "@/components/map/ProductPopup";
 import { useCustomMarkerIcon } from "@/hooks/useMarkerIcon";
+import { MAP_CONFIG } from "@/lib/config";
 import { type InitialProductStateType, getCoordinates } from "@/types/product.types";
 import { LOCATION_PRIVACY, approximateLocation } from "@/utils/postgis";
 import { hasExactPublicLocation } from "@/utils/publicPlaces";
@@ -70,12 +71,8 @@ export const ProductsLocation: React.FC<LocationType> = ({ indicator, product })
         zoomControl={true}
         attributionControl={false}
       >
-        {/* Beautiful CartoDB Voyager tiles */}
-        <TileLayer
-          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          maxZoom={20}
-        />
+        {/* Map Tiles (OSM by default, CARTO Voyager when API key is provided) */}
+        <TileLayer url={MAP_CONFIG.tileUrl} attribution={MAP_CONFIG.tileAttribution} maxZoom={19} />
 
         {/* Privacy approximation circle: only where the point is approximated */}
         {!exactLocation && (

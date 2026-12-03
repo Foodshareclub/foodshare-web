@@ -8,6 +8,7 @@
 
 import markerIconRed from "@/assets/location-red.svg";
 import { useCustomMarkerIcon } from "@/hooks/useMarkerIcon";
+import { MAP_CONFIG } from "@/lib/config";
 import type { ProductWithCoordinates } from "@/types/product.types";
 import { generateProductPopupHTML } from "@/utils/mapHelpers";
 import L from "leaflet";
@@ -50,11 +51,10 @@ export function MapView({ products, hoveredProductId, selectedProductId, onMarke
       zoomControl: true,
     }).setView([50.0755, 14.4378], 12); // Default to Prague
 
-    // Add beautiful CartoDB Voyager tiles
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-      maxZoom: 20,
+    // Map Tiles (OSM by default, CARTO Voyager when API key is provided)
+    L.tileLayer(MAP_CONFIG.tileUrl, {
+      attribution: MAP_CONFIG.tileAttribution,
+      maxZoom: 19,
       updateWhenIdle: true,
       updateWhenZooming: false,
       keepBuffer: 2,
