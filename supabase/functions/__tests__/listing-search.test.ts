@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "./test-utils.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { listingSearchQuerySchema } from "../api-v1-products/lib/schemas.ts";
+import { listingSearchQuerySchema, postTypeSchema } from "../api-v1-products/lib/schemas.ts";
 import type { HandlerContext } from "../_shared/api-handler.ts";
 import {
   fetchSearchProducts,
@@ -20,16 +20,18 @@ Deno.test("listing search validates all scope and pagination inputs without drop
       { lng: undefined },
       { offset: "-1" },
       { limit: "101" },
+      { postType: "unknown" },
       { availableOnly: "true", arrangedOnly: "true" },
     ]
   ) assertEquals(listingSearchQuerySchema.safeParse({ ...query, ...invalid }).success, false);
   assertEquals(listingSearchQuerySchema.parse(query).q, "bread & milk+");
+  assertEquals(postTypeSchema.safeParse("pantry").success, false);
 });
 
 Deno.test("listing search passes complete filter semantics and page scope to canonical RPC", async () => {
   const filters = listingSearchQuerySchema.parse({
     ...query,
-    postType: "borrow",
+    postType: "pantry",
     categoryId: "12",
     availableOnly: "false",
     arrangedOnly: "true",
@@ -46,7 +48,7 @@ Deno.test("listing search passes complete filter semantics and page scope to can
         p_radius_km: 12,
         p_search_query: "bread & milk+",
         p_category_id: 12,
-        p_post_type: "borrow",
+        p_post_type: "pantry",
         p_available_only: false,
         p_arranged_only: true,
         p_sort_by: "popular",
