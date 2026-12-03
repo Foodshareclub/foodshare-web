@@ -6415,6 +6415,39 @@ export type Database = {
         };
         Relationships: [];
       },
+      partner_network_admins: {
+        Row: {
+        accepted_at: string | null;
+        created_at: string;
+        email: string;
+        id: string;
+        network_key: string;
+        profile_id: string | null;
+        role: string;
+        updated_at: string;
+        };
+        Insert: {
+        accepted_at?: string;
+        created_at?: string;
+        email: string;
+        id?: string;
+        network_key: string;
+        profile_id?: string;
+        role?: string;
+        updated_at?: string;
+        };
+        Update: {
+        accepted_at?: string | null;
+        created_at?: string;
+        email?: string;
+        id?: string;
+        network_key?: string;
+        profile_id?: string | null;
+        role?: string;
+        updated_at?: string;
+        };
+        Relationships: [];
+      },
       pending_operations: {
         Row: {
         client_timestamp: string;
@@ -9189,6 +9222,10 @@ export type Database = {
       };
         Returns: Array<Record<string, unknown>>;
       },
+      claim_partner_network_admin: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
       claim_queue_item: {
         Args: {
         p_queue_id: string | null;
@@ -10953,6 +10990,12 @@ export type Database = {
       is_email_suppressed: {
         Args: {
         p_email: string | null;
+      };
+        Returns: boolean;
+      },
+      is_partner_network_admin: {
+        Args: {
+        p_network_key: string | null;
       };
         Returns: boolean;
       },

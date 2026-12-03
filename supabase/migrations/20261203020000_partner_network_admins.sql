@@ -105,7 +105,6 @@ DECLARE
   v_system_owner constant uuid := '00000000-0000-0000-0000-000000000001';
 BEGIN
   v_email := lower(btrim(coalesce(
-    nullif(NEW.email, '-'),
     (SELECT u.email FROM auth.users u WHERE u.id = NEW.id),
     ''
   )));
@@ -155,8 +154,8 @@ DECLARE
 BEGIN
   SELECT p.id INTO v_profile_id
   FROM public.profiles p
-  LEFT JOIN auth.users u ON u.id = p.id
-  WHERE lower(btrim(coalesce(nullif(p.email, '-'), u.email, ''))) = 'nincompoopery.collective@pm.me'
+  JOIN auth.users u ON u.id = p.id
+  WHERE lower(btrim(u.email)) = 'nincompoopery.collective@pm.me'
   LIMIT 1;
 
   IF v_profile_id IS NOT NULL THEN

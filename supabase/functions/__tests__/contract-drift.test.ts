@@ -913,7 +913,12 @@ Deno.test("contract: no policy survives that applies only to BYPASSRLS roles", (
  * they carry by the byte-match gate. The baseline dump and the catalog
  * are definitions of the estate, not call sites.
  */
-function codeCorpus(): (name: string) => boolean {
+type Corpus = ((name: string) => boolean) & {
+  /** Named in one file together with its relation, in code that runs. */
+  inRelation: (relation: string, column: string) => boolean;
+};
+
+function codeCorpus(): Corpus {
   const REPO_ROOT = new URL("../../../", import.meta.url);
 
   const files: URL[] = [];
@@ -954,7 +959,18 @@ function codeCorpus(): (name: string) => boolean {
     }
   });
   const cron = s.catalog.cronJobs.map((j) => j.command).join("\n");
-  return (name: string) => cron.includes(name) || texts.some((t) => t.includes(name));
+  const corpus =
+    ((name: string) => cron.includes(name) || texts.some((t) => t.includes(name))) as Corpus;
+  // A live reference names the column where it names its relation; the bare
+  // name is not enough, because a new table that happens to share a column
+  // name revives every pinned column of that name. Tests are skipped: the
+  // pin list below names every pinned relation and column by construction.
+  corpus.inRelation = (relation: string, column: string) =>
+    files.some((f, i) =>
+      !f.pathname.includes("/__tests__/") &&
+      texts[i].includes(relation) && texts[i].includes(column)
+    );
+  return corpus;
 }
 
 Deno.test("contract: no view in the catalog has no live code reference", () => {
@@ -1346,10 +1362,11 @@ Deno.test("contract: no unreferenced column in the catalog has no live code refe
   const stalePins = Object.keys(KNOWN_DEAD_COLUMNS)
     .filter((key) => {
       const col = columns.find((c) => c.key === key);
+      const [, relation, column] = key.split(".");
       return (
         !col ||
         col.structurallyReferenced ||
-        referenced(key.split(".").pop()!)
+        referenced.inRelation(relation, column)
       );
     })
     .sort();
