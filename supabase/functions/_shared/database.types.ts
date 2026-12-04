@@ -6439,6 +6439,30 @@ export type Database = {
         };
         Relationships: [];
       },
+      partner_donation_cards: {
+        Row: {
+        description: string;
+        handle: string;
+        network_key: string;
+        qr_object: string;
+        title: string;
+        };
+        Insert: {
+        description: string;
+        handle: string;
+        network_key: string;
+        qr_object: string;
+        title: string;
+        };
+        Update: {
+        description?: string;
+        handle?: string;
+        network_key?: string;
+        qr_object?: string;
+        title?: string;
+        };
+        Relationships: [];
+      },
       partner_network_admins: {
         Row: {
         accepted_at: string | null;

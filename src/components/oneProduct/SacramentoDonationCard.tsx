@@ -2,23 +2,12 @@ import Image from "next/image";
 
 import type { InitialProductStateType } from "@/types/product.types";
 
-export function SacramentoDonationCard({
-  listing,
-}: {
-  listing: InitialProductStateType;
-}) {
+export function SacramentoDonationCard({ listing }: { listing: InitialProductStateType }) {
   const card = listing.metadata?.donationCard;
-  if (
-    !card ||
-    typeof card !== "object" ||
-    (listing.post_type !== "pantry" && listing.post_type !== "fridge")
-  ) {
+  if (!card || typeof card !== "object" || (listing.post_type !== "pantry" && listing.post_type !== "fridge")) {
     return null;
   }
-  const { title, description, handle, url, qrImageUrl } = card as Record<
-    string,
-    unknown
-  >;
+  const { title, description, handle, url, qrImageUrl } = card as Record<string, unknown>;
   if (
     typeof title !== "string" ||
     typeof description !== "string" ||
@@ -46,9 +35,7 @@ export function SacramentoDonationCard({
       />
       <div className="min-w-[12rem] flex-1 space-y-2">
         <h2 className="font-semibold text-foreground">{title}</h2>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {description}
-        </p>
+        <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
         <a
           className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
           href={url}
