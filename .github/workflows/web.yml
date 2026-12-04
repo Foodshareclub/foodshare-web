@@ -372,11 +372,11 @@ jobs:
 
       - name: Install Playwright
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: bun run playwright install --with-deps
+        run: bun run playwright install --with-deps chromium
 
       - name: Install Playwright deps only
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: bun run playwright install-deps
+        run: bun run playwright install-deps chromium
 
       # One shard writes the shared browser cache on main. On a pull request
       # the save is skipped entirely: refs/pull/<n>/merge caches are never
