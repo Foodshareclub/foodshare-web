@@ -1,4 +1,7 @@
-// Secrets requested by current Edge Function consumers. Async lookups also support additional names.
+// Secrets requested by current Edge Function consumers. Async lookups also
+// support additional names, but every name read through a variable — see
+// SECRET_NAMES in internal-auth.ts — must be listed here too: the preload
+// coverage test in __tests__/vault-loader.test.ts enforces both paths.
 export const VAULT_PRELOAD_NAMES = [
   "ADMIN_CHAT_ID",
   "AIRTABLE_API_TOKEN",
