@@ -13,6 +13,7 @@ import {
   recordHealthCheck as recordHealthCheckToDB,
 } from "../metrics.ts";
 import { fetchTrustAnchors } from "../internal-services.ts";
+import { TIMEOUT_DEFAULTS, withTimeout } from "../timeout.ts";
 
 import {
   FunctionHealthResult,
@@ -115,8 +116,9 @@ export class HealthService {
     const [dbHealth, storageHealth, metrics, trustAnchors] = await Promise.all([
       checkDatabase(supabase),
       checkStorage(supabase),
-      getMetricsSummaryFromDB(5).catch(() => null),
-      fetchTrustAnchors().catch((error) => {
+      withTimeout(getMetricsSummaryFromDB(5), TIMEOUT_DEFAULTS.health, "health metrics")
+        .catch(() => null),
+      withTimeout(fetchTrustAnchors(), TIMEOUT_DEFAULTS.health, "trust anchors").catch((error) => {
         logger.warn("Failed to fetch trust anchors", {
           error: error instanceof Error ? error.message : String(error),
         });
@@ -146,7 +148,7 @@ export class HealthService {
 
     // Record health checks
     for (const service of services) {
-      await recordHealthCheckToDB(
+      await this.recordHealth(
         service.service,
         service.status as "healthy" | "degraded" | "unhealthy",
         service.responseTimeMs,
@@ -245,7 +247,7 @@ export class HealthService {
     });
 
     // Record summary to database
-    await recordHealthCheckToDB(
+    await this.recordHealth(
       "edge_functions",
       overallStatus as "healthy" | "degraded" | "unhealthy",
       totalTimeMs,
@@ -256,6 +258,23 @@ export class HealthService {
     );
 
     return summary;
+  }
+
+  /**
+   * Record a health result without letting observability hold the probe open.
+   */
+  private async recordHealth(
+    service: string,
+    status: "healthy" | "degraded" | "unhealthy",
+    responseTimeMs: number,
+    details?: Record<string, unknown>,
+    errorMessage?: string,
+  ): Promise<void> {
+    await withTimeout(
+      recordHealthCheckToDB(service, status, responseTimeMs, details, errorMessage),
+      TIMEOUT_DEFAULTS.health,
+      "health check recording",
+    ).catch(() => {/* recording is best effort */});
   }
 
   /**

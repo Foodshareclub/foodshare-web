@@ -159,6 +159,9 @@ export const ALERT_COOLDOWN_MS = 15 * 60 * 1000;
 /** Database query degraded threshold (ms) */
 export const DATABASE_DEGRADED_THRESHOLD_MS = 500;
 
+/** Upper bound on the readiness query; a longer answer is not readiness. */
+export const DATABASE_CHECK_TIMEOUT_MS = 3_000;
+
 /** Storage query degraded threshold (ms) */
 export const STORAGE_DEGRADED_THRESHOLD_MS = 1000;
 

@@ -5,6 +5,7 @@
  */
 
 import { SupabaseClient } from "@supabase/supabase-js";
+import { TIMEOUT_DEFAULTS, withTimeout } from "../../timeout.ts";
 import { HealthStatus, ServiceHealth, STORAGE_DEGRADED_THRESHOLD_MS } from "../types.ts";
 
 /**
@@ -18,7 +19,13 @@ export async function checkStorage(
   const start = performance.now();
 
   try {
-    const { error } = await supabase.storage.listBuckets();
+    // A storage outage must not hold the diagnostic open until the worker's
+    // five-minute limit; the probe needs an answer, even if it is "unhealthy".
+    const { error } = await withTimeout(
+      supabase.storage.listBuckets(),
+      TIMEOUT_DEFAULTS.health,
+      "storage bucket listing",
+    );
     const responseTimeMs = Math.round(performance.now() - start);
 
     if (error) {

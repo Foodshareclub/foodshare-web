@@ -1,6 +1,9 @@
 // Secrets requested by current Edge Function consumers. Async lookups also support additional names.
 export const VAULT_PRELOAD_NAMES = [
   "ADMIN_CHAT_ID",
+  "AIRTABLE_API_TOKEN",
+  "AIRTABLE_LACF_BASE_ID",
+  "AIRTABLE_LACF_TABLE_ID",
   "AWS_ACCESS_KEY_ID",
   "AWS_REGION",
   "AWS_SECRET_ACCESS_KEY",
@@ -47,6 +50,7 @@ export const VAULT_PRELOAD_NAMES = [
   "UPSTASH_SEARCH_REST_URL",
   "UPSTASH_VECTOR_REST_TOKEN",
   "UPSTASH_VECTOR_REST_URL",
+  "WEBHOOK_SECRET",
   "WHATSAPP_ACCESS_TOKEN",
   "WHATSAPP_APP_SECRET",
   "WHATSAPP_PHONE_NUMBER_ID",

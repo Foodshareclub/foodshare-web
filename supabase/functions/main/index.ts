@@ -4,65 +4,44 @@ import { readVaultEntries } from "../_shared/vault-loader.ts";
 import { VAULT_PRELOAD_NAMES } from "../_shared/vault-secret-names.ts";
 import { isProxiedRequest, isTelemetryPath, isValidServiceName } from "./request-guards.ts";
 import { functionPath, isKnownService } from "./service-manifest.ts";
+import { createVaultSecretCache, type VaultSecretsSnapshot } from "./vault-cache.ts";
 
 logger.info("main function started");
 
-let cachedVaultSecrets: [string, string][] = [];
-let vaultSecretsLastFetched = 0;
-const VAULT_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-let vaultSecretsInFlight: Promise<[string, string][]> | null = null;
-
-async function getCachedVaultSecrets(): Promise<[string, string][]> {
-  if (
-    vaultSecretsLastFetched > 0 && Date.now() - vaultSecretsLastFetched < VAULT_CACHE_TTL_MS
-  ) {
-    return cachedVaultSecrets;
-  }
-
-  if (!vaultSecretsInFlight) {
-    vaultSecretsInFlight = refreshVaultSecrets().finally(() => {
-      vaultSecretsInFlight = null;
+async function loadVaultSecrets(): Promise<VaultSecretsSnapshot> {
+  const supabase = getAdminClient();
+  // Bound the entire refresh, including queued reads, so an unavailable
+  // Vault cannot indefinitely block all requests waiting for startup.
+  const signal = AbortSignal.timeout(5_000);
+  // Vault is private; the service-role RPC isolates corrupt rows without
+  // exposing the schema or preventing other readable secrets from loading.
+  const { entries: secrets, unreadable } = await readVaultEntries(
+    VAULT_PRELOAD_NAMES,
+    (name) => supabase.rpc("get_vault_secret", { secret_name: name }).abortSignal(signal),
+  );
+  if (unreadable) {
+    logger.warn("Main router could not read some Vault entries; using environment fallback", {
+      count: unreadable,
     });
   }
-  return await vaultSecretsInFlight;
-}
 
-async function refreshVaultSecrets(): Promise<[string, string][]> {
-  try {
-    const supabase = getAdminClient();
-    // Bound the entire refresh, including queued reads, so an unavailable
-    // Vault cannot indefinitely block all requests waiting for startup.
-    const signal = AbortSignal.timeout(5_000);
-    // Vault is private; the service-role RPC isolates corrupt rows without
-    // exposing the schema or preventing other readable secrets from loading.
-    const { entries: secrets, unreadable } = await readVaultEntries(
-      VAULT_PRELOAD_NAMES,
-      (name) => supabase.rpc("get_vault_secret", { secret_name: name }).abortSignal(signal),
-    );
-    if (unreadable) {
-      logger.warn("Main router could not read some Vault entries; using environment fallback", {
-        count: unreadable,
-      });
+  const entries: [string, string][] = [];
+  for (const s of secrets) {
+    const name = (s as { name?: string | null }).name;
+    const value = (s as { decrypted_secret?: string | null }).decrypted_secret;
+    if (name && value) {
+      entries.push([name, value]);
     }
-
-    if (secrets) {
-      const newSecrets: [string, string][] = [];
-      for (const s of secrets) {
-        const name = (s as { name?: string | null }).name;
-        const value = (s as { decrypted_secret?: string | null }).decrypted_secret;
-        if (name && value) {
-          newSecrets.push([name, value]);
-        }
-      }
-      cachedVaultSecrets = newSecrets;
-      vaultSecretsLastFetched = Date.now();
-    }
-  } catch (e) {
-    logger.error("Failed to fetch vault secrets in main router", { error: e });
   }
-
-  return cachedVaultSecrets;
+  return { entries, unreadable };
 }
+
+// Keeps the last known good snapshot, so a Vault outage cannot erase the
+// secrets workers already had or make every request wait on the timeout above.
+const vaultSecrets = createVaultSecretCache({
+  load: loadVaultSecrets,
+  onFailure: (error) => logger.error("Failed to fetch vault secrets in main router", { error }),
+});
 
 Deno.serve(async (req: Request) => {
   const headers = new Headers({
@@ -185,7 +164,7 @@ Deno.serve(async (req: Request) => {
     const envVars = Object.keys(envVarsObj).map((k) => [k, envVarsObj[k]]);
 
     // Fetch secrets from Vault for full parity with Supabase Cloud
-    const secrets = await getCachedVaultSecrets();
+    const secrets = await vaultSecrets.get();
     for (const [name, secret] of secrets) {
       // Check if already present to avoid overriding explicit Deno.env overrides
       if (!envVarsObj[name]) {

@@ -2,6 +2,7 @@ import { getAdminClient } from "./supabase.ts";
 import { logger } from "./logger.ts";
 import { readVaultEntries } from "./vault-loader.ts";
 import { VAULT_PRELOAD_NAMES } from "./vault-secret-names.ts";
+import { VAULT_CACHE_TTL_MS, VAULT_FAILURE_BACKOFF_MS } from "./vault-policy.ts";
 
 /**
  * Secret interface from vault.secrets
@@ -19,13 +20,45 @@ export interface VaultSecret {
 
 const cache = new Map<string, string>();
 const cacheExpiresAt = new Map<string, number>();
-const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
-let preloadInFlight: Promise<void> | null = null;
+// After a failed read, serve the last known value instead of making every
+// caller wait on the same timeout. Without this a hung Vault costs five
+// seconds per secret read, not once per failure.
+const retryAfter = new Map<string, number>();
+let preloadInFlight: Promise<boolean> | null = null;
+let preloadRetryAfter = 0;
 const secretReadsInFlight = new Map<string, Promise<string | undefined>>();
 
 function cacheSecret(name: string, value: string): void {
   cache.set(name, value);
-  cacheExpiresAt.set(name, Date.now() + CACHE_TTL);
+  cacheExpiresAt.set(name, Date.now() + VAULT_CACHE_TTL_MS);
+  retryAfter.delete(name);
+}
+
+function clearSecret(name: string): void {
+  cache.delete(name);
+  cacheExpiresAt.delete(name);
+  retryAfter.delete(name);
+}
+
+/**
+ * A successful read with no secret means the value was deleted or rotated
+ * away. Clear the per-name entry before falling back: getSecretSync ignores
+ * expiry, so a value left here would be served for the isolate's life. The
+ * environment fallback is returned but never cached, so a secret restored in
+ * Vault wins on the next read instead of hiding behind an env value. A
+ * PGRST116 (not found) read takes this path: environment-only secrets cost
+ * one Vault RPC per read, while a hang is still bounded by the backoff.
+ */
+function absentSecret(name: string): string | undefined {
+  clearSecret(name);
+  return Deno.env.get(name);
+}
+
+function backOffAllNames(): void {
+  const until = Date.now() + VAULT_FAILURE_BACKOFF_MS;
+  for (const name of VAULT_PRELOAD_NAMES) {
+    retryAfter.set(name, until);
+  }
 }
 
 /**
@@ -34,9 +67,14 @@ function cacheSecret(name: string, value: string): void {
  */
 export async function getSecret(name: string): Promise<string | undefined> {
   if (name.startsWith("R2_")) return undefined;
+  const at = Date.now();
   // Check cache first
-  if (cache.has(name) && Date.now() < (cacheExpiresAt.get(name) ?? 0)) {
+  if (cache.has(name) && at < (cacheExpiresAt.get(name) ?? 0)) {
     return cache.get(name);
+  }
+
+  if (at < (retryAfter.get(name) ?? 0)) {
+    return cache.has(name) ? cache.get(name) : Deno.env.get(name);
   }
 
   let pending = secretReadsInFlight.get(name);
@@ -57,13 +95,7 @@ async function fetchSecret(name: string): Promise<string | undefined> {
 
     if (error) {
       if (error.code === "PGRST116") {
-        // Not found in Vault, fall back to environment variable
-        const envVal = Deno.env.get(name);
-        if (envVal) {
-          cacheSecret(name, envVal);
-          return envVal;
-        }
-        return undefined;
+        return absentSecret(name);
       }
       throw error;
     }
@@ -73,12 +105,14 @@ async function fetchSecret(name: string): Promise<string | undefined> {
       return secret;
     }
   } catch (err) {
+    retryAfter.set(name, Date.now() + VAULT_FAILURE_BACKOFF_MS);
     logger.error("Failed to fetch secret from Vault", { name, error: err });
-    // Emergency fallback to Deno.env
-    return Deno.env.get(name);
+    // Serve the last known good value, then the environment. A failed refresh
+    // must not erase a secret the caller already had.
+    return cache.has(name) ? cache.get(name) : Deno.env.get(name);
   }
 
-  return Deno.env.get(name);
+  return absentSecret(name);
 }
 
 /**
@@ -97,16 +131,21 @@ export function getSecretSync(name: string): string | undefined {
  * Pre-load all secrets from the Vault into cache.
  * Useful at startup to avoid multiple queries.
  */
-export async function loadAllSecrets(): Promise<void> {
+export async function loadAllSecrets(): Promise<boolean> {
+  // A total failure is retryable, but not on every request: the backoff that
+  // the individual reads honour covers the preload too.
+  if (Date.now() < preloadRetryAfter) {
+    return false;
+  }
   if (!preloadInFlight) {
     preloadInFlight = preloadSecrets().finally(() => {
       preloadInFlight = null;
     });
   }
-  await preloadInFlight;
+  return await preloadInFlight;
 }
 
-async function preloadSecrets(): Promise<void> {
+async function preloadSecrets(): Promise<boolean> {
   try {
     const supabase = getAdminClient();
     const signal = AbortSignal.timeout(5_000);
@@ -126,15 +165,27 @@ async function preloadSecrets(): Promise<void> {
       );
     }
 
-    if (data) {
-      for (const item of data) {
-        if (item.name && item.decrypted_secret) {
-          cacheSecret(item.name, item.decrypted_secret);
-        }
-      }
-      logger.info("Vault secrets loaded into cache", { count: data.length });
+    // Every requested name failing is an outage, not an empty Vault. Back the
+    // names off so the next getSecret serves the cache or the environment
+    // instead of waiting on the same timeout again.
+    if (data.length === 0 && unreadable > 0) {
+      backOffAllNames();
+      preloadRetryAfter = Date.now() + VAULT_FAILURE_BACKOFF_MS;
+      return false;
     }
+
+    for (const item of data) {
+      if (item.name && item.decrypted_secret) {
+        cacheSecret(item.name, item.decrypted_secret);
+      }
+    }
+    preloadRetryAfter = 0;
+    logger.info("Vault secrets loaded into cache", { count: data.length });
+    return true;
   } catch (err) {
+    backOffAllNames();
+    preloadRetryAfter = Date.now() + VAULT_FAILURE_BACKOFF_MS;
     logger.error("Failed to load all secrets from Vault", { error: err });
+    return false;
   }
 }

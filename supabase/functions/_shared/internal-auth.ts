@@ -15,7 +15,7 @@
 
 import { getSecret } from "./vault.ts";
 
-const SECRET_NAMES = ["INTERNAL_SERVICE_SECRET", "WEBHOOK_SECRET"];
+export const SECRET_NAMES = ["INTERNAL_SERVICE_SECRET", "WEBHOOK_SECRET"] as const;
 
 export type InternalAuthResult =
   | { ok: true }

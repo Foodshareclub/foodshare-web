@@ -103,8 +103,10 @@ export function createAPIHandler(config: APIHandlerConfig) {
     // Ensure Vault is loaded (warm cache)
     if (!vaultLoaded) {
       try {
-        await loadAllSecrets();
-        vaultLoaded = true;
+        // Only a completed load counts. A total outage leaves this false, so
+        // a later request retries it instead of keeping the isolate on the
+        // environment fallback for its whole life.
+        vaultLoaded = await loadAllSecrets();
       } catch (err) {
         logger.error("Vault pre-load failed", { error: err });
       }

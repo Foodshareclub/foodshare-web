@@ -1,5 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { readVaultEntries } from "../_shared/vault-loader.ts";
+import { VAULT_PRELOAD_NAMES } from "../_shared/vault-secret-names.ts";
+import { SECRET_NAMES } from "../_shared/internal-auth.ts";
 
 Deno.test("a corrupt row preserves other Vault secrets and bounds concurrent reads", async () => {
   let active = 0;
@@ -23,6 +25,36 @@ Deno.test("a corrupt row preserves other Vault secrets and bounds concurrent rea
   assertEquals(result.entries.find((row) => row.name === "5")?.decrypted_secret, "value-5");
 });
 
+Deno.test("the preload list covers every literal secret getSecret reads", async () => {
+  const root = new URL("../", import.meta.url);
+  const names = new Set<string>();
+
+  async function walk(dir: URL): Promise<void> {
+    for await (const entry of Deno.readDir(dir)) {
+      if (entry.isDirectory) {
+        if (["__tests__", "node_modules", "vendor"].includes(entry.name)) continue;
+        await walk(new URL(`${entry.name}/`, dir));
+      } else if (entry.name.endsWith(".ts")) {
+        const source = await Deno.readTextFile(new URL(entry.name, dir));
+        for (const match of source.matchAll(/\bgetSecret\(\s*"([A-Z][A-Z0-9_]*)"/g)) {
+          names.add(match[1]);
+        }
+      }
+    }
+  }
+
+  await walk(root);
+  // A broken walk or regex must not pass the coverage check vacuously.
+  assertEquals(names.size > 0, true, "the scan found no getSecret names");
+  const preloaded = new Set<string>(VAULT_PRELOAD_NAMES);
+  const missing = [...names].filter((name) => !preloaded.has(name));
+  assertEquals(missing, []);
+  // Names read through a variable, not a literal, still have to be preloaded.
+  for (const name of SECRET_NAMES) {
+    assertEquals(preloaded.has(name), true, name);
+  }
+});
+
 Deno.test("main router isolates dependency failures and never replays writes", async () => {
   // Isolate Deno.serve, environment and fetch stubs from other function tests.
   const entrypoint = new URL("../main/index.ts", import.meta.url).href;
@@ -40,6 +72,8 @@ Deno.test("main router isolates dependency failures and never replays writes", a
     let reads = 0;
     let emptyVault = false;
     let hangVault = false;
+    let absentBot = false;
+    let botValue = "vault-test-value";
     globalThis.fetch = async (input, init) => {
       const url = new URL(String(input));
       assertEquals(url.pathname, "/rest/v1/rpc/get_vault_secret");
@@ -52,10 +86,11 @@ Deno.test("main router isolates dependency failures and never replays writes", a
       }
       if (emptyVault) return Response.json(null);
       const name = JSON.parse(init.body).secret_name;
+      if (absentBot && name === "BOT_TOKEN") return Response.json(null);
       if (name === "ADMIN_CHAT_ID") {
         return Response.json({message: "invalid ciphertext"}, {status: 400});
       }
-      return Response.json(name === "BOT_TOKEN" ? "vault-test-value" :
+      return Response.json(name === "BOT_TOKEN" ? botValue :
         name === "GROQ_API_KEY" ? "vault-override-test-value" : null);
     };
     let workers = 0;
@@ -158,13 +193,18 @@ Deno.test("main router isolates dependency failures and never replays writes", a
     hangVault = false;
     emptyVault = false;
     const beforePreload = reads;
-    await Promise.all(Array.from({length: 12}, () => vault.loadAllSecrets()));
+    const loads = await Promise.all(Array.from({length: 12}, () => vault.loadAllSecrets()));
+    assertEquals(loads.every(Boolean), true);
     assertEquals(reads - beforePreload, VAULT_PRELOAD_NAMES.length);
     assertEquals(vault.getSecretSync("BOT_TOKEN"), "vault-test-value");
     hangVault = true;
     const preloadStarted = performance.now();
-    await vault.loadAllSecrets();
+    assertEquals(await vault.loadAllSecrets(), false);
     assertEquals(performance.now() - preloadStarted < 2000, true);
+    // A failed preload is retried, but not on every request.
+    const afterHungPreload = reads;
+    assertEquals(await vault.loadAllSecrets(), false);
+    assertEquals(reads, afterHungPreload);
     assertEquals(await vault.getSecret("ABSENT_TEST_SECRET"), undefined);
     hangVault = false;
     Date.now = () => now + 18 * 60 * 1000;
@@ -173,6 +213,35 @@ Deno.test("main router isolates dependency failures and never replays writes", a
     assertEquals(refreshed.every(value => value === "vault-test-value"), true);
     assertEquals(await vault.getSecret("BOT_TOKEN"), "vault-test-value");
     assertEquals(reads - beforeIndividualRefresh, 1);
+    // A hung Vault costs one timeout, not one per read: the stale value is
+    // served while the name is backed off.
+    hangVault = true;
+    Date.now = () => now + 24 * 60 * 1000;
+    const beforeBackoff = reads;
+    assertEquals(await vault.getSecret("BOT_TOKEN"), "vault-test-value");
+    assertEquals(reads - beforeBackoff, 1);
+    assertEquals(await vault.getSecret("BOT_TOKEN"), "vault-test-value");
+    assertEquals(reads - beforeBackoff, 1);
+    hangVault = false;
+    // A deleted secret must not stay in the cache that getSecretSync serves.
+    absentBot = true;
+    Date.now = () => now + 30 * 60 * 1000;
+    assertEquals(await vault.getSecret("BOT_TOKEN"), undefined);
+    assertEquals(vault.getSecretSync("BOT_TOKEN"), undefined);
+    absentBot = false;
+    // An absent read must not cache the env fallback: a restored Vault value
+    // has to be visible on the next read, not masked for the TTL.
+    Deno.env.set("BOT_TOKEN", "env-old");
+    assertEquals(await vault.getSecret("BOT_TOKEN"), "vault-test-value");
+    absentBot = true;
+    Date.now = () => now + 36 * 60 * 1000;
+    assertEquals(await vault.getSecret("BOT_TOKEN"), "env-old");
+    botValue = "vault-new";
+    absentBot = false;
+    Date.now = () => now + 37 * 60 * 1000;
+    assertEquals(await vault.getSecret("BOT_TOKEN"), "vault-new");
+    assertEquals(vault.getSecretSync("BOT_TOKEN"), "vault-new");
+    Deno.env.delete("BOT_TOKEN");
   `;
   const result = await new Deno.Command(Deno.execPath(), {
     args: [
