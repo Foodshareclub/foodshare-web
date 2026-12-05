@@ -386,7 +386,7 @@ Deno.test("health (unreachable redis): the connection error is logged, never ech
   await withTestEnv(async () => {
     scenario = {
       secrets: [],
-      audited: { UPSTASH_REDIS_URL: REDIS_URL, UPSTASH_REDIS_TOKEN: REDIS_TOKEN },
+      audited: { UPSTASH_REDIS_REST_URL: REDIS_URL, UPSTASH_REDIS_REST_TOKEN: REDIS_TOKEN },
       // PING and all four INFO reads hit the same URL.
       endpoints: {
         [REDIS_URL]: () => networkFailure(REDIS_URL),
@@ -433,7 +433,7 @@ Deno.test("health (healthy redis): only operational metrics, no host, token or p
 
     scenario = {
       secrets: [],
-      audited: { UPSTASH_REDIS_URL: REDIS_URL, UPSTASH_REDIS_TOKEN: REDIS_TOKEN },
+      audited: { UPSTASH_REDIS_REST_URL: REDIS_URL, UPSTASH_REDIS_REST_TOKEN: REDIS_TOKEN },
       endpoints: {
         [REDIS_URL]: (body) =>
           body === `["PING"]`

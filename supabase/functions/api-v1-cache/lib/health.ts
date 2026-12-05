@@ -539,7 +539,7 @@ export async function handleGetRequest(ctx: HandlerContext): Promise<Response> {
   // `get_secret_audited` records this metadata, so a spoofable header would
   // let an anonymous caller forge or bury secret-access audit entries.
   const requestMetadata = {
-    ip_address: getClientIp(request) ?? "unknown",
+    ip_address: getClientIp(request),
     user_agent: request.headers.get("user-agent") || "unknown",
     request_id: request.headers.get("x-request-id") || "unknown",
   };
@@ -596,13 +596,13 @@ export async function handleGetRequest(ctx: HandlerContext): Promise<Response> {
   }
   const [urlResult, tokenResult] = await Promise.all([
     secretsClient.rpc("get_secret_audited", {
-      secret_name: "UPSTASH_REDIS_URL",
-      requesting_user_id: "health-check",
+      secret_name: "UPSTASH_REDIS_REST_URL",
+      requesting_user_id: null,
       request_metadata: requestMetadata,
     }),
     secretsClient.rpc("get_secret_audited", {
-      secret_name: "UPSTASH_REDIS_TOKEN",
-      requesting_user_id: "health-check",
+      secret_name: "UPSTASH_REDIS_REST_TOKEN",
+      requesting_user_id: null,
       request_metadata: requestMetadata,
     }),
   ]);
