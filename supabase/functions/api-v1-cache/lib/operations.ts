@@ -6,6 +6,7 @@
  */
 
 import { type HandlerContext, ok } from "../../_shared/api-handler.ts";
+import { getClientIp } from "../../_shared/request-ip.ts";
 import { logger } from "../../_shared/logger.ts";
 import { getSupabaseClient } from "../../_shared/supabase.ts";
 import {
@@ -137,7 +138,7 @@ export async function handleCacheOperation(
   });
 
   const requestMetadata = {
-    ip_address: ctx.request.headers.get("x-forwarded-for") || "unknown",
+    ip_address: getClientIp(ctx.request),
     user_agent: ctx.request.headers.get("user-agent") || "unknown",
     request_id: ctx.request.headers.get("x-request-id") || "unknown",
   };
@@ -148,12 +149,12 @@ export async function handleCacheOperation(
   const secretsClient = getSupabaseClient();
   const [urlResult, tokenResult] = await Promise.all([
     secretsClient.rpc("get_secret_audited", {
-      secret_name: "UPSTASH_REDIS_URL",
+      secret_name: "UPSTASH_REDIS_REST_URL",
       requesting_user_id: userId,
       request_metadata: requestMetadata,
     }),
     secretsClient.rpc("get_secret_audited", {
-      secret_name: "UPSTASH_REDIS_TOKEN",
+      secret_name: "UPSTASH_REDIS_REST_TOKEN",
       requesting_user_id: userId,
       request_metadata: requestMetadata,
     }),

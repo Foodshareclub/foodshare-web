@@ -40,9 +40,15 @@ async function withCache(
   globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     if (url.includes("/rest/v1/rpc/get_secret_audited")) {
-      const params = JSON.parse(String(init?.body ?? "{}")) as { secret_name?: string };
+      const params = JSON.parse(String(init?.body ?? "{}")) as {
+        secret_name?: string;
+        requesting_user_id?: string | null;
+        request_metadata?: { ip_address?: string | null };
+      };
+      assert(params.requesting_user_id === null || params.requesting_user_id === USER);
+      assertEquals(params.request_metadata?.ip_address, null);
       return Promise.resolve(
-        Response.json(params.secret_name === "UPSTASH_REDIS_URL" ? REDIS_URL : REDIS_TOKEN),
+        Response.json(params.secret_name === "UPSTASH_REDIS_REST_URL" ? REDIS_URL : REDIS_TOKEN),
       );
     }
     if (url.includes("/rest/v1/rpc/get_vault_secret")) {
