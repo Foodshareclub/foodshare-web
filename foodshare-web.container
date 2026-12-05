@@ -9,8 +9,13 @@ Wants=network-online.target
 Requires=foodshare-web-network.service
 
 [Container]
-Tmpfs=/app/.next/cache:rw,size=256m,mode=1777,nosuid,nodev,noexec
-Tmpfs=/app/.next/server/route-cache:rw,size=128m,mode=1777,nosuid,nodev,noexec
+# Cache tmpfs sizes, bumped 2026-12-04 (t_82ccfe47): the 128m route-cache tmpfs filled
+# to 100% (~47.7k files, ENOSPC in the container log) under production traffic, which
+# blocked Next's prerender-cache writes and made first-hit / render uncached and stall
+# past the watcher's 8s cap. 512m on both caches gives the working set room; usage is
+# bounded by the cap itself, and MemoryMax below was raised to match.
+Tmpfs=/app/.next/cache:rw,size=512m,mode=1777,nosuid,nodev,noexec
+Tmpfs=/app/.next/server/route-cache:rw,size=512m,mode=1777,nosuid,nodev,noexec
 Image=ghcr.io/foodshareclub/foodshare-web:latest
 ContainerName=foodshare-web
 # Loopback only. `3000:3000` binds 0.0.0.0, which made the origin reachable
@@ -53,7 +58,9 @@ Label=autoheal=true
 
 [Service]
 # systemd cgroup memory controls belong to the service, not the container.
-MemoryMax=1G
+# 2G (was 1G, bumped 2026-12-04 t_82ccfe47): the container runs ~1.06GB and the cache
+# tmpfs now has 1GB of headroom to grow into; host has 16Gi available.
+MemoryMax=2G
 MemoryMin=256M
 Restart=always
 TimeoutStartSec=120
