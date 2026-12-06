@@ -249,7 +249,22 @@ if (import.meta.main) {
    */
   const WORST_ROUTE_GZIP_BUDGET_KB = 475;
   const WORST_ROUTE_RAW_BUDGET_KB = 1530;
-  const SHARED_FLOOR_GZIP_BUDGET_KB = 385;
+  // 385 → 395, re-based 2026-12-06 (B-3-3) and stated here, as the CSS ceiling
+  // above was. Measured floor: 371.6 KB gzip across two independent trees on
+  // that date (9b192a80 → 371, 635a8b0e → 372, gate rounding); the November
+  // audit evidence (376) is stale. Composition of the 26 shared chunks: React +
+  // Next runtimes ~130 KB (not reducible from here), supabase-js 64.3 KB, and
+  // legitimate shell code — navbar cluster ~33 KB, radix + floating-ui ~49 KB,
+  // react-query/toast ~13 KB, next-intl ~12 KB, next-themes, zustand, lucide.
+  // The one large cut left is supabase-js: it reaches the floor only through
+  // the navbar's interactive cluster (SearchBar's useSearchSuggestions and
+  // NotificationCenter), and deferring those changes when the bell badge, chat
+  // unread count and search suggestions become live — a UX-timing refactor that
+  // wants its own review, not a squeeze at the end of a headroom card. 395 is
+  // actual ÷ 0.95 rounded up to the 5 KB convention, restoring the ≥5% headroom
+  // B-3-3 asks for. Ratchet: lower this again by hand when the navbar
+  // supabase deferral lands.
+  const SHARED_FLOOR_GZIP_BUDGET_KB = 395;
   const GLOBAL_CSS_RAW_BUDGET_KB = 495;
 
   const BUDGETS: Budget[] = [
