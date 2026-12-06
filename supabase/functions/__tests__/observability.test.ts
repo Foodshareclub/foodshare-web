@@ -15,6 +15,9 @@ import {
 } from "../_shared/performance.ts";
 import { formatPrometheusMetrics } from "../_shared/prometheus.ts";
 import {
+  generatePrometheusMetrics as generateApiPrometheusMetrics,
+} from "../api-v1-metrics/lib/prometheus.ts";
+import {
   getMetricsSummary as getDatabaseMetricsSummary,
   summarizeMetricsWindow,
 } from "../_shared/metrics.ts";
@@ -222,6 +225,15 @@ Deno.test("summarizeMetricsWindow: keeps a window that has rows", () => {
   });
 });
 
+Deno.test("getMetricsSummary: an injected zero-row window is unavailable", async () => {
+  const summary = await getDatabaseMetricsSummary(
+    5,
+    metricsClient({ total_requests: 0, error_rate: 0 }, 0),
+  );
+
+  assertEquals(summary, null);
+});
+
 Deno.test("getMetricsSummary: reports windows that contain client-reported rows", async () => {
   const summary = await getDatabaseMetricsSummary(
     5,
@@ -229,6 +241,40 @@ Deno.test("getMetricsSummary: reports windows that contain client-reported rows"
   );
 
   assertEquals(summary, { errorRate: 25.5, p95Latency: 120, totalRequests: 4 });
+});
+
+function apiMetricsStats(
+  requestMetricsAvailable: boolean,
+): Parameters<typeof generateApiPrometheusMetrics>[1] {
+  return {
+    errorRate5m: 0,
+    errorRate1h: 0,
+    errorRate24h: 0,
+    activeUsers5m: 0,
+    activeUsers1h: 0,
+    activeUsers24h: 0,
+    requestCount5m: 0,
+    requestCount1h: 0,
+    requestCount24h: 0,
+    requestMetricsAvailable,
+  };
+}
+
+Deno.test("api-v1-metrics: omits request families when client telemetry is unavailable", () => {
+  const output = generateApiPrometheusMetrics([], apiMetricsStats(false));
+
+  assertEquals(output.includes("foodshare_request_metrics_available 0"), true);
+  assertEquals(output.includes("foodshare_request_count"), false);
+  assertEquals(output.includes("foodshare_error_rate"), false);
+});
+
+Deno.test("api-v1-metrics: exports request families in percent when telemetry is available", () => {
+  const output = generateApiPrometheusMetrics([], apiMetricsStats(true));
+
+  assertEquals(output.includes("foodshare_request_metrics_available 1"), true);
+  assertEquals(output.includes('foodshare_request_count{window="5m"} 0'), true);
+  assertEquals(output.includes('foodshare_error_rate{window="5m"} 0'), true);
+  assertEquals(output.includes("Error rate as percent (0-100)"), true);
 });
 
 // =============================================================================

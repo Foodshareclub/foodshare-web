@@ -28,6 +28,11 @@ export interface MetricsResponse {
     last1Hour: number;
     last24Hours: number;
   };
+  /**
+   * False means the client-reported request table has no rows in the last
+   * 24h: `errorRate` and `requestCount` are fallback zeroes, not measurements.
+   */
+  requestMetricsAvailable: boolean;
   activeUsers: {
     last5Min: number;
     last1Hour: number;
@@ -47,4 +52,5 @@ export interface MetricsStats {
   requestCount5m: number;
   requestCount1h: number;
   requestCount24h: number;
+  requestMetricsAvailable: boolean;
 }

@@ -22,11 +22,11 @@ export interface MetricsWindowSummary {
  * Summarize one aggregate window, or return null when it has no rows.
  *
  * The only writer of `metrics.api_requests` is `public.record_request`, which
- * client apps call; the edge layer never records its own traffic there. An
- * empty window therefore does not mean "the API served no requests" — it
- * means there is no client-reported telemetry to summarize. Returning zeroes
- * would make /full publish a measured-looking zero that the Prometheus request
- * counters contradict in the same minute.
+ * client apps are intended to call; the edge layer never records its own
+ * traffic there. An empty window therefore does not mean "the API served no
+ * requests" — it means there is no client-reported telemetry to summarize.
+ * Returning zeroes would make /full publish a measured-looking zero that the
+ * Prometheus request counters contradict in the same minute.
  */
 export function summarizeMetricsWindow(
   row: { total_requests: number; error_rate: number } | undefined,
@@ -50,12 +50,17 @@ export function summarizeMetricsWindow(
  */
 export async function getMetricsSummary(
   minutes: number = 5,
-  client: ReturnType<typeof getSupabaseClient> = getSupabaseClient(),
+  client?: ReturnType<typeof getSupabaseClient>,
 ): Promise<MetricsWindowSummary | null> {
   try {
+    // Resolve the default client inside the try: a missing SUPABASE_URL or
+    // service-role key is an unavailable measurement, and this function's
+    // contract is null — not a rejected promise.
+    const supabase = client ?? getSupabaseClient();
+
     const [errorRateResult, p95Result] = await Promise.all([
-      client.rpc("get_error_rate", { p_minutes: minutes }),
-      client.rpc("get_p95_latency", { p_minutes: minutes }),
+      supabase.rpc("get_error_rate", { p_minutes: minutes }),
+      supabase.rpc("get_p95_latency", { p_minutes: minutes }),
     ]);
 
     if (errorRateResult.error || p95Result.error) {

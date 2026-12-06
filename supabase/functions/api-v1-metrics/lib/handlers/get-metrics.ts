@@ -9,7 +9,7 @@ import { type HandlerContext, ok } from "../../../_shared/api-handler.ts";
 import { ForbiddenError } from "../../../_shared/errors.ts";
 import type { createHealthHandler } from "../../../_shared/health-handler.ts";
 import { logger } from "../../../_shared/logger.ts";
-import { getActiveUsers, getErrorRate, getRequestCount } from "../queries.ts";
+import { getActiveUsers, getErrorRate, getRequestCount, hasRequestTelemetry } from "../queries.ts";
 import { generatePrometheusMetrics } from "../prometheus.ts";
 import type { MetricsQuery } from "../schemas.ts";
 import type { MetricsResponse, WebVitalsSummary } from "../types.ts";
@@ -59,6 +59,7 @@ export async function handleGetMetrics(
     requestCount5m,
     requestCount1h,
     requestCount24h,
+    requestMetricsAvailable,
   ] = await Promise.all([
     supabase.rpc("get_web_vitals_summary", { p_hours: 24 }),
     getErrorRate(supabase, 5),
@@ -70,6 +71,7 @@ export async function handleGetMetrics(
     getRequestCount(supabase, 5),
     getRequestCount(supabase, 60),
     getRequestCount(supabase, 1440),
+    hasRequestTelemetry(supabase),
   ]);
 
   if (webVitalsResult.error) {
@@ -96,6 +98,7 @@ export async function handleGetMetrics(
         last1Hour: requestCount1h,
         last24Hours: requestCount24h,
       },
+      requestMetricsAvailable,
       activeUsers: {
         last5Min: activeUsers5m,
         last1Hour: activeUsers1h,
@@ -120,6 +123,7 @@ export async function handleGetMetrics(
     requestCount5m,
     requestCount1h,
     requestCount24h,
+    requestMetricsAvailable,
   });
 
   logger.info("Metrics exported", {

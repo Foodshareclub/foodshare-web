@@ -24,6 +24,11 @@ export async function checkErrorRate(
     const metrics = Array.isArray(data) ? data[0] : data;
     if (!metrics) return null;
 
+    // `get_error_rate` returns one row with zeroes even when the client-request
+    // table has no rows. That zero is a fallback, not a measured 0% error
+    // rate, so there is nothing to compare against the threshold.
+    if ((Number(metrics.total_requests) || 0) === 0) return null;
+
     const errorRate = parseFloat(String(metrics.error_rate || 0));
 
     if (errorRate > thresholds.errorRatePercent) {
@@ -54,12 +59,20 @@ export async function checkLatency(
   thresholds: AlertThresholds,
 ): Promise<AlertCondition | null> {
   try {
-    const { data, error } = await supabase.rpc("get_p95_latency", {
-      p_minutes: 5,
-    });
-    if (error) return null;
+    const [latency, requests] = await Promise.all([
+      supabase.rpc("get_p95_latency", { p_minutes: 5 }),
+      supabase.rpc("get_error_rate", { p_minutes: 5 }),
+    ]);
+    if (latency.error || requests.error) return null;
 
-    const p95 = typeof data === "number" ? data : 0;
+    // A p95 computed from an empty client-request window is 0ms, not a fast
+    // service. Require at least one reported request in the same window.
+    const requestRow = (Array.isArray(requests.data) ? requests.data[0] : requests.data) as {
+      total_requests?: number;
+    } | undefined;
+    if ((Number(requestRow?.total_requests) || 0) === 0) return null;
+
+    const p95 = typeof latency.data === "number" ? latency.data : 0;
 
     if (p95 > thresholds.p95LatencyMs) {
       return {

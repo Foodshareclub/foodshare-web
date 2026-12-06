@@ -76,19 +76,34 @@ export function generatePrometheusMetrics(
     );
   }
 
-  // Error rates
+  // Request telemetry availability. The request-count and error-rate families
+  // come only from client-reported rows; when the source has no rows their
+  // zero fallbacks are unknown values and are omitted rather than exported as
+  // measured zeroes. The availability gauge lets a scraper alert on absence.
   lines.push("");
-  lines.push("# HELP foodshare_error_rate Error rate as decimal (0-1)");
-  lines.push("# TYPE foodshare_error_rate gauge");
   lines.push(
-    `foodshare_error_rate{window="5m"} ${stats.errorRate5m} ${timestamp}`,
+    "# HELP foodshare_request_metrics_available Whether client request telemetry has rows in the last 24h (1) or not (0)",
   );
+  lines.push("# TYPE foodshare_request_metrics_available gauge");
   lines.push(
-    `foodshare_error_rate{window="1h"} ${stats.errorRate1h} ${timestamp}`,
+    `foodshare_request_metrics_available ${stats.requestMetricsAvailable ? 1 : 0} ${timestamp}`,
   );
-  lines.push(
-    `foodshare_error_rate{window="24h"} ${stats.errorRate24h} ${timestamp}`,
-  );
+
+  if (stats.requestMetricsAvailable) {
+    // Error rates
+    lines.push("");
+    lines.push("# HELP foodshare_error_rate Error rate as percent (0-100)");
+    lines.push("# TYPE foodshare_error_rate gauge");
+    lines.push(
+      `foodshare_error_rate{window="5m"} ${stats.errorRate5m} ${timestamp}`,
+    );
+    lines.push(
+      `foodshare_error_rate{window="1h"} ${stats.errorRate1h} ${timestamp}`,
+    );
+    lines.push(
+      `foodshare_error_rate{window="24h"} ${stats.errorRate24h} ${timestamp}`,
+    );
+  }
 
   // Active users
   lines.push("");
@@ -104,19 +119,23 @@ export function generatePrometheusMetrics(
     `foodshare_active_users{window="24h"} ${stats.activeUsers24h} ${timestamp}`,
   );
 
-  // Request counts
-  lines.push("");
-  lines.push("# HELP foodshare_request_count Total API requests");
-  lines.push("# TYPE foodshare_request_count gauge");
-  lines.push(
-    `foodshare_request_count{window="5m"} ${stats.requestCount5m} ${timestamp}`,
-  );
-  lines.push(
-    `foodshare_request_count{window="1h"} ${stats.requestCount1h} ${timestamp}`,
-  );
-  lines.push(
-    `foodshare_request_count{window="24h"} ${stats.requestCount24h} ${timestamp}`,
-  );
+  if (stats.requestMetricsAvailable) {
+    // Request counts
+    lines.push("");
+    lines.push(
+      "# HELP foodshare_request_count Client-reported API requests",
+    );
+    lines.push("# TYPE foodshare_request_count gauge");
+    lines.push(
+      `foodshare_request_count{window="5m"} ${stats.requestCount5m} ${timestamp}`,
+    );
+    lines.push(
+      `foodshare_request_count{window="1h"} ${stats.requestCount1h} ${timestamp}`,
+    );
+    lines.push(
+      `foodshare_request_count{window="24h"} ${stats.requestCount24h} ${timestamp}`,
+    );
+  }
 
   // Service info
   lines.push("");

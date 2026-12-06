@@ -10,6 +10,33 @@ import type { getSupabaseClient } from "../../_shared/supabase.ts";
 
 type Supabase = ReturnType<typeof getSupabaseClient>;
 
+/**
+ * Whether the client-reported request table has rows in the window.
+ *
+ * `false` means "there is no telemetry to measure" (empty or unreadable), not
+ * "the API served zero requests". The request-count and error-rate fallbacks
+ * below are zeroes; callers use this flag to mark those values unavailable
+ * instead of presenting a fallback as a measurement.
+ */
+export async function hasRequestTelemetry(
+  supabase: Supabase,
+  minutes: number = 1440,
+): Promise<boolean> {
+  try {
+    const since = new Date(Date.now() - minutes * 60 * 1000).toISOString();
+    const { count, error } = await supabase
+      .schema("metrics")
+      .from("api_requests")
+      .select("id", { count: "exact", head: true })
+      .gte("created_at", since);
+
+    if (error) return false;
+    return (count ?? 0) > 0;
+  } catch {
+    return false;
+  }
+}
+
 export async function getErrorRate(
   supabase: Supabase,
   minutes: number,
