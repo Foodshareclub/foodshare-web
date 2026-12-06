@@ -12,22 +12,50 @@
 import { getSupabaseClient } from "./supabase.ts";
 import { logger } from "./logger.ts";
 
+export interface MetricsWindowSummary {
+  errorRate: number;
+  p95Latency: number;
+  totalRequests: number;
+}
+
+/**
+ * Summarize one aggregate window, or return null when it has no rows.
+ *
+ * The only writer of `metrics.api_requests` is `public.record_request`, which
+ * client apps call; the edge layer never records its own traffic there. An
+ * empty window therefore does not mean "the API served no requests" — it
+ * means there is no client-reported telemetry to summarize. Returning zeroes
+ * would make /full publish a measured-looking zero that the Prometheus request
+ * counters contradict in the same minute.
+ */
+export function summarizeMetricsWindow(
+  row: { total_requests: number; error_rate: number } | undefined,
+  p95Latency: number | null | undefined,
+): MetricsWindowSummary | null {
+  const totalRequests = Number(row?.total_requests) || 0;
+
+  if (totalRequests === 0) {
+    return null;
+  }
+
+  return {
+    errorRate: Number(row?.error_rate) || 0,
+    p95Latency: Number(p95Latency) || 0,
+    totalRequests,
+  };
+}
+
 /**
  * Get metrics summary from database
  */
-export async function getMetricsSummary(minutes: number = 5): Promise<
-  {
-    errorRate: number;
-    p95Latency: number;
-    totalRequests: number;
-  } | null
-> {
+export async function getMetricsSummary(
+  minutes: number = 5,
+  client: ReturnType<typeof getSupabaseClient> = getSupabaseClient(),
+): Promise<MetricsWindowSummary | null> {
   try {
-    const supabase = getSupabaseClient();
-
     const [errorRateResult, p95Result] = await Promise.all([
-      supabase.rpc("get_error_rate", { p_minutes: minutes }),
-      supabase.rpc("get_p95_latency", { p_minutes: minutes }),
+      client.rpc("get_error_rate", { p_minutes: minutes }),
+      client.rpc("get_p95_latency", { p_minutes: minutes }),
     ]);
 
     if (errorRateResult.error || p95Result.error) {
@@ -37,15 +65,12 @@ export async function getMetricsSummary(minutes: number = 5): Promise<
       return null;
     }
 
-    const errorData = (errorRateResult.data?.[0] as
-      | { total_requests: number; error_rate: number }
-      | undefined) || { total_requests: 0, error_rate: 0 };
-
-    return {
-      errorRate: Number(errorData.error_rate) || 0,
-      p95Latency: p95Result.data || 0,
-      totalRequests: Number(errorData.total_requests) || 0,
-    };
+    return summarizeMetricsWindow(
+      errorRateResult.data?.[0] as
+        | { total_requests: number; error_rate: number }
+        | undefined,
+      p95Result.data as number | null | undefined,
+    );
   } catch (error) {
     logger.error("Failed to get metrics summary:", { error });
     return null;

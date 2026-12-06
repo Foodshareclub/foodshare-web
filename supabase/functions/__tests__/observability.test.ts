@@ -14,6 +14,10 @@ import {
   startSpan,
 } from "../_shared/performance.ts";
 import { formatPrometheusMetrics } from "../_shared/prometheus.ts";
+import {
+  getMetricsSummary as getDatabaseMetricsSummary,
+  summarizeMetricsWindow,
+} from "../_shared/metrics.ts";
 import { clearContext, createContext } from "../_shared/context.ts";
 import { tracedFetch } from "../_shared/traced-fetch.ts";
 
@@ -179,6 +183,52 @@ Deno.test("formatPrometheusMetrics: exports the rss gauge when memory was measur
   const output = formatPrometheusMetrics(() => memoryReading(120 * MB));
 
   assertEquals(output.includes("foodshare_memory_rss_bytes 125829120"), true);
+});
+
+// =============================================================================
+// Health metrics availability
+//
+// `metrics.api_requests` is client-reported telemetry: the edge layer never
+// writes its own requests to it. A zero-row window is therefore not a
+// measurement of API traffic, and /full must not publish it as a zero.
+// =============================================================================
+
+type MetricsClient = NonNullable<Parameters<typeof getDatabaseMetricsSummary>[1]>;
+
+function metricsClient(
+  row: { total_requests: number; error_rate: number } | undefined,
+  p95Latency: number,
+): MetricsClient {
+  return {
+    rpc: (name: string) =>
+      Promise.resolve(
+        name === "get_error_rate"
+          ? { data: row ? [row] : [], error: null }
+          : { data: p95Latency, error: null },
+      ),
+  } as unknown as MetricsClient;
+}
+
+Deno.test("summarizeMetricsWindow: a zero-row window is unavailable, not zero traffic", () => {
+  assertEquals(summarizeMetricsWindow({ total_requests: 0, error_rate: 0 }, 0), null);
+  assertEquals(summarizeMetricsWindow(undefined, 0), null);
+});
+
+Deno.test("summarizeMetricsWindow: keeps a window that has rows", () => {
+  assertEquals(summarizeMetricsWindow({ total_requests: 4, error_rate: 25.5 }, 120), {
+    errorRate: 25.5,
+    p95Latency: 120,
+    totalRequests: 4,
+  });
+});
+
+Deno.test("getMetricsSummary: reports windows that contain client-reported rows", async () => {
+  const summary = await getDatabaseMetricsSummary(
+    5,
+    metricsClient({ total_requests: 4, error_rate: 25.5 }, 120),
+  );
+
+  assertEquals(summary, { errorRate: 25.5, p95Latency: 120, totalRequests: 4 });
 });
 
 // =============================================================================
