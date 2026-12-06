@@ -105,19 +105,21 @@ export function generatePrometheusMetrics(
     );
   }
 
-  // Active users
-  lines.push("");
-  lines.push("# HELP foodshare_active_users Number of active users");
-  lines.push("# TYPE foodshare_active_users gauge");
-  lines.push(
-    `foodshare_active_users{window="5m"} ${stats.activeUsers5m} ${timestamp}`,
-  );
-  lines.push(
-    `foodshare_active_users{window="1h"} ${stats.activeUsers1h} ${timestamp}`,
-  );
-  lines.push(
-    `foodshare_active_users{window="24h"} ${stats.activeUsers24h} ${timestamp}`,
-  );
+  if (stats.activeUsersAvailable) {
+    // Active users
+    lines.push("");
+    lines.push("# HELP foodshare_active_users Number of active users");
+    lines.push("# TYPE foodshare_active_users gauge");
+    lines.push(
+      `foodshare_active_users{window="5m"} ${stats.activeUsers5m} ${timestamp}`,
+    );
+    lines.push(
+      `foodshare_active_users{window="1h"} ${stats.activeUsers1h} ${timestamp}`,
+    );
+    lines.push(
+      `foodshare_active_users{window="24h"} ${stats.activeUsers24h} ${timestamp}`,
+    );
+  }
 
   if (stats.requestMetricsAvailable) {
     // Request counts

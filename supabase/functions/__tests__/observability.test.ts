@@ -246,6 +246,7 @@ Deno.test("getMetricsSummary: reports windows that contain client-reported rows"
 
 function apiMetricsStats(
   requestMetricsAvailable: boolean,
+  activeUsersAvailable: boolean = true,
 ): Parameters<typeof generateApiPrometheusMetrics>[1] {
   return {
     errorRate5m: 0,
@@ -258,6 +259,7 @@ function apiMetricsStats(
     requestCount1h: 0,
     requestCount24h: 0,
     requestMetricsAvailable,
+    activeUsersAvailable,
   };
 }
 
@@ -267,6 +269,12 @@ Deno.test("api-v1-metrics: omits request families when client telemetry is unava
   assertEquals(output.includes("foodshare_request_metrics_available 0"), true);
   assertEquals(output.includes("foodshare_request_count"), false);
   assertEquals(output.includes("foodshare_error_rate"), false);
+});
+
+Deno.test("api-v1-metrics: omits active users when the profile read failed", () => {
+  const output = generateApiPrometheusMetrics([], apiMetricsStats(true, false));
+
+  assertEquals(output.includes("foodshare_active_users"), false);
 });
 
 Deno.test("api-v1-metrics: exports request families in percent when telemetry is available", () => {

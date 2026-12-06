@@ -34,10 +34,11 @@ export interface MetricsResponse {
   };
   /** False when `errorRate` and `requestCount` are null rather than measured. */
   requestMetricsAvailable: boolean;
+  /** Null means the profile read failed; 0 is a measured empty window. */
   activeUsers: {
-    last5Min: number;
-    last1Hour: number;
-    last24Hours: number;
+    last5Min: number | null;
+    last1Hour: number | null;
+    last24Hours: number | null;
   };
   timestamp: string;
 }
@@ -54,4 +55,5 @@ export interface MetricsStats {
   requestCount1h: number;
   requestCount24h: number;
   requestMetricsAvailable: boolean;
+  activeUsersAvailable: boolean;
 }

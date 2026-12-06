@@ -34,7 +34,7 @@ export async function getErrorRate(
 export async function getActiveUsers(
   supabase: Supabase,
   minutes: number,
-): Promise<number> {
+): Promise<number | null> {
   try {
     const { count, error } = await supabase
       .from("profiles")
@@ -47,10 +47,10 @@ export async function getActiveUsers(
         new Date(Date.now() - minutes * 60 * 1000).toISOString(),
       );
 
-    if (error) return 0;
+    if (error) return null;
     return count || 0;
   } catch {
-    return 0;
+    return null;
   }
 }
 

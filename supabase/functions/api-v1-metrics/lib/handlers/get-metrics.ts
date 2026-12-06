@@ -94,6 +94,8 @@ export async function handleGetMetrics(
       requestCount5m,
       requestCount1h,
     ].every((value) => value !== null);
+  const activeUsersAvailable = [activeUsers5m, activeUsers1h, activeUsers24h]
+    .every((value) => value !== null);
 
   // JSON format
   if (query.format === "json") {
@@ -111,9 +113,9 @@ export async function handleGetMetrics(
       },
       requestMetricsAvailable,
       activeUsers: {
-        last5Min: activeUsers5m,
-        last1Hour: activeUsers1h,
-        last24Hours: activeUsers24h,
+        last5Min: activeUsersAvailable ? (activeUsers5m ?? 0) : null,
+        last1Hour: activeUsersAvailable ? (activeUsers1h ?? 0) : null,
+        last24Hours: activeUsersAvailable ? (activeUsers24h ?? 0) : null,
       },
       timestamp: new Date().toISOString(),
     };
@@ -128,9 +130,10 @@ export async function handleGetMetrics(
     errorRate5m: errorRate5m ?? 0,
     errorRate1h: errorRate1h ?? 0,
     errorRate24h: errorRate24h ?? 0,
-    activeUsers5m,
-    activeUsers1h,
-    activeUsers24h,
+    activeUsers5m: activeUsers5m ?? 0,
+    activeUsers1h: activeUsers1h ?? 0,
+    activeUsers24h: activeUsers24h ?? 0,
+    activeUsersAvailable,
     requestCount5m: requestCount5m ?? 0,
     requestCount1h: requestCount1h ?? 0,
     requestCount24h: requestCount24h ?? 0,
