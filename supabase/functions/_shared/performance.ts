@@ -109,6 +109,8 @@ export function clearSpans(): void {
 export interface SLICounterData {
   requestCount: number;
   errorCount: number;
+  /** Sum of observed durations, for the Prometheus histogram `_sum` sample. */
+  totalDurationMs: number;
   latencyBuckets: Record<string, number>;
 }
 
@@ -130,6 +132,7 @@ function getOrCreateSLI(handler: string): SLICounterData {
     counter = {
       requestCount: 0,
       errorCount: 0,
+      totalDurationMs: 0,
       latencyBuckets: Object.fromEntries(
         LATENCY_BUCKET_LABELS.map((l) => [l, 0]),
       ),
@@ -149,6 +152,7 @@ export function recordSLI(
 ): void {
   const counter = getOrCreateSLI(handler);
   counter.requestCount++;
+  counter.totalDurationMs += durationMs;
   if (isError) counter.errorCount++;
 
   // Increment all buckets where durationMs <= boundary (cumulative histogram)

@@ -82,7 +82,7 @@ export function generatePrometheusMetrics(
   // measured zeroes. The availability gauge lets a scraper alert on absence.
   lines.push("");
   lines.push(
-    "# HELP foodshare_request_metrics_available Whether client request telemetry has rows in the last 24h (1) or not (0)",
+    "# HELP foodshare_request_metrics_available Whether client request telemetry is available for this scrape (1) or not (0)",
   );
   lines.push("# TYPE foodshare_request_metrics_available gauge");
   lines.push(

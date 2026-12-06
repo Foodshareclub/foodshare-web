@@ -1,58 +1,33 @@
 /**
  * Metrics DB Queries
  *
- * Windowed error-rate / active-user / request-count probes with safe
- * fallbacks (return 0 rather than failing the scrape).
- * Extracted from `api-v1-metrics/index.ts` — no logic changes.
+ * Windowed error-rate / active-user / request-count probes. A failed
+ * request-telemetry read returns null, not 0: a read failure is unknown, not
+ * a measured zero-request or zero-error window. The handler folds nulls into
+ * `requestMetricsAvailable` and omits the family where it can.
+ * Extracted from `api-v1-metrics/index.ts`.
  */
 
 import type { getSupabaseClient } from "../../_shared/supabase.ts";
 
 type Supabase = ReturnType<typeof getSupabaseClient>;
 
-/**
- * Whether the client-reported request table has rows in the window.
- *
- * `false` means "there is no telemetry to measure" (empty or unreadable), not
- * "the API served zero requests". The request-count and error-rate fallbacks
- * below are zeroes; callers use this flag to mark those values unavailable
- * instead of presenting a fallback as a measurement.
- */
-export async function hasRequestTelemetry(
-  supabase: Supabase,
-  minutes: number = 1440,
-): Promise<boolean> {
-  try {
-    const since = new Date(Date.now() - minutes * 60 * 1000).toISOString();
-    const { count, error } = await supabase
-      .schema("metrics")
-      .from("api_requests")
-      .select("id", { count: "exact", head: true })
-      .gte("created_at", since);
-
-    if (error) return false;
-    return (count ?? 0) > 0;
-  } catch {
-    return false;
-  }
-}
-
 export async function getErrorRate(
   supabase: Supabase,
   minutes: number,
-): Promise<number> {
+): Promise<number | null> {
   try {
     const { data, error } = await supabase.rpc("get_error_rate", {
       p_minutes: minutes,
     });
-    if (error) return 0;
+    if (error) return null;
     // The RPC returns a single row, not a scalar: reading the rate out of
     // it keeps this consistent with `_shared/metrics.ts`, which reads the
     // same row's `error_rate` field.
     const row = data?.[0] as { error_rate: number } | undefined;
     return row?.error_rate || 0;
   } catch {
-    return 0;
+    return null;
   }
 }
 
@@ -82,7 +57,7 @@ export async function getActiveUsers(
 export async function getRequestCount(
   supabase: Supabase,
   minutes: number,
-): Promise<number> {
+): Promise<number | null> {
   try {
     const since = new Date(Date.now() - minutes * 60 * 1000).toISOString();
 
@@ -103,13 +78,13 @@ export async function getRequestCount(
         },
       );
 
-      if (rpcError) return 0;
+      if (rpcError) return null;
       // The RPC is not in the local catalog; it returns an integer count.
       return (data as unknown as number | null) || 0;
     }
 
     return count || 0;
   } catch {
-    return 0;
+    return null;
   }
 }

@@ -18,20 +18,21 @@ export interface WebVitalsSummary {
 
 export interface MetricsResponse {
   webVitals: WebVitalsSummary[];
+  /**
+   * Null means the client-reported request source is unavailable (no rows in
+   * the last 24h or a failed read). A numeric zero here is a measured window.
+   */
   errorRate: {
-    last5Min: number;
-    last1Hour: number;
-    last24Hours: number;
+    last5Min: number | null;
+    last1Hour: number | null;
+    last24Hours: number | null;
   };
   requestCount: {
-    last5Min: number;
-    last1Hour: number;
-    last24Hours: number;
+    last5Min: number | null;
+    last1Hour: number | null;
+    last24Hours: number | null;
   };
-  /**
-   * False means the client-reported request table has no rows in the last
-   * 24h: `errorRate` and `requestCount` are fallback zeroes, not measurements.
-   */
+  /** False when `errorRate` and `requestCount` are null rather than measured. */
   requestMetricsAvailable: boolean;
   activeUsers: {
     last5Min: number;

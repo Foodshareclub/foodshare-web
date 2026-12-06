@@ -53,11 +53,13 @@ export function formatPrometheusMetrics(
     }
     lines.push("");
 
-    // Latency histogram
+    // Latency histogram. Prometheus derives `_bucket`, `_sum` and `_count`
+    // from the family name in TYPE, so the TYPE line must name the family, not
+    // its `_bucket` series, and both samples must be present.
     lines.push(
-      "# HELP foodshare_http_request_duration_ms_bucket HTTP request duration in milliseconds.",
+      "# HELP foodshare_http_request_duration_ms HTTP request duration in milliseconds.",
     );
-    lines.push("# TYPE foodshare_http_request_duration_ms_bucket histogram");
+    lines.push("# TYPE foodshare_http_request_duration_ms histogram");
     for (const [handler, data] of sliCounters) {
       const sanitized = sanitizeLabel(handler);
       for (let i = 0; i < bucketBoundaries.length; i++) {
@@ -71,6 +73,12 @@ export function formatPrometheusMetrics(
       const infCount = data.latencyBuckets["leInf"] || 0;
       lines.push(
         `foodshare_http_request_duration_ms_bucket{handler="${sanitized}",le="+Inf"} ${infCount}`,
+      );
+      lines.push(
+        `foodshare_http_request_duration_ms_sum{handler="${sanitized}"} ${data.totalDurationMs}`,
+      );
+      lines.push(
+        `foodshare_http_request_duration_ms_count{handler="${sanitized}"} ${data.requestCount}`,
       );
     }
     lines.push("");

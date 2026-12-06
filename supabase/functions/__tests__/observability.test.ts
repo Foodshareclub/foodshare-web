@@ -89,6 +89,7 @@ Deno.test("recordSLI: increments request count", () => {
   assertExists(data);
   assertEquals(data.requestCount, 2);
   assertEquals(data.errorCount, 0);
+  assertEquals(data.totalDurationMs, 150);
 });
 
 Deno.test("recordSLI: increments error count for errors", () => {
@@ -305,14 +306,34 @@ Deno.test("formatPrometheusMetrics: includes valid metric names and types", () =
   assertEquals(output.endsWith("\n"), true);
 });
 
-Deno.test("formatPrometheusMetrics: includes latency histogram buckets", () => {
+Deno.test("formatPrometheusMetrics: exports a valid latency histogram", () => {
   recordSLI("test-prom-hist", 250, false);
   const output = formatPrometheusMetrics();
+  assertEquals(
+    output.includes("# TYPE foodshare_http_request_duration_ms histogram"),
+    true,
+  );
+  assertEquals(
+    output.includes("# TYPE foodshare_http_request_duration_ms_bucket"),
+    false,
+  );
   assertEquals(
     output.includes("foodshare_http_request_duration_ms_bucket"),
     true,
   );
   assertEquals(output.includes('le="+Inf"'), true);
+  assertEquals(
+    output.includes(
+      'foodshare_http_request_duration_ms_sum{handler="test-prom-hist"} 250',
+    ),
+    true,
+  );
+  assertEquals(
+    output.includes(
+      'foodshare_http_request_duration_ms_count{handler="test-prom-hist"} 1',
+    ),
+    true,
+  );
 });
 
 Deno.test("formatPrometheusMetrics: includes error severity breakdown", () => {
