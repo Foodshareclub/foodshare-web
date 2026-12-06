@@ -7,14 +7,19 @@
  * @see https://prometheus.io/docs/instrumenting/exposition_formats/
  */
 
-import { getSLIBucketBoundaries, getSLICounters } from "./performance.ts";
+import { getSLIBucketBoundaries, getSLICounters, hasUsableRss } from "./performance.ts";
 import { getErrorStats } from "./error-tracking.ts";
 import { getAllCircuitStatuses } from "./circuit-breaker.ts";
 
 /**
  * Format all metrics in Prometheus text exposition format.
+ *
+ * The memory reading is injectable so the runtime's unavailable-rss case can
+ * be tested; a developer machine always reports a real resident set size.
  */
-export function formatPrometheusMetrics(): string {
+export function formatPrometheusMetrics(
+  readMemoryUsage: () => Deno.MemoryUsage = () => Deno.memoryUsage(),
+): string {
   const lines: string[] = [];
 
   // SLI Counters
@@ -112,17 +117,22 @@ export function formatPrometheusMetrics(): string {
 
   // Memory usage
   try {
-    const mem = Deno.memoryUsage();
+    const mem = readMemoryUsage();
     lines.push(
       "# HELP foodshare_memory_heap_used_bytes Heap memory used in bytes.",
     );
     lines.push("# TYPE foodshare_memory_heap_used_bytes gauge");
     lines.push(`foodshare_memory_heap_used_bytes ${mem.heapUsed}`);
     lines.push("");
-    lines.push("# HELP foodshare_memory_rss_bytes Resident set size in bytes.");
-    lines.push("# TYPE foodshare_memory_rss_bytes gauge");
-    lines.push(`foodshare_memory_rss_bytes ${mem.rss}`);
-    lines.push("");
+    // Supabase's edge runtime reports rss as 0. Exporting that would publish a
+    // constant zero as a memory reading; omitting the sample is the truthful
+    // signal that this runtime did not measure it.
+    if (hasUsableRss(mem.rss)) {
+      lines.push("# HELP foodshare_memory_rss_bytes Resident set size in bytes.");
+      lines.push("# TYPE foodshare_memory_rss_bytes gauge");
+      lines.push(`foodshare_memory_rss_bytes ${mem.rss}`);
+      lines.push("");
+    }
   } catch {
     // Memory usage may not be available in all environments
   }

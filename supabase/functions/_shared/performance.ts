@@ -459,21 +459,44 @@ export interface MemoryStats {
   heapUsed: number;
   heapTotal: number;
   external: number;
-  rss: number;
+  /**
+   * Resident set size in MB, when the runtime measured one.
+   *
+   * Supabase's edge runtime returns `Deno.memoryUsage().rss === 0`. Reporting
+   * that as a reading claims the process has no resident memory on every
+   * response, and a constant zero is indistinguishable from a broken probe.
+   * The field is therefore absent when the runtime did not measure it; an
+   * absent field says "not available", which is the truthful answer.
+   */
+  rss?: number;
 }
 
 /**
- * Get current memory usage
+ * Whether a reported resident set size is a measurement rather than the
+ * runtime's "not available" zero.
  */
-export function getMemoryStats(): MemoryStats {
-  const memUsage = Deno.memoryUsage();
+export function hasUsableRss(rss: number): boolean {
+  return Number.isFinite(rss) && rss > 0;
+}
 
-  return {
+/**
+ * Get current memory usage in MB.
+ *
+ * The reading is injectable so the runtime's unavailable-rss case can be
+ * tested; a developer machine always reports a real resident set size.
+ */
+export function getMemoryStats(memUsage: Deno.MemoryUsage = Deno.memoryUsage()): MemoryStats {
+  const stats: MemoryStats = {
     heapUsed: Math.round(memUsage.heapUsed / 1024 / 1024), // MB
     heapTotal: Math.round(memUsage.heapTotal / 1024 / 1024), // MB
     external: Math.round(memUsage.external / 1024 / 1024), // MB
-    rss: Math.round(memUsage.rss / 1024 / 1024), // MB
   };
+
+  if (hasUsableRss(memUsage.rss)) {
+    stats.rss = Math.round(memUsage.rss / 1024 / 1024); // MB
+  }
+
+  return stats;
 }
 
 /**

@@ -7,6 +7,7 @@
 import { assertEquals, assertExists } from "@std/assert";
 import {
   clearSpans,
+  getMemoryStats,
   getSLICounters,
   getSpans,
   recordSLI,
@@ -132,6 +133,52 @@ Deno.test("recordSLI: latency buckets assigned correctly for slow request", () =
   assertEquals(data.latencyBuckets["le1000"], 0);
   assertEquals(data.latencyBuckets["le3000"], 0);
   assertEquals(data.latencyBuckets["leInf"], 1);
+});
+
+// =============================================================================
+// Memory telemetry
+//
+// Supabase's edge runtime returns `rss: 0` from `Deno.memoryUsage()`. The
+// health payload and the Prometheus export must not publish that as a reading:
+// a constant zero says "no resident memory" and is indistinguishable from a
+// probe that stopped working.
+// =============================================================================
+
+const MB = 1024 * 1024;
+
+function memoryReading(rss: number): Deno.MemoryUsage {
+  return { rss, heapTotal: 20 * MB, heapUsed: 12 * MB, external: 3 * MB };
+}
+
+Deno.test("getMemoryStats: omits rss when the runtime did not measure one", () => {
+  const stats = getMemoryStats(memoryReading(0));
+
+  // The old behaviour returned `rss: 0`, which this assertion rejects.
+  assertEquals("rss" in stats, false);
+  // The measured fields are unchanged by the omission.
+  assertEquals(stats.heapUsed, 12);
+  assertEquals(stats.heapTotal, 20);
+  assertEquals(stats.external, 3);
+});
+
+Deno.test("getMemoryStats: reports rss when the runtime measured one", () => {
+  const stats = getMemoryStats(memoryReading(120 * MB));
+
+  assertEquals(stats.rss, 120);
+});
+
+Deno.test("formatPrometheusMetrics: omits the rss gauge when memory was not measured", () => {
+  const output = formatPrometheusMetrics(() => memoryReading(0));
+
+  assertEquals(output.includes("foodshare_memory_rss_bytes"), false);
+  // The rest of the memory section survives, so the absence is specific.
+  assertEquals(output.includes("foodshare_memory_heap_used_bytes 12582912"), true);
+});
+
+Deno.test("formatPrometheusMetrics: exports the rss gauge when memory was measured", () => {
+  const output = formatPrometheusMetrics(() => memoryReading(120 * MB));
+
+  assertEquals(output.includes("foodshare_memory_rss_bytes 125829120"), true);
 });
 
 // =============================================================================
