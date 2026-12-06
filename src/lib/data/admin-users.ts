@@ -221,3 +221,25 @@ export async function getUserStats(): Promise<UserStats> {
     newThisWeek: newThisWeek ?? 0,
   };
 }
+
+/**
+ * Assign a role to a user (upsert on profile_id + role_id).
+ *
+ * The write goes through the admin client on purpose: `user_roles` has no
+ * INSERT/UPSERT policy for user sessions — `user_roles_admin_manage` is
+ * `WITH CHECK (false)`, and the select-own policy's comment is explicit that
+ * "Admin operations require service role client." A user-session client
+ * cannot write another user's role assignment; RLS rejects the upsert.
+ *
+ * Precondition: the caller has already verified admin access (the admin
+ * server actions guard with `checkUserIsAdmin()` before calling this).
+ */
+export async function assignUserRole(profileId: string, roleId: string): Promise<{ error: string | null }> {
+  const supabase = createAdminClient();
+
+  const { error } = await supabase
+    .from("user_roles")
+    .upsert({ profile_id: profileId, role_id: roleId }, { onConflict: "profile_id,role_id" });
+
+  return { error: error?.message ?? null };
+}

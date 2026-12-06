@@ -6,12 +6,13 @@
  * - Zod schema validation
  * - Type-safe action results
  * - Audit logging
- * - Proper admin auth via user_roles
+ * - Proper admin auth via the shared checkUserIsAdmin helper
  * - Dual-mode routing (Edge Functions when enabled)
  */
 
 import { banUserAPI, unbanUserAPI, updateUserRoleAPI } from "@/lib/api";
 import { checkUserIsAdmin } from "@/lib/data/admin-check";
+import { assignUserRole } from "@/lib/data/admin-users";
 import { invalidateTag } from "@/lib/data/cache-invalidation";
 import { CACHE_TAGS } from "@/lib/data/cache-keys";
 import { type ServerActionResult, serverActionError, successVoid } from "@/lib/errors";
@@ -383,14 +384,14 @@ export async function updateUserRole(userId: string, role: string): Promise<Serv
       return serverActionError(`Role '${role}' not found`, "NOT_FOUND");
     }
 
-    // Insert into user_roles (upsert to avoid duplicates)
-    const { error } = await supabase
-      .from("user_roles")
-      .upsert({ profile_id: userId, role_id: roleData.id }, { onConflict: "profile_id,role_id" });
+    // Role assignment goes through the data layer's admin-client helper:
+    // RLS rejects writes to the role-assignment table from user sessions,
+    // so the upsert must not run on the user-session client.
+    const { error } = await assignUserRole(userId, roleData.id);
 
     if (error) {
       console.error("Failed to update user role:", error);
-      return serverActionError(error.message, "DATABASE_ERROR");
+      return serverActionError(error, "DATABASE_ERROR");
     }
 
     // Audit log
