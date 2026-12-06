@@ -342,6 +342,7 @@ function serves(fn: string, path: string, readable: boolean): boolean {
 
 interface CronTarget {
   schedule: string;
+  jobName: string;
   function: string;
   path: string;
   url: string;
@@ -354,7 +355,13 @@ function cronTargets(): CronTarget[] {
       const m of job.command.matchAll(/["'`]([^"'`]*?functions\/v1\/([a-z0-9-]+)([^"'`]*))["'`]/g)
     ) {
       const path = (m[3] || "/").split("?")[0].replace(/\/+$/, "") || "/";
-      out.push({ schedule: job.schedule, function: m[2], path, url: m[1] });
+      out.push({
+        schedule: job.schedule,
+        jobName: job.jobName,
+        function: m[2],
+        path,
+        url: m[1],
+      });
     }
   }
   return out;
@@ -531,33 +538,37 @@ Deno.test("contract: every scheduled job posts to a path its function serves", (
 });
 
 Deno.test("contract: no two scheduled jobs do the same work", () => {
-  // Six of the dead entries above are a rename's leftovers, and the way to
-  // tell a leftover from a genuine schedule is that the same endpoint appears
-  // twice under two names. Checking for that is what stops the next rename
-  // leaving the same debris: a duplicate is visible as a duplicate rather than
-  // as six dead jobs nobody attributes to one change.
+  // The F-015 shape: one endpoint scheduled twice under two job names
+  // (`backfill-untranslated-challenges` and `backfill-challenge-translations`
+  // both posting to `api-v1-localization/backfill-challenges`). The first
+  // version of this check grouped by path but collected *function* names, so
+  // two jobs pointing at the same function were invisible to it — the rename
+  // debris ran twice per tick while the suite stayed green. Count the job
+  // names per path instead: two names on one path means the same work runs
+  // twice, whether the second name is a rename leftover or a genuine double
+  // schedule. `20261118000002_unschedule_duplicate_cron_jobs.sql` cleared the
+  // first generation of this debris; this check is what stops the next rename
+  // leaving the same.
   const byPath = new Map<string, Set<string>>();
   for (const t of cronTargets()) {
     const set = byPath.get(t.path) ?? new Set<string>();
-    set.add(t.function);
+    set.add(t.jobName);
     byPath.set(t.path, set);
   }
 
-  // Pair up by the *file* each function dispatches, which is the stable part.
   const sameWork = [...byPath.entries()]
-    .filter(([, fns]) => fns.size > 1)
-    .map(([path, fns]) => `${path} — ${[...fns].sort().join(" and ")}`);
+    .filter(([, jobs]) => jobs.size > 1)
+    .map(([path, jobs]) => `${path} — ${[...jobs].sort().join(" and ")}`);
 
-  // This is a disclosure, not a failure: the duplicates are real and are being
-  // fixed by unscheduling the dead entries, and asserting the set is empty
-  // would fail the day it is fixed. The check is here so that a *new* duplicate
-  // is not added quietly, and so the count is written down.
+  // The set is expected to stay empty: the duplicates are fixed, and a new
+  // entry here means the same work now runs twice per tick.
   assertEquals(
     sameWork,
     [],
-    "These paths are scheduled under more than one function name. One of the " +
-      "names is dead, so this is the debris a rename leaves behind; a new " +
-      "entry here means the same work now runs twice.\n" +
+    "These paths are scheduled under more than one job name, so the work runs " +
+      "twice per tick. One of the names is usually a rename leftover; " +
+      "unschedule it by jobid, never by name, because a name is not unique in " +
+      "pg_cron.\n" +
       sameWork.map((w) => `  - ${w}`).join("\n"),
   );
 });
