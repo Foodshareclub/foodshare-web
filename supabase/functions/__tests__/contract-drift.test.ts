@@ -372,9 +372,12 @@ function cronTargets(): CronTarget[] {
  *
  * `domain-monitor-check` was the only entry. `20261118000002` unschedules it
  * (no `domain-monitor` function exists in this repository, so the job posted
- * into a 404 every six hours), which retires the pin. Domain-expiry monitoring
- * is a capability this repository does not provide; if it is wanted, implement
- * `supabase/functions/domain-monitor` and schedule it again.
+ * into a 404 every six hours), which retires the pin. The written decision
+ * that retired it — domain-expiry monitoring is not a capability this
+ * repository provides — is `docs/DOMAIN_MONITOR_DECISION_2026-12-05.md`. If
+ * the capability is ever wanted, that document is the re-entry contract:
+ * implement `supabase/functions/domain-monitor` and schedule it in the same
+ * change.
  *
  * The set stays so that the check is narrowed, not disabled: any dead target
  * fails the build unless it is named here with a reason.

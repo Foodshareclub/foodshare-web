@@ -269,7 +269,7 @@ Deno.test({
 
 Deno.test({
   name: "Products API - Integration Tests",
-  ignore: Deno.env.get("CI") !== "true", // Only run in CI with real Supabase
+  ignore: Deno.env.get("CI") !== "true", // B-1-2 documented skip: placeholder — needs a live Supabase instance + deployed Edge Function; steps make no real requests until an integration harness exists
   fn: async (t) => {
     await t.step("GET /api-v1-products - returns product list", async () => {
       // This would make a real request to the Edge Function
