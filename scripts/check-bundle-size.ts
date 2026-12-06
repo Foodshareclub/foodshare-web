@@ -219,8 +219,8 @@ if (import.meta.main) {
    * headroom worth fighting for is in the remaining ~240 KB.
    *
    * The CSS ceiling is the one that has to move for new *design*, rather than
-   * for a new dependency. 460 → 495, and the reason is worth reading before
-   * moving it again:
+   * for a new dependency. 460 → 495 → 500, and the reason is worth reading
+   * before moving it again:
    *
    *   - The growth is the homepage: a hero, a category grid, a three-step
    *     explainer and a CTA, built from gradients, layered shadows and
@@ -265,7 +265,31 @@ if (import.meta.main) {
   // B-3-3 asks for. Ratchet: lower this again by hand when the navbar
   // supabase deferral lands.
   const SHARED_FLOOR_GZIP_BUDGET_KB = 395;
-  const GLOBAL_CSS_RAW_BUDGET_KB = 495;
+  // 495 → 500, re-based 2026-12-06 (B-3-4) and stated here, as the floor
+  // budget's re-base and the 460 → 495 move above were. Measured global CSS:
+  // 472.6 KB raw across three intersection stylesheets on that date (gate
+  // rounds to 473); the November audit evidence (483/495 = 2.4%) is stale —
+  // the modulize/dead-export sweeps landed after it. Composition of the
+  // 465.7 KB main sheet, parsed rule-by-rule: ~107 KB of
+  // `@supports (color:color-mix(…))` wrappers Tailwind v4 emits around every
+  // opacity-modified utility (737 blocks, not app code), ~80 KB gradient
+  // stops and ~56 KB `prefers-color-scheme:dark` rules backing the 515
+  // `dark:` utilities the design uses, ~44 KB `(hover:hover)` wrappers, and
+  // ~31.5 KB of typography prose — every prose class the sheet emits is used
+  // in src, and the @plugin directive cannot be scoped out of the global
+  // sheet (tried; see above). The handwritten styles (~42 KB across
+  // src/styles/*.css) are fully referenced: every class selector appears in
+  // src, and all 34 keyframes are reachable (animate-[float_…], inline
+  // animation styles, tw-animate-css enter/exit). There is no safe cut left:
+  // the only lever that could reach the target is consolidating the 46
+  // emitted arbitrary `shadow-[…]` rules (~10 KB) onto a named shadow scale —
+  // a visual refactor of the shadow scale the note above already names as the
+  // right next target, and one that wants its own review rather than a
+  // squeeze at the end of a headroom card. So the budget takes the card's
+  // sanctioned alternative: 500 = actual ÷ 0.95 rounded up to the 5 KB
+  // convention, restoring ≥5% headroom (5.4% at 473). Ratchet: lower this
+  // again by hand when the shadow-scale consolidation lands.
+  const GLOBAL_CSS_RAW_BUDGET_KB = 500;
 
   const BUDGETS: Budget[] = [
     {
