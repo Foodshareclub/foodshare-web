@@ -5,16 +5,31 @@ import { ActiveChallenges } from "@/components/challenges/ActiveChallenges";
 import { ChallengeDeck } from "@/components/challenges/ChallengeDeck";
 import { ChallengeLeaderboard } from "@/components/challenges/ChallengeLeaderboard";
 import type { LeaderboardUser, UserRankInfo } from "@/components/challenges/ChallengeLeaderboard";
-import { FloatingOrbs } from "@/components/gpu/FloatingOrbs";
-import { ChallengeRevealModal } from "@/components/modals/challenge-reveal";
 import { Button } from "@/components/ui/button";
 import { useDeckChallenges } from "@/hooks/queries/useChallenges";
 import type { AuthUser } from "@/lib/data/auth";
 import type { InitialProductStateType } from "@/types/product.types";
 import { motion } from "framer-motion";
 import { ChevronRight, Sparkles, Target, TrendingUp, Users } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
+
+// Decorative background shader (~9.5 KB gzip with its WGSL loader): deferred
+// past first load so it never delays the challenge route's initial paint
+// (B-3-1). The component is aria-hidden, pointer-events-none and absolutely
+// positioned, so late mount causes no layout shift; its static fallback lives
+// inside the component.
+const FloatingOrbs = dynamic(() => import("@/components/gpu/FloatingOrbs").then((m) => m.FloatingOrbs), { ssr: false });
+
+// Interaction-gated reveal dialog (Tinder-style card deck, ~9 KB gzip): also
+// deferred past first load (B-3-1). Kept mounted so the dialog's own
+// open/close animations are unchanged; the chunk loads at hydration, long
+// before any user action can open it.
+const ChallengeRevealModal = dynamic(
+  () => import("@/components/modals/challenge-reveal/ChallengeRevealModal").then((m) => m.ChallengeRevealModal),
+  { ssr: false },
+);
 
 interface ChallengesClientProps {
   searchTerm?: string;

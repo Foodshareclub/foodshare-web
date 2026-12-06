@@ -1,4 +1,7 @@
-import { ForumPageClient } from "@/components/forum";
+// Direct import: the "@/components/forum" barrel re-exports the editor and
+// post-form graphs, which Turbopack keeps in this route's first-load bundle
+// (B-3-1). Importing the component file directly keeps unused exports out.
+import { ForumPageClient } from "@/components/forum/ForumPageClient";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getForumPageData } from "@/lib/data/forum";
 import { resolveForumCoverSources } from "@/lib/forum-covers";

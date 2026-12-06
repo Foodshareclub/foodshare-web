@@ -1,5 +1,10 @@
 import type { ForumComment, ForumPost } from "@/api/forumAPI";
-import { ForumCategoryBadge, ForumCoverImage, ForumTagBadge, RealtimeComments } from "@/components/forum";
+// Direct imports: the barrel's unused exports drag their client graphs into
+// this route's first-load bundle (B-3-1).
+import { ForumCategoryBadge } from "@/components/forum/ForumCategoryBadge";
+import { ForumCoverImage } from "@/components/forum/ForumCoverImage";
+import { ForumTagBadge } from "@/components/forum/ForumTagBadge";
+import { RealtimeComments } from "@/components/forum/RealtimeComments";
 import { RichTextViewer } from "@/components/forum/RichTextViewer";
 import { BackButton } from "@/components/navigation/BackButton";
 import { Skeleton } from "@/components/ui/skeleton";

@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
 import { createClient } from "@/lib/supabase/client";
-import { AnimatePresence, motion } from "framer-motion";
 import { Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ForumCommentCard } from "./ForumCommentCard";
@@ -244,27 +243,27 @@ export function RealtimeComments({ forumId, postAuthorId, initialComments = [] }
       {/* Comments list */}
       <div className="space-y-4">
         <h3 className="font-semibold text-lg">{comments.length} Comments</h3>
-        <AnimatePresence>
-          {comments.map((comment, index) => (
-            <motion.div
-              key={comment.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ delay: index * 0.05 }}
-            >
-              <ForumCommentCard
-                comment={comment}
-                isPostAuthor={comment.user_id === postAuthorId}
-                onReply={(id) => setReplyingTo(id)}
-                onDelete={user?.id === comment.user_id ? handleDelete : undefined}
-                onLoadReplies={handleLoadReplies}
-                replies={replies[comment.id] || []}
-                showReplies={!!replies[comment.id]?.length}
-              />
-            </motion.div>
-          ))}
-        </AnimatePresence>
+        {/* CSS staggered entry instead of framer-motion: the motion library is
+            41.9 KB gzip of first-load JS on every forum route (B-3-1), and the
+            `slide-up` keyframe in globals.css is the same 20px-rise-fade. The
+            exit animation on delete is dropped — removal is now immediate. */}
+        {comments.map((comment, index) => (
+          <div
+            key={comment.id}
+            className="animate-[slide-up_0.3s_ease-out_both]"
+            style={{ animationDelay: `${index * 50}ms` }}
+          >
+            <ForumCommentCard
+              comment={comment}
+              isPostAuthor={comment.user_id === postAuthorId}
+              onReply={(id) => setReplyingTo(id)}
+              onDelete={user?.id === comment.user_id ? handleDelete : undefined}
+              onLoadReplies={handleLoadReplies}
+              replies={replies[comment.id] || []}
+              showReplies={!!replies[comment.id]?.length}
+            />
+          </div>
+        ))}
 
         {comments.length === 0 && (
           <div className="text-center py-8 text-muted-foreground">
