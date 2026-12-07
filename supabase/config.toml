@@ -231,6 +231,9 @@ verify_jwt = false
 [functions.api-v1-alerts]
 verify_jwt = false
 
+[functions.ops-v1]
+verify_jwt = false
+
 # Tailscale Tailnet Management Webhook
 # Handles Tailscale events: nodeCreated, nodeDeleted, policyUpdate, user events, etc.
 # Always returns 200 to prevent retry storms (Tailscale delivers at-least-once)

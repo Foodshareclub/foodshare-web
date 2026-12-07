@@ -56,6 +56,38 @@ Deno.test("API Handler - GET request without auth", async () => {
   assertExists(body.meta.timestamp);
 });
 
+Deno.test("API Handler - skipOptionalAuth does not ask GoTrue about a machine token", async () => {
+  const originalFetch = globalThis.fetch;
+  let authCalls = 0;
+  globalThis.fetch = ((input: RequestInfo | URL) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url.includes("/auth/v1/user")) authCalls++;
+    return Promise.resolve(
+      new Response(JSON.stringify({ id: "test-user" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+  }) as typeof fetch;
+  try {
+    const handler = createAPIHandler({
+      service: "ops-v1",
+      requireAuth: false,
+      skipOptionalAuth: true,
+      routes: { GET: { handler: async (ctx) => ok({ ok: true }, ctx) } },
+    });
+    const response = await handler(
+      new Request("https://example.com/ops/v1/status", {
+        headers: { authorization: "Bearer opaque-machine-token" },
+      }),
+    );
+    assertEquals(response.status, 200);
+    assertEquals(authCalls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 Deno.test("API Handler - POST with Zod validation", async () => {
   const schema = z.object({
     name: z.string().min(1),

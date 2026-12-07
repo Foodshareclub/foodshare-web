@@ -70,6 +70,7 @@ export const SERVICE_NAMES: readonly string[] = [
   "api-v1-validation",
   "api-v1-vector-search",
   "api-v1-waste",
+  "ops-v1",
   "telegram-bot-foodshare",
   "whatsapp-bot-foodshare",
 ];

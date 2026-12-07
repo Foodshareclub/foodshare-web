@@ -132,6 +132,13 @@ export interface APIHandlerConfig {
   service: string;
   /** Require authentication for all routes (default: true) */
   requireAuth?: boolean;
+  /**
+   * Skip optional GoTrue authentication when no route requires it. This is for
+   * machine-token endpoints (for example ops-v1): their Authorization header is
+   * not a user JWT, so sending it to Supabase Auth would be both wrong and an
+   * outage dependency.
+   */
+  skipOptionalAuth?: boolean;
   /** API version (for response headers) */
   version?: string;
   /** URL path pattern for path parameter extraction (e.g., "/products/:productId") */

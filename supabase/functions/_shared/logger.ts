@@ -43,17 +43,65 @@ if (Deno.env.get("SENTRY_DSN")) {
 
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
+/** Version of the machine-readable event envelope. Additive changes only. */
+export const LOG_SCHEMA_VERSION = "1.0";
+
+/** Maximum message length in the envelope; the reader applies the same bound. */
+const MAX_MESSAGE_LENGTH = 2_000;
+
+const TEXT_BEARER = /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi;
+const TEXT_SECRET =
+  /\b(password|passwd|token|secret|api[_-]?key|authorization|access[_-]?token|refresh[_-]?token|id[_-]?token|client[_-]?secret|private[_-]?key|credential)\s*[:=]\s*(?!Bearer\b)[^&\s,;]+/gi;
+const TEXT_QUERY =
+  /([?&](?:token|key|secret|password|access_token|refresh_token|client_secret)=)[^&\s]+/gi;
+const TEXT_KNOWN_KEY = /\b(?:sk|pk|rk)[_-][A-Za-z0-9_-]{8,}\b/g;
+const RESERVED_EVENT = /^[a-z0-9][a-z0-9._-]{0,95}$/i;
+const SECRET_KEY =
+  /(password|passwd|token|secret|authorization|api[_-]?key|credential|private[_-]?key)/i;
+
+function sanitizeText(value: string): string {
+  return value
+    .replace(/\r\n?|\n/g, " ")
+    .replace(TEXT_BEARER, "Bearer [REDACTED]")
+    .replace(TEXT_KNOWN_KEY, "[REDACTED]")
+    .replace(TEXT_QUERY, "$1[REDACTED]")
+    .replace(TEXT_SECRET, "$1=[REDACTED]");
+}
+
+function sanitizeMessage(message: string): string {
+  return sanitizeText(message)
+    .replace(/\r\n?|\n/g, " ")
+    .slice(0, MAX_MESSAGE_LENGTH);
+}
+
 /**
- * Standard log entry format
+ * Standard log entry format.
+ *
+ * The snake_case fields are the agent-facing contract documented in
+ * `docs/ADR_OPS_CONTROL_PLANE_2026-12-07.md`. The camelCase aliases remain for
+ * existing log consumers and dashboards.
  */
 export interface LogEntry {
+  schema_version: string;
   timestamp: string;
+  severity: LogLevel;
   level: LogLevel;
   message: string;
+  event?: string;
   service?: string;
+  service_version?: string;
+  deployment_revision?: string;
+  trace_id?: string;
+  span_id?: string;
+  request_id?: string;
+  correlation_id?: string;
+  duration_ms?: number;
+  serviceVersion?: string;
+  deploymentRevision?: string;
   requestId?: string;
   correlationId?: string;
-  userId?: string;
+  actor?: string;
+  user_id_hash?: string;
   platform?: string;
   durationMs?: number;
   error?: {
@@ -107,7 +155,9 @@ const DEFAULT_REDACT_FIELDS = [
 
 let config: LoggerConfig = {
   minLevel: "info",
-  includeStackTrace: true,
+  // Agent-facing logs are one line. A stack belongs in Sentry's exception,
+  // not in the searchable envelope; a caller can opt back in explicitly.
+  includeStackTrace: false,
   redactFields: DEFAULT_REDACT_FIELDS,
   prettyPrint: false,
 };
@@ -127,11 +177,7 @@ function redactSensitive(obj: unknown, depth = 0): unknown {
   if (obj === null || obj === undefined) return obj;
 
   if (typeof obj === "string") {
-    // Check if it looks like a token/key
-    if (obj.length > 20 && /^[A-Za-z0-9+/=_-]+$/.test(obj)) {
-      return `[REDACTED:${obj.length}chars]`;
-    }
-    return obj;
+    return sanitizeText(obj);
   }
 
   if (Array.isArray(obj)) {
@@ -143,6 +189,7 @@ function redactSensitive(obj: unknown, depth = 0): unknown {
     for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
       const lowerKey = key.toLowerCase();
       if (
+        SECRET_KEY.test(key) ||
         config.redactFields.some((field) => lowerKey.includes(field.toLowerCase()))
       ) {
         result[key] = "[REDACTED]";
@@ -185,6 +232,23 @@ function shouldLog(level: LogLevel): boolean {
 }
 
 /**
+ * A stable, non-reversible pseudonym for a user id. This is not a password
+ * hash; it exists so an operator can correlate one user's events without the
+ * raw identifier being searchable in the log store. The UUID space is 122 bits,
+ * so a 64-bit FNV pair is collision-resistant enough for this purpose.
+ */
+function hashUserId(value: string): string {
+  let a = 0x811c9dc5;
+  let b = 0x9e3779b9;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    a = Math.imul(a ^ code, 16777619);
+    b = Math.imul(b ^ code, 2246822519);
+  }
+  return `u_${(a >>> 0).toString(16).padStart(8, "0")}${(b >>> 0).toString(16).padStart(8, "0")}`;
+}
+
+/**
  * Create a log entry with context
  */
 function createLogEntry(
@@ -194,22 +258,91 @@ function createLogEntry(
 ): LogEntry {
   const ctx = getContext();
 
+  const serviceVersion = Deno.env.get("SERVICE_VERSION") ||
+    Deno.env.get("GIT_SHA") || undefined;
+  const deploymentRevision = Deno.env.get("SENTRY_RELEASE") ||
+    Deno.env.get("GITHUB_SHA") || undefined;
+  const durationMs = ctx ? getElapsedMs() : undefined;
+
+  const safeMessage = sanitizeMessage(message);
+  // The context is authoritative; a legacy caller may still pass userId in data.
+  // Read it before redaction so a UUID is not replaced by a placeholder and then
+  // hashed (which would collapse every user to the same pseudonym).
+  const dataUserId = data && typeof data.userId === "string"
+    ? data.userId
+    : data && typeof data.user_id === "string"
+    ? data.user_id
+    : undefined;
+  const effectiveUserId = ctx?.userId ?? dataUserId;
   const entry: LogEntry = {
+    schema_version: LOG_SCHEMA_VERSION,
     timestamp: new Date().toISOString(),
+    severity: level,
     level,
-    message,
+    event: "app.log",
+    message: safeMessage,
     service: config.service || ctx?.service,
+    service_version: serviceVersion,
+    deployment_revision: deploymentRevision,
+    trace_id: ctx?.traceId,
+    span_id: ctx?.spanId,
+    request_id: ctx?.requestId,
+    correlation_id: ctx?.correlationId,
+    duration_ms: durationMs,
+    serviceVersion,
+    deploymentRevision,
     requestId: ctx?.requestId,
     correlationId: ctx?.correlationId,
-    userId: ctx?.userId,
+    actor: effectiveUserId ? "user" : undefined,
+    user_id_hash: effectiveUserId ? hashUserId(effectiveUserId) : undefined,
     platform: ctx?.platform,
-    durationMs: ctx ? getElapsedMs() : undefined,
+    durationMs,
   };
 
   // Add additional data with redaction
   if (data) {
-    const redacted = redactSensitive(data) as Record<string, unknown>;
+    const payload: Record<string, unknown> = { ...data };
+    delete payload.userId;
+    delete payload.user_id;
+    const redacted = redactSensitive(payload) as Record<string, unknown>;
     Object.assign(entry, redacted);
+  }
+
+  // The envelope owns its reserved fields. Data may add domain fields, but it
+  // cannot spoof trace/request identity, severity, revision or the summary.
+  entry.schema_version = LOG_SCHEMA_VERSION;
+  entry.timestamp = new Date().toISOString();
+  entry.severity = level;
+  entry.level = level;
+  entry.message = safeMessage;
+  entry.service = config.service || ctx?.service;
+  entry.service_version = serviceVersion;
+  entry.deployment_revision = deploymentRevision;
+  entry.trace_id = ctx?.traceId;
+  entry.span_id = ctx?.spanId;
+  entry.request_id = ctx?.requestId;
+  entry.correlation_id = ctx?.correlationId;
+  entry.duration_ms = durationMs;
+  entry.serviceVersion = serviceVersion;
+  entry.deploymentRevision = deploymentRevision;
+  entry.requestId = ctx?.requestId;
+  entry.correlationId = ctx?.correlationId;
+  entry.platform = ctx?.platform;
+  entry.durationMs = durationMs;
+  entry.user_id_hash = effectiveUserId ? hashUserId(effectiveUserId) : undefined;
+  entry.actor = effectiveUserId ? "user" : entry.actor;
+  if (typeof entry.event !== "string" || !RESERVED_EVENT.test(entry.event)) {
+    entry.event = "app.log";
+  }
+  delete entry.userId;
+  delete entry.user_id;
+  if (
+    !config.includeStackTrace && entry.error && typeof entry.error === "object" &&
+    !Array.isArray(entry.error)
+  ) {
+    const error = entry.error as Record<string, unknown>;
+    delete error.stack;
+    delete error.details;
   }
 
   // Clean undefined values
@@ -307,7 +440,11 @@ export function logRequest(
   path: string,
   data?: Record<string, unknown>,
 ): void {
-  info("Request received", { method, path, ...data });
+  info("Request received", {
+    event: "http.request.started",
+    http: { method, route: path },
+    ...data,
+  });
 }
 
 /**
@@ -321,7 +458,11 @@ export function logResponse(
   const message = statusCode >= 400 ? "Request failed" : "Request completed";
 
   if (!shouldLog(level)) return;
-  output(createLogEntry(level, message, { statusCode, ...data }));
+  output(createLogEntry(level, message, {
+    event: statusCode >= 400 ? "http.request.failed" : "http.request.completed",
+    http: { status_code: statusCode },
+    ...data,
+  }));
 }
 
 /**

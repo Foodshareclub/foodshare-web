@@ -19,6 +19,10 @@ export interface RequestContext {
   requestId: string;
   /** Correlation ID for tracing across services (from header or generated) */
   correlationId: string;
+  /** W3C trace ID (32 lowercase hex characters), from traceparent or generated */
+  traceId: string;
+  /** W3C span ID (16 lowercase hex characters), from traceparent or generated */
+  spanId: string;
   /** Request start time (performance.now()) */
   startTime: number;
   /** Request start timestamp (Date) */
@@ -48,6 +52,37 @@ function generateRequestId(): string {
   const timestamp = Date.now().toString(36);
   const random = Math.random().toString(36).substring(2, 11);
   return `req_${timestamp}_${random}`;
+}
+
+/** 32 lowercase hex characters for a W3C trace ID. */
+function generateTraceId(): string {
+  return crypto.randomUUID().replace(/-/g, "");
+}
+
+/** 16 lowercase hex characters for a W3C span ID. */
+function generateSpanId(): string {
+  return crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+}
+
+/**
+ * Parse a W3C traceparent header. The version, trace id, span id and flags
+ * must have the documented lengths and character sets; malformed input starts
+ * a new trace rather than putting an attacker-controlled value into every log.
+ */
+function parseTraceparent(
+  header: string | null,
+): { traceId: string } | null {
+  if (!header) return null;
+  const match = header.trim().match(
+    /^(?!ff)[0-9a-f]{2}-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$/i,
+  );
+  if (!match) return null;
+  const traceId = match[1].toLowerCase();
+  if (/^0+$/.test(traceId) || /^0+$/.test(match[2])) return null;
+  // A child span must create a new span id. The incoming span is the parent;
+  // reusing it makes the response and every downstream call point at the
+  // caller's span instead of this request.
+  return { traceId };
 }
 
 /**
@@ -105,10 +140,13 @@ export function createContext(
   const correlationId = request.headers.get("x-correlation-id") ||
     request.headers.get("x-request-id") ||
     generateRequestId();
+  const traceparent = parseTraceparent(request.headers.get("traceparent"));
 
   const context: RequestContext = {
     requestId: generateRequestId(),
     correlationId,
+    traceId: traceparent?.traceId ?? generateTraceId(),
+    spanId: generateSpanId(),
     startTime: performance.now(),
     startTimestamp: new Date(),
     platform: detectPlatform(request),
@@ -156,6 +194,8 @@ export function updateContext(
   }
 
   if (updates.userId !== undefined) currentContext.userId = updates.userId;
+  if (updates.traceId !== undefined) currentContext.traceId = updates.traceId;
+  if (updates.spanId !== undefined) currentContext.spanId = updates.spanId;
   if (updates.platform !== undefined) {
     currentContext.platform = updates.platform;
   }
@@ -228,6 +268,9 @@ export function getContextHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
     "X-Request-Id": ctx.requestId,
     "X-Correlation-Id": ctx.correlationId,
+    "X-Trace-Id": ctx.traceId,
+    "X-Span-Id": ctx.spanId,
+    traceparent: `00-${ctx.traceId}-${ctx.spanId}-01`,
   };
 
   if (ctx.platform) headers["X-Client-Platform"] = ctx.platform;
@@ -250,26 +293,12 @@ export function getResponseHeaders(
     ...(ctx && {
       "X-Request-Id": ctx.requestId,
       "X-Correlation-Id": ctx.correlationId,
+      "X-Trace-Id": ctx.traceId,
+      "X-Span-Id": ctx.spanId,
+      traceparent: `00-${ctx.traceId}-${ctx.spanId}-01`,
       "X-Response-Time": `${getElapsedMs()}ms`,
     }),
     ...additionalHeaders,
-  };
-}
-
-/**
- * Create a summary object for logging
- */
-export function getContextSummary(): Record<string, unknown> {
-  const ctx = getContext();
-  if (!ctx) return {};
-
-  return {
-    requestId: ctx.requestId,
-    correlationId: ctx.correlationId,
-    userId: ctx.userId,
-    platform: ctx.platform,
-    service: ctx.service,
-    durationMs: getElapsedMs(),
   };
 }
 

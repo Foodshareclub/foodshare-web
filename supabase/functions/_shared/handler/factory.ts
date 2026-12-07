@@ -84,6 +84,7 @@ export function createAPIHandler(config: APIHandlerConfig) {
   const {
     service,
     requireAuth = true,
+    skipOptionalAuth = false,
     version = "1",
     pathPattern,
     routes,
@@ -203,7 +204,7 @@ export function createAPIHandler(config: APIHandlerConfig) {
         }
 
         setUserId(userId);
-      } else if (authHeader) {
+      } else if (authHeader && !skipOptionalAuth) {
         // Optional auth - try to get user but don't require it
         userId = await authenticateRequest(supabase);
         if (userId) setUserId(userId);
@@ -389,6 +390,15 @@ export function createAPIHandler(config: APIHandlerConfig) {
       }
 
       perfTracker.end(response.status);
+      logger.info("HTTP request completed", {
+        event: "http.request.completed",
+        http: {
+          method,
+          route: url.pathname,
+          status_code: response.status,
+        },
+        duration_ms: Math.round(performance.now() - ctx.startTime),
+      });
       return response;
     } catch (error) {
       const appError = error instanceof Error ? error : new Error(String(error));

@@ -243,6 +243,9 @@ export type Database = {
     Tables: {
       alerts: {
         Row: {
+        acknowledged: boolean;
+        acknowledged_at: string | null;
+        acknowledged_by: string | null;
         alert_type: string;
         created_at: string;
         details: Json;
@@ -253,6 +256,9 @@ export type Database = {
         value: number;
         };
         Insert: {
+        acknowledged?: boolean;
+        acknowledged_at?: string;
+        acknowledged_by?: string;
         alert_type: string;
         created_at?: string;
         details?: Json;
@@ -263,6 +269,9 @@ export type Database = {
         value: number;
         };
         Update: {
+        acknowledged?: boolean;
+        acknowledged_at?: string | null;
+        acknowledged_by?: string | null;
         alert_type?: string;
         created_at?: string;
         details?: Json;
