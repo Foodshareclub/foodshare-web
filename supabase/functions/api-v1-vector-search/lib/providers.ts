@@ -49,7 +49,10 @@ export async function generateVectorEmbedding(
     }
   }
 
-  // 2. Try z.ai / Zep (Free tier / ZAI_API_KEY)
+  // 2. Try Z.AI (Free tier / ZAI_API_KEY). The embeddings route is the
+  // OpenAI-compatible one under /api/paas/v4; /api/v2/embeddings does not
+  // exist, and `text-embedding-3-small` is an OpenAI model name Z.AI does
+  // not serve.
   if (
     !preferredProvider ||
     preferredProvider === "z_ai" ||
@@ -59,7 +62,7 @@ export async function generateVectorEmbedding(
     const zaiKey = getZaiKey();
     if (zaiKey) {
       try {
-        const res = await fetch("https://api.z.ai/api/v2/embeddings", {
+        const res = await fetch("https://api.z.ai/api/paas/v4/embeddings", {
           method: "POST",
           headers: {
             Authorization: `Bearer ${zaiKey}`,
@@ -67,20 +70,21 @@ export async function generateVectorEmbedding(
           },
           body: JSON.stringify({
             input: [text],
-            model: "text-embedding-3-small",
+            model: "embedding-3",
           }),
         });
 
         if (res.ok) {
           const data = await res.json();
-          const rawEmbedding: number[] = data.embeddings?.[0] || data.data?.[0]?.embedding || [];
-          if (rawEmbedding.length > 0) {
+          const rawEmbedding: number[] = data.data?.[0]?.embedding || data.embeddings?.[0] || [];
+          if (Array.isArray(rawEmbedding) && rawEmbedding.length > 0) {
             return {
               embedding: normalizeDimensions(rawEmbedding, TARGET_DIMENSIONS),
               provider: "z_ai",
-              model: data.model || "text-embedding-3-small",
+              model: data.model || "embedding-3",
             };
           }
+          errors.push("z_ai returned no embedding");
         } else {
           errors.push(`z_ai HTTP ${res.status}`);
         }

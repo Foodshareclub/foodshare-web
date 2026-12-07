@@ -508,8 +508,12 @@ Deno.test("performance - handles many extractions efficiently", () => {
 
   const duration = performance.now() - start;
 
-  // Should complete 5000 extractions in under 100ms
-  assertEquals(duration < 250, true, `Expected < 250ms, got ${duration}ms`);
+  // Smoke bound, not a benchmark: this loop should take ~10x less than the
+  // cap on any runner. 250 was below the 2-core/1GB self-hosted class —
+  // 2026-12-01 measured 302ms there (run 46594553613) for code that runs
+  // far under the old bound on faster hosts. 1000ms still fails any
+  // order-of-magnitude regression.
+  assertEquals(duration < 1000, true, `Expected < 1000ms, got ${duration}ms`);
 });
 
 // =============================================================================

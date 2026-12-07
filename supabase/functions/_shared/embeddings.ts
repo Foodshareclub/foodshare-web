@@ -76,16 +76,24 @@ interface ProviderConfig {
   endpoint: string;
 }
 
+// Z.AI's embeddings API is the OpenAI-compatible route under /api/paas/v4.
+// The old /api/v2/embeddings path does not exist, and the `zep-1` model name
+// is not a Z.AI model: the endpoint answered with a body that had neither
+// `embeddings` nor `data`, so the provider returned undefined and the caller
+// died on `undefined.map` -- every semantic search answered 500.
+const ZAI_EMBEDDING_ENDPOINT = "https://api.z.ai/api/paas/v4/embeddings";
+const ZAI_EMBEDDING_MODEL = "embedding-3";
+
 // Provider configurations - ordered by preference
-// Zep.ai (primary, if configured) → HuggingFace (free fallback)
+// Z.AI (primary, if configured) → HuggingFace (free fallback)
 const PROVIDERS: ProviderConfig[] = [
   {
     name: "zep",
     envKey: "ZAI_API_KEY",
-    model: "zep-1",
+    model: ZAI_EMBEDDING_MODEL,
     dimensions: 1536,
     maxBatchSize: 100,
-    endpoint: "https://api.z.ai/api/v2/embeddings",
+    endpoint: ZAI_EMBEDDING_ENDPOINT,
   },
   {
     name: "huggingface",
@@ -126,15 +134,15 @@ async function generateZepEmbedding(
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const response = await fetch("https://api.z.ai/api/v2/embeddings", {
+    const response = await fetch(ZAI_EMBEDDING_ENDPOINT, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        texts,
-        model: "zep-1",
+        model: ZAI_EMBEDDING_MODEL,
+        input: texts,
       }),
       signal: controller.signal,
     });
@@ -151,9 +159,31 @@ async function generateZepEmbedding(
       );
     }
 
-    const data = await response.json();
-    return data.embeddings ||
-      data.data?.map((d: { embedding: number[] }) => d.embedding);
+    const data = await response.json() as {
+      data?: Array<{ embedding?: number[] }>;
+      embeddings?: number[][];
+    };
+    // Accept the OpenAI-compatible `data[].embedding` shape and the older
+    // top-level `embeddings` shape, then prove the result is complete. A
+    // missing or short batch is an error with a name, not a TypeError in
+    // the caller.
+    const rows = Array.isArray(data.embeddings)
+      ? data.embeddings
+      : Array.isArray(data.data)
+      ? data.data.map((item) => item?.embedding)
+      : [];
+    if (
+      rows.length !== texts.length ||
+      rows.some((row) => !Array.isArray(row) || row.length === 0)
+    ) {
+      throw new EmbeddingError(
+        `Z.AI returned ${rows.length} usable embeddings for ${texts.length} inputs`,
+        "zep",
+        "INVALID_RESPONSE",
+        false,
+      );
+    }
+    return rows as number[][];
   } catch (error) {
     clearTimeout(timeout);
 
