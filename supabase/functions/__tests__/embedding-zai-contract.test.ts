@@ -121,6 +121,36 @@ Deno.test("the AI service's Z.AI provider rejects a short batch instead of crash
   }
 });
 
+Deno.test("the runtime's local gte-small embedder is preferred when available", async () => {
+  // The Z.AI account can lack the embedding entitlement (HTTP 400, code
+  // 1211). The edge runtime's own ONNX model needs no key and no network, so
+  // semantic search must use it before any remote provider.
+  const previousKey = Deno.env.get("ZAI_API_KEY");
+  Deno.env.delete("ZAI_API_KEY");
+  const originalSupabase = (globalThis as { Supabase?: unknown }).Supabase;
+  (globalThis as { Supabase?: unknown }).Supabase = {
+    ai: {
+      Session: class {
+        run(): Promise<ArrayLike<number>> {
+          return Promise.resolve(new Float32Array(384).fill(0.25));
+        }
+      },
+    },
+  };
+  try {
+    const result = await generateEmbedding("apple");
+    assertEquals(result.provider, "supabase_ai");
+    assertEquals(result.dimensions, 1536);
+    assertEquals(result.embedding[0], 0.25);
+    assertEquals(result.embedding[383], 0.25);
+    assertEquals(result.embedding[384], 0);
+  } finally {
+    (globalThis as { Supabase?: unknown }).Supabase = originalSupabase;
+    if (previousKey === undefined) Deno.env.delete("ZAI_API_KEY");
+    else Deno.env.set("ZAI_API_KEY", previousKey);
+  }
+});
+
 Deno.test("no embedding provider requests the retired Z.AI path or model", async () => {
   const files = [
     new URL("../_shared/embeddings.ts", import.meta.url),

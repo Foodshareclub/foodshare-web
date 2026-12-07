@@ -65,7 +65,26 @@ export interface BatchEmbeddingResult {
   latencyMs: number;
 }
 
-export type EmbeddingProvider = "zep" | "huggingface";
+export type EmbeddingProvider = "supabase_ai" | "zep" | "huggingface";
+
+// The edge runtime can run `gte-small` locally through ONNX: no network hop,
+// no API key and no per-token cost. api-v1-vector-search already uses it, and
+// it is the provider that keeps semantic search working when the remote Z.AI
+// account has no embedding entitlement (which answers HTTP 400, code 1211).
+interface SupabaseAiSession {
+  run(
+    text: string,
+    options?: { mean_pool?: boolean; normalize?: boolean },
+  ): Promise<ArrayLike<number>>;
+}
+
+interface SupabaseAiGlobal {
+  Supabase?: {
+    ai?: {
+      Session: new (model: string) => SupabaseAiSession;
+    };
+  };
+}
 
 interface ProviderConfig {
   name: EmbeddingProvider;
@@ -84,9 +103,18 @@ interface ProviderConfig {
 const ZAI_EMBEDDING_ENDPOINT = "https://api.z.ai/api/paas/v4/embeddings";
 const ZAI_EMBEDDING_MODEL = "embedding-3";
 
-// Provider configurations - ordered by preference
-// Z.AI (primary, if configured) → HuggingFace (free fallback)
+// Provider configurations - ordered by preference.
+// Supabase.ai (local ONNX, always available in the edge runtime) → Z.AI (if
+// the account is entitled) → HuggingFace (free fallback).
 const PROVIDERS: ProviderConfig[] = [
+  {
+    name: "supabase_ai",
+    envKey: "",
+    model: "gte-small (edge-onnx)",
+    dimensions: 384,
+    maxBatchSize: 32,
+    endpoint: "",
+  },
   {
     name: "zep",
     envKey: "ZAI_API_KEY",
@@ -124,6 +152,37 @@ export class EmbeddingError extends Error {
 // =============================================================================
 // Provider-Specific Implementations
 // =============================================================================
+
+let edgeAiSession: SupabaseAiSession | null = null;
+
+/** The local ONNX session, or null when the runtime does not expose it. */
+function getEdgeAiSession(): SupabaseAiSession | null {
+  if (edgeAiSession) return edgeAiSession;
+  const globalSupabase = globalThis as unknown as SupabaseAiGlobal;
+  if (typeof globalSupabase.Supabase?.ai?.Session === "undefined") return null;
+  try {
+    edgeAiSession = new globalSupabase.Supabase.ai.Session("gte-small");
+  } catch {
+    edgeAiSession = null;
+  }
+  return edgeAiSession;
+}
+
+async function generateEdgeEmbedding(texts: string[]): Promise<number[][]> {
+  const session = getEdgeAiSession();
+  if (!session) {
+    throw new EmbeddingError(
+      "Supabase.ai is not available in this runtime",
+      "supabase_ai",
+      "UNAVAILABLE",
+      false,
+    );
+  }
+  const outputs = await Promise.all(
+    texts.map((text) => session.run(text, { mean_pool: true, normalize: true })),
+  );
+  return outputs.map((output) => Array.from(output));
+}
 
 async function generateZepEmbedding(
   texts: string[],
@@ -368,9 +427,14 @@ export async function generateEmbeddings(
   const errors: Error[] = [];
 
   for (const provider of PROVIDERS) {
-    const apiKey = getSecretSync(provider.envKey);
+    const apiKey = provider.envKey ? (getSecretSync(provider.envKey) ?? "") : "";
 
-    if (!apiKey) {
+    if (provider.name === "supabase_ai") {
+      if (!getEdgeAiSession()) {
+        logger.debug("Skipping supabase_ai: the runtime has no ONNX session");
+        continue;
+      }
+    } else if (!apiKey) {
       logger.debug(`Skipping ${provider.name}: API key not configured`);
       continue;
     }
@@ -382,6 +446,8 @@ export async function generateEmbeddings(
           return await withRetry(
             async () => {
               switch (provider.name) {
+                case "supabase_ai":
+                  return await generateEdgeEmbedding(sanitizedTexts);
                 case "zep":
                   return await generateZepEmbedding(
                     sanitizedTexts,
@@ -501,13 +567,15 @@ export function getEmbeddingHealth(): Record<
   >;
 
   for (const provider of PROVIDERS) {
-    const apiKey = getSecretSync(provider.envKey);
+    const configured = provider.name === "supabase_ai"
+      ? getEdgeAiSession() !== null
+      : !!getSecretSync(provider.envKey);
     const circuitStatus = getCircuitStatus(`embedding-${provider.name}`);
 
     result[provider.name] = {
-      configured: !!apiKey,
+      configured,
       circuitState: circuitStatus?.state || "closed",
-      healthy: !!apiKey && (circuitStatus?.state || "closed") !== "open",
+      healthy: configured && (circuitStatus?.state || "closed") !== "open",
     };
   }
 
@@ -519,10 +587,12 @@ export function getEmbeddingHealth(): Record<
  */
 export function getActiveProvider(): EmbeddingProvider | null {
   for (const provider of PROVIDERS) {
-    const apiKey = getSecretSync(provider.envKey);
+    const configured = provider.name === "supabase_ai"
+      ? getEdgeAiSession() !== null
+      : !!getSecretSync(provider.envKey);
     const circuitStatus = getCircuitStatus(`embedding-${provider.name}`);
 
-    if (apiKey && circuitStatus?.state !== "open") {
+    if (configured && circuitStatus?.state !== "open") {
       return provider.name;
     }
   }
