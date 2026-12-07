@@ -1,0 +1,41 @@
+import { assert, assertEquals, assertRejects } from "@std/assert";
+import { executeSearch } from "../api-v1-search/lib/vector-search.ts";
+import { AppError } from "../_shared/errors.ts";
+
+// `mode=semantic` needs a vector store. Until UPSTASH_VECTOR_REST_URL/TOKEN
+// are provisioned, the endpoint must answer a named 503 (an optional
+// dependency is not configured) rather than an opaque 500. Hybrid search
+// keeps its text leg either way.
+Deno.test("semantic mode answers 503 SEMANTIC_UNAVAILABLE without a vector store", async () => {
+  const previousUrl = Deno.env.get("UPSTASH_VECTOR_REST_URL");
+  const previousToken = Deno.env.get("UPSTASH_VECTOR_REST_TOKEN");
+  Deno.env.delete("UPSTASH_VECTOR_REST_URL");
+  Deno.env.delete("UPSTASH_VECTOR_REST_TOKEN");
+
+  const originalSupabase = (globalThis as { Supabase?: unknown }).Supabase;
+  (globalThis as { Supabase?: unknown }).Supabase = {
+    ai: {
+      Session: class {
+        run(): Promise<ArrayLike<number>> {
+          return Promise.resolve(new Float32Array(384).fill(0.25));
+        }
+      },
+    },
+  };
+
+  try {
+    const error = await assertRejects(
+      () => executeSearch({} as never, "apple", "semantic", 3, 0),
+    );
+    assert(error instanceof AppError);
+    assertEquals(error.code, "SEMANTIC_UNAVAILABLE");
+    assertEquals(error.statusCode, 503);
+    assertEquals(error.retryable, false);
+  } finally {
+    (globalThis as { Supabase?: unknown }).Supabase = originalSupabase;
+    if (previousUrl === undefined) Deno.env.delete("UPSTASH_VECTOR_REST_URL");
+    else Deno.env.set("UPSTASH_VECTOR_REST_URL", previousUrl);
+    if (previousToken === undefined) Deno.env.delete("UPSTASH_VECTOR_REST_TOKEN");
+    else Deno.env.set("UPSTASH_VECTOR_REST_TOKEN", previousToken);
+  }
+});

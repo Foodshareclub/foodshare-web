@@ -16,7 +16,7 @@ import { runHfInference } from "./providers/huggingface.ts";
 import { imageSearch } from "./providers/image-search.ts";
 import { enrichListing, imageVerify } from "./providers/image-pipeline.ts";
 import { enqueueEnrich, processEnrichQueue } from "./providers/enrich-queue.ts";
-import { zaiEmbeddings } from "./providers/zai.ts";
+import { embedTexts } from "./providers/embeddings.ts";
 import type { PostBody } from "./schemas.ts";
 import { VERSION } from "./config.ts";
 import { requireServiceAuth, verifyServiceAuth } from "../../_shared/service-auth.ts";
@@ -90,7 +90,7 @@ export function createRouteHandlers(
 
       const body = ctx.body || {};
       if (!body.input) throw new ValidationError("input is required");
-      const result = await zaiEmbeddings(body.input);
+      const result = await embedTexts(body.input);
       return ok(result, ctx);
     }
 
@@ -251,7 +251,7 @@ export function createRouteHandlers(
             { id: "llama-3.3-70b-versatile", provider: "groq" },
             { id: "mixtral-8x7b-32768", provider: "groq" },
           ],
-          embeddings: [{ id: "text-embedding-3-small", provider: "z.ai" }],
+          embeddings: [{ id: "gte-small", provider: "supabase.ai" }],
           inference: [
             {
               task: "translation",
@@ -311,7 +311,7 @@ export function createRouteHandlers(
         version: VERSION,
         endpoints: {
           "POST /chat": "LLM chat completion (Groq)",
-          "POST /embeddings": "Text embeddings (z.ai)",
+          "POST /embeddings": "Text embeddings (Supabase.ai gte-small locally, Z.AI fallback)",
           "POST /inference/:task":
             "HF inference (translation, textToSpeech, textToImage, imageToText, summarization, questionAnswering); imageSearch/imageVerify/enrichListing (real-photo pipeline: SERP API crawl, AI vision verify, orchestrator — service-auth only)",
           "GET /models": "List available models",

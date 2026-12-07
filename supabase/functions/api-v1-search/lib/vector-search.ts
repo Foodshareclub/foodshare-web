@@ -47,6 +47,25 @@ export async function semanticSearch(
   if (isVectorSkipped()) {
     throw new VectorClientError("Upstash Vector skipped: circuit open", "CIRCUIT_OPEN", false);
   }
+
+  // Fail fast, and as a 503 rather than a 500: without a vector store this
+  // mode cannot work, and an unconfigured optional dependency is not a
+  // server defect. Hybrid search already degrades to its text leg.
+  const vectorClient = (() => {
+    try {
+      return getVectorClient();
+    } catch (error) {
+      if (error instanceof VectorClientError && error.code === "CONFIG_ERROR") {
+        throw new AppError(
+          "Semantic search is unavailable until a vector store is configured",
+          "SEMANTIC_UNAVAILABLE",
+          503,
+        );
+      }
+      throw error;
+    }
+  })();
+
   const embeddingResult = await generateEmbedding(query);
 
   const vectorFilter = buildVectorFilter({
@@ -59,7 +78,6 @@ export async function semanticSearch(
       : undefined,
   });
 
-  const vectorClient = getVectorClient();
   const requestLimit = Math.min((limit + offset) * 2, MAX_LIMIT * 2);
 
   const vectorResults = await vectorClient.query(embeddingResult.embedding, {

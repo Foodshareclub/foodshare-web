@@ -2,7 +2,8 @@
  * Multi-Provider Embedding Generator
  *
  * Production-grade embedding generation with graceful degradation:
- * - Primary: Zep.ai (1536 dimensions, optimized for RAG)
+ * - Primary: Supabase.ai gte-small (local ONNX, no key or network)
+ * - Fallback: Z.AI embeddings (1536 dimensions)
  * - Fallback: HuggingFace Inference API
  *
  * Features:
@@ -19,6 +20,7 @@ import { logger } from "./logger.ts";
 import { getCircuitStatus, withCircuitBreaker } from "./circuit-breaker.ts";
 import { RETRY_PRESETS, withRetry } from "./retry.ts";
 import { getSecretSync } from "./vault.ts";
+import { getEdgeAiSession } from "./edge-ai.ts";
 
 // =============================================================================
 // Configuration
@@ -66,25 +68,6 @@ export interface BatchEmbeddingResult {
 }
 
 export type EmbeddingProvider = "supabase_ai" | "zep" | "huggingface";
-
-// The edge runtime can run `gte-small` locally through ONNX: no network hop,
-// no API key and no per-token cost. api-v1-vector-search already uses it, and
-// it is the provider that keeps semantic search working when the remote Z.AI
-// account has no embedding entitlement (which answers HTTP 400, code 1211).
-interface SupabaseAiSession {
-  run(
-    text: string,
-    options?: { mean_pool?: boolean; normalize?: boolean },
-  ): Promise<ArrayLike<number>>;
-}
-
-interface SupabaseAiGlobal {
-  Supabase?: {
-    ai?: {
-      Session: new (model: string) => SupabaseAiSession;
-    };
-  };
-}
 
 interface ProviderConfig {
   name: EmbeddingProvider;
@@ -152,21 +135,6 @@ export class EmbeddingError extends Error {
 // =============================================================================
 // Provider-Specific Implementations
 // =============================================================================
-
-let edgeAiSession: SupabaseAiSession | null = null;
-
-/** The local ONNX session, or null when the runtime does not expose it. */
-function getEdgeAiSession(): SupabaseAiSession | null {
-  if (edgeAiSession) return edgeAiSession;
-  const globalSupabase = globalThis as unknown as SupabaseAiGlobal;
-  if (typeof globalSupabase.Supabase?.ai?.Session === "undefined") return null;
-  try {
-    edgeAiSession = new globalSupabase.Supabase.ai.Session("gte-small");
-  } catch {
-    edgeAiSession = null;
-  }
-  return edgeAiSession;
-}
 
 async function generateEdgeEmbedding(texts: string[]): Promise<number[][]> {
   const session = getEdgeAiSession();

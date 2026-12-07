@@ -5,7 +5,7 @@
  *
  * Routes:
  * - POST /chat              - LLM chat completion (Groq)
- * - POST /embeddings        - Text embeddings (z.ai)
+ * - POST /embeddings        - Text embeddings (Supabase.ai gte-small, Z.AI fallback)
  * - POST /inference/:task   - HF inference (translation, textToSpeech, textToImage, etc.)
  * - GET  /models            - List available models
  * - GET  /health            - Provider health check
@@ -17,12 +17,14 @@
 import { createAPIHandler } from "../_shared/api-handler.ts";
 import { createHealthHandler } from "../_shared/health-handler.ts";
 import { getGroqKey, getHfKey, getZaiKey, VERSION } from "./lib/config.ts";
+import { isSupabaseAiAvailable } from "../_shared/edge-ai.ts";
 import { createRouteHandlers } from "./lib/handlers.ts";
 import { postBodySchema } from "./lib/schemas.ts";
 
 const healthCheck = createHealthHandler("api-v1-ai", VERSION, {
   extra: () => ({
     providers: {
+      supabase_ai: isSupabaseAiAvailable() ? "configured" : "missing",
       groq: getGroqKey() ? "configured" : "missing",
       zai: getZaiKey() ? "configured" : "missing",
       huggingface: getHfKey() ? "configured" : "missing",

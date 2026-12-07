@@ -285,10 +285,13 @@ function handleHealth(): Record<string, unknown> {
   const embeddingHealth = getEmbeddingHealth();
   const activeProvider = getActiveProvider();
 
-  let vectorHealthy = true;
+  let vectorConfigured = false;
+  let vectorHealthy = false;
   try {
+    vectorConfigured = true;
     vectorHealthy = getVectorClient().isHealthy();
   } catch {
+    vectorConfigured = false;
     vectorHealthy = false;
   }
 
@@ -308,7 +311,7 @@ function handleHealth(): Record<string, unknown> {
     version: VERSION,
     activeProvider,
     embeddings: embeddingHealth,
-    vector: { healthy: vectorHealthy },
+    vector: { configured: vectorConfigured, healthy: vectorHealthy },
     cache: cache.getStats(),
   };
 }
