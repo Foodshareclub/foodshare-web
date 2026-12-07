@@ -146,10 +146,17 @@ async function generateEdgeEmbedding(texts: string[]): Promise<number[][]> {
       false,
     );
   }
-  const outputs = await Promise.all(
-    texts.map((text) => session.run(text, { mean_pool: true, normalize: true })),
-  );
-  return outputs.map((output) => Array.from(output));
+  // Bound concurrency to the provider's batch size: a 100-item request must
+  // not load 100 ONNX inferences at once on a small edge isolate.
+  const embeddings: number[][] = [];
+  for (let i = 0; i < texts.length; i += 32) {
+    const batch = texts.slice(i, i + 32);
+    const outputs = await Promise.all(
+      batch.map((text) => session.run(text, { mean_pool: true, normalize: true })),
+    );
+    embeddings.push(...outputs.map((output) => Array.from(output)));
+  }
+  return embeddings;
 }
 
 async function generateZepEmbedding(

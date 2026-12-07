@@ -72,7 +72,7 @@ export function createRouteHandlers(
 
     // POST /chat
     if (subPath === "chat" || subPath === "chat/") {
-      if (!ctx.userId) throw new ValidationError("Authentication required");
+      if (!ctx.userId) throw new AuthenticationError();
 
       const body = ctx.body || {};
       const result = await groqChat(
@@ -86,7 +86,7 @@ export function createRouteHandlers(
 
     // POST /embeddings
     if (subPath === "embeddings" || subPath === "embeddings/") {
-      if (!ctx.userId) throw new ValidationError("Authentication required");
+      if (!ctx.userId) throw new AuthenticationError();
 
       const body = ctx.body || {};
       if (!body.input) throw new ValidationError("input is required");
@@ -251,7 +251,7 @@ export function createRouteHandlers(
             { id: "llama-3.3-70b-versatile", provider: "groq" },
             { id: "mixtral-8x7b-32768", provider: "groq" },
           ],
-          embeddings: [{ id: "gte-small", provider: "supabase.ai" }],
+          embeddings: [{ id: "gte-small (edge-onnx)", provider: "supabase_ai" }],
           inference: [
             {
               task: "translation",

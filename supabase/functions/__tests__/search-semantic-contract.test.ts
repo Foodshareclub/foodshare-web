@@ -1,11 +1,42 @@
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import { executeSearch } from "../api-v1-search/lib/vector-search.ts";
+import { searchStatus } from "../api-v1-search/lib/health.ts";
 import { AppError } from "../_shared/errors.ts";
 
 // `mode=semantic` needs a vector store. Until UPSTASH_VECTOR_REST_URL/TOKEN
 // are provisioned, the endpoint must answer a named 503 (an optional
 // dependency is not configured) rather than an opaque 500. Hybrid search
 // keeps its text leg either way.
+Deno.test("a missing optional vector store degrades health instead of failing it", () => {
+  const base = {
+    vectorConfigured: false,
+    vectorHealthy: false,
+    anyEmbeddingHealthy: true,
+    someEmbeddingUnhealthy: false,
+  };
+  assertEquals(searchStatus(base), "degraded");
+  assertEquals(
+    searchStatus({ ...base, someEmbeddingUnhealthy: true }),
+    "degraded",
+  );
+  assertEquals(
+    searchStatus({ ...base, vectorConfigured: true }),
+    "unhealthy",
+  );
+  assertEquals(
+    searchStatus({ ...base, anyEmbeddingHealthy: false }),
+    "unhealthy",
+  );
+  assertEquals(
+    searchStatus({
+      ...base,
+      vectorConfigured: true,
+      vectorHealthy: true,
+    }),
+    "healthy",
+  );
+});
+
 Deno.test("batch indexing is guarded by the service credential, not a server-only key", async () => {
   // ADMIN_API_KEY is in SERVER_ONLY_SECRETS and never materialises in the
   // edge environment: checking it here made ?route=batch reject everyone.

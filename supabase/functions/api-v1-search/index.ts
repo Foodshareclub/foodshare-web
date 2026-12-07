@@ -21,6 +21,7 @@
 import { createAPIHandler, type HandlerContext, ok } from "../_shared/api-handler.ts";
 import { ValidationError } from "../_shared/errors.ts";
 import { requireServiceAuth } from "../_shared/service-auth.ts";
+import { searchStatus } from "./lib/health.ts";
 import { getActiveProvider, getEmbeddingHealth } from "../_shared/embeddings.ts";
 import { getVectorClient } from "../_shared/upstash-vector.ts";
 import { cache } from "../_shared/cache.ts";
@@ -302,12 +303,12 @@ function handleHealth(): Record<string, unknown> {
     (e) => e.healthy,
   );
 
-  let status: "healthy" | "degraded" | "unhealthy" = "healthy";
-  if (!vectorHealthy || !anyEmbeddingHealthy) {
-    status = "unhealthy";
-  } else if (Object.values(embeddingHealth).some((e) => !e.healthy)) {
-    status = "degraded";
-  }
+  const status = searchStatus({
+    vectorConfigured,
+    vectorHealthy,
+    anyEmbeddingHealthy,
+    someEmbeddingUnhealthy: Object.values(embeddingHealth).some((e) => !e.healthy),
+  });
 
   return {
     status,
