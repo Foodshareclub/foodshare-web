@@ -19,7 +19,8 @@
  */
 
 import { createAPIHandler, type HandlerContext, ok } from "../_shared/api-handler.ts";
-import { AppError, ValidationError } from "../_shared/errors.ts";
+import { ValidationError } from "../_shared/errors.ts";
+import { requireServiceAuth } from "../_shared/service-auth.ts";
 import { getActiveProvider, getEmbeddingHealth } from "../_shared/embeddings.ts";
 import { getVectorClient } from "../_shared/upstash-vector.ts";
 import { cache } from "../_shared/cache.ts";
@@ -159,13 +160,15 @@ async function handlePost(
     return ok({ success: true, result }, ctx);
   }
 
-  // POST ?route=batch -- admin batch indexing
+  // POST ?route=batch -- service batch indexing
+  //
+  // ADMIN_API_KEY is deliberately server-only and never reaches the edge
+  // environment, so checking it here rejected every caller, including a
+  // correctly-configured one. Use the estate's service credential instead
+  // (service-role key or CRON_SECRET), the same helper as the other
+  // service-only routes.
   if (route === "batch") {
-    const authHeader = request.headers.get("Authorization");
-    const expectedToken = Deno.env.get("ADMIN_API_KEY");
-    if (!expectedToken || authHeader !== `Bearer ${expectedToken}`) {
-      throw new AppError("Unauthorized", "AUTH_ERROR", 401);
-    }
+    requireServiceAuth(request);
 
     const result = await handleBatchIndex(supabase, body as BatchIndexRequest);
     return ok({ success: true, result }, ctx);

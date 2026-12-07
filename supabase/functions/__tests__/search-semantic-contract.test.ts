@@ -6,6 +6,16 @@ import { AppError } from "../_shared/errors.ts";
 // are provisioned, the endpoint must answer a named 503 (an optional
 // dependency is not configured) rather than an opaque 500. Hybrid search
 // keeps its text leg either way.
+Deno.test("batch indexing is guarded by the service credential, not a server-only key", async () => {
+  // ADMIN_API_KEY is in SERVER_ONLY_SECRETS and never materialises in the
+  // edge environment: checking it here made ?route=batch reject everyone.
+  const source = await Deno.readTextFile(
+    new URL("../api-v1-search/index.ts", import.meta.url),
+  );
+  assertEquals(source.includes("requireServiceAuth(request)"), true);
+  assertEquals(source.includes('Deno.env.get("ADMIN_API_KEY")'), false);
+});
+
 Deno.test("semantic mode answers 503 SEMANTIC_UNAVAILABLE without a vector store", async () => {
   const previousUrl = Deno.env.get("UPSTASH_VECTOR_REST_URL");
   const previousToken = Deno.env.get("UPSTASH_VECTOR_REST_TOKEN");
