@@ -30,22 +30,43 @@ test.describe("Authentication - Login", () => {
   });
 
   test("should have social login buttons", async ({ page }) => {
+    // Providers are opt-in via NEXT_PUBLIC_OAUTH_*_ENABLED
+    // (src/lib/config/oauth.ts): CI enables them from repository secrets,
+    // while a local .env.local follows .env.local.example and leaves them
+    // commented out — a disabled provider renders no button at all. The test
+    // follows the same gate and stays strict on both branches: an enabled
+    // provider must show its button, a disabled one must not.
+    //
     // The buttons are labelled "Continue with Google" and so on, so the
     // name is matched as the whole phrase. The provider alone is not the
     // accessible name, and a name that does not exist is a test that
     // cannot pass.
-    await expect(page.getByRole("button", { name: /continue with google/i })).toBeVisible();
-
-    // Check for Facebook login
-    await expect(page.getByRole("button", { name: /continue with facebook/i })).toBeVisible();
-
-    // Check for Apple login
-    await expect(page.getByRole("button", { name: /continue with apple/i })).toBeVisible();
+    const providers: Array<{ flag: string; name: RegExp }> = [
+      {
+        flag: "NEXT_PUBLIC_OAUTH_GOOGLE_ENABLED",
+        name: /continue with google/i,
+      },
+      {
+        flag: "NEXT_PUBLIC_OAUTH_FACEBOOK_ENABLED",
+        name: /continue with facebook/i,
+      },
+      { flag: "NEXT_PUBLIC_OAUTH_APPLE_ENABLED", name: /continue with apple/i },
+    ];
+    for (const { flag, name } of providers) {
+      const button = page.getByRole("button", { name });
+      if (process.env[flag] === "true") {
+        await expect(button).toBeVisible();
+      } else {
+        await expect(button).toHaveCount(0);
+      }
+    }
   });
 
   test("should toggle password visibility", async ({ page }) => {
     const passwordInput = page.locator('input[type="password"]');
-    const toggleButton = page.getByRole("button", { name: /show password|hide password/i });
+    const toggleButton = page.getByRole("button", {
+      name: /show password|hide password/i,
+    });
 
     // Initially password should be hidden
     await expect(passwordInput).toHaveAttribute("type", "password");
@@ -80,7 +101,9 @@ test.describe("Authentication - Login", () => {
     await page.getByRole("button", { name: /log in/i }).click();
 
     // Wait for error response - error appears in a red box
-    await page.waitForSelector('.bg-red-50, [class*="red"]', { timeout: 10000 });
+    await page.waitForSelector('.bg-red-50, [class*="red"]', {
+      timeout: 10000,
+    });
 
     // Should show error message or stay on login page
     const errorMessage = page.locator('.bg-red-50, [class*="red"]').first();
@@ -188,7 +211,9 @@ test.describe("Authentication - Forgot Password", () => {
   test("should display forgot password form", async ({ page }) => {
     await page.goto("/auth/forgot-password");
     // Wait for page to hydrate - look for any content indicator
-    await expect(page.getByText(/foodshare/i).first()).toBeVisible({ timeout: 45000 });
+    await expect(page.getByText(/foodshare/i).first()).toBeVisible({
+      timeout: 45000,
+    });
 
     // Should show email input (by placeholder)
     await expect(page.getByPlaceholder(/example\.com/i).or(page.locator('input[type="email"]'))).toBeVisible();
@@ -200,7 +225,9 @@ test.describe("Authentication - Forgot Password", () => {
 
   test("should navigate back to login", async ({ page }) => {
     await page.goto("/auth/forgot-password");
-    await expect(page.getByText(/foodshare/i).first()).toBeVisible({ timeout: 45000 });
+    await expect(page.getByText(/foodshare/i).first()).toBeVisible({
+      timeout: 45000,
+    });
 
     // Click back to login link
     const backLink = page.getByRole("link", { name: /back to login|login/i }).first();

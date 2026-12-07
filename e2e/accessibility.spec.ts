@@ -82,8 +82,12 @@ test.describe("Accessibility", () => {
 
     // Check for label text (exact match avoids colliding with the
     // toggle button aria-label that also contains the word password)
-    await expect(page.getByLabel("Email address")).toBeVisible({ timeout: 10000 });
-    await expect(page.getByLabel("Password", { exact: true })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByLabel("Email address")).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(page.getByLabel("Password", { exact: true })).toBeVisible({
+      timeout: 10000,
+    });
 
     // Check for input fields
     await expect(page.locator('input[type="email"]')).toBeVisible();
@@ -94,17 +98,46 @@ test.describe("Accessibility", () => {
     await page.goto("/auth/login");
     await page.waitForLoadState("domcontentloaded");
 
-    const buttons = page.locator("button");
-    const buttonCount = await buttons.count();
-
-    for (let i = 0; i < buttonCount; i++) {
-      const button = buttons.nth(i);
-      const text = await button.textContent();
-      const ariaLabel = await button.getAttribute("aria-label");
-
-      // Button should have visible text or aria-label
-      expect(text?.trim() || ariaLabel).toBeTruthy();
-    }
+    // Scope: the app's own UI — the header/main/footer landmarks. In dev the
+    // Next.js Dev Tools overlay also mounts (body-level portal, outside these
+    // landmarks) and carries unlabeled framework buttons; a production build
+    // has no such overlay, and the app's UI is what this contract is about.
+    //
+    // Settle-poll: the footer locale switcher is client-mounted after
+    // hydration and is briefly unlabeled while it mounts, so a single
+    // sample right after domcontentloaded races the mount. Polling re-checks
+    // until the page stops changing; a button that never gets a label still
+    // fails when the window expires.
+    const appButtons = page.locator("header button, main button, footer button");
+    await expect
+      .poll(
+        async () => {
+          const buttonCount = await appButtons.count();
+          if (buttonCount === 0) {
+            return "no app buttons rendered yet";
+          }
+          for (let i = 0; i < buttonCount; i++) {
+            const button = appButtons.nth(i);
+            try {
+              const text = await button.textContent({ timeout: 2000 });
+              const ariaLabel = await button.getAttribute("aria-label");
+              // Button should have visible text or aria-label
+              if (!(text?.trim() || ariaLabel)) {
+                return `button #${i} has neither text nor aria-label`;
+              }
+            } catch {
+              // Element detached mid-read (page still mounting); re-check.
+              return "page is still settling";
+            }
+          }
+          return null;
+        },
+        {
+          timeout: 15000,
+          message: "every app button needs text or an aria-label",
+        },
+      )
+      .toBeNull();
   });
 
   test("should support reduced motion preference", async ({ page }) => {
