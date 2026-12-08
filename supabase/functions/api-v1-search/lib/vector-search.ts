@@ -345,10 +345,14 @@ export async function verifyWebhookSignature(
 ): Promise<boolean> {
   const webhookSecret = Deno.env.get("WEBHOOK_SECRET");
   if (!webhookSecret) {
-    logger.warn(
-      "WEBHOOK_SECRET not configured - skipping signature verification",
+    // Fail closed. Returning true here made the index route an anonymous
+    // write path: any caller could delete or overwrite post vectors the
+    // moment a vector store was provisioned.
+    logger.error(
+      "WEBHOOK_SECRET not configured - rejecting webhook",
+      new Error("WEBHOOK_SECRET is not set"),
     );
-    return true;
+    return false;
   }
 
   const signature = request.headers.get("x-webhook-signature");

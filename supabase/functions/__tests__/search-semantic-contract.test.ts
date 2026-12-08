@@ -1,5 +1,6 @@
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import { executeSearch } from "../api-v1-search/lib/vector-search.ts";
+import { verifyWebhookSignature } from "../api-v1-search/lib/vector-search.ts";
 import { hasUnhealthyConfiguredProvider, searchStatus } from "../api-v1-search/lib/health.ts";
 import { AppError } from "../_shared/errors.ts";
 
@@ -22,6 +23,73 @@ Deno.test("an unconfigured provider is not an unhealthy one", () => {
     }),
     true,
   );
+});
+
+async function hmacHex(secret: string, body: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(body));
+  return Array.from(new Uint8Array(signature))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+Deno.test("the index webhook fails closed when no secret is configured", async () => {
+  // Returning true here made ?route=index an anonymous write path: any caller
+  // could delete or overwrite post vectors once a vector store existed.
+  const previous = Deno.env.get("WEBHOOK_SECRET");
+  Deno.env.delete("WEBHOOK_SECRET");
+  try {
+    const request = new Request(
+      "https://api.foodshare.club/functions/v1/api-v1-search?route=index",
+      {
+        method: "POST",
+      },
+    );
+    assertEquals(await verifyWebhookSignature(request, '{"type":"DELETE"}'), false);
+  } finally {
+    if (previous !== undefined) Deno.env.set("WEBHOOK_SECRET", previous);
+  }
+});
+
+Deno.test("the index webhook accepts only a body HMAC signed with the secret", async () => {
+  const secret = "test-webhook-secret";
+  const body = '{"type":"DELETE","record":{"id":"abc"}}';
+  const previous = Deno.env.get("WEBHOOK_SECRET");
+  Deno.env.set("WEBHOOK_SECRET", secret);
+  try {
+    const signed = new Request(
+      "https://api.foodshare.club/functions/v1/api-v1-search?route=index",
+      {
+        method: "POST",
+        headers: { "x-webhook-signature": await hmacHex(secret, body) },
+      },
+    );
+    assertEquals(await verifyWebhookSignature(signed, body), true);
+
+    const unsigned = new Request(
+      "https://api.foodshare.club/functions/v1/api-v1-search?route=index",
+      {
+        method: "POST",
+      },
+    );
+    assertEquals(await verifyWebhookSignature(unsigned, body), false);
+
+    const wrong = new Request("https://api.foodshare.club/functions/v1/api-v1-search?route=index", {
+      method: "POST",
+      headers: { "x-webhook-signature": await hmacHex(secret, body + "x") },
+    });
+    assertEquals(await verifyWebhookSignature(wrong, body), false);
+  } finally {
+    if (previous === undefined) Deno.env.delete("WEBHOOK_SECRET");
+    else Deno.env.set("WEBHOOK_SECRET", previous);
+  }
 });
 
 Deno.test("a missing optional vector store degrades health instead of failing it", () => {

@@ -19,7 +19,7 @@
  */
 
 import { createAPIHandler, type HandlerContext, ok } from "../_shared/api-handler.ts";
-import { ValidationError } from "../_shared/errors.ts";
+import { AuthorizationError, ValidationError } from "../_shared/errors.ts";
 import { requireServiceAuth } from "../_shared/service-auth.ts";
 import { hasUnhealthyConfiguredProvider, searchStatus } from "./lib/health.ts";
 import { getActiveProvider, getEmbeddingHealth } from "../_shared/embeddings.ts";
@@ -142,10 +142,14 @@ async function handlePost(
   // POST ?route=index -- webhook indexing
   // NOTE: createAPIHandler already consumed the request body, so we re-serialize.
   // Supabase DB webhooks send compact JSON, so JSON.stringify roundtrip is safe.
+  // This route writes to the vector index, so it is not a public endpoint.
+  // It needs the service credential as well as a valid webhook signature;
+  // no caller exists today, and the route is disabled until both are set.
   if (route === "index") {
+    requireServiceAuth(request);
     const rawBody = JSON.stringify(body);
     const isValid = await verifyWebhookSignature(request, rawBody);
-    if (!isValid) throw new ValidationError("Invalid webhook signature");
+    if (!isValid) throw new AuthorizationError("Invalid webhook signature");
 
     const payload = body as WebhookPayload;
     if (
