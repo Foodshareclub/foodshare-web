@@ -1,12 +1,29 @@
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import { executeSearch } from "../api-v1-search/lib/vector-search.ts";
-import { searchStatus } from "../api-v1-search/lib/health.ts";
+import { hasUnhealthyConfiguredProvider, searchStatus } from "../api-v1-search/lib/health.ts";
 import { AppError } from "../_shared/errors.ts";
 
 // `mode=semantic` needs a vector store. Until UPSTASH_VECTOR_REST_URL/TOKEN
 // are provisioned, the endpoint must answer a named 503 (an optional
 // dependency is not configured) rather than an opaque 500. Hybrid search
 // keeps its text leg either way.
+Deno.test("an unconfigured provider is not an unhealthy one", () => {
+  assertEquals(
+    hasUnhealthyConfiguredProvider({
+      supabase_ai: { configured: true, healthy: true },
+      huggingface: { configured: false, healthy: false },
+    }),
+    false,
+  );
+  assertEquals(
+    hasUnhealthyConfiguredProvider({
+      supabase_ai: { configured: true, healthy: false },
+      huggingface: { configured: false, healthy: false },
+    }),
+    true,
+  );
+});
+
 Deno.test("a missing optional vector store degrades health instead of failing it", () => {
   const base = {
     vectorConfigured: false,

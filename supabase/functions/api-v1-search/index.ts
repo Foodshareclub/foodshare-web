@@ -21,7 +21,7 @@
 import { createAPIHandler, type HandlerContext, ok } from "../_shared/api-handler.ts";
 import { ValidationError } from "../_shared/errors.ts";
 import { requireServiceAuth } from "../_shared/service-auth.ts";
-import { searchStatus } from "./lib/health.ts";
+import { hasUnhealthyConfiguredProvider, searchStatus } from "./lib/health.ts";
 import { getActiveProvider, getEmbeddingHealth } from "../_shared/embeddings.ts";
 import { getVectorClient } from "../_shared/upstash-vector.ts";
 import { cache } from "../_shared/cache.ts";
@@ -165,9 +165,8 @@ async function handlePost(
   //
   // ADMIN_API_KEY is deliberately server-only and never reaches the edge
   // environment, so checking it here rejected every caller, including a
-  // correctly-configured one. Use the estate's service credential instead
-  // (service-role key or CRON_SECRET), the same helper as the other
-  // service-only routes.
+  // correctly-configured one. Use the service-role key, the same credential
+  // as the other service-only routes.
   if (route === "batch") {
     requireServiceAuth(request);
 
@@ -307,7 +306,7 @@ function handleHealth(): Record<string, unknown> {
     vectorConfigured,
     vectorHealthy,
     anyEmbeddingHealthy,
-    someEmbeddingUnhealthy: Object.values(embeddingHealth).some((e) => !e.healthy),
+    someEmbeddingUnhealthy: hasUnhealthyConfiguredProvider(embeddingHealth),
   });
 
   return {

@@ -148,9 +148,11 @@ async function generateEdgeEmbedding(texts: string[]): Promise<number[][]> {
   }
   // Bound concurrency to the provider's batch size: a 100-item request must
   // not load 100 ONNX inferences at once on a small edge isolate.
+  const batchSize = PROVIDERS.find((p) => p.name === "supabase_ai")
+    ?.maxBatchSize ?? 32;
   const embeddings: number[][] = [];
-  for (let i = 0; i < texts.length; i += 32) {
-    const batch = texts.slice(i, i + 32);
+  for (let i = 0; i < texts.length; i += batchSize) {
+    const batch = texts.slice(i, i + batchSize);
     const outputs = await Promise.all(
       batch.map((text) => session.run(text, { mean_pool: true, normalize: true })),
     );
