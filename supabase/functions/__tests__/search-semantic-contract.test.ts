@@ -182,7 +182,8 @@ Deno.test("semantic mode answers 503 SEMANTIC_UNAVAILABLE without a vector store
 Deno.test("semantic mode marks its text fallback while the vector breaker is open", async () => {
   // Once a vector store is provisioned, a quota/auth/timeout failure opens
   // the breaker. Answering from PostgreSQL then is deliberate, but the
-  // response must not pass those matches off as semantic results.
+  // response must not pass those matches off as semantic results -- and the
+  // text rows must still reach the caller under the marker.
   const breaker = getUpstashBreaker(UPSTASH_VECTOR_BREAKER);
   const builder: Record<string, unknown> = {};
   const chain = () => builder;
@@ -196,7 +197,19 @@ Deno.test("semantic mode marks its text fallback while the vector breaker is ope
     gte: chain,
     ilike: chain,
     maybeSingle: chain,
-    range: () => Promise.resolve({ data: [], error: null, count: 0 }),
+    range: () =>
+      Promise.resolve({
+        data: [{
+          id: "1",
+          post_name: "Tomato box",
+          post_description: "Ripe tomatoes",
+          post_address: "1 Main St",
+          categories: { name: "Produce" },
+          created_at: "2026-12-01T00:00:00Z",
+        }],
+        error: null,
+        count: 1,
+      }),
   });
   const supabase = { from: () => builder };
 
@@ -210,7 +223,8 @@ Deno.test("semantic mode marks its text fallback while the vector breaker is ope
       0,
     );
     assertEquals(result.fallback, "text");
-    assertEquals(result.results, []);
+    assertEquals(result.results.length, 1);
+    assertEquals(result.results[0].post_name, "Tomato box");
   } finally {
     breaker.reset();
   }

@@ -23,6 +23,7 @@ import {
   MAX_LIMIT,
   MIN_SCORE_THRESHOLD,
   type PostRecord,
+  type SearchExecutionResult,
   type SearchFilters,
   type SearchMode,
   type SearchResultItem,
@@ -177,12 +178,7 @@ export async function executeSearch(
   limit: number,
   offset: number,
   filters?: SearchFilters,
-): Promise<{
-  results: SearchResultItem[];
-  total: number;
-  provider?: string;
-  fallback?: "text";
-}> {
+): Promise<SearchExecutionResult> {
   switch (mode) {
     case "semantic": {
       // The vector index is being skipped (quota, auth or timeout): answer

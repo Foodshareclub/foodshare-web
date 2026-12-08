@@ -26,6 +26,8 @@ export const QUERY_CACHE_TTL_MS = 60_000;
 // =============================================================================
 
 export type SearchMode = "semantic" | "text" | "hybrid" | "fuzzy";
+/** A mode served by another leg: `semantic` while the vector breaker is open. */
+export type SearchFallback = "text";
 
 export interface SearchFilters {
   category?: string;
@@ -70,8 +72,16 @@ export interface SearchResponse {
    * the vector breaker is open answers from PostgreSQL. Without this marker
    * a caller cannot tell those text matches from true semantic results.
    */
-  fallback?: "text";
+  fallback?: SearchFallback;
   cached?: boolean;
+}
+
+/** What `executeSearch` returns; the response adds timing and cache state. */
+export interface SearchExecutionResult {
+  results: SearchResultItem[];
+  total: number;
+  provider?: string;
+  fallback?: SearchFallback;
 }
 
 export interface WebhookPayload {
