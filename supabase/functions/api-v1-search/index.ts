@@ -113,6 +113,7 @@ async function handleGet(
       mode,
       took_ms: tookMs,
       provider: searchResult.provider,
+      fallback: searchResult.fallback,
       cached: false,
     };
     cache.set(cacheKey, resp, QUERY_CACHE_TTL_MS);
@@ -274,6 +275,7 @@ async function handlePost(
       mode,
       took_ms: tookMs,
       provider: searchResult.provider,
+      fallback: searchResult.fallback,
       cached: false,
     };
     cache.set(cacheKey, resp, QUERY_CACHE_TTL_MS);

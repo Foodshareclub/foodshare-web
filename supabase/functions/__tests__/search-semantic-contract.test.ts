@@ -1,6 +1,8 @@
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import { executeSearch } from "../api-v1-search/lib/vector-search.ts";
 import { verifyWebhookSignature } from "../api-v1-search/lib/vector-search.ts";
+import { getUpstashBreaker } from "../_shared/upstash-breaker.ts";
+import { UPSTASH_VECTOR_BREAKER } from "../_shared/upstash-vector.ts";
 import { hasUnhealthyConfiguredProvider, searchStatus } from "../api-v1-search/lib/health.ts";
 import { AppError } from "../_shared/errors.ts";
 
@@ -122,13 +124,24 @@ Deno.test("a missing optional vector store degrades health instead of failing it
   );
 });
 
-Deno.test("batch indexing is guarded by the service credential, not a server-only key", async () => {
+Deno.test("both vector-write routes are guarded by the service credential", async () => {
   // ADMIN_API_KEY is in SERVER_ONLY_SECRETS and never materialises in the
   // edge environment: checking it here made ?route=batch reject everyone.
+  // Assert per branch: one substring check passed even while only the batch
+  // route was guarded, so it could not catch an open index route.
   const source = await Deno.readTextFile(
     new URL("../api-v1-search/index.ts", import.meta.url),
   );
-  assertEquals(source.includes("requireServiceAuth(request)"), true);
+  const indexBranch = source.slice(
+    source.indexOf('route === "index"'),
+    source.indexOf('route === "batch"'),
+  );
+  const batchBranch = source.slice(
+    source.indexOf('route === "batch"'),
+    source.indexOf("// Default POST"),
+  );
+  assert(indexBranch.includes("requireServiceAuth(request)"));
+  assert(batchBranch.includes("requireServiceAuth(request)"));
   assertEquals(source.includes('Deno.env.get("ADMIN_API_KEY")'), false);
 });
 
@@ -163,5 +176,42 @@ Deno.test("semantic mode answers 503 SEMANTIC_UNAVAILABLE without a vector store
     else Deno.env.set("UPSTASH_VECTOR_REST_URL", previousUrl);
     if (previousToken === undefined) Deno.env.delete("UPSTASH_VECTOR_REST_TOKEN");
     else Deno.env.set("UPSTASH_VECTOR_REST_TOKEN", previousToken);
+  }
+});
+
+Deno.test("semantic mode marks its text fallback while the vector breaker is open", async () => {
+  // Once a vector store is provisioned, a quota/auth/timeout failure opens
+  // the breaker. Answering from PostgreSQL then is deliberate, but the
+  // response must not pass those matches off as semantic results.
+  const breaker = getUpstashBreaker(UPSTASH_VECTOR_BREAKER);
+  const builder: Record<string, unknown> = {};
+  const chain = () => builder;
+  Object.assign(builder, {
+    select: chain,
+    eq: chain,
+    in: chain,
+    or: chain,
+    order: chain,
+    textSearch: chain,
+    gte: chain,
+    ilike: chain,
+    maybeSingle: chain,
+    range: () => Promise.resolve({ data: [], error: null, count: 0 }),
+  });
+  const supabase = { from: () => builder };
+
+  breaker.recordFailure("quota");
+  try {
+    const result = await executeSearch(
+      supabase as never,
+      "apple",
+      "semantic",
+      3,
+      0,
+    );
+    assertEquals(result.fallback, "text");
+    assertEquals(result.results, []);
+  } finally {
+    breaker.reset();
   }
 });

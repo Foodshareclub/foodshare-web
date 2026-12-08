@@ -65,6 +65,12 @@ export interface SearchResponse {
   mode: SearchMode;
   took_ms: number;
   provider?: string;
+  /**
+   * Set when the requested mode was served by another leg: `semantic` while
+   * the vector breaker is open answers from PostgreSQL. Without this marker
+   * a caller cannot tell those text matches from true semantic results.
+   */
+  fallback?: "text";
   cached?: boolean;
 }
 

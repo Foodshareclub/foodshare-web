@@ -177,13 +177,24 @@ export async function executeSearch(
   limit: number,
   offset: number,
   filters?: SearchFilters,
-): Promise<{ results: SearchResultItem[]; total: number; provider?: string }> {
+): Promise<{
+  results: SearchResultItem[];
+  total: number;
+  provider?: string;
+  fallback?: "text";
+}> {
   switch (mode) {
-    case "semantic":
+    case "semantic": {
       // The vector index is being skipped (quota, auth or timeout): answer
-      // from the database rather than fail the request.
-      if (isVectorSkipped()) return textSearch(supabase, q, limit, offset, filters);
+      // from the database rather than fail the request, and say so. Without
+      // the marker a caller cannot tell these text matches from semantic
+      // ones -- a lie that only shows once a vector store is provisioned.
+      if (isVectorSkipped()) {
+        const textResult = await textSearch(supabase, q, limit, offset, filters);
+        return { ...textResult, fallback: "text" };
+      }
       return semanticSearch(q, limit, offset, filters);
+    }
     case "text":
       return textSearch(supabase, q, limit, offset, filters);
     case "fuzzy":
