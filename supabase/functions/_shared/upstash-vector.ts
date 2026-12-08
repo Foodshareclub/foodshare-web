@@ -106,8 +106,9 @@ export interface VectorDeleteResult {
 
 export interface VectorStats {
   vectorCount: number;
+  pendingVectorCount: number;
   dimensions: number;
-  indexFullness: number;
+  indexSize: number;
 }
 
 // =============================================================================
@@ -394,19 +395,27 @@ export class UpstashVectorClient {
   }
 
   /**
-   * Get index statistics
+   * Get index statistics.
+   *
+   * The index's statistics live at GET /info; /stats is not an Upstash Vector
+   * route and answered 404, so anything that read the index size through this
+   * method always failed. Kept short by default because health probes call it,
+   * and a degraded store must not hold the response open for the full request
+   * timeout.
    */
-  async stats(): Promise<VectorStats> {
+  async stats(timeoutMs = 2_000): Promise<VectorStats> {
     const result = await this.safeRequest<{
       vectorCount: number;
+      pendingVectorCount?: number;
       dimension: number;
-      indexFullness: number;
-    }>("GET", "/stats", undefined);
+      indexSize?: number;
+    }>("GET", "/info", undefined, timeoutMs);
 
     return {
-      vectorCount: result.vectorCount,
+      vectorCount: result.vectorCount ?? 0,
+      pendingVectorCount: result.pendingVectorCount ?? 0,
       dimensions: result.dimension,
-      indexFullness: result.indexFullness,
+      indexSize: result.indexSize ?? 0,
     };
   }
 

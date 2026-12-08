@@ -21,7 +21,7 @@
 import { createAPIHandler, type HandlerContext, ok } from "../_shared/api-handler.ts";
 import { AuthorizationError, ValidationError } from "../_shared/errors.ts";
 import { requireServiceAuth } from "../_shared/service-auth.ts";
-import { hasUnhealthyConfiguredProvider, searchStatus } from "./lib/health.ts";
+import { hasUnhealthyConfiguredProvider, probeVectorStore, searchStatus } from "./lib/health.ts";
 import { getActiveProvider, getEmbeddingHealth } from "../_shared/embeddings.ts";
 import { getVectorClient } from "../_shared/upstash-vector.ts";
 import { cache } from "../_shared/cache.ts";
@@ -73,7 +73,7 @@ async function handleGet(
   const { route } = query;
 
   // Sub-routes
-  if (route === "health") return ok(handleHealth(), ctx);
+  if (route === "health") return ok(await handleHealth(), ctx);
   if (route === "stats") return ok(handleStats(), ctx);
 
   // Search requires q
@@ -290,27 +290,21 @@ async function handlePost(
 // Health & Stats
 // =============================================================================
 
-function handleHealth(): Record<string, unknown> {
+async function handleHealth(): Promise<Record<string, unknown>> {
   const embeddingHealth = getEmbeddingHealth();
   const activeProvider = getActiveProvider();
 
-  let vectorConfigured = false;
-  let vectorHealthy = false;
-  try {
-    vectorConfigured = true;
-    vectorHealthy = getVectorClient().isHealthy();
-  } catch {
-    vectorConfigured = false;
-    vectorHealthy = false;
-  }
+  // A configured store is read, not assumed: the index size proves the
+  // credentials work and shows whether the corpus has been indexed yet.
+  const vector = await probeVectorStore(getVectorClient);
 
   const anyEmbeddingHealthy = Object.values(embeddingHealth).some(
     (e) => e.healthy,
   );
 
   const status = searchStatus({
-    vectorConfigured,
-    vectorHealthy,
+    vectorConfigured: vector.configured,
+    vectorHealthy: vector.healthy,
     anyEmbeddingHealthy,
     someEmbeddingUnhealthy: hasUnhealthyConfiguredProvider(embeddingHealth),
   });
@@ -320,7 +314,11 @@ function handleHealth(): Record<string, unknown> {
     version: VERSION,
     activeProvider,
     embeddings: embeddingHealth,
-    vector: { configured: vectorConfigured, healthy: vectorHealthy },
+    vector: {
+      configured: vector.configured,
+      healthy: vector.healthy,
+      vectors: vector.vectors,
+    },
     cache: cache.getStats(),
   };
 }
