@@ -3,7 +3,11 @@ import { executeSearch } from "../api-v1-search/lib/vector-search.ts";
 import { verifyWebhookSignature } from "../api-v1-search/lib/vector-search.ts";
 import { getUpstashBreaker } from "../_shared/upstash-breaker.ts";
 import { UPSTASH_VECTOR_BREAKER } from "../_shared/upstash-vector.ts";
-import { hasUnhealthyConfiguredProvider, searchStatus } from "../api-v1-search/lib/health.ts";
+import {
+  hasUnhealthyConfiguredProvider,
+  probeVectorStore,
+  searchStatus,
+} from "../api-v1-search/lib/health.ts";
 import { AppError } from "../_shared/errors.ts";
 
 // `mode=semantic` needs a vector store. Until UPSTASH_VECTOR_REST_URL/TOKEN
@@ -25,6 +29,29 @@ Deno.test("an unconfigured provider is not an unhealthy one", () => {
     }),
     true,
   );
+});
+
+// A configured store is not a working one: the breaker is closed until a
+// request fails, so health has to read the index to earn its answer.
+Deno.test("vector health reads the index instead of trusting the breaker", async () => {
+  const healthy = await probeVectorStore(() => ({
+    stats: () => Promise.resolve({ vectorCount: 42 }),
+  }));
+  assertEquals(healthy, { configured: true, healthy: true, vectors: 42 });
+
+  const unreadable = await probeVectorStore(() => ({
+    stats: () => Promise.reject(new Error("404")),
+  }));
+  assertEquals(unreadable, { configured: true, healthy: false, vectors: null });
+
+  const unconfigured = await probeVectorStore(() => {
+    throw new Error("UPSTASH_VECTOR_REST_URL and UPSTASH_VECTOR_REST_TOKEN must be configured");
+  });
+  assertEquals(unconfigured, {
+    configured: false,
+    healthy: false,
+    vectors: null,
+  });
 });
 
 async function hmacHex(secret: string, body: string): Promise<string> {

@@ -33,6 +33,49 @@ export interface SearchHealthInput {
   someEmbeddingUnhealthy: boolean;
 }
 
+export interface VectorProbe {
+  configured: boolean;
+  healthy: boolean;
+  /** Vectors in the index, or null when it could not be read. */
+  vectors: number | null;
+}
+
+/**
+ * Probe the vector store for the health route.
+ *
+ * The breaker state alone is not health: a store with a wrong URL or token has
+ * never failed a request, so its breaker is closed and `isHealthy()` answered
+ * true while every search would fail. Reading the index size makes the answer
+ * earned, and exposes an empty index -- provisioned but not yet populated --
+ * which otherwise looks identical to a populated one from the outside.
+ *
+ * A configured store that cannot be read is unhealthy; a store that is not
+ * configured is not (that is `degraded`, and text search still works).
+ */
+export async function probeVectorStore(
+  getClient: () => {
+    stats(timeoutMs?: number): Promise<{ vectorCount: number }>;
+  },
+): Promise<VectorProbe> {
+  let client: ReturnType<typeof getClient>;
+  try {
+    client = getClient();
+  } catch {
+    return { configured: false, healthy: false, vectors: null };
+  }
+
+  try {
+    const stats = await client.stats(2_000);
+    return {
+      configured: true,
+      healthy: true,
+      vectors: stats.vectorCount,
+    };
+  } catch {
+    return { configured: true, healthy: false, vectors: null };
+  }
+}
+
 export function searchStatus(
   input: SearchHealthInput,
 ): "healthy" | "degraded" | "unhealthy" {
