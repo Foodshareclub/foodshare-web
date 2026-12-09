@@ -33,10 +33,19 @@ export async function liveApiUnavailableReason(): Promise<string | null> {
   }
   if (apiReachable === undefined) {
     try {
-      const response = await fetch(`${base}/auth/v1/settings`, {
+      // Any HTTP response proves the API is reachable: the server answered,
+      // even when the answer is an error status. This probe carries no
+      // apikey, so a healthy Supabase replies 401 to /auth/v1/settings —
+      // gating on response.ok conflated "the server said no" with "the
+      // server is not there" and skipped the map runtime test on every run
+      // (measured 2026-12-07: http=401 against a live, answering API while
+      // /rest/v1/ returned 200 with the anon key). Only a fetch() throw —
+      // DNS failure, refused connection, the 15s timeout — means the API is
+      // genuinely unreachable.
+      await fetch(`${base}/auth/v1/settings`, {
         signal: AbortSignal.timeout(15000),
       });
-      apiReachable = response.ok;
+      apiReachable = true;
     } catch {
       apiReachable = false;
     }
