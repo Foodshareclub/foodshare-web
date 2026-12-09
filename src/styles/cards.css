@@ -301,9 +301,19 @@
 }
 
 @utility animate-on-scroll {
-  @supports (animation-timeline: view()) {
-    animation: reveal-card linear both;
-    animation-timeline: view();
-    animation-range: entry 5% cover 15%;
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      animation: reveal-card linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 15%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

@@ -60,6 +60,11 @@ describe("standardizeDisplayAddress", () => {
     expect(standardizeDisplayAddress(raw)).toBe("Whittier Dr, Davis, CA, USA");
   });
 
+  test("preserves United States as USA without mistaking United for unit", () => {
+    const raw = "23rd St & G St, Sacramento, CA, United States";
+    expect(standardizeDisplayAddress(raw)).toBe("23rd St & G St, Sacramento, CA, USA");
+  });
+
   test("normalizes US abbreviation and strips apartment unit", () => {
     const raw = "2746 N Milwaukee Ave, Apt 4B, Chicago, IL 60647, US";
     expect(standardizeDisplayAddress(raw)).toBe("N Milwaukee Ave, Chicago, IL, USA");

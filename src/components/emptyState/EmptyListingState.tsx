@@ -289,8 +289,8 @@ export function EmptyListingState({
   const otherCategories = EXPLORE_CATEGORIES.filter((c) => c.type !== normalizedType && c.type !== config.targetType);
 
   return (
-    <div role="status" aria-live="polite" className="w-full max-w-xl mx-auto my-10 px-4">
-      <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-gradient-to-b from-card/95 via-card/80 to-card/60 backdrop-blur-2xl p-8 sm:p-12 text-center shadow-xl">
+    <div role="status" aria-live="polite" className="w-full max-w-xl mx-auto my-4 sm:my-6 px-4 pb-8">
+      <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-gradient-to-b from-card/95 via-card/80 to-card/60 backdrop-blur-2xl p-6 sm:p-10 text-center shadow-xl">
         {/* Soft background ambient glow */}
         <div
           aria-hidden="true"

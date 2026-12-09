@@ -67,9 +67,9 @@ export function SearchWhatPopover({
       id={`${searchId}-what`}
       aria-labelledby={`${searchId}-what-trigger`}
       className={cn(
-        "absolute top-[calc(100%+8px)] inset-x-0 z-20",
+        "popover-reveal scroll-fade-y absolute top-[calc(100%+8px)] inset-x-0 z-20",
         "bg-background/95 text-foreground rounded-3xl border border-border/80 p-5 sm:p-6",
-        "shadow-2xl backdrop-blur-2xl animate-in fade-in-0 zoom-in-95 duration-200",
+        "shadow-2xl backdrop-blur-2xl",
         "max-h-[min(500px,55dvh)] overflow-y-auto overscroll-contain scrollbar-thin",
       )}
     >

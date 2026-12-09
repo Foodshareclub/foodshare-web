@@ -99,3 +99,147 @@
     font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
   }
 }
+
+/* ============================================================================
+   Cutting-Edge CSS Enhancements (Modern Web Guidance)
+   - Scroll-driven edge fades (@property + animation-timeline: scroll(self ...))
+   - Anchor-positioned sliding tab underline with @supports fallback
+   - @starting-style popover entry reveal respecting reduced motion
+   ============================================================================ */
+
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes reveal-fade-start {
+  to {
+    --fade-start: var(--fade-size);
+  }
+}
+
+@keyframes hide-fade-end {
+  from {
+    --fade-end: var(--fade-size);
+  }
+}
+
+@supports (animation-timeline: scroll()) and (animation-range: 0px 10px) {
+  .scroll-fade-x {
+    --fade-size: 2.25rem;
+    --fade-dir: right;
+    --fade-start-pos: 0;
+    --fade-end-pos: 100%;
+    scroll-padding-inline: var(--fade-size);
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat
+        no-clip,
+      linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat
+        no-clip;
+    animation:
+      reveal-fade-start linear both,
+      hide-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range:
+      0 var(--fade-size),
+      calc(100% - var(--fade-size)) 100%;
+
+    &:dir(rtl) {
+      --fade-dir: left;
+      --fade-start-pos: 100%;
+      --fade-end-pos: 0;
+    }
+  }
+
+  .scroll-fade-y {
+    --fade-size: 1.75rem;
+    scroll-padding-block: var(--fade-size);
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to bottom, black, transparent) 0 0 / 100% var(--fade-start) no-repeat no-clip,
+      linear-gradient(to bottom, transparent, black) 0 100% / 100% var(--fade-end) no-repeat no-clip;
+    animation:
+      reveal-fade-start linear both,
+      hide-fade-end linear both;
+    animation-timeline: scroll(self block);
+    animation-range:
+      0 var(--fade-size),
+      calc(100% - var(--fade-size)) 100%;
+  }
+}
+
+.popover-reveal {
+  opacity: 1;
+  scale: 1;
+  translate: 0 0;
+  transition-property: opacity, scale, translate;
+  transition-duration: 0.18s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    scale: 1;
+    translate: none;
+    transition-duration: 0.08s;
+  }
+}
+
+@starting-style {
+  .popover-reveal {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 -6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .popover-reveal {
+      opacity: 0;
+      scale: 1;
+      translate: none;
+    }
+  }
+}
+
+@supports (position-anchor: --active-category) and (inset-inline-start: anchor(self-start)) {
+  .category-tablist-anchored {
+    position: relative;
+  }
+
+  .category-tablist-anchored [data-category-active="true"] {
+    anchor-name: --active-category;
+  }
+
+  .category-tablist-anchored:has([data-category-active="true"])::before {
+    content: "";
+    position: absolute;
+    position-anchor: --active-category;
+    inset-block-start: calc(anchor(self-end) - 2px);
+    inset-inline-start: calc(anchor(self-start) + 0.5rem);
+    inset-inline-end: calc(anchor(self-end) + 0.5rem);
+    block-size: 2px;
+    border-radius: 9999px;
+    background: hsl(var(--foreground));
+    pointer-events: none;
+
+    @media (forced-colors: active) {
+      background: CanvasText;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: inset 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+
+  .category-tablist-anchored [data-category-indicator] {
+    opacity: 0;
+  }
+}

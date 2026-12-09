@@ -73,7 +73,7 @@ const CITY_ABBREVIATIONS: Record<string, string> = {
  */
 const SENSITIVE_UNIT_PATTERNS: RegExp[] = [
   // English unit/suite/apt/floor/room
-  /(?<!\p{L})(?:apt|apartment|unit|suite|ste|flat|room|rm|floor|fl|bldg|building|lot)\.?\s*#?\s*[0-9a-zA-Z\-_/]+/giu,
+  /(?<!\p{L})(?:apt|apartment|unit|suite|ste|flat|room|rm|floor|fl|bldg|building|lot)(?=[\s.#\d]|$)\.?\s*#?\s*[0-9a-zA-Z\-_/]+/giu,
   /#\s*[0-9a-zA-Z\-_/]+/gu,
 
   // Russian / Cyrillic: кв, квартира, корп, корпус, стр, строение, подъезд, этаж, литера

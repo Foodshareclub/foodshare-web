@@ -2,10 +2,12 @@
 
 import { cn } from "@/lib/utils";
 import { isValidImageUrl } from "@/lib/image";
+import { distanceMetersBetween, formatShortDistance } from "@/lib/location/search-radius";
 import { resolveRealisticCover } from "@/lib/realistic-covers";
-import type { InitialProductStateType } from "@/types/product.types";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef } from "react";
+import { useUIStore } from "@/store/zustand/useUIStore";
+import { type InitialProductStateType, getCoordinates } from "@/types/product.types";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ProductCard } from "./ProductCard";
 import SkeletonCard from "./SkeletonCard";
 import { LISTING_CONTAINER, LISTING_GRID } from "./listing-layout";
@@ -37,6 +39,13 @@ export function ProductGrid({
   hasMore = false,
 }: ProductGridProps) {
   const t = useTranslations();
+  const locale = useLocale();
+  const userLocation = useUIStore((state) => state.userLocation);
+  const tabSearch = useUIStore((state) => state.tabSearch);
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
   // IntersectionObserver for infinite scroll
@@ -91,9 +100,32 @@ export function ProductGrid({
         <div className={LISTING_GRID}>
           {isLoading
             ? SKELETON_ITEMS.map((i) => <SkeletonCard key={i} isLoaded={false} />)
-            : products.map((product) => (
-                <ProductCard product={product} coverUrl={coverMap.get(product.id)} key={product.id} />
-              ))}
+            : products.map((product) => {
+                let distanceLabel: string | undefined;
+                if (hydrated && userLocation?.latitude !== undefined && userLocation?.longitude !== undefined) {
+                  const coords = getCoordinates(product);
+                  if (coords) {
+                    const meters = distanceMetersBetween(
+                      userLocation.latitude,
+                      userLocation.longitude,
+                      coords.lat,
+                      coords.lng,
+                    );
+                    distanceLabel = formatShortDistance(meters, {
+                      country: tabSearch?.country ?? userLocation.country,
+                      locale,
+                    });
+                  }
+                }
+                return (
+                  <ProductCard
+                    product={product}
+                    coverUrl={coverMap.get(product.id)}
+                    distanceLabel={distanceLabel}
+                    key={product.id}
+                  />
+                );
+              })}
 
           {/* Loading more skeletons */}
           {isFetchingMore &&

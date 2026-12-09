@@ -98,11 +98,13 @@ export type PostTypeKey =
   | "wanted"
   | "fridge"
   | "foodbank"
+  | "pantry"
   | "volunteer"
   | "challenge"
   | "vegan"
   | "zerowaste"
   | "community"
+  | "organisation"
   | "business";
 
 export interface PostTypeConfig {
@@ -161,6 +163,13 @@ export const POST_TYPE_CONFIG: Record<string, PostTypeConfig> = {
     bgActive: "bg-amber-500/20 border-amber-500/50",
     primaryColor: "amber",
   },
+  pantry: {
+    label: "Pantry",
+    emoji: "🥫",
+    color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    bgActive: "bg-emerald-500/20 border-emerald-500/50",
+    primaryColor: "emerald",
+  },
   volunteer: {
     label: "Volunteer",
     emoji: "💪",
@@ -195,6 +204,13 @@ export const POST_TYPE_CONFIG: Record<string, PostTypeConfig> = {
     color: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
     bgActive: "bg-indigo-500/20 border-indigo-500/50",
     primaryColor: "indigo",
+  },
+  organisation: {
+    label: "Organisation",
+    emoji: "🏢",
+    color: "bg-slate-500/10 text-slate-600 dark:text-slate-400",
+    bgActive: "bg-slate-500/20 border-slate-500/50",
+    primaryColor: "slate",
   },
   business: {
     label: "Business",

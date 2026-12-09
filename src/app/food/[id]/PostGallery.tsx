@@ -21,6 +21,8 @@ interface PostGalleryProps {
   emptyLabel: string;
   /** Status badge rendered top-end over the photos (e.g. inactive). */
   badge?: ReactNode;
+  /** Tighter hero height inside intercepting detail modals so host info stays above the fold. */
+  isModal?: boolean;
   className?: string;
 }
 
@@ -36,7 +38,16 @@ const SIDE_GRID: Record<number, string> = {
  * Photo mosaic (md+) and swipe carousel with counter pill (mobile).
  * The cover credit and the finding-a-photo state stay on the first tile or slide.
  */
-export function PostGallery({ postId, title, images, coverCredit, emptyLabel, badge, className }: PostGalleryProps) {
+export function PostGallery({
+  postId,
+  title,
+  images,
+  coverCredit,
+  emptyLabel,
+  badge,
+  isModal = false,
+  className,
+}: PostGalleryProps) {
   const t = useTranslations();
   const [failed, setFailed] = useState<Record<string, boolean>>({});
   const [current, setCurrent] = useState(0);
@@ -56,7 +67,13 @@ export function PostGallery({ postId, title, images, coverCredit, emptyLabel, ba
 
   if (!cover) {
     return (
-      <div className={cn("relative aspect-[4/3] overflow-hidden rounded-2xl bg-muted sm:aspect-[16/9]", className)}>
+      <div
+        className={cn(
+          "relative overflow-hidden rounded-2xl bg-muted",
+          isModal ? "h-[240px] sm:h-[300px]" : "aspect-[4/3] sm:aspect-[16/9]",
+          className,
+        )}
+      >
         <FindingPhotoState label={emptyLabel} postName={title} postId={postId} />
         {overlays}
       </div>
@@ -70,7 +87,7 @@ export function PostGallery({ postId, title, images, coverCredit, emptyLabel, ba
       <section
         aria-label={t("photos")}
         className="relative overflow-hidden rounded-2xl bg-muted md:hidden"
-        style={{ viewTransitionName: `product-hero-${postId}` }}
+        style={!isModal ? { viewTransitionName: `product-hero-${postId}-mobile` } : undefined}
       >
         <ul
           className="flex aspect-[4/3] snap-x snap-mandatory overflow-x-auto scrollbar-hide"
@@ -105,10 +122,14 @@ export function PostGallery({ postId, title, images, coverCredit, emptyLabel, ba
       <section
         aria-label={t("photos")}
         className={cn(
-          "relative hidden aspect-[2/1] gap-2 overflow-hidden rounded-2xl md:grid",
-          sideCount > 0 ? "grid-cols-2" : "grid-cols-1 aspect-[16/9]",
+          "relative hidden gap-2 overflow-hidden rounded-2xl md:grid",
+          sideCount > 0
+            ? "aspect-[2/1] grid-cols-2"
+            : isModal
+              ? "h-[300px] lg:h-[340px] grid-cols-1"
+              : "aspect-[16/9] grid-cols-1",
         )}
-        style={{ viewTransitionName: `product-hero-${postId}-wide` }}
+        style={!isModal ? { viewTransitionName: `product-hero-${postId}` } : undefined}
       >
         <button
           type="button"

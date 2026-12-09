@@ -1,6 +1,5 @@
 import { getChallengeById, transformChallengeToProduct } from "@/lib/data/challenges";
 import { getProductById } from "@/lib/data/products";
-import { Loader2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -64,10 +63,25 @@ export default async function ProductInterceptPage({ params, kind = "product" }:
 async function ModalSkeleton() {
   const t = await getTranslations();
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm pointer-events-none">
-      <div className="bg-background/80 backdrop-blur-xl rounded-2xl p-6 shadow-2xl flex items-center gap-3 border border-border/40">
-        <Loader2 className="h-6 w-6 animate-spin text-orange-500" />
-        <p className="text-sm text-muted-foreground font-medium">{t("loading_details")}</p>
+    <div
+      role="status"
+      aria-label={t("loading_details")}
+      className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm pointer-events-none"
+    >
+      <div className="w-full max-w-4xl overflow-hidden rounded-3xl border border-border/50 bg-background/90 p-6 shadow-2xl backdrop-blur-2xl">
+        <div className="space-y-3">
+          <div className="h-5 w-28 rounded-full bg-muted animate-pulse motion-reduce:animate-none" />
+          <div className="h-8 w-2/3 rounded-xl bg-muted animate-pulse motion-reduce:animate-none" />
+          <div className="h-4 w-1/2 rounded-lg bg-muted animate-pulse motion-reduce:animate-none" />
+        </div>
+        <div className="mt-5 h-[300px] w-full rounded-2xl bg-muted glass-shimmer" />
+        <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="space-y-3">
+            <div className="h-12 w-3/4 rounded-xl bg-muted animate-pulse motion-reduce:animate-none" />
+            <div className="h-24 w-full rounded-xl bg-muted animate-pulse motion-reduce:animate-none" />
+          </div>
+          <div className="h-44 w-full rounded-xl bg-muted animate-pulse motion-reduce:animate-none" />
+        </div>
       </div>
     </div>
   );

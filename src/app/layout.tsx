@@ -27,7 +27,7 @@ const inter = Inter({
   subsets: ["latin"],
   display: "swap",
   preload: true,
-  variable: "--font-sans",
+  variable: "--font-inter",
   fallback: ["system-ui", "arial"],
 });
 
@@ -35,7 +35,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["600", "700", "800"],
   display: "swap",
-  variable: "--font-display",
+  variable: "--font-jakarta",
   fallback: ["system-ui", "arial"],
 });
 
@@ -82,7 +82,7 @@ async function RequestContent({ children, modal }: RootLayoutProps) {
     <Providers initialLocale={locale} initialMessages={messages}>
       <MaintenanceBanner />
       <NavbarWrapper initialUser={session.user} initialIsAdmin={session.isAdmin} />
-      <main id="main-content" className="min-h-screen">
+      <main id="main-content" className="flex-1">
         {children}
       </main>
       {modal}
@@ -144,7 +144,10 @@ export default function RootLayout({ children, modal }: RootLayoutProps) {
         <meta name="theme-color" content="#1a1a2e" media="(prefers-color-scheme: dark)" />
         <meta name="color-scheme" content="light dark" />
       </head>
-      <body className={`${inter.className} ${inter.variable} ${plusJakartaSans.variable}`} suppressHydrationWarning>
+      <body
+        className={`${inter.className} ${inter.variable} ${plusJakartaSans.variable} flex min-h-dvh flex-col`}
+        suppressHydrationWarning
+      >
         {/* Skip to main content link for keyboard accessibility */}
         <a
           href="#main-content"
@@ -155,7 +158,7 @@ export default function RootLayout({ children, modal }: RootLayoutProps) {
         <Suspense fallback={null}>
           <GoogleAnalytics />
         </Suspense>
-        <Suspense fallback={<main id="main-content" className="min-h-screen" aria-busy="true" />}>
+        <Suspense fallback={<main id="main-content" className="flex-1" aria-busy="true" />}>
           <RequestContent modal={modal}>{children}</RequestContent>
         </Suspense>
       </body>

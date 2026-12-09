@@ -12,13 +12,22 @@ type NavigateButtonsType = {
   messagesAnchorRef?: RefObject<HTMLDivElement>;
   title?: string;
   navigateTo?: string;
+  hideMap?: boolean;
   children?: React.ReactNode;
 };
 
-export default function NavigateButtons({ navigateTo, messagesAnchorRef, title, children }: NavigateButtonsType) {
+export default function NavigateButtons({
+  navigateTo,
+  messagesAnchorRef,
+  title,
+  hideMap = false,
+  children,
+}: NavigateButtonsType) {
   const [scrollTop, setScrollTop] = useState(0);
   const [footerOffset, setFooterOffset] = useState(0);
+  const [scrollButtonOffset, setScrollButtonOffset] = useState(0);
   const buttonWrapperRef = useRef<HTMLDivElement>(null);
+  const scrollButtonRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let footer = document.querySelector("footer");
@@ -38,27 +47,39 @@ export default function NavigateButtons({ navigateTo, messagesAnchorRef, title, 
         if (buttonWrapperRef.current) {
           buttonWrapperRef.current.style.transform = "translate3d(0, 0, 0)";
         }
+        if (scrollButtonRef.current) {
+          scrollButtonRef.current.style.transform = "translate3d(0, 0, 0)";
+        }
         setFooterOffset(0);
+        setScrollButtonOffset(0);
         return;
       }
       const windowHeight = window.innerHeight;
       const isMobile = window.innerWidth < 768;
       const baseBottom = isMobile ? 80 : 32;
+      const scrollBtnBaseBottom = isMobile ? 20 : 40;
       const margin = 24;
       const visibleFooterHeight = windowHeight - rect.top;
 
       let nextOffset = 0;
+      let nextScrollBtnOffset = 0;
       if (visibleFooterHeight > 0) {
         const targetBottom = visibleFooterHeight + margin;
-        const rawOffset = Math.max(0, targetBottom - baseBottom);
         const maxOffset = Math.max(0, windowHeight - baseBottom - 48 - 90);
-        nextOffset = Math.min(Math.round(rawOffset), maxOffset);
+        nextOffset = Math.min(Math.max(0, Math.round(targetBottom - baseBottom)), maxOffset);
+
+        const scrollMaxOffset = Math.max(0, windowHeight - scrollBtnBaseBottom - 48 - 90);
+        nextScrollBtnOffset = Math.min(Math.max(0, Math.round(targetBottom - scrollBtnBaseBottom)), scrollMaxOffset);
       }
 
       if (buttonWrapperRef.current) {
         buttonWrapperRef.current.style.transform = `translate3d(0, -${nextOffset}px, 0)`;
       }
+      if (scrollButtonRef.current) {
+        scrollButtonRef.current.style.transform = `translate3d(0, -${nextScrollBtnOffset}px, 0)`;
+      }
       setFooterOffset(nextOffset);
+      setScrollButtonOffset(nextScrollBtnOffset);
     };
 
     function attachObserver(target: Element) {
@@ -144,7 +165,7 @@ export default function NavigateButtons({ navigateTo, messagesAnchorRef, title, 
   const showMapButton = !nonListingRoutes.includes(segments[0] || "");
   // Show button when on map routes ("Show listings"), or when on listing pages ("Show map"),
   // or when navigateTo is explicitly provided
-  const showButton = Boolean(navigateTo || showMapButton || isMapRoute);
+  const showButton = !hideMap && Boolean(navigateTo || showMapButton || isMapRoute);
 
   return (
     <>
@@ -184,18 +205,19 @@ export default function NavigateButtons({ navigateTo, messagesAnchorRef, title, 
       {/* Scroll to Top Button - Bottom Right */}
       {scrollTop > 400 && (
         <div
-          className="fixed bottom-5 md:bottom-10 end-5 md:end-10 z-[1000] animate-[fadeIn_0.3s_ease-out]"
+          ref={scrollButtonRef}
+          className="fixed bottom-5 md:bottom-10 end-5 md:end-10 z-40 animate-[fade-in_0.3s_ease-out]"
           style={{
+            transform: `translate3d(0, -${scrollButtonOffset}px, 0)`,
             willChange: "transform, opacity",
           }}
         >
           <Button
             variant="glass-prominent"
             onClick={goToStart}
-            className="rounded-full size-12 text-white/90 shadow-[0_4px_12px_rgba(0,0,0,0.15)] transition-all duration-300 hover:scale-105 hover:shadow-[0_6px_16px_rgba(0,0,0,0.2)]"
+            className="rounded-full size-12 text-foreground shadow-[0_4px_12px_rgba(0,0,0,0.15)] transition-all duration-300 motion-reduce:transition-none hover:scale-105 hover:shadow-[0_6px_16px_rgba(0,0,0,0.2)]"
             style={{
               willChange: "transform",
-              transform: "translate3d(0, 0, 0)",
             }}
           >
             <ArrowUp className="size-5" aria-hidden="true" />

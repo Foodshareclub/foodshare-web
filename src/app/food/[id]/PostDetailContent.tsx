@@ -15,7 +15,7 @@ import { formatListingAuthorLabel } from "@/lib/data/author-display";
 import { getCoverCredit } from "@/lib/cover-provenance";
 import { normalizeImageUrl } from "@/lib/image";
 import { cn } from "@/lib/utils";
-import type { InitialProductStateType } from "@/types/product.types";
+import { type InitialProductStateType, getCoordinates } from "@/types/product.types";
 import {
   AlertTriangle,
   Building2,
@@ -121,6 +121,13 @@ export function PostDetailContent({
   const metadata = post.metadata as Record<string, unknown> | undefined;
   const pointPerson = post.point_person_name || metadata?.point_person_name;
   const address = standardizeDisplayAddress(post.post_stripped_address || post.post_address);
+  const coords = getCoordinates(post);
+  const hasMeaningfulHours = Boolean(post.available_hours?.trim().replace(/[-–—.\s]/g, ""));
+  const displayHours = hasMeaningfulHours
+    ? post.available_hours.trim()
+    : post.partner_status
+      ? "See hours & notes"
+      : "Anytime";
   const shareUrl = `https://foodshare.club/food/${post.id}`;
   const section = "border-t border-border py-6 sm:py-8";
 
@@ -211,11 +218,12 @@ export function PostDetailContent({
       </header>
 
       <PostGallery
-        className={cn("mt-6", isModal && "mx-6")}
+        className={cn("mt-5", isModal && "mx-6")}
         postId={post.id}
         title={post.post_name}
         images={validImages}
         coverCredit={coverCredit}
+        isModal={isModal}
         emptyLabel={post.post_type === "food" || post.post_type === "vegan" ? "Community Food" : "Community Listing"}
         badge={
           post.is_active === false ? (
@@ -282,7 +290,7 @@ export function PostDetailContent({
             <dl className="space-y-3 text-base">
               <div className="flex items-center gap-3">
                 <Clock className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <dd>{post.available_hours || "Anytime"}</dd>
+                <dd>{displayHours}</dd>
               </div>
               {post.transportation && (
                 <div className="flex items-center gap-3">
@@ -329,10 +337,25 @@ export function PostDetailContent({
               <AlertTriangle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
               <span>{t("location_approximate_disclaimer")}</span>
             </p>
-            {locationSlot && (
+            {locationSlot ? (
               <div className="mt-4 h-[320px] overflow-hidden rounded-2xl border border-border lg:h-[400px]">
                 {locationSlot}
               </div>
+            ) : (
+              coords && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/80 bg-muted/40 p-4">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-foreground">{address}</p>
+                    <p className="text-xs text-muted-foreground">{`${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`}</p>
+                  </div>
+                  <Button asChild variant="outline" size="sm" className="rounded-full shrink-0">
+                    <Link href={`/map/${post.post_type.toLowerCase()}`}>
+                      <MapPin className="size-3.5" aria-hidden="true" />
+                      {t("Home.nav_map")}
+                    </Link>
+                  </Button>
+                </div>
+              )
             )}
           </section>
 
@@ -396,7 +419,7 @@ export function PostDetailContent({
             <p className="text-xl font-semibold">{t("available")}</p>
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Clock className="size-4 shrink-0" aria-hidden="true" />
-              <span>{post.available_hours || "Anytime"}</span>
+              <span>{displayHours}</span>
             </p>
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <MapPin className="size-4 shrink-0" aria-hidden="true" />
@@ -404,9 +427,11 @@ export function PostDetailContent({
             </p>
           </div>
           <div className="flex items-center gap-3">{primaryAction}</div>
-          <p className="mt-3 hidden text-center text-xs text-muted-foreground lg:block">
-            {t("location_approximate_disclaimer")}
-          </p>
+          {!isModal && (
+            <p className="mt-3 hidden text-center text-xs text-muted-foreground lg:block">
+              {t("location_approximate_disclaimer")}
+            </p>
+          )}
         </aside>
       </div>
     </div>

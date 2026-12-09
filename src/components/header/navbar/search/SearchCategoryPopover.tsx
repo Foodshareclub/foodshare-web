@@ -35,15 +35,14 @@ export function SearchCategoryPopover({
       id={`${searchId}-category`}
       aria-labelledby={`${searchId}-category-trigger`}
       className={cn(
-        "absolute top-[calc(100%+8px)] inset-x-0 z-20",
+        "popover-reveal scroll-fade-y absolute top-[calc(100%+8px)] inset-x-0 z-20",
         "bg-background/95 text-foreground rounded-3xl border border-border/80 p-5 sm:p-6",
-        "shadow-2xl backdrop-blur-2xl animate-in fade-in-0 zoom-in-95 duration-200",
-        "max-h-[min(460px,60dvh)] overflow-y-auto overscroll-contain scrollbar-thin",
+        "shadow-2xl backdrop-blur-2xl",
+        "max-h-[min(460px,62dvh)] overflow-y-auto overscroll-contain scrollbar-thin scroll-py-6",
       )}
     >
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-semibold text-foreground">{labels.selectCategory}</h3>
-        <span className="text-xs text-muted-foreground">{labels.category}</span>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         {options.map((category) => {

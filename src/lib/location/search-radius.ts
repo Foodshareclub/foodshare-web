@@ -130,3 +130,29 @@ export function formatSearchRadius(
   const display = Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(1);
   return `${display} ${usesMiles ? "miles" : "km"}`;
 }
+
+/** Haversine distance in meters between two WGS84 points. */
+export function distanceMetersBetween(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const r = 6371000;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * r * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/** Compact card-level distance label (e.g. "0.8 mi away", "1.4 km away"). */
+export function formatShortDistance(
+  meters: number,
+  { country, locale }: { country?: string | null; locale?: string | null },
+): string {
+  const usesMiles = country
+    ? isMilesCountry(country)
+    : locale === "en-US" || locale === "en_US" || locale === "en-GB" || locale === "en_GB";
+  const value = usesMiles ? meters / METERS_PER_MILE : meters / 1000;
+  const rounded = value < 10 ? Math.max(0.1, Math.round(value * 10) / 10) : Math.round(value);
+  const display = Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(1);
+  return `${display} ${usesMiles ? "mi" : "km"} away`;
+}

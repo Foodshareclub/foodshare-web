@@ -14,7 +14,13 @@ import {
   parseSearchRadius,
   supportsNearbySearch,
 } from "@/lib/listing-search";
-import { formatSearchRadius } from "@/lib/location/search-radius";
+import {
+  DB_DEFAULT_KM_METERS,
+  DB_DEFAULT_MILES_METERS,
+  METERS_PER_MILE,
+  formatSearchRadius,
+  isMilesCountry,
+} from "@/lib/location/search-radius";
 import { useUIStore } from "@/store/zustand/useUIStore";
 import { Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -133,7 +139,7 @@ function SearchBar({ isCompact = false, onSearchClick, defaultCategory = "all" }
   const [selectedIndex, setSelectedIndex] = useState(-1);
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
+    const handleClickOutside = (event: PointerEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setActiveSection(null);
         setSelectedIndex(-1);
@@ -141,9 +147,11 @@ function SearchBar({ isCompact = false, onSearchClick, defaultCategory = "all" }
     };
 
     if (activeSection) {
-      document.addEventListener("mousedown", handleClickOutside);
+      // Capture phase ensures clicking another Radix trigger (e.g. Open menu)
+      // dismisses active search popovers cleanly without overlapping overlays.
+      document.addEventListener("pointerdown", handleClickOutside, true);
       return () => {
-        document.removeEventListener("mousedown", handleClickOutside);
+        document.removeEventListener("pointerdown", handleClickOutside, true);
       };
     }
   }, [activeSection]);
@@ -226,13 +234,30 @@ function SearchBar({ isCompact = false, onSearchClick, defaultCategory = "all" }
     }
   };
 
+  const usesMiles = displayCountry
+    ? isMilesCountry(displayCountry)
+    : locale === "en-US" || locale === "en_US" || locale === "en-GB" || locale === "en_GB";
+
   const distanceOptions = [
-    ...[5, 10, 25, 50, 100].map((km) => ({
-      value: km * 1000,
-      label: t("search_filters.within_km", { distance: km }),
-    })),
+    ...(usesMiles
+      ? [5, 10, 25, 40, 60].map((miles) => {
+          const value = miles === 40 ? DB_DEFAULT_MILES_METERS : Math.round(miles * METERS_PER_MILE);
+          return {
+            value,
+            label: formatSearchRadius(value, { country: displayCountry, locale }),
+          };
+        })
+      : [5, 10, 25, 40, 100].map((km) => ({
+          value: km === 40 ? DB_DEFAULT_KM_METERS : km * 1000,
+          label: t("search_filters.within_km", { distance: km }),
+        }))),
     { value: null, label: t("search_filters.any_distance") },
   ];
+
+  const searchHeaderLabel =
+    selectedCategory === "all" || selectedCategory === "food"
+      ? t("msgsearchheader")
+      : `${t("search")} ${categoryLabel}`;
 
   const categoryOptions = [
     {
@@ -280,7 +305,7 @@ function SearchBar({ isCompact = false, onSearchClick, defaultCategory = "all" }
         onToggleSection={(section) => setActiveSection(activeSection === section ? null : section)}
         onSubmit={() => handleSearchSubmit()}
         labels={{
-          searchHeader: t("msgsearchheader"),
+          searchHeader: searchHeaderLabel,
           whatPlaceholder: t("what_are_you_looking_for"),
           what: t("what"),
           distance: t("distance"),

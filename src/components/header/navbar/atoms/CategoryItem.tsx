@@ -65,6 +65,7 @@ export function CategoryItem({
       type="button"
       role="tab"
       data-category-id={id}
+      data-category-active={isActive ? "true" : undefined}
       aria-selected={isActive}
       aria-label={label}
       tabIndex={tabIndex ?? (isActive ? 0 : -1)}
@@ -98,8 +99,10 @@ export function CategoryItem({
         {label}
       </span>
 
-      {/* Airbnb Active Indicator - Bottom Border */}
-      {isActive && <div className="absolute bottom-0 inset-x-2 h-0.5 bg-foreground rounded-full" />}
+      {/* Airbnb Active Indicator - Bottom Border (fallback when CSS anchor positioning is unavailable) */}
+      {isActive && (
+        <div data-category-indicator className="absolute bottom-0 inset-x-2 h-0.5 bg-foreground rounded-full" />
+      )}
       {!isActive && (
         <div className="absolute bottom-0 inset-x-3 h-0.5 bg-muted-foreground/30 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
       )}

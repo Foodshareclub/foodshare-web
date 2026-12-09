@@ -159,9 +159,8 @@ export const CategoryNavigation: FC<CategoryNavigationProps> = ({
         role="tablist"
         aria-label="Category navigation"
         className={cn(
-          "flex min-w-0 flex-1 snap-x items-center gap-2 overflow-x-auto overscroll-x-contain scrollbar-none",
-          scrollState.overflow &&
-            "px-6 [mask-image:linear-gradient(to_right,transparent,black_1.5rem,black_calc(100%-1.5rem),transparent)]",
+          "category-tablist-anchored scroll-fade-x flex min-w-0 flex-1 snap-x items-center gap-2 overflow-x-auto overscroll-x-contain scrollbar-hide",
+          scrollState.overflow && "px-1",
           className,
         )}
       >

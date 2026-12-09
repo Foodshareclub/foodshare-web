@@ -501,7 +501,7 @@ export function HomeClient({
 
   return (
     <>
-      <NavigateButtons title="Show map" />
+      <NavigateButtons title="Show map" hideMap={isEmpty} />
       <ProductGrid
         products={products}
         isLoading={isFetchingNearby || isFetchingInitial}

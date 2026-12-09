@@ -15,6 +15,7 @@ import { LISTING_PHOTO } from "./listing-layout";
 type ProductCardProps = {
   product: InitialProductStateType;
   coverUrl?: string;
+  distanceLabel?: string;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
   onClick?: () => void;
@@ -26,7 +27,14 @@ type ProductCardProps = {
  * Interactive actions are handled by the thin ProductCardActions client wrapper.
  * Optional hover/click handlers are handled by ProductCardWrapper for map integration.
  */
-export function ProductCard({ product, coverUrl, onMouseEnter, onMouseLeave, onClick }: ProductCardProps) {
+export function ProductCard({
+  product,
+  coverUrl,
+  distanceLabel,
+  onMouseEnter,
+  onMouseLeave,
+  onClick,
+}: ProductCardProps) {
   // Product detail URL - use category-specific path based on post_type
   const productUrl = getProductDetailUrl(product.post_type, product.id);
   // Legacy imports use punctuation for missing metadata; keep it out of the layout.
@@ -75,7 +83,11 @@ export function ProductCard({ product, coverUrl, onMouseEnter, onMouseLeave, onC
 
   const isFreeType = product.post_type === "food" || product.post_type === "vegan";
   // One muted line: where and when. Host, transit and other facts live on the detail page.
-  const detailLine = [hasContent(displayAddress) ? displayAddress : null, hasPickup ? product.available_hours : null]
+  const detailLine = [
+    hasContent(displayAddress) ? displayAddress : null,
+    distanceLabel || null,
+    hasPickup ? product.available_hours : null,
+  ]
     .filter(Boolean)
     .join(" · ");
   const cardContent = (
@@ -87,7 +99,7 @@ export function ProductCard({ product, coverUrl, onMouseEnter, onMouseLeave, onC
       <div
         className={cn(
           LISTING_PHOTO,
-          "relative z-10 isolate overflow-hidden rounded-2xl bg-muted ring-1 ring-border/40 transition-all duration-300 group-hover/card:shadow-lg group-hover/card:ring-border/70 motion-reduce:transition-none",
+          "relative z-10 isolate overflow-hidden rounded-2xl bg-muted ring-1 ring-border/40 transition-all duration-300 motion-safe:group-hover/card:-translate-y-0.5 group-hover/card:shadow-lg group-hover/card:ring-border/70 motion-reduce:transition-none",
         )}
       >
         <ProductCardActions product={product} />
@@ -140,7 +152,10 @@ export function ProductCard({ product, coverUrl, onMouseEnter, onMouseLeave, onC
               {"Reserved"}
             </span>
           ) : isFreeType ? (
-            <span className="shrink-0 font-semibold text-foreground">{"Free"}</span>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+              <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+              {"Free"}
+            </span>
           ) : (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
               <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
