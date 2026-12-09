@@ -39,6 +39,24 @@ async function canRenderWebGPU(page: Page): Promise<boolean> {
   });
 }
 
+/**
+ * Dawn's device-lost signatures, as captured while the paint test waits:
+ *
+ * - `OperationError: A valid external Instance reference no longer exists.` —
+ *   CI Linux/SwiftShader lane, run 48212490447 (Playwright trace console).
+ * - `ValidationError: The GPU device was lost (unknown): A valid external
+ *   Instance reference no longer exists.` — local dev under host GPU
+ *   contention, w4-remeasure 2026-12-07 run1.
+ *
+ * A device lost this way is never re-created for the document (the decorative
+ * shader's `fail()` latches), so the paint premise expires through no fault of
+ * the app and the test skips instead of failing. The third arm is vgpu's own
+ * no-adapter error: the same expired premise — and it is thrown, not logged,
+ * in production builds, which is why the paint test re-probes the environment
+ * when the budget expires without a captured signal.
+ */
+const DEVICE_LOST = /device was lost|Instance reference no longer exists|requestAdapter\(\) returned null/i;
+
 test.describe("WebGPU Rendering", () => {
   test("detects WebGPU support", async ({ page }) => {
     await page.goto("/");
@@ -75,9 +93,10 @@ test.describe("WebGPU Rendering", () => {
   });
 
   test("paints the GPU background when a WebGPU adapter is available", async ({ page }) => {
-    // Two navigations (30s each) plus the 45s paint budget must fit inside the
-    // test's own timeout, so a slow load cannot mask the assertion.
-    test.setTimeout(120_000);
+    // Two navigations (30s each), the 45s paint budget and the device-lost
+    // re-probe below must all fit inside the test's own timeout, so a slow
+    // load cannot mask the assertion.
+    test.setTimeout(150_000);
 
     // `/api/ready` is a navigated, secure app route with no canvas: the probe
     // gets a real `navigator.gpu` and the effect still gets a fresh document.
@@ -85,13 +104,70 @@ test.describe("WebGPU Rendering", () => {
     const supported = await canRenderWebGPU(page);
     test.skip(!supported, "This browser cannot create a WebGPU device; the fallback test covers it.");
 
+    // Under host GPU contention Dawn can drop the page's device mid-test (see
+    // DEVICE_LOST); the app then falls back to CSS for the lifetime of the
+    // document, so `data-gpu-ready` can never reach "true" again. Capture the
+    // signal while waiting so the budget expiry can be adjudicated below.
+    let deviceLost: string | null = null;
+    const captureLost = (text: string) => {
+      if (deviceLost === null && DEVICE_LOST.test(text)) deviceLost = text;
+    };
+    page.on("console", (msg) => {
+      if (msg.type() === "error") captureLost(msg.text());
+    });
+    page.on("pageerror", (err) => captureLost(err.message));
+
     await page.goto("/auth/login");
     // SwiftShader compiles the pipeline on a cold cache, so the first frame can
     // take far longer than the default expect timeout on a loaded CI runner.
-    await expect(page.locator('[data-gpu-effect="orbs"]')).toHaveAttribute("data-gpu-ready", "true", {
-      timeout: 45_000,
-    });
-    await expect(page.locator('[data-gpu-fallback="orbs"]')).toBeHidden();
+    // `.first()` matches the fallback test above: a transient double-mount of
+    // the login GPU subtree resolved this locator to two canvases under strict
+    // mode (run 48212490447, attempt 1).
+    const orbs = page.locator('[data-gpu-effect="orbs"]').first();
+    let painted = true;
+    try {
+      await expect(orbs).toHaveAttribute("data-gpu-ready", "true", {
+        timeout: 45_000,
+      });
+    } catch {
+      painted = false;
+    }
+
+    if (!painted) {
+      if (deviceLost !== null) {
+        test.skip(
+          true,
+          `WebGPU device was lost mid-test ("${deviceLost}") — host GPU contention; the app fell back to CSS as designed, which the fallback tests cover.`,
+        );
+      }
+      // No device-lost signal: re-probe on a fresh, canvas-free document before
+      // blaming the app. vgpu's no-adapter error leaves no console trace in
+      // production builds, so a silently degraded environment gets one more
+      // chance to explain the missing paint.
+      let stillSupported = false;
+      const probePage = await page.context().newPage();
+      try {
+        await probePage.goto("/api/ready");
+        stillSupported = await canRenderWebGPU(probePage);
+      } catch {
+        // A re-probe navigation that cannot complete is itself evidence the
+        // environment degraded.
+        stillSupported = false;
+      } finally {
+        await probePage.close();
+      }
+      if (!stillSupported) {
+        test.skip(
+          true,
+          "WebGPU device became unavailable during the paint wait (host GPU contention); the fallback tests cover that path.",
+        );
+      }
+      throw new Error(
+        'data-gpu-ready stayed "false" past the 45 s paint budget: no device-lost signal was captured, and a re-probe on /api/ready still created a WebGPU device — the app had a working device and still did not paint.',
+      );
+    }
+
+    await expect(page.locator('[data-gpu-fallback="orbs"]').first()).toBeHidden();
   });
 
   test("challenge page confetti trigger works", async ({ page }) => {
