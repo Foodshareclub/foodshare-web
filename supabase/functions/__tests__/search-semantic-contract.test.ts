@@ -6,6 +6,8 @@ import { UPSTASH_VECTOR_BREAKER } from "../_shared/upstash-vector.ts";
 import {
   hasUnhealthyConfiguredProvider,
   probeVectorStore,
+  resetVectorProbeCache,
+  searchHealthPayload,
   searchStatus,
 } from "../api-v1-search/lib/health.ts";
 import { AppError } from "../_shared/errors.ts";
@@ -34,16 +36,19 @@ Deno.test("an unconfigured provider is not an unhealthy one", () => {
 // A configured store is not a working one: the breaker is closed until a
 // request fails, so health has to read the index to earn its answer.
 Deno.test("vector health reads the index instead of trusting the breaker", async () => {
+  resetVectorProbeCache();
   const healthy = await probeVectorStore(() => ({
-    stats: () => Promise.resolve({ vectorCount: 42 }),
+    probe: () => Promise.resolve({ vectorCount: 42 }),
   }));
   assertEquals(healthy, { configured: true, healthy: true, vectors: 42 });
 
+  resetVectorProbeCache();
   const unreadable = await probeVectorStore(() => ({
-    stats: () => Promise.reject(new Error("404")),
+    probe: () => Promise.reject(new Error("404")),
   }));
   assertEquals(unreadable, { configured: true, healthy: false, vectors: null });
 
+  resetVectorProbeCache();
   const unconfigured = await probeVectorStore(() => {
     throw new Error("UPSTASH_VECTOR_REST_URL and UPSTASH_VECTOR_REST_TOKEN must be configured");
   });
@@ -52,6 +57,56 @@ Deno.test("vector health reads the index instead of trusting the breaker", async
     healthy: false,
     vectors: null,
   });
+});
+
+Deno.test("vector health reuses a probe answer instead of querying per call", async () => {
+  resetVectorProbeCache();
+  let calls = 0;
+  const getClient = () => ({
+    probe: () => {
+      calls++;
+      return Promise.resolve({ vectorCount: 7 });
+    },
+  });
+
+  await probeVectorStore(getClient, 1_000);
+  await probeVectorStore(getClient, 30_000);
+  assertEquals(calls, 1, "a second read inside the TTL must not query the index");
+
+  await probeVectorStore(getClient, 61_000);
+  assertEquals(calls, 2, "the cache expires");
+});
+
+Deno.test("search health payload reports the index size and the three vector states", () => {
+  const base = {
+    version: "2.0.0",
+    activeProvider: "supabase_ai",
+    embeddings: { supabase_ai: { configured: true, healthy: true } },
+    cache: {},
+  };
+
+  const healthy = searchHealthPayload({
+    ...base,
+    vector: { configured: true, healthy: true, vectors: 12 },
+  });
+  assertEquals(healthy.status, "healthy");
+  assertEquals(healthy.vector, {
+    configured: true,
+    healthy: true,
+    vectors: 12,
+  });
+
+  const unreadable = searchHealthPayload({
+    ...base,
+    vector: { configured: true, healthy: false, vectors: null },
+  });
+  assertEquals(unreadable.status, "unhealthy");
+
+  const missing = searchHealthPayload({
+    ...base,
+    vector: { configured: false, healthy: false, vectors: null },
+  });
+  assertEquals(missing.status, "degraded");
 });
 
 async function hmacHex(secret: string, body: string): Promise<string> {

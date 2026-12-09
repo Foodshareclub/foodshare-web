@@ -21,7 +21,7 @@
 import { createAPIHandler, type HandlerContext, ok } from "../_shared/api-handler.ts";
 import { AuthorizationError, ValidationError } from "../_shared/errors.ts";
 import { requireServiceAuth } from "../_shared/service-auth.ts";
-import { hasUnhealthyConfiguredProvider, probeVectorStore, searchStatus } from "./lib/health.ts";
+import { probeVectorStore, searchHealthPayload } from "./lib/health.ts";
 import { getActiveProvider, getEmbeddingHealth } from "../_shared/embeddings.ts";
 import { getVectorClient } from "../_shared/upstash-vector.ts";
 import { cache } from "../_shared/cache.ts";
@@ -291,36 +291,18 @@ async function handlePost(
 // =============================================================================
 
 async function handleHealth(): Promise<Record<string, unknown>> {
-  const embeddingHealth = getEmbeddingHealth();
-  const activeProvider = getActiveProvider();
-
   // A configured store is read, not assumed: the index size proves the
-  // credentials work and shows whether the corpus has been indexed yet.
+  // credentials work and shows whether the corpus has been indexed yet. The
+  // probe is cached and breaker-free, so this route is safe to poll.
   const vector = await probeVectorStore(getVectorClient);
 
-  const anyEmbeddingHealthy = Object.values(embeddingHealth).some(
-    (e) => e.healthy,
-  );
-
-  const status = searchStatus({
-    vectorConfigured: vector.configured,
-    vectorHealthy: vector.healthy,
-    anyEmbeddingHealthy,
-    someEmbeddingUnhealthy: hasUnhealthyConfiguredProvider(embeddingHealth),
-  });
-
-  return {
-    status,
+  return searchHealthPayload({
     version: VERSION,
-    activeProvider,
-    embeddings: embeddingHealth,
-    vector: {
-      configured: vector.configured,
-      healthy: vector.healthy,
-      vectors: vector.vectors,
-    },
+    activeProvider: getActiveProvider(),
+    embeddings: getEmbeddingHealth(),
+    vector,
     cache: cache.getStats(),
-  };
+  });
 }
 
 function handleStats(): Record<string, unknown> {
