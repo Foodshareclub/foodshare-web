@@ -6,9 +6,15 @@
  * provisioned. That is `degraded`, not `unhealthy` -- a readiness check must
  * not report the search service down because an optional mode is missing.
  *
+ * An open vector breaker is also `degraded`: the store may answer a probe, but
+ * semantic mode is falling back to text until the breaker closes. Health must
+ * not call that `healthy` while responses carry `fallback: "text"`.
+ *
  * `unhealthy` means the service cannot search at all (no embedding provider)
- * or a vector store is configured but failing.
+ * or a configured vector store cannot be read.
  */
+
+import type { UpstashBreakerState } from "../../_shared/upstash-breaker.ts";
 
 export interface ProviderHealth {
   configured: boolean;
@@ -29,6 +35,7 @@ export function hasUnhealthyConfiguredProvider(
 export interface SearchHealthInput {
   vectorConfigured: boolean;
   vectorHealthy: boolean;
+  vectorBreakerOpen: boolean;
   anyEmbeddingHealthy: boolean;
   someEmbeddingUnhealthy: boolean;
 }
@@ -64,9 +71,8 @@ export function resetVectorProbeCache(): void {
  * identical to a populated one from the outside.
  *
  * The read uses the client's breaker-free `probe()`, so a health check can
- * never open the breaker that semantic search depends on. A configured store
- * that cannot be read is unhealthy; a store that is not configured is not
- * (that is `degraded`, and text search still works).
+ * never open the breaker that semantic search depends on. The breaker state is
+ * read separately by the caller, because it can change between cached probes.
  */
 export async function probeVectorStore(
   getClient: () => {
@@ -112,6 +118,7 @@ export interface SearchHealthPayloadInput {
   activeProvider: string | null;
   embeddings: Record<string, ProviderHealth>;
   vector: VectorProbe;
+  vectorBreaker: UpstashBreakerState;
   cache: unknown;
 }
 
@@ -127,17 +134,14 @@ export function searchHealthPayload(
     status: searchStatus({
       vectorConfigured: input.vector.configured,
       vectorHealthy: input.vector.healthy,
+      vectorBreakerOpen: input.vectorBreaker !== "closed",
       anyEmbeddingHealthy,
       someEmbeddingUnhealthy: hasUnhealthyConfiguredProvider(input.embeddings),
     }),
     version: input.version,
     activeProvider: input.activeProvider,
     embeddings: input.embeddings,
-    vector: {
-      configured: input.vector.configured,
-      healthy: input.vector.healthy,
-      vectors: input.vector.vectors,
-    },
+    vector: { ...input.vector, breaker: input.vectorBreaker },
     cache: input.cache,
   };
 }
@@ -147,7 +151,11 @@ export function searchStatus(
 ): "healthy" | "degraded" | "unhealthy" {
   if (!input.anyEmbeddingHealthy) return "unhealthy";
   if (input.vectorConfigured && !input.vectorHealthy) return "unhealthy";
-  if (!input.vectorConfigured || input.someEmbeddingUnhealthy) {
+  if (
+    !input.vectorConfigured ||
+    input.vectorBreakerOpen ||
+    input.someEmbeddingUnhealthy
+  ) {
     return "degraded";
   }
   return "healthy";
