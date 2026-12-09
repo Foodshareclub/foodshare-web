@@ -521,7 +521,10 @@ jobs:
         with:
           image: foodshareclub/foodshare-web
           # Tags aid discovery; production deploys only the validated digest.
-          tags: latest sha-${{ steps.meta.outputs.short }}
+          # `beta` is the beta-channel record (t_aea9dc21): pushed with the same
+          # manifest; the deploy job's assert-beta-first step refuses any
+          # promotion whose digest is not the one this tag carries.
+          tags: latest sha-${{ steps.meta.outputs.short }} beta
           containerfiles: |
             ./Containerfile
           labels: |
@@ -569,7 +572,7 @@ jobs:
         with:
           image: foodshareclub/foodshare-web
           registry: ghcr.io
-          tags: latest sha-${{ steps.meta.outputs.short }}
+          tags: latest sha-${{ steps.meta.outputs.short }} beta
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
@@ -690,6 +693,16 @@ jobs:
       name: production
     steps:
       - uses: actions/checkout@v4
+
+      # Beta-first gate (t_aea9dc21): production may only promote the exact
+      # digest the beta channel serves. The build-and-publish leg tagged this
+      # image `beta` at push time; the registry tag is the durable record.
+      # A missing tag or digest mismatch fails closed and nothing deploys.
+      - name: Assert beta-first (prod ships exactly what beta serves)
+        env:
+          DEPLOY_IMAGE: ghcr.io/foodshareclub/foodshare-web@${{ needs.build-and-publish.outputs.image-digest }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/assert-beta-first.sh "$DEPLOY_IMAGE"
 
       # The SSH action is a container action: it builds the image that
       # carries its client, and the runner builds that image when it
