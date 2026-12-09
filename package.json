@@ -174,7 +174,7 @@
     "@playwright/test": "1.62.1",
     "@tailwindcss/postcss": "4.3.3",
     "@tailwindcss/typography": "0.5.19",
-    "@testing-library/jest-dom": "6.10.0",
+    "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.2",
     "@testing-library/user-event": "14.6.6",
     "@types/bun": "1.4.4",
