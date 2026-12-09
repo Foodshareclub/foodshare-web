@@ -25,12 +25,13 @@ export function fuzzProductCoordinates(
   // offset and, worse, make the API's guarantee depend on which relation a
   // handler happened to read.
   const viewAlreadyFuzzed = product.coordinates_approximate === true;
-  // Fridges and food banks are public places: `posts_with_location` returns
-  // their exact point with `coordinates_approximate: false`. Re-fuzzing that
-  // point would move a food bank off its own address and flip the flag to a
-  // lie, so an explicit exact public place passes through untouched.
+  // Fridges, food banks and standalone pantries are public places: the view
+  // returns their exact point with `coordinates_approximate: false`. This list
+  // must match the database's `is_public_place_post_type`; it missed pantries
+  // when that function gained them, so a guest saw a moved pantry pin.
   const exactPublicPlace = product.coordinates_approximate === false &&
-    (product.post_type === "fridge" || product.post_type === "foodbank");
+    (product.post_type === "fridge" || product.post_type === "foodbank" ||
+      product.post_type === "pantry");
 
   // Owner sees exact coordinates
   if (requestingUserId && product.profile_id === requestingUserId) {

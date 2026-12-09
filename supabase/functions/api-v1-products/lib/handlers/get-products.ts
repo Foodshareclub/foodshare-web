@@ -165,7 +165,7 @@ export async function getProduct(
     const { data: related } = await supabase
       .from("posts_with_location")
       .select(
-        "id,post_name,post_slug,images,post_type,created_at,latitude,longitude,profile_id,canonical_slug",
+        "id,post_name,post_slug,images,post_type,created_at,latitude,longitude,profile_id,canonical_slug,coordinates_approximate",
       )
       .neq("id", productId)
       .eq("is_active", true)

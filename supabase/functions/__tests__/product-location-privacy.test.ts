@@ -64,8 +64,10 @@ Deno.test("a row already fuzzed by the view is not fuzzed again", () => {
   assertEquals(owner.coordinates_approximate, true);
 });
 
-Deno.test("exact fridge and foodbank rows keep their coordinates and false flag", () => {
-  for (const post_type of ["fridge", "foodbank"]) {
+Deno.test("exact public-place rows keep their coordinates and false flag", () => {
+  // The database's is_public_place_post_type covers all three; a list here
+  // that named only two is how standalone pantries were re-fuzzed.
+  for (const post_type of ["fridge", "foodbank", "pantry"]) {
     const publicPlace = {
       ...product,
       post_type,
