@@ -1,6 +1,7 @@
 "use client";
 
 import { useGPUContext } from "@/lib/gpu";
+import { safeFrameLoop } from "@/lib/gpu/safeFrameLoop";
 import { initGPURender } from "@/lib/gpu/useGPURender";
 import { useEffect, useRef } from "react";
 import type { FrameLoopHandle } from "vgpu";
@@ -37,8 +38,16 @@ export function GPUSkeleton({
 
     let cancelled = false;
 
+    // Same containment as HeroParticles: a lost device stops the loop, the CSS
+    // pulse skeleton stays mounted, and nothing escapes as an uncaught error.
+    const reportFailure = (error: unknown) => {
+      if (process.env.NODE_ENV === "development") {
+        console.warn("[GPU] GPUSkeleton: stopping the loop", error);
+      }
+    };
+
     async function start() {
-      const { effect, frameLoop, clock } = await import("vgpu");
+      const { effect, frame, clock } = await import("vgpu");
       const shader = (await import("./GPUSkeleton.wgsl")).default;
 
       const render = await initGPURender({ canvasRef, enabled: true });
@@ -57,27 +66,40 @@ export function GPUSkeleton({
       await render.warmUp(skeleton);
 
       const unsubResize = render.surface.onResize(() => {
-        skeleton.set({ params: { resolution: render.surface.size } });
+        try {
+          skeleton.set({ params: { resolution: render.surface.size } });
+        } catch (error) {
+          reportFailure(error);
+        }
       });
       render.onCleanup(unsubResize);
 
       const time = clock(render.gpu);
 
-      loopRef.current = frameLoop(render.gpu, (frame) => {
-        skeleton.set({
-          params: { time: time.time, resolution: render.surface.size, borderRadius: 12 },
-        });
-        frame.pass(render.surface, skeleton);
-      });
+      loopRef.current = safeFrameLoop(
+        frame,
+        render.gpu,
+        (current) => {
+          skeleton.set({
+            params: { time: time.time, resolution: render.surface.size, borderRadius: 12 },
+          });
+          current.pass(render.surface, skeleton);
+        },
+        { onError: reportFailure },
+      );
     }
 
-    start();
+    void start().catch(reportFailure);
 
     return () => {
       cancelled = true;
       loopRef.current?.stop();
       loopRef.current = null;
-      renderRef.current?.dispose();
+      try {
+        renderRef.current?.dispose();
+      } catch {
+        // Device-lost containment: teardown of a lost device must not throw.
+      }
       renderRef.current = null;
     };
   }, [supported]);

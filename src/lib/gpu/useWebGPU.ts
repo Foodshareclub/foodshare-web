@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Clock, Frame, FrameLoopHandle, Gpu, Surface } from "vgpu";
 import { acquireGPU, releaseGPU } from "./GPUDevicePool";
+import { safeFrameLoop } from "./safeFrameLoop";
 
 export interface WebGPUState {
   supported: boolean;
@@ -60,7 +61,7 @@ export function useGPUInit() {
     gpu: Gpu;
     canvasSurface: Surface;
     time: Clock;
-    frameLoop: typeof import("vgpu").frameLoop;
+    frame: typeof import("vgpu").frame;
   } | null>(null);
   const loopRef = useRef<FrameLoopHandle | null>(null);
   const hasAcquired = useRef(false);
@@ -68,8 +69,7 @@ export function useGPUInit() {
   const initGPU = useCallback(async (canvas: HTMLCanvasElement) => {
     if (gpuRef.current) return gpuRef.current;
 
-    const { surface, clock } = await import("vgpu");
-    const frameLoopFn = (await import("vgpu")).frameLoop;
+    const { surface, clock, frame } = await import("vgpu");
 
     const { gpu } = await acquireGPU();
     hasAcquired.current = true;
@@ -77,21 +77,35 @@ export function useGPUInit() {
     const canvasSurface = surface(gpu, canvas, { dpr: [1, 2] });
     const time = clock(gpu);
 
-    gpuRef.current = { gpu, canvasSurface, time, frameLoop: frameLoopFn };
+    gpuRef.current = { gpu, canvasSurface, time, frame };
     return gpuRef.current;
   }, []);
 
   const startLoop = useCallback(
     (callback: (frame: Frame, ctx: { time: number; texel: readonly [number, number] }) => void) => {
       if (!gpuRef.current) return;
-      const { gpu, canvasSurface, time, frameLoop: frameLoopFn } = gpuRef.current;
+      const { gpu, canvasSurface, time, frame } = gpuRef.current;
 
-      loopRef.current = frameLoopFn(gpu, (frame) => {
-        callback(frame, {
-          time: time.time,
-          texel: canvasSurface.texelSize,
-        });
-      });
+      // Device-lost containment (t_2eca2dad): the callback reads surface getters that
+      // assert a live device, so a lost device can throw here; safeFrameLoop stops the
+      // loop and reports instead of leaking an uncaught error.
+      loopRef.current = safeFrameLoop(
+        frame,
+        gpu,
+        (current) => {
+          callback(current, {
+            time: time.time,
+            texel: canvasSurface.texelSize,
+          });
+        },
+        {
+          onError: (error) => {
+            if (process.env.NODE_ENV === "development") {
+              console.warn("[GPU] useGPUInit: stopping the loop", error);
+            }
+          },
+        },
+      );
     },
     [],
   );
@@ -101,7 +115,11 @@ export function useGPUInit() {
     gpuRef.current = null;
     loopRef.current = null;
     if (hasAcquired.current) {
-      releaseGPU();
+      try {
+        releaseGPU();
+      } catch {
+        // Device-lost containment: releasing a lost device must not throw.
+      }
       hasAcquired.current = false;
     }
   }, []);

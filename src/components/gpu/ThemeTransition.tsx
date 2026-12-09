@@ -2,6 +2,7 @@
 
 import { useGPUContext } from "@/lib/gpu";
 import { acquireGPU, releaseGPU } from "@/lib/gpu/GPUDevicePool";
+import { safeFrameLoop } from "@/lib/gpu/safeFrameLoop";
 import { useCallback, useEffect, useRef } from "react";
 import type { FrameLoopHandle } from "vgpu";
 
@@ -30,8 +31,17 @@ export function ThemeTransition({ active, originX, originY, isDark, onComplete }
 
     let cancelled = false;
 
+    // Device-lost containment: stop the loop, warn in dev, and close the transition
+    // so the fullscreen wipe canvas never stays frozen mid-animation.
+    const reportFailure = (error: unknown) => {
+      if (process.env.NODE_ENV === "development") {
+        console.warn("[GPU] ThemeTransition: stopping the transition", error);
+      }
+      onComplete?.();
+    };
+
     async function start() {
-      const { effect, surface, frameLoop } = await import("vgpu");
+      const { effect, surface, frame } = await import("vgpu");
       const shader = (await import("./ThemeTransition.wgsl")).default;
 
       const { gpu } = await acquireGPU();
@@ -71,41 +81,50 @@ export function ThemeTransition({ active, originX, originY, isDark, onComplete }
       const duration = 500; // ms
       const startTime = performance.now();
 
-      loopRef.current = frameLoop(gpu, (frame) => {
-        const elapsed = performance.now() - startTime;
-        const progress = Math.min(elapsed / duration, 1.0);
+      loopRef.current = safeFrameLoop(
+        frame,
+        gpu,
+        (current) => {
+          const elapsed = performance.now() - startTime;
+          const progress = Math.min(elapsed / duration, 1.0);
 
-        if (progress >= 1.0) {
-          loopRef.current?.stop();
-          onComplete?.();
-          return;
-        }
+          if (progress >= 1.0) {
+            loopRef.current?.stop();
+            onComplete?.();
+            return;
+          }
 
-        // Ease out cubic
-        const eased = 1 - (1 - progress) ** 3;
+          // Ease out cubic
+          const eased = 1 - (1 - progress) ** 3;
 
-        transition.set({
-          params: {
-            progress: eased,
-            originX,
-            originY,
-            maxRadius,
-            isDark: isDark ? 1.0 : 0.0,
-            resolution: canvasSurface.size,
-          },
-        });
-        frame.pass(canvasSurface, transition);
-      });
+          transition.set({
+            params: {
+              progress: eased,
+              originX,
+              originY,
+              maxRadius,
+              isDark: isDark ? 1.0 : 0.0,
+              resolution: canvasSurface.size,
+            },
+          });
+          current.pass(canvasSurface, transition);
+        },
+        { onError: reportFailure },
+      );
     }
 
-    start();
+    void start().catch(reportFailure);
 
     return () => {
       cancelled = true;
       loopRef.current?.stop();
       loopRef.current = null;
       if (hasAcquired.current) {
-        releaseGPU();
+        try {
+          releaseGPU();
+        } catch {
+          // Device-lost containment: releasing a lost device must not throw.
+        }
         hasAcquired.current = false;
       }
     };

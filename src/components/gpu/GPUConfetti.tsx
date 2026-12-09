@@ -2,6 +2,7 @@
 
 import { useGPUContext } from "@/lib/gpu";
 import { acquireGPU, releaseGPU } from "@/lib/gpu/GPUDevicePool";
+import { safeFrameLoop } from "@/lib/gpu/safeFrameLoop";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FrameLoopHandle, draw, surface } from "vgpu";
 
@@ -52,8 +53,16 @@ export function GPUConfetti({ active = false, particles = 5000, duration = 3, cl
 
     let cancelled = false;
 
+    // Device-lost containment: the burst is transient — stop the loop, warn in dev,
+    // and nothing escapes as an uncaught error (t_2eca2dad).
+    const reportFailure = (error: unknown) => {
+      if (process.env.NODE_ENV === "development") {
+        console.warn("[GPU] GPUConfetti: stopping the burst", error);
+      }
+    };
+
     async function start() {
-      const { draw, surface, frameLoop, clock } = await import("vgpu");
+      const { draw, surface, frame, clock } = await import("vgpu");
       const shader = (await import("./GPUConfetti.wgsl")).default;
 
       const { gpu } = await acquireGPU();
@@ -92,20 +101,25 @@ export function GPUConfetti({ active = false, particles = 5000, duration = 3, cl
 
       const stopTime = burstTime + duration;
 
-      loopRef.current = frameLoop(gpu, (frame) => {
-        const now = time.time;
-        if (now > stopTime) {
-          loopRef.current?.stop();
-          return;
-        }
-        confetti.set({
-          params: { time: now, burstTime, resolution: canvasSurface.size },
-        });
-        frame.pass(canvasSurface, confetti);
-      });
+      loopRef.current = safeFrameLoop(
+        frame,
+        gpu,
+        (current) => {
+          const now = time.time;
+          if (now > stopTime) {
+            loopRef.current?.stop();
+            return;
+          }
+          confetti.set({
+            params: { time: now, burstTime, resolution: canvasSurface.size },
+          });
+          current.pass(canvasSurface, confetti);
+        },
+        { onError: reportFailure },
+      );
     }
 
-    start();
+    void start().catch(reportFailure);
 
     return () => {
       cancelled = true;
@@ -113,7 +127,11 @@ export function GPUConfetti({ active = false, particles = 5000, duration = 3, cl
       loopRef.current = null;
       gpuRef.current = null;
       if (hasAcquired.current) {
-        releaseGPU();
+        try {
+          releaseGPU();
+        } catch {
+          // Device-lost containment: releasing a lost device must not throw.
+        }
         hasAcquired.current = false;
       }
     };

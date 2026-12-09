@@ -4,6 +4,7 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useEffect, useRef, useState } from "react";
 import type { Effect, FrameLoopHandle } from "vgpu";
 import { useGPUContext } from "./GPUProvider";
+import { safeFrameLoop } from "./safeFrameLoop";
 import { initGPURender } from "./useGPURender";
 
 type ShaderLoader = () => Promise<{ default: Parameters<typeof import("vgpu").effect>[1] }>;
@@ -45,7 +46,12 @@ export function useDecorativeShader(loadShader: ShaderLoader, label: string, scr
       }
       failed = true;
       stopLoop();
-      render?.dispose();
+      try {
+        render?.dispose();
+      } catch {
+        // Teardown of a lost device can throw too. The CSS fallback is the designed
+        // response and must never be replaced by a second uncaught error.
+      }
       if (!cancelled) setReady(false);
     };
     const syncVisibility = () => {
@@ -61,7 +67,7 @@ export function useDecorativeShader(loadShader: ShaderLoader, label: string, scr
     async function start() {
       starting = true;
       try {
-        const [{ effect, frameLoop, clock }, shader] = await Promise.all([import("vgpu"), loadShader()]);
+        const [{ effect, frame, clock }, shader] = await Promise.all([import("vgpu"), loadShader()]);
         if (cancelled) return;
         render = await initGPURender({
           canvasRef,
@@ -82,25 +88,34 @@ export function useDecorativeShader(loadShader: ShaderLoader, label: string, scr
         // against the actual canvas format without acquiring its swapchain.
         await decoration.compile({ colors: [surface.format] });
         if (cancelled || failed) return;
-        render.onCleanup(surface.onResize(() => decoration.set({ params: { resolution: surface.size } })));
+        render.onCleanup(
+          surface.onResize(() => {
+            try {
+              decoration.set({ params: { resolution: surface.size } });
+            } catch (error) {
+              // A resize landing on a lost device must not escape the
+              // ResizeObserver callback as an uncaught error.
+              fail(error);
+            }
+          }),
+        );
         const time = clock(gpu);
         startLoop = () =>
-          frameLoop(
+          safeFrameLoop(
+            frame,
             gpu,
-            (frame) => {
-              try {
-                decoration.set({ params: { time: time.time, scroll: scrollRef.current } });
-                frame.pass(surface, decoration);
-                if (!painted) {
-                  painted = true;
-                  setReady(true);
-                }
-              } catch (error) {
-                // Defer teardown until the current frame has finished submitting.
-                queueMicrotask(() => fail(error));
+            (current) => {
+              decoration.set({ params: { time: time.time, scroll: scrollRef.current } });
+              current.pass(surface, decoration);
+              if (!painted) {
+                painted = true;
+                setReady(true);
               }
             },
-            { fps: 30 },
+            // frame(gpu, cb) submits in its finally, so by the time a throw reaches
+            // onError the frame is closed — fail() can tear down directly, with no
+            // microtask deferral.
+            { fps: 30, onError: fail },
           );
         syncVisibility();
       } catch (error) {
@@ -120,7 +135,11 @@ export function useDecorativeShader(loadShader: ShaderLoader, label: string, scr
       observer.disconnect();
       document.removeEventListener("visibilitychange", syncVisibility);
       stopLoop();
-      render?.dispose();
+      try {
+        render?.dispose();
+      } catch {
+        // Same containment as fail(): teardown of a lost device must not throw.
+      }
       setReady(false);
     };
   }, [supported, motionAllowed, loadShader, label]);

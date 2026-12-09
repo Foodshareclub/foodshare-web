@@ -1,6 +1,7 @@
 "use client";
 
 import { useGPUContext } from "@/lib/gpu";
+import { safeFrameLoop } from "@/lib/gpu/safeFrameLoop";
 import { initGPURender } from "@/lib/gpu/useGPURender";
 import { useSmoothScrollGPU } from "@/lib/gpu/useScrollGPU";
 import { useEffect, useRef } from "react";
@@ -36,8 +37,18 @@ export function HeroParticles({ className = "", count = 200, opacity = 1 }: Hero
 
     let cancelled = false;
 
+    // A decorative canvas has no CSS variant here: on any frame or init failure the
+    // loop stops and the canvas stays blank. The warn is the dev-only signal; nothing
+    // may escape as an uncaught error (device-lost lands here under GPU contention —
+    // t_2eca2dad).
+    const reportFailure = (error: unknown) => {
+      if (process.env.NODE_ENV === "development") {
+        console.warn("[GPU] HeroParticles: stopping the loop", error);
+      }
+    };
+
     async function start() {
-      const { draw, frameLoop, clock } = await import("vgpu");
+      const { draw, frame, clock } = await import("vgpu");
       const shader = (await import("./HeroParticles.wgsl")).default;
 
       const render = await initGPURender({ canvasRef, enabled: true });
@@ -66,32 +77,45 @@ export function HeroParticles({ className = "", count = 200, opacity = 1 }: Hero
       await render.warmUp(particles);
 
       const unsubResize = render.surface.onResize(() => {
-        particles.set({ params: { resolution: render.surface.size } });
+        try {
+          particles.set({ params: { resolution: render.surface.size } });
+        } catch (error) {
+          reportFailure(error);
+        }
       });
       render.onCleanup(unsubResize);
 
       const time = clock(render.gpu);
 
-      loopRef.current = frameLoop(render.gpu, (frame) => {
-        particles.set({
-          params: {
-            time: time.time,
-            scroll: scrollRef.current,
-            resolution: render.surface.size,
-            particleCount: count,
-          },
-        });
-        frame.pass(render.surface, particles);
-      });
+      loopRef.current = safeFrameLoop(
+        frame,
+        render.gpu,
+        (current) => {
+          particles.set({
+            params: {
+              time: time.time,
+              scroll: scrollRef.current,
+              resolution: render.surface.size,
+              particleCount: count,
+            },
+          });
+          current.pass(render.surface, particles);
+        },
+        { onError: reportFailure },
+      );
     }
 
-    start();
+    void start().catch(reportFailure);
 
     return () => {
       cancelled = true;
       loopRef.current?.stop();
       loopRef.current = null;
-      renderRef.current?.dispose();
+      try {
+        renderRef.current?.dispose();
+      } catch {
+        // Device-lost containment: teardown of a lost device must not throw.
+      }
       renderRef.current = null;
     };
   }, [supported, count]);
