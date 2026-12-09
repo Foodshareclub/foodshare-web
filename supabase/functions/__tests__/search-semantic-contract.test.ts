@@ -82,6 +82,7 @@ Deno.test("search health payload reports the index size and the three vector sta
     version: "2.0.0",
     activeProvider: "supabase_ai",
     embeddings: { supabase_ai: { configured: true, healthy: true } },
+    vectorBreaker: "closed" as const,
     cache: {},
   };
 
@@ -94,6 +95,7 @@ Deno.test("search health payload reports the index size and the three vector sta
     configured: true,
     healthy: true,
     vectors: 12,
+    breaker: "closed",
   });
 
   const unreadable = searchHealthPayload({
@@ -107,6 +109,30 @@ Deno.test("search health payload reports the index size and the three vector sta
     vector: { configured: false, healthy: false, vectors: null },
   });
   assertEquals(missing.status, "degraded");
+});
+
+// The live failure this covers: the store answered a probe, so health said
+// healthy while an open breaker sent every semantic query to the text
+// fallback for ten minutes.
+Deno.test("an open breaker cannot report healthy while search falls back", () => {
+  const base = {
+    version: "2.0.0",
+    activeProvider: "supabase_ai",
+    embeddings: { supabase_ai: { configured: true, healthy: true } },
+    vector: { configured: true, healthy: true, vectors: 12 },
+    cache: {},
+  };
+
+  for (const breaker of ["open", "half-open"] as const) {
+    const payload = searchHealthPayload({ ...base, vectorBreaker: breaker });
+    assertEquals(payload.status, "degraded");
+    assertEquals(payload.vector, {
+      configured: true,
+      healthy: true,
+      vectors: 12,
+      breaker,
+    });
+  }
 });
 
 async function hmacHex(secret: string, body: string): Promise<string> {
@@ -180,10 +206,16 @@ Deno.test("a missing optional vector store degrades health instead of failing it
   const base = {
     vectorConfigured: false,
     vectorHealthy: false,
+    vectorBreakerOpen: false,
     anyEmbeddingHealthy: true,
     someEmbeddingUnhealthy: false,
   };
   assertEquals(searchStatus(base), "degraded");
+  assertEquals(
+    searchStatus({ ...base, vectorBreakerOpen: true }),
+    "degraded",
+    "an open breaker degrades search even while the store is readable",
+  );
   assertEquals(
     searchStatus({ ...base, someEmbeddingUnhealthy: true }),
     "degraded",

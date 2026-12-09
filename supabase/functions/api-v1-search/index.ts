@@ -23,7 +23,8 @@ import { AuthorizationError, ValidationError } from "../_shared/errors.ts";
 import { requireServiceAuth } from "../_shared/service-auth.ts";
 import { probeVectorStore, searchHealthPayload } from "./lib/health.ts";
 import { getActiveProvider, getEmbeddingHealth } from "../_shared/embeddings.ts";
-import { getVectorClient } from "../_shared/upstash-vector.ts";
+import { getVectorClient, UPSTASH_VECTOR_BREAKER } from "../_shared/upstash-vector.ts";
+import { getUpstashBreaker } from "../_shared/upstash-breaker.ts";
 import { cache } from "../_shared/cache.ts";
 
 // Shared types, utilities, and transformers
@@ -295,12 +296,15 @@ async function handleHealth(): Promise<Record<string, unknown>> {
   // credentials work and shows whether the corpus has been indexed yet. The
   // probe is cached and breaker-free, so this route is safe to poll.
   const vector = await probeVectorStore(getVectorClient);
+  const vectorBreaker = getUpstashBreaker(UPSTASH_VECTOR_BREAKER).snapshot()
+    .state;
 
   return searchHealthPayload({
     version: VERSION,
     activeProvider: getActiveProvider(),
     embeddings: getEmbeddingHealth(),
     vector,
+    vectorBreaker,
     cache: cache.getStats(),
   });
 }

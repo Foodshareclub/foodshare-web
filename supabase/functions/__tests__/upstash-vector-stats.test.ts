@@ -53,8 +53,10 @@ Deno.test("a failed probe does not open the search breaker", async () => {
   resetUpstashBreakers();
   const originalFetch = globalThis.fetch;
   let calls = 0;
-  globalThis.fetch = (() => {
+  let requested = "";
+  globalThis.fetch = ((input: string | URL | Request) => {
     calls++;
+    requested = String(input);
     return Promise.resolve(new Response("nope", { status: 500 }));
   }) as typeof fetch;
 
@@ -66,6 +68,7 @@ Deno.test("a failed probe does not open the search breaker", async () => {
     await assertRejects(() => client.probe(), Error);
 
     assertEquals(calls, 1, "a probe is a single bounded read, not a retry");
+    assertEquals(requested, "https://index.example.upstash.io/info");
     assertEquals(
       getUpstashBreaker(UPSTASH_VECTOR_BREAKER).isDegraded(),
       false,

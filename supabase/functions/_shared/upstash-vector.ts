@@ -161,7 +161,44 @@ export class UpstashVectorClient {
   }
 
   /**
-   * Execute a request to Upstash Vector
+   * The single HTTP transport every route uses. It owns the headers, the
+   * timeout and the error shape; the breaker is layered on top by `request()`
+   * only, so a caller that opts out (a health probe) cannot change search
+   * state and the two paths cannot drift apart.
+   */
+  private async send<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    timeoutMs: number = this.config.timeoutMs,
+  ): Promise<T> {
+    const response = await fetch(`${this.baseUrl}${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${this.config.token}`,
+        "Content-Type": "application/json",
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new VectorClientError(
+        `Upstash Vector API error: ${response.status} - ${errorText}`,
+        `HTTP_${response.status}`,
+        // Never retried: a failure that opens the breaker would only be
+        // skipped on the next attempt, and a retry spends more quota.
+        false,
+      );
+    }
+
+    const data = await response.json();
+    return data.result ?? data;
+  }
+
+  /**
+   * Execute a request through the shared breaker.
    */
   private async request<T>(
     method: string,
@@ -179,39 +216,29 @@ export class UpstashVectorClient {
     }
 
     try {
-      const response = await fetch(`${this.baseUrl}${path}`, {
-        method,
-        headers: {
-          Authorization: `Bearer ${this.config.token}`,
-          "Content-Type": "application/json",
-        },
-        body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        const kind = classifyUpstashFailure({ status: response.status, message: errorText });
-        if (kind) {
-          breaker.recordFailure(kind);
+      const data = await this.send<T>(method, path, body, timeoutMs);
+      breaker.recordSuccess();
+      return data;
+    } catch (error) {
+      if (error instanceof VectorClientError) {
+        const status = Number(/^HTTP_(\d{3})$/.exec(error.code)?.[1]);
+        if (Number.isFinite(status)) {
+          const kind = classifyUpstashFailure({
+            status,
+            message: error.message,
+          });
+          if (kind) {
+            breaker.recordFailure(kind);
+          } else {
+            // Upstash answered, so it is reachable (a half-open probe succeeded).
+            breaker.recordSuccess();
+          }
         } else {
-          // Upstash answered, so it is reachable (a half-open probe succeeded).
-          breaker.recordSuccess();
+          breaker.recordFailure("unavailable");
         }
-        throw new VectorClientError(
-          `Upstash Vector API error: ${response.status} - ${errorText}`,
-          `HTTP_${response.status}`,
-          // Never retried: a failure that opens the breaker would only be
-          // skipped on the next attempt, and a retry spends more quota.
-          false,
-        );
+        throw error;
       }
 
-      const data = await response.json();
-      breaker.recordSuccess();
-      return data.result ?? data;
-    } catch (error) {
-      if (error instanceof VectorClientError) throw error;
       const kind = classifyUpstashFailure({ error }) ?? "unavailable";
       breaker.recordFailure(kind);
       if (kind === "timeout") {
@@ -413,11 +440,10 @@ export class UpstashVectorClient {
   /**
    * Get index statistics.
    *
-   * The index's statistics live at GET /info; /stats is not an Upstash Vector
-   * route and answered 404, so anything that read the index size through this
-   * method always failed. Kept short by default because health probes call it,
-   * and a degraded store must not hold the response open for the full request
-   * timeout.
+   * Statistics live at GET /info; /stats is not an Upstash Vector route and
+   * answered 404, so every read through this method used to fail. The short
+   * default timeout keeps a caller from waiting the full request timeout on a
+   * degraded store.
    */
   async stats(timeoutMs = 2_000): Promise<VectorStats> {
     const result = await this.safeRequest<VectorInfoResponse>(
@@ -438,32 +464,13 @@ export class UpstashVectorClient {
    * retried -- one bounded read is enough to answer "can the index be read".
    */
   async probe(timeoutMs = 2_000): Promise<VectorStats> {
-    const response = await fetch(`${this.baseUrl}/info`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${this.config.token}`,
-        "Content-Type": "application/json",
-      },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-
-    if (!response.ok) {
-      throw new VectorClientError(
-        `Upstash Vector probe failed: ${response.status}`,
-        `HTTP_${response.status}`,
-        false,
-      );
-    }
-
-    const data = await response.json();
-    return toVectorStats((data.result ?? data) as VectorInfoResponse);
-  }
-
-  /**
-   * Check if the client is healthy
-   */
-  isHealthy(): boolean {
-    return !getUpstashBreaker(UPSTASH_VECTOR_BREAKER).isDegraded();
+    const result = await this.send<VectorInfoResponse>(
+      "GET",
+      "/info",
+      undefined,
+      timeoutMs,
+    );
+    return toVectorStats(result);
   }
 }
 

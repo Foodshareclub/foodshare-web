@@ -229,10 +229,9 @@ Deno.test("vector client: quota opens its own breaker, is not retried, and later
     () => new Response("ERR max requests limit exceeded", { status: 400 }),
     async ({ requests, advance }) => {
       const client = createVectorClient({ url: "https://vector-test.invalid", token: "t" });
-      assert(client.isHealthy());
+      assertEquals(getUpstashBreaker(UPSTASH_VECTOR_BREAKER).snapshot().state, "closed");
       await assertRejects(() => client.query([0.1, 0.2]), VectorClientError, "API error");
       assertEquals(requests.length, 1, "a quota failure is not retried");
-      assertEquals(client.isHealthy(), false);
       assertEquals(getUpstashBreaker(UPSTASH_VECTOR_BREAKER).snapshot().state, "open");
       assertEquals(redisBreaker().snapshot().state, "closed", "Redis has its own breaker");
 
@@ -258,7 +257,7 @@ Deno.test("vector client: healthy path is unchanged", async () => {
       const results = await client.query([0.1], { topK: 3 });
       assertEquals(results, [{ id: "p1", score: 0.9 }]);
       assertEquals(requests.length, 1);
-      assert(client.isHealthy());
+      assertEquals(getUpstashBreaker(UPSTASH_VECTOR_BREAKER).snapshot().state, "closed");
     },
   );
 });
