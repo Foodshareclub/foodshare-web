@@ -172,7 +172,7 @@
   "devDependencies": {
     "@happy-dom/global-registrator": "21.0.4",
     "@playwright/test": "1.62.1",
-    "@tailwindcss/postcss": "4.3.3",
+    "@tailwindcss/postcss": "4.3.5",
     "@tailwindcss/typography": "0.5.19",
     "@testing-library/jest-dom": "6.10.0",
     "@testing-library/react": "16.3.2",
