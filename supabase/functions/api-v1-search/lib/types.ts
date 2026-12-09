@@ -55,6 +55,12 @@ export interface SearchResultItem {
   category: string;
   pickup_address: string;
   location?: { lat: number; lng: number };
+  /**
+   * `false` only for a public place (fridge, food bank, pantry) whose point is
+   * exact; `true` for every private listing, whose point the view fuzzed.
+   * Present on every result so a caller never has to guess.
+   */
+  coordinates_approximate: boolean;
   distance_km?: number;
   posted_at: string;
   dietary_tags?: string[];
@@ -339,6 +345,10 @@ export function transformVectorResult(r: VectorQueryResult): SearchResultItem {
     category: String(m.category || ""),
     pickup_address: String(m.pickup_address || ""),
     location: transformLocation(m.latitude, m.longitude) ?? undefined,
+    // Vector metadata predates this flag. Claim approximate until the
+    // semantic path reads the authoritative value from the view, which is
+    // the safe direction: a caller must never be told a private pin is exact.
+    coordinates_approximate: true,
     posted_at: String(m.posted_at || ""),
     dietary_tags: Array.isArray(m.dietary_tags) ? (m.dietary_tags as string[]) : undefined,
   };
@@ -364,6 +374,9 @@ export function transformPostsToResults(
       category: (row.categories as { name: string } | null)?.name || "",
       pickup_address: String(row.post_address || ""),
       location: transformLocation(row.latitude, row.longitude) ?? undefined,
+      // The view returns false only for an exact public place. A missing
+      // value is treated as approximate, never as exact.
+      coordinates_approximate: row.coordinates_approximate !== false,
       posted_at: String(row.created_at || ""),
       images: Array.isArray(row.images) ? (row.images as string[]) : undefined,
     };

@@ -37,7 +37,51 @@ import { fuzzySearch, textSearch } from "./text-search.ts";
 // Semantic Search (vector embeddings)
 // =============================================================================
 
+/**
+ * Read the view's authoritative coordinate-accuracy flag for the vector hits.
+ *
+ * Vector metadata is written from `posts_with_location`, so its coordinates
+ * are already the safe ones, but it does not carry the flag. One indexed read
+ * by id is enough to say whether a hit is an exact public place or a fuzzed
+ * private one. A hit with no row (deleted since indexing) or a failed lookup
+ * stays `true`: a caller must never be told a private pin is exact.
+ */
+// deno-lint-ignore no-explicit-any
+export async function hydrateCoordinateFlags(
+  supabase: any,
+  results: SearchResultItem[],
+): Promise<SearchResultItem[]> {
+  if (results.length === 0) return results;
+  const ids = results
+    .map((r) => Number(r.id))
+    .filter((id) => Number.isFinite(id));
+  if (ids.length === 0) return results;
+
+  const { data, error } = await supabase
+    .from("posts_with_location")
+    .select("id, coordinates_approximate")
+    .in("id", ids);
+
+  if (error || !Array.isArray(data)) {
+    logger.warn("Coordinate flag lookup failed; results stay approximate", {
+      error: error?.message ?? "invalid response",
+    });
+    return results.map((r) => ({ ...r, coordinates_approximate: true }));
+  }
+
+  const flags = new Map<number, boolean>();
+  for (const row of data as { id: number; coordinates_approximate: boolean | null }[]) {
+    flags.set(Number(row.id), row.coordinates_approximate !== false);
+  }
+  return results.map((r) => ({
+    ...r,
+    coordinates_approximate: flags.get(Number(r.id)) ?? true,
+  }));
+}
+
 export async function semanticSearch(
+  // deno-lint-ignore no-explicit-any
+  supabase: any,
   query: string,
   limit: number,
   offset: number,
@@ -97,7 +141,10 @@ export async function semanticSearch(
     results = filterByDistance(results, filters.location);
   }
 
-  const paginatedResults = results.slice(offset, offset + limit);
+  const paginatedResults = await hydrateCoordinateFlags(
+    supabase,
+    results.slice(offset, offset + limit),
+  );
 
   return {
     results: paginatedResults,
@@ -120,7 +167,7 @@ export async function hybridSearch(
 ): Promise<{ results: SearchResultItem[]; total: number; provider?: string }> {
   // Run both searches in parallel -- calling internal functions directly (no double-serialization)
   const [semanticResult, textResult] = await Promise.allSettled([
-    semanticSearch(query, limit * 2, 0, filters),
+    semanticSearch(supabase, query, limit * 2, 0, filters),
     textSearch(supabase, query, limit * 2, 0, filters),
   ]);
 
@@ -189,7 +236,7 @@ export async function executeSearch(
         const textResult = await textSearch(supabase, q, limit, offset, filters);
         return { ...textResult, fallback: "text" };
       }
-      return semanticSearch(q, limit, offset, filters);
+      return semanticSearch(supabase, q, limit, offset, filters);
     }
     case "text":
       return textSearch(supabase, q, limit, offset, filters);

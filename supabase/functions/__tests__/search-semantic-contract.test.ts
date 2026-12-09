@@ -1,5 +1,6 @@
 import { assert, assertEquals, assertRejects } from "@std/assert";
-import { executeSearch } from "../api-v1-search/lib/vector-search.ts";
+import { executeSearch, hydrateCoordinateFlags } from "../api-v1-search/lib/vector-search.ts";
+import { type SearchResultItem, transformPostsToResults } from "../api-v1-search/lib/types.ts";
 import { verifyWebhookSignature } from "../api-v1-search/lib/vector-search.ts";
 import { getUpstashBreaker } from "../_shared/upstash-breaker.ts";
 import { UPSTASH_VECTOR_BREAKER } from "../_shared/upstash-vector.ts";
@@ -342,4 +343,92 @@ Deno.test("semantic mode marks its text fallback while the vector breaker is ope
   } finally {
     breaker.reset();
   }
+});
+
+Deno.test("search results carry the view's coordinate-accuracy flag", () => {
+  const [publicPlace, privateRow] = transformPostsToResults([
+    {
+      id: 11688,
+      post_name: "Community Pantry",
+      post_address: "8209 Judette Ave, Sacramento",
+      latitude: 38.48965,
+      longitude: -121.40266,
+      coordinates_approximate: false,
+      created_at: "2026-12-03T00:00:00Z",
+    },
+    {
+      id: 4,
+      post_name: "Homegrown tomatoes",
+      post_address: "Sacramento, CA",
+      latitude: 38.5824500575266,
+      longitude: -121.494540565349,
+      coordinates_approximate: true,
+      created_at: "2026-12-03T00:00:00Z",
+    },
+  ]);
+  assertEquals(publicPlace.coordinates_approximate, false);
+  assertEquals(privateRow.coordinates_approximate, true);
+});
+
+Deno.test("a missing coordinate flag is never reported as exact", () => {
+  const [row] = transformPostsToResults([{ id: 5, post_name: "x", created_at: "" }]);
+  assertEquals(row.coordinates_approximate, true);
+});
+
+Deno.test("semantic hits read the flag from the view", async () => {
+  const supabase = {
+    from: (table: string) => {
+      assertEquals(table, "posts_with_location");
+      return {
+        select: () => ({
+          in: (_column: string, ids: number[]) =>
+            Promise.resolve({
+              data: ids.map((id) => ({
+                id,
+                coordinates_approximate: id === 11688 ? false : true,
+              })),
+              error: null,
+            }),
+        }),
+      };
+    },
+  };
+  const hit = (id: string): SearchResultItem => ({
+    id,
+    score: 1,
+    post_name: id,
+    post_description: "",
+    category: "",
+    pickup_address: "",
+    posted_at: "",
+    coordinates_approximate: true,
+  });
+  const [publicPlace, privateRow] = await hydrateCoordinateFlags(supabase, [
+    hit("11688"),
+    hit("4"),
+  ]);
+  assertEquals(publicPlace.coordinates_approximate, false);
+  assertEquals(privateRow.coordinates_approximate, true);
+});
+
+Deno.test("a failed flag lookup leaves every hit approximate", async () => {
+  const supabase = {
+    from: () => ({
+      select: () => ({
+        in: () => Promise.resolve({ data: null, error: { message: "boom" } }),
+      }),
+    }),
+  };
+  const hit = {
+    id: "11688",
+    score: 1,
+    post_name: "p",
+    post_description: "",
+    category: "",
+    pickup_address: "",
+    posted_at: "",
+    coordinates_approximate: true,
+  } satisfies SearchResultItem;
+  const [result] = await hydrateCoordinateFlags(supabase, [hit]);
+  assertEquals(result.coordinates_approximate, true);
 });
