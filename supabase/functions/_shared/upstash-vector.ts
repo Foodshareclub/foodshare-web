@@ -15,7 +15,7 @@
  * Stale records are removed by `delete` when a post is deactivated.
  *
  * Configuration:
- * - Index: foodshare-vector (fluent-mollusk)
+ * - Index: vector (beloved-moray-70537-gcp-usc1-vector)
  * - Dimensions: 1536
  * - Metric: Cosine similarity
  *
@@ -109,6 +109,22 @@ export interface VectorStats {
   pendingVectorCount: number;
   dimensions: number;
   indexSize: number;
+}
+
+interface VectorInfoResponse {
+  vectorCount?: number;
+  pendingVectorCount?: number;
+  dimension: number;
+  indexSize?: number;
+}
+
+function toVectorStats(result: VectorInfoResponse): VectorStats {
+  return {
+    vectorCount: result.vectorCount ?? 0,
+    pendingVectorCount: result.pendingVectorCount ?? 0,
+    dimensions: result.dimension,
+    indexSize: result.indexSize ?? 0,
+  };
 }
 
 // =============================================================================
@@ -404,19 +420,43 @@ export class UpstashVectorClient {
    * timeout.
    */
   async stats(timeoutMs = 2_000): Promise<VectorStats> {
-    const result = await this.safeRequest<{
-      vectorCount: number;
-      pendingVectorCount?: number;
-      dimension: number;
-      indexSize?: number;
-    }>("GET", "/info", undefined, timeoutMs);
+    const result = await this.safeRequest<VectorInfoResponse>(
+      "GET",
+      "/info",
+      undefined,
+      timeoutMs,
+    );
+    return toVectorStats(result);
+  }
 
-    return {
-      vectorCount: result.vectorCount ?? 0,
-      pendingVectorCount: result.pendingVectorCount ?? 0,
-      dimensions: result.dimension,
-      indexSize: result.indexSize ?? 0,
-    };
+  /**
+   * Read the index statistics without touching the shared breaker.
+   *
+   * Health probes must not change search state: a failed probe would open the
+   * breaker and send semantic search to its text fallback for ten minutes,
+   * even though the store may be fine for real queries. The probe is also not
+   * retried -- one bounded read is enough to answer "can the index be read".
+   */
+  async probe(timeoutMs = 2_000): Promise<VectorStats> {
+    const response = await fetch(`${this.baseUrl}/info`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${this.config.token}`,
+        "Content-Type": "application/json",
+      },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+
+    if (!response.ok) {
+      throw new VectorClientError(
+        `Upstash Vector probe failed: ${response.status}`,
+        `HTTP_${response.status}`,
+        false,
+      );
+    }
+
+    const data = await response.json();
+    return toVectorStats((data.result ?? data) as VectorInfoResponse);
   }
 
   /**

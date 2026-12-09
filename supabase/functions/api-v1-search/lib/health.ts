@@ -41,20 +41,51 @@ export interface VectorProbe {
 }
 
 /**
+ * How long a probe answer is reused. The health route is public and the index
+ * has a daily query allowance, so a monitor polling every few seconds must not
+ * spend one query per call.
+ */
+export const VECTOR_PROBE_TTL_MS = 60_000;
+
+let cachedProbe: { at: number; value: VectorProbe } | null = null;
+
+/** Clear the probe cache. Tests use it; production never needs to. */
+export function resetVectorProbeCache(): void {
+  cachedProbe = null;
+}
+
+/**
  * Probe the vector store for the health route.
  *
  * The breaker state alone is not health: a store with a wrong URL or token has
- * never failed a request, so its breaker is closed and `isHealthy()` answered
- * true while every search would fail. Reading the index size makes the answer
- * earned, and exposes an empty index -- provisioned but not yet populated --
- * which otherwise looks identical to a populated one from the outside.
+ * never failed a request, so its breaker is closed while every search would
+ * fail. Reading the index size makes the answer earned, and exposes an empty
+ * index -- provisioned but not yet populated -- which otherwise looks
+ * identical to a populated one from the outside.
  *
- * A configured store that cannot be read is unhealthy; a store that is not
- * configured is not (that is `degraded`, and text search still works).
+ * The read uses the client's breaker-free `probe()`, so a health check can
+ * never open the breaker that semantic search depends on. A configured store
+ * that cannot be read is unhealthy; a store that is not configured is not
+ * (that is `degraded`, and text search still works).
  */
 export async function probeVectorStore(
   getClient: () => {
-    stats(timeoutMs?: number): Promise<{ vectorCount: number }>;
+    probe(timeoutMs?: number): Promise<{ vectorCount: number }>;
+  },
+  now = Date.now(),
+): Promise<VectorProbe> {
+  if (cachedProbe && now - cachedProbe.at < VECTOR_PROBE_TTL_MS) {
+    return cachedProbe.value;
+  }
+
+  const value = await probeUncached(getClient);
+  cachedProbe = { at: now, value };
+  return value;
+}
+
+async function probeUncached(
+  getClient: () => {
+    probe(timeoutMs?: number): Promise<{ vectorCount: number }>;
   },
 ): Promise<VectorProbe> {
   let client: ReturnType<typeof getClient>;
@@ -65,7 +96,7 @@ export async function probeVectorStore(
   }
 
   try {
-    const stats = await client.stats(2_000);
+    const stats = await client.probe(2_000);
     return {
       configured: true,
       healthy: true,
@@ -74,6 +105,41 @@ export async function probeVectorStore(
   } catch {
     return { configured: true, healthy: false, vectors: null };
   }
+}
+
+export interface SearchHealthPayloadInput {
+  version: string;
+  activeProvider: string | null;
+  embeddings: Record<string, ProviderHealth>;
+  vector: VectorProbe;
+  cache: unknown;
+}
+
+/** Build the public health payload from already-collected inputs. */
+export function searchHealthPayload(
+  input: SearchHealthPayloadInput,
+): Record<string, unknown> {
+  const anyEmbeddingHealthy = Object.values(input.embeddings).some(
+    (e) => e.healthy,
+  );
+
+  return {
+    status: searchStatus({
+      vectorConfigured: input.vector.configured,
+      vectorHealthy: input.vector.healthy,
+      anyEmbeddingHealthy,
+      someEmbeddingUnhealthy: hasUnhealthyConfiguredProvider(input.embeddings),
+    }),
+    version: input.version,
+    activeProvider: input.activeProvider,
+    embeddings: input.embeddings,
+    vector: {
+      configured: input.vector.configured,
+      healthy: input.vector.healthy,
+      vectors: input.vector.vectors,
+    },
+    cache: input.cache,
+  };
 }
 
 export function searchStatus(

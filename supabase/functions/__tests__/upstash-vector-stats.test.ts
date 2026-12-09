@@ -1,5 +1,6 @@
-import { assertEquals } from "@std/assert";
-import { UpstashVectorClient } from "../_shared/upstash-vector.ts";
+import { assertEquals, assertRejects } from "@std/assert";
+import { UPSTASH_VECTOR_BREAKER, UpstashVectorClient } from "../_shared/upstash-vector.ts";
+import { getUpstashBreaker, resetUpstashBreakers } from "../_shared/upstash-breaker.ts";
 
 // Upstash Vector serves index statistics at GET /info. `stats()` asked for
 // /stats, which is not a route: every caller got a 404, and the first caller to
@@ -42,5 +43,36 @@ Deno.test("vector stats read /info and map the index totals", async () => {
     });
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+// Health must not change search state. The probe goes through the shared
+// breaker if it uses stats(), so one failed health read would send semantic
+// search to its text fallback for ten minutes.
+Deno.test("a failed probe does not open the search breaker", async () => {
+  resetUpstashBreakers();
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = (() => {
+    calls++;
+    return Promise.resolve(new Response("nope", { status: 500 }));
+  }) as typeof fetch;
+
+  try {
+    const client = new UpstashVectorClient({
+      url: "https://index.example.upstash.io",
+      token: "test-token",
+    });
+    await assertRejects(() => client.probe(), Error);
+
+    assertEquals(calls, 1, "a probe is a single bounded read, not a retry");
+    assertEquals(
+      getUpstashBreaker(UPSTASH_VECTOR_BREAKER).isDegraded(),
+      false,
+      "a failed health probe must not open the search breaker",
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    resetUpstashBreakers();
   }
 });
