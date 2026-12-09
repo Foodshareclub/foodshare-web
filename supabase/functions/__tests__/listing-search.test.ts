@@ -103,6 +103,40 @@ Deno.test("listing search approximates non-owner coordinates, redacts pickup add
   assertEquals(owner.post_address, item.post_address);
 });
 
+Deno.test("listing search preserves exact fridge and foodbank coordinates from the RPC", async () => {
+  const items = ["fridge", "foodbank"].map((post_type, index) => ({
+    id: 50 + index,
+    profile_id: "owner",
+    post_type,
+    latitude: 38 + index,
+    longitude: -121 - index,
+    location_json: { type: "Point", coordinates: [-121 - index, 38 + index] },
+    post_address: "Public place address",
+    post_stripped_address: "Public place address",
+    coordinates_approximate: false,
+    distance_km: 1,
+    created_at: "2026-10-10T00:00:00Z",
+  }));
+  const client = {
+    rpc() {
+      return Promise.resolve({
+        data: { items, totalCount: items.length, hasMore: false, categoryBreakdown: {} },
+        error: null,
+      });
+    },
+  } as unknown as SupabaseClient;
+  const filters = listingSearchQuerySchema.parse(query);
+  const results = (await fetchSearchProducts(client, filters, null)).items;
+
+  for (const [index, result] of results.entries()) {
+    assertEquals(result.coordinates_approximate, false);
+    assertEquals(result.latitude, items[index].latitude);
+    assertEquals(result.longitude, items[index].longitude);
+    assertEquals(result.location_json, items[index].location_json);
+    assertEquals(result.post_address, "Public place address");
+  }
+});
+
 Deno.test("listing search propagates transport and malformed-response failures", async () => {
   const filters = listingSearchQuerySchema.parse(query);
   for (const response of [{ data: null, error: new Error("offline") }, { data: {}, error: null }]) {

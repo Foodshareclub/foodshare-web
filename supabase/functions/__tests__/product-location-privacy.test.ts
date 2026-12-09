@@ -10,6 +10,7 @@ const product = {
   post_stripped_address: "Sacramento",
   location: "exact-postgis-point",
   location_json: { type: "Point", coordinates: [-121, 38] },
+  coordinates_approximate: false,
 };
 
 Deno.test("public products redact pickup address and every exact coordinate representation", () => {
@@ -61,6 +62,18 @@ Deno.test("a row already fuzzed by the view is not fuzzed again", () => {
   const owner = fuzzProductCoordinates(viewRow, "owner");
   assertEquals(owner.latitude, viewRow.latitude);
   assertEquals(owner.coordinates_approximate, true);
+});
+
+Deno.test("exact fridge and foodbank rows keep their coordinates and false flag", () => {
+  for (const post_type of ["fridge", "foodbank"]) {
+    const publicPlace = {
+      ...product,
+      post_type,
+      coordinates_approximate: false,
+    };
+    const result = fuzzProductCoordinates(publicPlace, "another-member");
+    assertEquals(result, publicPlace);
+  }
 });
 
 Deno.test("authenticated owner keeps exact pickup data without mutating the cached product", () => {
