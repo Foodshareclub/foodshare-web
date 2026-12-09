@@ -6,7 +6,7 @@ import { MapPin } from "lucide-react";
  */
 export default function Loading() {
   return (
-    <div data-map-page className="flex h-full w-full flex-col overflow-hidden bg-background">
+    <div data-map-page className="flex flex-1 min-h-0 h-full w-full flex-col overflow-hidden bg-background">
       {/* Navbar skeleton */}
       <div className="h-[170px] shrink-0 bg-card border-b border-border animate-pulse" />
 

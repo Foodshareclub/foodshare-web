@@ -82,7 +82,7 @@ async function RequestContent({ children, modal }: RootLayoutProps) {
     <Providers initialLocale={locale} initialMessages={messages}>
       <MaintenanceBanner />
       <NavbarWrapper initialUser={session.user} initialIsAdmin={session.isAdmin} />
-      <main id="main-content" className="flex-1">
+      <main id="main-content" className="flex flex-1 flex-col min-h-0">
         {children}
       </main>
       {modal}

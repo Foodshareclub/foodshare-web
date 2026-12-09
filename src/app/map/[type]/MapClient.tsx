@@ -291,7 +291,7 @@ export function MapClient({ type, initialLocations, initialLocation = null, user
   // Don't render map until mounted (SSR safety)
   if (!mounted) {
     return (
-      <div data-map-page className="flex h-full w-full flex-col overflow-hidden bg-background">
+      <div data-map-page className="flex flex-1 min-h-0 h-full w-full flex-col overflow-hidden bg-background">
         <Navbar
           userId={userId}
           isAuth={isAuth}
@@ -318,7 +318,7 @@ export function MapClient({ type, initialLocations, initialLocation = null, user
   }
 
   return (
-    <div data-map-page className="flex h-full w-full flex-col overflow-hidden bg-background">
+    <div data-map-page className="flex flex-1 min-h-0 h-full w-full flex-col overflow-hidden bg-background">
       <Navbar
         userId={userId}
         isAuth={isAuth}
