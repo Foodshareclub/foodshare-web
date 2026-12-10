@@ -41,7 +41,7 @@ TOKEN_URL="${TOKEN_URL:-https://${REGISTRY_HOST}/token}"
 V2_URL="${V2_URL:-https://${REGISTRY_HOST}/v2}"
 
 # --- parse the image ref ------------------------------------------------------
-PATH_DG="${REF#${REGISTRY_HOST}/}"
+PATH_DG="${REF#"${REGISTRY_HOST}"/}"
 if [ "$PATH_DG" = "$REF" ]; then
   echo "::error::assert-beta-first: image ref must carry the registry host prefix (${REGISTRY_HOST}/OWNER/REPO@sha256:...), got '${REF}'" >&2
   exit 2
