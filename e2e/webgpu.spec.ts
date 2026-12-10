@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { isDeviceLostError } from "./utils/test-helpers";
+
 /**
  * WebGPU GPU rendering E2E tests.
  * Runs only on chromium-webgpu project with --enable-unsafe-webgpu flag.
@@ -38,24 +40,6 @@ async function canRenderWebGPU(page: Page): Promise<boolean> {
     return true;
   });
 }
-
-/**
- * Dawn's device-lost signatures, as captured while the paint test waits:
- *
- * - `OperationError: A valid external Instance reference no longer exists.` —
- *   CI Linux/SwiftShader lane, run 48212490447 (Playwright trace console).
- * - `ValidationError: The GPU device was lost (unknown): A valid external
- *   Instance reference no longer exists.` — local dev under host GPU
- *   contention, w4-remeasure 2026-12-07 run1.
- *
- * A device lost this way is never re-created for the document (the decorative
- * shader's `fail()` latches), so the paint premise expires through no fault of
- * the app and the test skips instead of failing. The third arm is vgpu's own
- * no-adapter error: the same expired premise — and it is thrown, not logged,
- * in production builds, which is why the paint test re-probes the environment
- * when the budget expires without a captured signal.
- */
-const DEVICE_LOST = /device was lost|Instance reference no longer exists|requestAdapter\(\) returned null/i;
 
 test.describe("WebGPU Rendering", () => {
   test("detects WebGPU support", async ({ page }) => {
@@ -105,12 +89,12 @@ test.describe("WebGPU Rendering", () => {
     test.skip(!supported, "This browser cannot create a WebGPU device; the fallback test covers it.");
 
     // Under host GPU contention Dawn can drop the page's device mid-test (see
-    // DEVICE_LOST); the app then falls back to CSS for the lifetime of the
-    // document, so `data-gpu-ready` can never reach "true" again. Capture the
-    // signal while waiting so the budget expiry can be adjudicated below.
+    // isDeviceLostError); the app then falls back to CSS for the lifetime of
+    // the document, so `data-gpu-ready` can never reach "true" again. Capture
+    // the signal while waiting so the budget expiry can be adjudicated below.
     let deviceLost: string | null = null;
     const captureLost = (text: string) => {
-      if (deviceLost === null && DEVICE_LOST.test(text)) deviceLost = text;
+      if (deviceLost === null && isDeviceLostError(text)) deviceLost = text;
     };
     page.on("console", (msg) => {
       if (msg.type() === "error") captureLost(msg.text());
