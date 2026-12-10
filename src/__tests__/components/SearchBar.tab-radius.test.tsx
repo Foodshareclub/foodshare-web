@@ -59,20 +59,22 @@ afterEach(() => {
 });
 
 describe("SearchBar tab radius", () => {
-  test("shows the tab's 40-mile US radius in miles", async () => {
+  test("keeps the distance section unselected when the tab is using the US 40-mile default", () => {
     useUIStore.setState({ tabSearch: { radiusMeters: 64374, country: "US" } });
 
     render(<SearchBar onSearchClick={mock()} />);
 
-    expect(await screen.findByText("40 miles")).toBeTruthy();
+    expect(screen.getByTestId("selected-distance").textContent).toBe("");
+    expect(screen.queryByText("40 miles")).toBeNull();
   });
 
-  test("shows the tab's metric radius in kilometres", async () => {
+  test("keeps the distance section unselected when the tab is using the metric 40 km default", () => {
     useUIStore.setState({ tabSearch: { radiusMeters: 40000, country: "DE" } });
 
     render(<SearchBar onSearchClick={mock()} />);
 
-    expect(await screen.findByText("40 km")).toBeTruthy();
+    expect(screen.getByTestId("selected-distance").textContent).toBe("");
+    expect(screen.queryByText("40 km")).toBeNull();
   });
 
   test("shows an explicit URL radius with the tab's unit", () => {
@@ -91,5 +93,14 @@ describe("SearchBar tab radius", () => {
     render(<SearchBar onSearchClick={mock()} />);
 
     expect(screen.getByTestId("selected-distance").textContent).toBe("100 km");
+  });
+
+  test("shows any distance only when explicitly requested in the URL", () => {
+    mockParams = new URLSearchParams("distance=any");
+    useUIStore.setState({ tabSearch: { radiusMeters: 40000, country: "DE" } });
+
+    render(<SearchBar onSearchClick={mock()} />);
+
+    expect(screen.getByTestId("selected-distance").textContent).toBe("search_filters.any_distance");
   });
 });

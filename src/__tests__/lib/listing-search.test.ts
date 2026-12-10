@@ -13,6 +13,21 @@ describe("listing search navigation", () => {
     expect(url.searchParams.get("distance")).toBe("any");
   });
 
+  test("omits distance and radius when radius is unselected (undefined) so the tab keeps the regional default", () => {
+    const url = new URL(
+      buildListingSearchUrl({
+        category: "food",
+        term: "Apples",
+        radius: undefined,
+      }),
+      "https://example.test",
+    );
+    expect(url.pathname).toBe("/food");
+    expect(url.searchParams.get("key_word")).toBe("Apples");
+    expect(url.searchParams.has("distance")).toBe(false);
+    expect(url.searchParams.has("radius")).toBe(false);
+  });
+
   test("combines keyword, category and an explicit radius in a reloadable URL", () => {
     const url = new URL(
       buildListingSearchUrl({

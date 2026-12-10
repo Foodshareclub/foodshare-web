@@ -11,7 +11,7 @@ interface SearchDistanceOption {
 
 interface SearchDistancePopoverProps {
   searchId: string;
-  selectedRadius: number | null;
+  selectedRadius: number | null | undefined;
   locationError: boolean;
   options: SearchDistanceOption[];
   labels: {
@@ -71,7 +71,7 @@ export function SearchDistancePopover({
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         {options.map((option) => {
-          const isSelected = selectedRadius === option.value;
+          const isSelected = selectedRadius !== undefined && selectedRadius === option.value;
           return (
             <button
               type="button"

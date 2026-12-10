@@ -58,7 +58,7 @@ function SearchBar({ isCompact = false, onSearchClick, defaultCategory = "all" }
     [],
   );
 
-  const [selectedRadius, setSelectedRadius] = useState<number | null>(25000);
+  const [selectedRadius, setSelectedRadius] = useState<number | null | undefined>(undefined);
   const [isLocating, setIsLocating] = useState(false);
   const [isNavigating, startNavigation] = useTransition();
   const [locationError, setLocationError] = useState(false);
@@ -68,9 +68,11 @@ function SearchBar({ isCompact = false, onSearchClick, defaultCategory = "all" }
   const [selectedCategory, setSelectedCategory] = useState(defaultCategory);
   const displayCountry = tabSearch?.country ?? userLocation?.country;
   const selectedDistance =
-    selectedRadius === null
-      ? t("search_filters.any_distance")
-      : formatSearchRadius(selectedRadius, { country: displayCountry, locale });
+    selectedRadius === undefined
+      ? ""
+      : selectedRadius === null
+        ? t("search_filters.any_distance")
+        : formatSearchRadius(selectedRadius, { country: displayCountry, locale });
   const canSearchNearby = supportsNearbySearch(selectedCategory);
   const categoryDefinition = CATEGORIES.find((category) => category.id === selectedCategory);
   const allCategoriesLabel = t.has("forum_all_categories") ? t("forum_all_categories") : DEFAULT_CATEGORY_FALLBACK;
@@ -120,16 +122,10 @@ function SearchBar({ isCompact = false, onSearchClick, defaultCategory = "all" }
     setIsLocating(false);
     setSearchTerm(appliedTerm);
     setSelectedCategory(appliedCategory);
-    setSelectedRadius(appliedDistance === "any" ? null : appliedRadius ? parseSearchRadius(appliedRadius) : 25000);
+    setSelectedRadius(
+      appliedDistance === "any" ? null : appliedRadius ? parseSearchRadius(appliedRadius) : undefined,
+    );
   }
-
-  // When the tab did not put a radius in the URL, adopt the radius HomeClient
-  // actually searched so the trigger and the feed cannot disagree.
-  useEffect(() => {
-    if (appliedDistance !== "any" && !appliedRadius && tabSearch?.radiusMeters) {
-      setSelectedRadius(tabSearch.radiusMeters);
-    }
-  }, [appliedDistance, appliedRadius, tabSearch?.radiusMeters]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: invalidates pending geolocation when URL params change
   useEffect(() => {
@@ -164,7 +160,7 @@ function SearchBar({ isCompact = false, onSearchClick, defaultCategory = "all" }
     let location = parseSearchLocation(searchParams);
     if (!location && userLocation) location = { lat: userLocation.latitude, lng: userLocation.longitude };
 
-    if (selectedRadius !== null && canSearchNearby && !location) {
+    if (typeof selectedRadius === "number" && canSearchNearby && !location) {
       setIsLocating(true);
       try {
         const position = await new Promise<GeolocationPosition>((resolve, reject) => {
@@ -350,7 +346,7 @@ function SearchBar({ isCompact = false, onSearchClick, defaultCategory = "all" }
             locationErrorText: t("search_filters.location_error"),
           }}
           onClear={() => {
-            setSelectedRadius(null);
+            setSelectedRadius(undefined);
             setLocationError(false);
             setActiveSection(null);
           }}

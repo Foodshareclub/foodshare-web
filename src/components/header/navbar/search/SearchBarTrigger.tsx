@@ -97,7 +97,7 @@ export function SearchBarTrigger({
           {searchTerm || labels.searchHeader}
         </span>
         <span className="w-full truncate text-xs font-normal text-muted-foreground sm:hidden">
-          {categoryLabel} · {selectedDistance}
+          {selectedDistance ? `${categoryLabel} · ${selectedDistance}` : categoryLabel}
         </span>
       </Button>
 

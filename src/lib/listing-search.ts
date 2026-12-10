@@ -34,14 +34,14 @@ export function buildListingSearchUrl({
 }: {
   category: string;
   term: string;
-  radius: number | null;
+  radius?: number | null;
   location?: SearchLocation | null;
 }): string {
   const route = category === "all" ? "food" : category === "business" ? "organisation" : category;
   const params = new URLSearchParams();
   if (category === "all") params.set("type", "all");
   if (term.trim()) params.set("key_word", term.trim());
-  if (supportsNearbySearch(category)) {
+  if (supportsNearbySearch(category) && radius !== undefined) {
     if (radius !== null && location) {
       params.set("lat", String(location.lat));
       params.set("lng", String(location.lng));
