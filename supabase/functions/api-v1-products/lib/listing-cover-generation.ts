@@ -48,7 +48,10 @@ export async function generateListingCover(
       },
     );
     // Never propagate provider bodies: they may echo prompts or signed URLs.
-    if (!response.ok) throw new Error("provider response rejected");
+    if (!response.ok) {
+      console.warn("Listing image provider rejected generation", { status: response.status });
+      throw new Error("provider response rejected");
+    }
     const document = await response.json() as { id?: unknown; data?: { url?: unknown }[] };
     let value = document.data?.[0]?.url;
     if (options.background) {
@@ -59,7 +62,12 @@ export async function generateListingCover(
       while (true) {
         signal.throwIfAborted();
         const result = await send(resultUrl, { headers, signal, redirect: "error" });
-        if (!result.ok) throw new Error("image task result rejected");
+        if (!result.ok) {
+          console.warn("Listing image provider rejected task status request", {
+            status: result.status,
+          });
+          throw new Error("image task result rejected");
+        }
         const status = await result.json() as {
           task_status?: string;
           image_result?: { url?: unknown }[];

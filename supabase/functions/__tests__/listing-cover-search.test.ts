@@ -444,11 +444,14 @@ Deno.test("a public-domain label cannot bypass copyright or attribution checks",
   assertEquals(commonsCandidates(valid), []);
 });
 
-Deno.test("deterministic search uses title plus description when AI key is not configured", async () => {
+Deno.test("Groq rate limits fall back to licensed search using the listing subject", async () => {
   const searchedUrls: string[] = [];
   const send = ((input: string | URL | Request) => {
     const url = String(input);
     searchedUrls.push(url);
+    if (url.startsWith("https://api.groq.com/")) {
+      return Promise.resolve(new Response(null, { status: 429 }));
+    }
     const document = {
       query: {
         pages: {
@@ -496,12 +499,12 @@ Deno.test("deterministic search uses title plus description when AI key is not c
 
   const result = await searchListingReference(
     {
-      title: "Apples",
+      title: "Apples contact@example.org",
       description: "Crisp honeycrisp apples from our orchard",
       postType: "food",
       images: [],
     },
-    { fetch: send },
+    { apiKey: "test-only", fetch: send },
   );
 
   assertEquals(result.candidate.pageId, 102);
@@ -509,7 +512,17 @@ Deno.test("deterministic search uses title plus description when AI key is not c
   assertEquals(result.model, "commons-search-v1");
   assertEquals(result.scope, "subject");
   assertEquals(result.confidence >= 0.85, true);
-  assertEquals(searchedUrls.length >= 1, true);
+  assertEquals(searchedUrls.length >= 2, true);
+  assertEquals(searchedUrls.some((url) => url.includes("example")), false);
+  await assertRejects(
+    () =>
+      searchListingReference(
+        { title: "Sunflower seeds", postType: "food", images: [] },
+        { apiKey: "test-only", fetch: send },
+      ),
+    ServiceUnavailableError,
+    "HTTP 429",
+  );
 });
 
 Deno.test("deduplication: candidate exclusions filter out already used covers and select distinct candidates", async () => {

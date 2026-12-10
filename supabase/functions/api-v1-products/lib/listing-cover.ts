@@ -6,6 +6,7 @@ import {
   coverSearchContext,
   matchesLocationName,
   type ReferenceMatch,
+  requiresNamedLocation,
   searchListingReference,
 } from "./listing-cover-search.ts";
 import { resolveRealisticCover } from "./realistic-covers-catalog.ts";
@@ -115,6 +116,7 @@ export async function ensureListingCover(
 ): Promise<{ images: string[]; cover?: CoverProvenance }> {
   if (input.images.length) return { images: input.images };
   if (!await dependencies.quota()) throw new RateLimitError("Cover search quota exceeded");
+  const verifyLocationName = requiresNamedLocation(input);
   let match: ReferenceMatch | undefined;
   let generated: GeneratedCover | undefined;
   let bytes: Uint8Array;
@@ -123,7 +125,8 @@ export async function ensureListingCover(
     match = await dependencies.search(input);
     if (
       input.requireSubjectMatch &&
-      (match.scope !== "subject" || !matchesLocationName(match.candidate, input.title))
+      (match.scope !== "subject" ||
+        (verifyLocationName && !matchesLocationName(match.candidate, input.title)))
     ) throw coverUnavailable();
     bytes = await dependencies.download(match.candidate.imageUrl);
     format = rasterType(bytes);
@@ -170,7 +173,7 @@ export async function ensureListingCover(
         matchedAt: new Date().toISOString(),
         query: match.query,
         matchScope: match.scope,
-        ...(input.requireSubjectMatch ? { locationNameVerified: true as const } : {}),
+        ...(verifyLocationName ? { locationNameVerified: true as const } : {}),
         confidence: match.confidence,
         sourcePageUrl: match.candidate.sourcePageUrl,
         sourceImageUrl: match.candidate.imageUrl,

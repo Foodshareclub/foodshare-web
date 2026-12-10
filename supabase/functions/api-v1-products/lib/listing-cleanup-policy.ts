@@ -101,10 +101,19 @@ export function isCanonicalUrl(url: string): boolean {
   return url.startsWith(CANONICAL_PUBLIC_PREFIX);
 }
 
+export function isPlaceholderCover(
+  url: unknown,
+  metadata?: Record<string, unknown> | null,
+): boolean {
+  const cover = metadata?.cover as { kind?: unknown; model?: unknown } | null | undefined;
+  return cover?.kind === "title-card" || cover?.model === "title-card-fallback-v1" ||
+    (typeof url === "string" && /\/(?:title-cards\/|add_pics\.webp(?:[?#]|$))/i.test(url));
+}
+
 export function isKnownDeadPlaceholderUrl(url: string): boolean {
   if (!url || typeof url !== "string") return true;
   if (!url.startsWith("https://") && !url.startsWith("http://")) return true;
-  if (url.includes("/add_pics.webp") || url.endsWith("add_pics.webp")) {
+  if (isPlaceholderCover(url)) {
     return true;
   }
   try {
@@ -187,7 +196,7 @@ export async function planPostGalleryRepair(
 
   const healthEntries: Array<{ url: string; health: UrlHealth }> = [];
   for (const url of rawImages) {
-    if (isKnownDeadPlaceholderUrl(url)) {
+    if (isKnownDeadPlaceholderUrl(url) || (url === rawImages[0] && isPlaceholderCover(url, meta))) {
       healthEntries.push({ url, health: "placeholder" });
     } else {
       healthEntries.push({ url, health: await checkUrl(url) });
@@ -224,12 +233,14 @@ export async function planPostGalleryRepair(
 
   // Primary is missing, external, placeholder, or dead.
   if (liveCanonical.length > 0) {
+    const nextMetadata = { ...meta };
+    if (isPlaceholderCover(rawImages[0], meta)) delete nextMetadata.cover;
     const nextImages = liveCanonical.slice(0, MAX_RETAINED_IMAGES);
     return {
       needsUpdate: true,
       nextImages,
       nextMetadata: {
-        ...meta,
+        ...nextMetadata,
         cover_image_archive: archivedImageUrls(meta, rawImages),
       },
       reason: "promoted_existing_canonical_cover",

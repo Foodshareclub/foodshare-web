@@ -86,6 +86,17 @@ Deno.test("unusable reference downloads fall back to a generated cover", async (
     assertEquals(result.cover?.pageId, undefined);
   }
 });
+Deno.test("item backfill accepts a subject reference without requiring a place name", async () => {
+  const deps = dependencies();
+  const result = await ensureListingCover(
+    { ...input, postType: "food", title: "Free apples from our garden", requireSubjectMatch: true },
+    "user",
+    deps,
+  );
+  assertEquals(result.cover?.kind, "reference");
+  assertEquals(result.cover?.matchScope, "subject");
+  assertEquals(result.cover?.locationNameVerified, undefined);
+});
 Deno.test("location backfill generates a cover when search lacks evidence of the named place", async () => {
   const deps = dependencies();
   const match = await deps.search(input);

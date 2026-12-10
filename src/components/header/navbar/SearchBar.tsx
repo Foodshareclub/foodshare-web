@@ -122,9 +122,7 @@ function SearchBar({ isCompact = false, onSearchClick, defaultCategory = "all" }
     setIsLocating(false);
     setSearchTerm(appliedTerm);
     setSelectedCategory(appliedCategory);
-    setSelectedRadius(
-      appliedDistance === "any" ? null : appliedRadius ? parseSearchRadius(appliedRadius) : undefined,
-    );
+    setSelectedRadius(appliedDistance === "any" ? null : appliedRadius ? parseSearchRadius(appliedRadius) : undefined);
   }
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: invalidates pending geolocation when URL params change

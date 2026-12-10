@@ -189,6 +189,8 @@ const MATCH_SCHEMA = {
   required: ["pageId", "confidence"],
   additionalProperties: false,
 };
+class CoverRelevanceRateLimitError extends ServiceUnavailableError {}
+
 async function aiJson(
   system: string,
   data: unknown,
@@ -231,7 +233,10 @@ async function aiJson(
       ? Math.min(300_000, Math.max(30_000, retrySeconds * 1000))
       : 30_000;
     await response.body?.cancel();
-    throw new ServiceUnavailableError(
+    const ProviderError = response.status === 429
+      ? CoverRelevanceRateLimitError
+      : ServiceUnavailableError;
+    throw new ProviderError(
       `Cover relevance service is temporarily unavailable (HTTP ${response.status})`,
       retryAfterMs,
     );
@@ -503,17 +508,18 @@ const STOP_WORDS = new Set([
   "foodshare",
 ]);
 
-export function cleanTokens(text: string): string[] {
-  if (!text) return [];
+function cleanSearchText(text: string): string {
   return text
-    .toLowerCase()
     .replace(/https?:\/\/\S+|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi, " ")
     .replace(/(?:\+?\d[\d ()-]{6,}\d)/g, " ")
     .replace(/<[^>]*>/g, " ")
-    .replace(/[^a-z0-9äöüßéèêáàâñç\s-]/gi, " ")
+    .replace(/[^\p{L}\p{M}\p{N}\s-]/gu, " ");
+}
+
+export function cleanTokens(text: string): string[] {
+  return cleanSearchText(text.toLowerCase())
     .split(/\s+/)
-    .map((w) => w.trim())
-    .filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+    .filter((word) => word.length >= 3 && !STOP_WORDS.has(word));
 }
 
 const LOCATION_CATEGORY_WORDS = new Set([
@@ -534,6 +540,11 @@ const LOCATION_CATEGORY_WORDS = new Set([
   "sharing",
   "shelf",
 ]);
+
+export function requiresNamedLocation(input: CoverInput): boolean {
+  return input.requireSubjectMatch === true &&
+    ["fridge", "foodbank", "pantry"].includes(input.postType);
+}
 
 /** A place reference needs source evidence for its name. A generic food match is insufficient. */
 export function matchesLocationName(candidate: ReferenceCandidate, title: string): boolean {
@@ -574,10 +585,7 @@ export function buildDeterministicQueries(
   }
 
   const queries: string[] = [];
-  const cleanTitle = input.title
-    .replace(/https?:\/\/\S+/gi, "")
-    .replace(/<[^>]*>/g, "")
-    .replace(/[^\w\s-]/gi, " ")
+  const cleanTitle = cleanSearchText(input.title)
     .replace(/\s+/g, " ")
     .trim();
 
@@ -635,21 +643,6 @@ export function scoreCandidate(candidate: ReferenceCandidate, input: CoverInput)
     if (cleanCandCaption.includes(token)) score += 2;
   }
 
-  const foodCategory = [
-    "food",
-    "wanted",
-    "foodbank",
-    "vegan",
-    "zerowaste",
-    "volunteer",
-    "organisation",
-  ].includes(input.postType);
-  if (
-    foodCategory && /\b(food|fruit|vegetable|produce|meal|bread|dish|edible)\b/i.test(candidateText)
-  ) {
-    score += 2;
-  }
-
   return score;
 }
 
@@ -672,7 +665,7 @@ export async function searchListingReferenceDeterministic(
     const candidates = rawCandidates.filter((c) =>
       !input.excludePageIds?.includes(c.pageId) &&
       !input.excludeUrls?.includes(c.imageUrl) &&
-      (!input.requireSubjectMatch || matchesLocationName(c, input.title))
+      (!requiresNamedLocation(input) || matchesLocationName(c, input.title))
     );
     if (!candidates.length) continue;
 
@@ -686,7 +679,7 @@ export async function searchListingReferenceDeterministic(
       }
     }
 
-    if (topCandidate && (topScore >= 2 || categoryOnly)) {
+    if (topCandidate && (topScore >= 2 || (categoryOnly && topScore >= 0))) {
       const confidence = Math.min(
         0.99,
         Math.max(0.85, 0.82 + (topScore > 0 ? topScore * 0.015 : 0.05)),
@@ -725,9 +718,9 @@ export async function searchListingReference(
   input: CoverInput,
   options: { apiKey?: string; fetch?: typeof fetch; timeoutMs?: number } = {},
 ): Promise<ReferenceMatch> {
+  const send = options.fetch ?? fetch;
+  const signal = AbortSignal.timeout(options.timeoutMs ?? 35_000);
   try {
-    const send = options.fetch ?? fetch;
-    const signal = AbortSignal.timeout(options.timeoutMs ?? 35_000);
     const apiKey = options.apiKey ??
       (await getSecret("GROQ_API_KEY")) ?? Deno.env.get("GROQ_API_KEY");
     if (!apiKey) {
@@ -794,7 +787,7 @@ export async function searchListingReference(
       const candidates = rawCandidates.filter((c) =>
         !input.excludePageIds?.includes(c.pageId) &&
         !input.excludeUrls?.includes(c.imageUrl) &&
-        (!input.requireSubjectMatch || matchesLocationName(c, input.title))
+        (!requiresNamedLocation(input) || matchesLocationName(c, input.title))
       );
       if (!candidates.length) continue;
 
@@ -862,6 +855,13 @@ export async function searchListingReference(
       30_000,
     );
   } catch (error) {
+    if (error instanceof CoverRelevanceRateLimitError && !signal.aborted) {
+      try {
+        return await searchListingReferenceDeterministic(input, send, signal);
+      } catch {
+        // Preserve provider retry guidance when Commons cannot establish a match.
+      }
+    }
     if (error instanceof ServiceUnavailableError) throw error;
     throw new ServiceUnavailableError(
       "Cover search is temporarily unavailable; please retry",
