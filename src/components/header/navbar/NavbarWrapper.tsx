@@ -4,6 +4,7 @@ import type { CustomRoomType } from "@/api/chatAPI";
 import Navbar from "@/components/header/navbar/Navbar";
 import { CATEGORIES } from "@/constants/categories";
 import type { AuthUser } from "@/lib/data/auth";
+import { dbToUrlType, urlToDbType } from "@/utils/categoryMapping";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
@@ -36,24 +37,14 @@ export function NavbarWrapper({
   initialProfile,
   unreadRooms = [],
 }: NavbarWrapperProps) {
-  // const router = useRouter();
   const pathname = usePathname();
-
-  // Initialize productType from pathname if possible
-  const getInitialProductType = () => {
-    if (!pathname) return defaultProductType;
-    const path = pathname.split("/")[1] || "food";
-    // Check if the path matches a valid category ID
-    const validCategory = CATEGORIES.find((cat) => cat.id === path);
-    return (validCategory?.id as string) || defaultProductType;
-  };
-
-  const [productType, setProductType] = useState(getInitialProductType());
-
-  // Update productType when pathname changes (direct navigation or back/forward)
   const path = pathname?.split("/")[1] || "food";
-  const validCategory = CATEGORIES.find((cat) => cat.id === path);
+  const validCategory = CATEGORIES.find(
+    ({ id }) => id === path || dbToUrlType(urlToDbType(id)) === path,
+  );
+  const [productType, setProductType] = useState<string>(validCategory?.id ?? defaultProductType);
 
+  // Keep the selector in sync with direct navigation and browser history.
   if (validCategory && validCategory.id !== productType) {
     setProductType(validCategory.id);
   }
