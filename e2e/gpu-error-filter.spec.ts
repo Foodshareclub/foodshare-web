@@ -6,6 +6,11 @@ const DEVICE_LOST_MESSAGE = "The GPU device was lost (destroyed): Device was des
 
 test.describe("GPU device-lost page-error filter", () => {
   test("ignores device-lost teardown noise and keeps a real page error", async ({ page }) => {
+    // Count every raw pageerror too, so the assertions below prove the event
+    // reached the pipeline and the policy filtered it, not that nothing fired.
+    const rawMessages: string[] = [];
+    page.on("pageerror", (error) => rawMessages.push(error.message));
+
     // Use the same collector as the map and GPU gates, so this proves the
     // production filter rather than a second copy of its logic.
     const errors = collectPageErrors(page);
@@ -19,6 +24,7 @@ test.describe("GPU device-lost page-error filter", () => {
       }, 0);
     }, DEVICE_LOST_MESSAGE);
     await page.waitForTimeout(250);
+    expect(rawMessages).toEqual([DEVICE_LOST_MESSAGE]);
     expect(errors).toEqual([]);
 
     // A normal uncaught error must still fail the gate.
@@ -28,6 +34,7 @@ test.describe("GPU device-lost page-error filter", () => {
       }, 0);
     });
     await page.waitForTimeout(250);
+    expect(rawMessages).toEqual([DEVICE_LOST_MESSAGE, "real map runtime failure"]);
     expect(errors).toEqual(["real map runtime failure"]);
   });
 
