@@ -370,6 +370,16 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ hashFiles('**/bun.lock') }}
 
+      - name: Disable Microsoft package feed for browser dependencies
+        run: |
+          # Chromium dependencies come from Ubuntu. The unrelated Microsoft
+          # feed can return HTTP 403 and prevent apt from installing them.
+          for source in /etc/apt/sources.list.d/*.list; do
+            if [[ -f "$source" ]]; then
+              sudo sed -i '\|^[[:space:]]*deb .*https://packages\.microsoft\.com/ubuntu/24\.04/prod|s/^/# /' "$source"
+            fi
+          done
+
       - name: Install Playwright
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: bun run playwright install --with-deps chromium
