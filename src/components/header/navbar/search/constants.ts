@@ -6,5 +6,5 @@ export const SEARCH_POPOVER_COPY = {
   removeFromHistoryLabel: "Remove from history",
   noResultsPrefix: "No results found for ",
   noResultsHint: "Try adjusting your search or browse all categories",
-  placeholderDash: "—",
+  placeholderDash: "Add distance",
 } as const;
