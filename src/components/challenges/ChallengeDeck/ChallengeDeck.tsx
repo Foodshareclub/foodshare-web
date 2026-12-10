@@ -37,13 +37,13 @@ function shuffleArray<T>(array: T[]): T[] {
   return shuffled;
 }
 
-// Generate particle positions for burst effect
+// Deterministic burst particle layout so SSR and client hydration always agree
 function generateParticles(count: number) {
   return Array.from({ length: count }, (_, i) => ({
     id: i,
     angle: (i / count) * Math.PI * 2,
-    distance: 80 + Math.random() * 60,
-    size: 4 + Math.random() * 6,
+    distance: 85 + ((i * 29) % 55),
+    size: 5 + ((i * 3) % 5),
     color: ["bg-primary", "bg-teal-400", "bg-orange-400", "bg-yellow-400", "bg-pink-400"][i % 5],
   }));
 }
@@ -55,7 +55,8 @@ export function ChallengeDeck({
   className,
 }: ChallengeDeckProps) {
   const prefersReducedMotion = useReducedMotion();
-  const [challenges, setChallenges] = useState(() => shuffleArray(initialChallenges.slice(0, 12)));
+  // Deterministic initial slice avoids React hydration mismatch #418; shuffling happens post-mount or on user click
+  const [challenges, setChallenges] = useState(() => initialChallenges.slice(0, 12));
   const [isShuffling, setIsShuffling] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [hasAutoShuffled, setHasAutoShuffled] = useState(false);
@@ -265,95 +266,91 @@ export function ChallengeDeck({
           </motion.div>
         </motion.button>
 
-        {/* Enhanced shuffle button with gradient border and glow */}
-        <motion.div
-          className="absolute -bottom-8 left-1/2 -translate-x-1/2"
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.9, type: "spring" }}
-        >
-          <div className="relative">
-            {/* Animated glow behind button */}
+        {/* Shuffle button and interactive hint in clean document flow below deck */}
+        <div className="mt-6 flex flex-col items-center gap-3">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4, type: "spring" }}
+          >
+            <div className="relative">
+              {/* Animated glow behind button */}
+              <motion.div
+                animate={{
+                  opacity: [0.4, 0.7, 0.4],
+                  scale: [1, 1.08, 1],
+                }}
+                transition={{
+                  duration: 2,
+                  repeat: Number.POSITIVE_INFINITY,
+                  ease: "easeInOut",
+                }}
+                className="absolute -inset-1.5 bg-gradient-to-r from-primary via-teal-500 to-orange-500 rounded-full blur-lg opacity-50"
+              />
+              <div className="relative p-[2px] rounded-full bg-gradient-to-r from-primary via-teal-500 to-orange-500">
+                <motion.button
+                  variants={shuffleButtonVariants}
+                  initial="idle"
+                  animate={isShuffling ? "spinning" : "idle"}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleShuffle();
+                  }}
+                  disabled={isShuffling}
+                  className={cn(
+                    "flex items-center gap-2.5 px-6 py-3 rounded-full",
+                    "bg-card/95 backdrop-blur-xl",
+                    "shadow-2xl shadow-black/20",
+                    "text-sm font-semibold text-foreground",
+                    "hover:bg-card/80",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
+                    "disabled:opacity-50 disabled:cursor-not-allowed",
+                    "transition-colors duration-200",
+                  )}
+                  aria-label="Shuffle challenges"
+                >
+                  <motion.div
+                    animate={isShuffling ? { rotate: 720 } : { rotate: 0 }}
+                    transition={{ duration: 0.8, ease: [0.34, 1.56, 0.64, 1] }}
+                  >
+                    {isShuffling ? <Wand2 className="w-5 h-5 text-primary" /> : <Shuffle className="w-5 h-5" />}
+                  </motion.div>
+                  <span>{isShuffling ? "Magic!" : "Shuffle"}</span>
+                </motion.button>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Idle pulsing glow effect - GPU optimized */}
+          {!isHovered && !prefersReducedMotion && (
             <motion.div
+              className="pointer-events-none absolute -inset-6 rounded-[2rem] bg-gradient-to-r from-primary/15 via-teal-500/15 to-orange-500/15 blur-2xl -z-10 gpu-glow gpu-scale"
               animate={{
                 opacity: [0.4, 0.7, 0.4],
-                scale: [1, 1.1, 1],
+                scale: [1, 1.06, 1],
               }}
               transition={{
-                duration: 2,
+                duration: 3.5,
                 repeat: Number.POSITIVE_INFINITY,
                 ease: "easeInOut",
               }}
-              className="absolute -inset-2 bg-gradient-to-r from-primary via-teal-500 to-orange-500 rounded-full blur-lg opacity-50"
             />
-            <div className="relative p-[2px] rounded-full bg-gradient-to-r from-primary via-teal-500 to-orange-500">
-              <motion.button
-                variants={shuffleButtonVariants}
-                initial="idle"
-                animate={isShuffling ? "spinning" : "idle"}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleShuffle();
-                }}
-                disabled={isShuffling}
-                className={cn(
-                  "flex items-center gap-2.5 px-6 py-3 rounded-full",
-                  "bg-card/95 backdrop-blur-xl",
-                  "shadow-2xl shadow-black/20",
-                  "text-sm font-semibold text-foreground",
-                  "hover:bg-card/80",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
-                  "disabled:opacity-50 disabled:cursor-not-allowed",
-                  "transition-colors duration-200",
-                )}
-                aria-label="Shuffle challenges"
-              >
-                <motion.div
-                  animate={isShuffling ? { rotate: 720 } : { rotate: 0 }}
-                  transition={{ duration: 0.8, ease: [0.34, 1.56, 0.64, 1] }}
-                >
-                  {isShuffling ? <Wand2 className="w-5 h-5 text-primary" /> : <Shuffle className="w-5 h-5" />}
-                </motion.div>
-                <span>{isShuffling ? "Magic!" : "Shuffle"}</span>
-              </motion.button>
-            </div>
-          </div>
-        </motion.div>
+          )}
 
-        {/* Idle pulsing glow effect - GPU optimized */}
-        {!isHovered && !prefersReducedMotion && (
-          <motion.div
-            className="absolute -inset-6 rounded-[2rem] bg-gradient-to-r from-primary/15 via-teal-500/15 to-orange-500/15 blur-2xl -z-10 gpu-glow gpu-scale"
-            animate={{
-              opacity: [0.4, 0.7, 0.4],
-              scale: [1, 1.06, 1],
-            }}
-            transition={{
-              duration: 3.5,
-              repeat: Number.POSITIVE_INFINITY,
-              ease: "easeInOut",
-            }}
-          />
-        )}
-
-        {/* Interactive hint */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.2 }}
-          className="absolute -bottom-20 left-1/2 -translate-x-1/2 whitespace-nowrap"
-        >
-          <motion.div
-            variants={prefersReducedMotion ? undefined : hintBounceVariants}
-            animate="idle"
-            className="flex items-center gap-2 text-sm text-muted-foreground/70"
-          >
-            <Sparkles className="w-4 h-4 text-primary/60" />
-            <span>Tap the deck to explore</span>
+          {/* Interactive hint */}
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}>
+            <motion.div
+              variants={prefersReducedMotion ? undefined : hintBounceVariants}
+              animate="idle"
+              className="flex items-center gap-2 text-sm text-muted-foreground"
+            >
+              <Sparkles className="w-4 h-4 text-primary/70" aria-hidden="true" />
+              <span>Tap the deck to explore</span>
+            </motion.div>
           </motion.div>
-        </motion.div>
+        </div>
       </motion.div>
     </div>
   );

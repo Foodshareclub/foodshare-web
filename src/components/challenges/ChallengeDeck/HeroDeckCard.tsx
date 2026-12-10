@@ -21,9 +21,10 @@ const DifficultyIcons = {
 } as const;
 
 export function HeroDeckCard({ challenge, className, isFaceUp = true, isLarge = false }: HeroDeckCardProps) {
-  const difficulty = (challenge.condition as DifficultyLevel) || "Easy";
-  const config = DIFFICULTY_CONFIG[difficulty] || DIFFICULTY_CONFIG.Easy;
-  const DifficultyIcon = DifficultyIcons[difficulty] || Star;
+  const normalized = challenge.condition?.trim().toLowerCase();
+  const difficulty: DifficultyLevel = normalized === "hard" ? "Hard" : normalized === "medium" ? "Medium" : "Easy";
+  const config = DIFFICULTY_CONFIG[difficulty];
+  const DifficultyIcon = DifficultyIcons[difficulty];
   const imageUrl = challenge.images?.[0] || "/placeholder-challenge.webp";
 
   return (

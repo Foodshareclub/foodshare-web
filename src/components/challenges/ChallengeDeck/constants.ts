@@ -25,21 +25,21 @@ export const ANIMATION_DURATIONS = {
 
 export const DIFFICULTY_CONFIG = {
   Easy: {
-    color: "bg-green-500/90",
-    borderColor: "border-green-400/50",
-    textColor: "text-green-400",
+    color: "bg-emerald-700/95",
+    borderColor: "border-emerald-400/50",
+    textColor: "text-emerald-300",
     xp: 10,
   },
   Medium: {
-    color: "bg-yellow-500/90",
-    borderColor: "border-yellow-400/50",
-    textColor: "text-yellow-400",
+    color: "bg-amber-700/95",
+    borderColor: "border-amber-400/50",
+    textColor: "text-amber-300",
     xp: 25,
   },
   Hard: {
-    color: "bg-red-500/90",
+    color: "bg-red-700/95",
     borderColor: "border-red-400/50",
-    textColor: "text-red-400",
+    textColor: "text-red-300",
     xp: 50,
   },
 } as const;

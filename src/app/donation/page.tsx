@@ -119,7 +119,7 @@ export default async function DonationPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <PageHeader title={t("title")} />
+      <PageHeader title={t("title")} headingAs="p" />
 
       <div className="container mx-auto max-w-5xl px-4 py-12 md:py-16">
         {/* Hero */}
@@ -127,8 +127,12 @@ export default async function DonationPage() {
           <span className="inline-flex items-center gap-2 rounded-full bg-brand/10 px-4 py-1.5 text-xs font-medium uppercase tracking-wider text-brand">
             {t("hero_badge")}
           </span>
-          <h1 className="max-w-3xl text-4xl font-bold tracking-tight text-foreground md:text-5xl">{t("hero_title")}</h1>
-          <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">{t("hero_subtitle")}</p>
+          <h1 className="font-display max-w-3xl text-4xl font-bold tracking-tight text-foreground md:text-5xl [text-wrap:balance]">
+            {t("hero_title")}
+          </h1>
+          <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground [text-wrap:pretty]">
+            {t("hero_subtitle")}
+          </p>
         </div>
 
         {/* Primary CTA panel */}
@@ -186,9 +190,9 @@ export default async function DonationPage() {
         <div className="mt-16 flex flex-col items-center gap-4 text-center">
           <h2 className="text-3xl font-bold tracking-tight text-foreground md:text-4xl">{t("final_cta_title")}</h2>
           <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">{t("final_cta_body")}</p>
-          <div className="mt-4 flex flex-col gap-4 sm:flex-row">
+          <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
             <DonateButton kofiUrl={KOFI_URL} variant="cta" label={t("kofi_cta")} />
-            <Button variant="brand-outline" size="xl" asChild>
+            <Button variant="brand-outline" size="lg" asChild>
               <Link href="/about-us">{t("secondary_cta")}</Link>
             </Button>
           </div>

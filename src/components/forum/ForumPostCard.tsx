@@ -205,14 +205,16 @@ export function ForumPostCard({ post, onMouseEnter, onMouseLeave, index = 0 }: F
               )}
             </div>
 
-            <h3 className="text-lg font-bold text-foreground line-clamp-2 mb-2 group-hover:text-primary transition-colors duration-200">
+            <h2 className="font-display text-lg font-bold text-foreground line-clamp-2 mb-2 group-hover:text-primary transition-colors duration-200 [text-wrap:balance]">
               <Link href={postHref} className="after:absolute after:inset-0 focus-visible:outline-none">
                 {post.forum_post_name}
               </Link>
-            </h3>
+            </h2>
 
             {plainExcerpt && (
-              <p className="text-sm text-muted-foreground line-clamp-2 mb-4 leading-relaxed">{plainExcerpt}</p>
+              <p className="text-sm text-muted-foreground line-clamp-2 mb-4 leading-relaxed [text-wrap:pretty]">
+                {plainExcerpt}
+              </p>
             )}
 
             {post.forum_post_tags && post.forum_post_tags.length > 0 && (

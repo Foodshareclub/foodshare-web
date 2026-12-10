@@ -88,8 +88,17 @@ export function ForumPageClient({
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20">
       <div className="container mx-auto px-4 py-8">
+        <h1 className="mb-6 font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl [text-wrap:balance]">
+          {t("categories.forum")}
+        </h1>
         <div className="flex flex-col lg:flex-row gap-8">
-          <div className={showFilters ? "block" : "hidden lg:block"}>
+          <div
+            className={
+              showFilters
+                ? "block lg:sticky lg:top-44 lg:self-start"
+                : "hidden lg:block lg:sticky lg:top-44 lg:self-start"
+            }
+          >
             <ForumFiltersSidebar
               totalPostsCount={posts.length}
               categories={categories}
@@ -129,9 +138,9 @@ export function ForumPageClient({
             ) : (
               <div className="text-center py-16">
                 <MessageCircle className="w-16 h-16 mx-auto text-muted-foreground/30 mb-4" aria-hidden="true" />
-                <h3 className="text-xl font-semibold mb-2">
+                <h2 className="font-display text-xl font-semibold mb-2">
                   {t("forum_no_posts", { defaultValue: "No posts found" })}
-                </h3>
+                </h2>
                 <p className="text-muted-foreground mb-4">
                   {t("forum_no_posts_desc", {
                     defaultValue: "Try adjusting your filters or be the first to post!",

@@ -145,9 +145,9 @@ function HeroSection({
               transition={{ delay: 0.3 }}
               className="text-center mb-8"
             >
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-5xl font-bold text-foreground mb-4">
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl xl:text-5xl font-bold text-foreground mb-4 [text-wrap:balance]">
                 Make the World{" "}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-pink-500 to-teal-500 animate-pulse">
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-pink-500 to-teal-500 dark:to-teal-300">
                   Better
                 </span>
               </h1>

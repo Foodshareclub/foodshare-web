@@ -62,18 +62,20 @@ function QuickActionCard({
   gradient: string;
 }) {
   return (
-    <Link href={href}>
+    <Link href={href} className="block h-full">
       <div
         className={cn(
-          "relative overflow-hidden rounded-2xl p-5 bg-gradient-to-br text-white cursor-pointer group",
+          "relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-5 bg-gradient-to-br text-white cursor-pointer group",
           "transition-all duration-200 hover:-translate-y-1 hover:scale-[1.02] active:scale-[0.98]",
           gradient,
         )}
       >
         <div className="absolute top-0 end-0 w-24 h-24 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2 rtl:-translate-x-1/2 group-hover:scale-150 transition-transform duration-500" />
         <Icon className="w-8 h-8 mb-3 relative z-10" aria-hidden="true" />
-        <h4 className="font-bold text-lg relative z-10">{title}</h4>
-        <p className="text-sm text-white/80 relative z-10">{description}</p>
+        <div>
+          <h2 className="font-bold text-base sm:text-lg leading-snug relative z-10">{title}</h2>
+          <p className="mt-1 text-xs sm:text-sm text-white/90 relative z-10">{description}</p>
+        </div>
         <ArrowRight
           aria-hidden="true"
           className="absolute bottom-5 end-5 w-5 h-5 rtl:scale-x-100 opacity-0 group-hover:opacity-100 transition-opacity"
@@ -276,28 +278,28 @@ export function ForumFiltersSidebar({
 
   return (
     <aside className="w-full lg:w-80 space-y-6">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 items-stretch gap-3">
         <QuickActionCard
           icon={Lightbulb}
           title={t("forum_quick_actions_idea", { defaultValue: "Share Idea" })}
           description={t("forum_quick_actions_idea_desc", { defaultValue: "Start a discussion" })}
           href="/forum/new?type=discussion"
-          gradient="from-amber-500 to-orange-500"
+          gradient="from-orange-600 to-rose-600"
         />
         <QuickActionCard
           icon={HelpCircle}
           title={t("forum_quick_actions_question", { defaultValue: "Ask Question" })}
           description={t("forum_quick_actions_question_desc", { defaultValue: "Get help" })}
           href="/forum/new?type=question"
-          gradient="from-blue-500 to-indigo-500"
+          gradient="from-blue-600 to-indigo-700"
         />
       </div>
 
       <div className="bg-card rounded-2xl p-4 shadow-sm">
-        <h3 className="font-semibold mb-3 flex items-center gap-2">
+        <h2 className="font-semibold mb-3 flex items-center gap-2 text-base">
           <Filter className="w-4 h-4 text-primary" aria-hidden="true" />
           {t("forum_categories", { defaultValue: "Categories" })}
-        </h3>
+        </h2>
         <div className="space-y-2">
           <CategoryCard
             category={
@@ -324,10 +326,10 @@ export function ForumFiltersSidebar({
       </div>
 
       <div className="bg-card rounded-2xl p-4 shadow-sm">
-        <h3 className="font-semibold mb-3 flex items-center gap-2">
+        <h2 className="font-semibold mb-3 flex items-center gap-2 text-base">
           <Hash className="w-4 h-4 text-primary" aria-hidden="true" />
           {t("forum_popular_tags", { defaultValue: "Popular Tags" })}
-        </h3>
+        </h2>
         <div className="flex flex-wrap gap-2">
           {tags.slice(0, 10).map((tag) => (
             <TagPill
@@ -341,10 +343,10 @@ export function ForumFiltersSidebar({
       </div>
 
       <div className="bg-card rounded-2xl p-4 shadow-sm">
-        <h3 className="font-semibold mb-3 flex items-center gap-2">
+        <h2 className="font-semibold mb-3 flex items-center gap-2 text-base">
           <Trophy className="w-4 h-4 text-yellow-500" aria-hidden="true" />
           {t("forum_leaderboard", { defaultValue: "Top Contributors" })}
-        </h3>
+        </h2>
         <div className="space-y-1">
           {leaderboard.map((user, idx) => (
             <LeaderboardCard key={user.id} user={user} rank={idx + 1} />
@@ -370,12 +372,12 @@ export function ForumInsightsSidebar({
   }, []);
 
   return (
-    <aside className="hidden xl:block w-72 space-y-6">
+    <aside className="hidden xl:block w-72 space-y-6 xl:sticky xl:top-44 xl:self-start">
       <div className="bg-card rounded-2xl p-4 shadow-sm">
-        <h3 className="font-semibold mb-3 flex items-center gap-2">
+        <h2 className="font-semibold mb-3 flex items-center gap-2 text-base">
           <Flame className="w-4 h-4 text-orange-500" aria-hidden="true" />
           {t("forum_trending", { defaultValue: "Trending" })}
-        </h3>
+        </h2>
         <div className="space-y-1">
           {trendingPosts.map((post, idx) => (
             <TrendingPost key={post.id} post={post} rank={idx + 1} />
@@ -384,10 +386,10 @@ export function ForumInsightsSidebar({
       </div>
 
       <div className="bg-card rounded-2xl p-4 shadow-sm">
-        <h3 className="font-semibold mb-3 flex items-center gap-2">
+        <h2 className="font-semibold mb-3 flex items-center gap-2 text-base">
           <Clock className="w-4 h-4 text-blue-500" aria-hidden="true" />
           {t("forum_recent_activity", { defaultValue: "Recent Activity" })}
-        </h3>
+        </h2>
         <div className="divide-y">
           {recentActivity.map((post) => (
             <ActivityItem key={post.id} post={post} nowMs={nowMs} />

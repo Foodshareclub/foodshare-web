@@ -27,14 +27,13 @@ function shuffleArray<T>(array: T[]): T[] {
 export function CardDeck({ challenges: initialChallenges, activeChallenge, onAccept, onComplete }: CardDeckProps) {
   const prefersReducedMotion = useReducedMotion();
 
-  // Order challenges with activeChallenge first, then shuffle the rest
+  // Deterministic initial order avoids hydration mismatch; shuffling triggers on user interaction
   const [challenges, setChallenges] = useState<ChallengeItem[]>(() => {
     if (activeChallenge) {
-      // Filter out the active challenge and shuffle the rest
       const otherChallenges = initialChallenges.filter((c) => c.id !== activeChallenge.id);
-      return [activeChallenge, ...shuffleArray(otherChallenges)];
+      return [activeChallenge, ...otherChallenges];
     }
-    return shuffleArray(initialChallenges);
+    return initialChallenges;
   });
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isShuffling, setIsShuffling] = useState(false);
