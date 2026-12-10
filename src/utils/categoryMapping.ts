@@ -96,12 +96,11 @@ export const dbToUrlType = (dbType: string): string => {
  * `/fridge/:id+`, …) to `/product/:id*` for external/legacy inbound SEO
  * traffic, and Next evaluates redirects *before* the filesystem — so a link to
  * `/thing/123` is answered with a 308, which the client router turns into a
- * hard navigation. The `(.)thing` intercept could therefore never fire, and
- * every product click was a full page load with no modal.
+ * hard navigation.
  *
- * Generating `/product/[id]` directly means internal links soft-navigate, the
- * `@modal/(.)product` intercept fires, and the modal opens. The redirects stay
- * for external links, where a hard navigation is exactly what you want.
+ * Generating `/product/[id]` directly avoids extra 308 round trips so internal
+ * links soft-navigate cleanly in the same tab straight to the standalone listing
+ * page with its embedded interactive map. The redirects stay for external links.
  */
 const NON_PRODUCT_DETAIL_SLUG: Record<string, string> = {
   challenge: "challenge",

@@ -243,3 +243,32 @@
     opacity: 0;
   }
 }
+
+/* ============================================================================
+   Semantic Breadcrumb Dividers & Breakpoint-Scoped Hero View Transitions
+   ============================================================================ */
+
+.breadcrumb > ol > li + li::before {
+  content: "/" / "";
+  color: hsl(var(--muted-foreground) / 0.65);
+  margin-inline: 0.45rem;
+  user-select: none;
+}
+
+@media (max-width: 767px) {
+  .post-hero-mobile {
+    view-transition-name: var(--vt-name);
+  }
+}
+
+@media (min-width: 768px) {
+  .post-hero-desktop {
+    view-transition-name: var(--vt-name);
+  }
+}
+
+@media (max-width: 1023px) {
+  body:has([data-detail-dock]) #site-footer {
+    padding-block-end: 5.5rem;
+  }
+}

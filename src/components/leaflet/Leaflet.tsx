@@ -12,13 +12,13 @@ import { Circle, MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import "./leaflet.css";
 import "./leaflet-glass.css";
 import "leaflet/dist/leaflet.css";
+import { DETAIL_LABELS, getSafeDisplayCoordinates } from "@/app/food/[id]/listing-detail-helpers";
+import { standardizeDisplayAddress } from "@/lib/address-standardizer";
 import { MAP_CONFIG } from "@/lib/config";
-import { type InitialProductStateType, getCoordinates } from "@/types/product.types";
-import { approximateLocation } from "@/utils/postgis";
-import { hasExactPublicLocation } from "@/utils/publicPlaces";
+import type { InitialProductStateType } from "@/types/product.types";
 import { DivIcon } from "leaflet";
 import L from "leaflet";
-import { MapPin } from "lucide-react";
+import { MapPin, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 // Use Canvas renderer for GPU acceleration
@@ -65,32 +65,30 @@ const Leaflet: React.FC<LeafletProps> = ({ product }) => {
     );
   }
 
-  // Parse PostGIS coordinates
-  const coords = getCoordinates(oneProduct);
-  if (!coords) {
+  // Resolve exact public vs deterministically approximated coordinates via shared helper
+  const safeCoords = getSafeDisplayCoordinates(oneProduct);
+  if (!safeCoords) {
     return (
-      <div className="h-full min-h-[300px] bg-muted flex items-center justify-center">
+      <div className="flex h-full min-h-[340px] items-center justify-center bg-muted">
         <div className="text-center">
-          <span className="text-6xl mb-4 block">📍</span>
+          <MapPin className="mx-auto mb-3 size-10 text-muted-foreground" aria-hidden="true" />
           <p className="text-muted-foreground text-sm">Location not available</p>
         </div>
       </div>
     );
   }
 
-  // Fridges and food banks are public places; every other type is moved
-  // 100-200m for privacy (deterministic on the post ID).
-  const exactLocation = hasExactPublicLocation(oneProduct.post_type);
-  const shownCoords = exactLocation ? coords : approximateLocation(coords.lat, coords.lng, oneProduct.id);
-  const position: [number, number] = [shownCoords.lat, shownCoords.lng];
+  const exactLocation = safeCoords.isExact;
+  const position: [number, number] = [safeCoords.lat, safeCoords.lng];
+  const popupAddress = standardizeDisplayAddress(oneProduct.post_stripped_address || oneProduct.post_address);
 
   return (
-    <div className="relative h-full" style={{ transform: "translateZ(0)", willChange: "transform" }}>
+    <div className="relative h-full w-full" style={{ transform: "translateZ(0)", willChange: "transform" }}>
       {/* Map Container */}
       <MapContainer
         style={{
           height: "100%",
-          minHeight: "300px",
+          minHeight: "340px",
           transform: "translateZ(0)",
           willChange: "transform",
         }}
@@ -98,7 +96,7 @@ const Leaflet: React.FC<LeafletProps> = ({ product }) => {
         zoom={defaultZoom}
         preferCanvas={true}
         zoomControl={true}
-        scrollWheelZoom={true}
+        scrollWheelZoom={false}
       >
         {/* Map Tiles (OSM by default, CARTO Voyager when API key is provided) */}
         <TileLayer
@@ -131,9 +129,7 @@ const Leaflet: React.FC<LeafletProps> = ({ product }) => {
             <div className="product-popup-card">
               <p className="product-popup-title">{oneProduct.post_name}</p>
               <span className="product-popup-badge">{oneProduct.post_type}</span>
-              {oneProduct.post_stripped_address && (
-                <p className="product-popup-address">📍 {oneProduct.post_stripped_address}</p>
-              )}
+              {popupAddress && <p className="product-popup-address">📍 {popupAddress}</p>}
               {oneProduct.post_description && (
                 <p className="product-popup-description">{oneProduct.post_description}</p>
               )}
@@ -141,6 +137,18 @@ const Leaflet: React.FC<LeafletProps> = ({ product }) => {
           </Popup>
         </Marker>
       </MapContainer>
+
+      {/* Frosted precision badge at top-end of the standalone detail map (opposite zoom controls, clear of footer attribution) */}
+      <div className="pointer-events-none absolute top-3 end-3 z-[400] select-none">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-background/90 px-3 py-1.5 text-xs font-medium text-foreground shadow-sm ring-1 ring-border/70 backdrop-blur-md">
+          {exactLocation ? (
+            <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+          ) : (
+            <MapPin className="size-3.5 text-primary" aria-hidden="true" />
+          )}
+          <span>{exactLocation ? DETAIL_LABELS.exactMapOverlayPill : DETAIL_LABELS.approxMapOverlayPill}</span>
+        </span>
+      </div>
     </div>
   );
 };

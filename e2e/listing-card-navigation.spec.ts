@@ -66,6 +66,9 @@ async function firstListing(page: Page) {
 async function expectDetails(page: Page, href: string, title: string) {
   const id = href.split("/").at(-1)!;
   await expect(page).toHaveURL(new RegExp("/product/" + id + "(?:-|$|[?#])"));
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("main").getByRole("tablist")).toHaveCount(0);
+  await expect(page.locator("main").getByRole("navigation", { name: "Breadcrumbs" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
 }
 

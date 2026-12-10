@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { dbToUrlType, getProductDetailUrl, urlToDbType } from "@/utils/categoryMapping";
 
 /**
- * The detail-URL contract, and the reason product modals work at all.
+ * The detail-URL contract for internal navigation.
  *
  * `next.config.ts` 308-redirects the 14 category-prefixed detail paths
  * (`/thing/:id+`, `/fridge/:id+`, …) to `/product/:id*` so that externally
@@ -11,14 +11,10 @@ import { dbToUrlType, getProductDetailUrl, urlToDbType } from "@/utils/categoryM
  * makes the client router perform a hard navigation
  * (`segment-cache/navigation.js` → `completeHardNavigation`).
  *
- * So while `getProductDetailUrl` returned `/thing/123`:
- *   - the `@modal/(.)thing` intercept could never fire, because the request
- *     never reached the filesystem router;
- *   - every product click was a full page load.
- *
- * The fix is to generate the canonical `/product/[id]` for internal links and
- * let the redirects serve only external traffic. This test exists to stop
- * someone reintroducing category-prefixed detail URLs.
+ * Generating the canonical `/product/[id]` directly avoids redundant 308
+ * round trips so internal links soft-navigate cleanly in the same tab to the
+ * standalone listing detail page. This test exists to stop someone
+ * reintroducing category-prefixed detail URLs.
  */
 describe("getProductDetailUrl", () => {
   it("targets /product for every post-backed category", () => {

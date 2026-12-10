@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { Grid2x2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 
 interface PostGalleryProps {
@@ -65,12 +65,14 @@ export function PostGallery({
     </div>
   ) : null;
 
+  const vtStyle = !isModal ? ({ "--vt-name": `product-hero-${postId}` } as CSSProperties) : undefined;
+
   if (!cover) {
     return (
       <div
         className={cn(
-          "relative overflow-hidden rounded-2xl bg-muted",
-          isModal ? "h-[240px] sm:h-[300px]" : "aspect-[4/3] sm:aspect-[16/9]",
+          "relative overflow-hidden rounded-2xl bg-muted ring-1 ring-border/50",
+          isModal ? "h-[240px] sm:h-[300px]" : "aspect-[4/3] md:h-[360px] lg:h-[400px] md:aspect-auto",
           className,
         )}
       >
@@ -86,8 +88,8 @@ export function PostGallery({
       {/* Mobile: swipe carousel */}
       <section
         aria-label={t("photos")}
-        className="relative overflow-hidden rounded-2xl bg-muted md:hidden"
-        style={!isModal ? { viewTransitionName: `product-hero-${postId}-mobile` } : undefined}
+        className="post-hero-mobile relative overflow-hidden rounded-2xl bg-muted ring-1 ring-border/50 md:hidden"
+        style={vtStyle}
       >
         <ul
           className="flex aspect-[4/3] snap-x snap-mandatory overflow-x-auto scrollbar-hide"
@@ -112,7 +114,7 @@ export function PostGallery({
           ))}
         </ul>
         {shown.length > 1 && (
-          <output className="absolute end-3 bottom-3 rounded-full bg-foreground/75 px-2.5 py-1 text-xs font-medium text-background">
+          <output className="absolute end-3 bottom-3 rounded-full bg-foreground/80 px-2.5 py-1 text-xs font-medium text-background backdrop-blur-xs">
             {current + 1} / {shown.length}
           </output>
         )}
@@ -122,20 +124,20 @@ export function PostGallery({
       <section
         aria-label={t("photos")}
         className={cn(
-          "relative hidden gap-2 overflow-hidden rounded-2xl md:grid",
+          "post-hero-desktop relative hidden gap-2 overflow-hidden rounded-2xl ring-1 ring-border/50 md:grid",
           sideCount > 0
-            ? "aspect-[2/1] grid-cols-2"
+            ? "aspect-[2/1] max-h-[460px] grid-cols-2"
             : isModal
               ? "h-[300px] lg:h-[340px] grid-cols-1"
-              : "aspect-[16/9] grid-cols-1",
+              : "md:h-[400px] lg:h-[440px] grid-cols-1",
         )}
-        style={!isModal ? { viewTransitionName: `product-hero-${postId}` } : undefined}
+        style={vtStyle}
       >
         <button
           type="button"
           onClick={() => setShowAll(true)}
           aria-label={`${t("photos")}: ${title}`}
-          className="relative h-full w-full overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          className="group/photo relative h-full w-full overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
           <Image
             src={cover}
@@ -143,7 +145,7 @@ export function PostGallery({
             fill
             fetchPriority="high"
             sizes="(max-width: 1440px) 50vw, 720px"
-            className="object-cover transition-opacity duration-200 hover:opacity-90"
+            className="object-cover transition-transform duration-300 ease-out motion-safe:group-hover/photo:scale-[1.015] motion-reduce:transition-none"
             priority
             onError={() => onError(cover)}
           />
@@ -157,14 +159,14 @@ export function PostGallery({
                 type="button"
                 onClick={() => setShowAll(true)}
                 aria-label={`${t("photos")} ${index + 2}`}
-                className="relative h-full w-full overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                className="group/tile relative h-full w-full overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
               >
                 <Image
                   src={url}
                   alt={`${title} (${index + 2}/${shown.length})`}
                   fill
                   sizes="(max-width: 1440px) 25vw, 360px"
-                  className="object-cover transition-opacity duration-200 hover:opacity-90"
+                  className="object-cover transition-transform duration-300 ease-out motion-safe:group-hover/tile:scale-[1.025] motion-reduce:transition-none"
                   onError={() => onError(url)}
                 />
                 <CoverCreditLine credit={coverCredit} imageUrl={url} />
@@ -178,7 +180,7 @@ export function PostGallery({
             variant="outline"
             size="sm"
             onClick={() => setShowAll(true)}
-            className="absolute end-4 bottom-4 rounded-lg bg-background shadow-sm"
+            className="absolute end-4 bottom-4 rounded-xl bg-background/90 shadow-sm backdrop-blur-md hover:bg-background"
           >
             <Grid2x2 aria-hidden="true" />
             {`${t("photos")} (${shown.length})`}
