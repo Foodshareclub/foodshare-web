@@ -3,8 +3,10 @@
  */
 
 import { logger } from "../../_shared/logger.ts";
+import { getSecret, getSecretSync } from "../../_shared/vault.ts";
 
-const getTelegramBotToken = () => Deno.env.get("TELEGRAM_BOT_TOKEN");
+const getTelegramBotToken = () =>
+  getSecretSync("TELEGRAM_BOT_TOKEN") || Deno.env.get("TELEGRAM_BOT_TOKEN");
 
 /**
  * Download a file from Telegram and upload to Supabase Storage with retry logic
@@ -106,8 +108,10 @@ export async function downloadAndUploadTelegramFile(
       logger.info("Uploading via api-v1-images", { storagePath });
 
       // Upload via image API for compression
-      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-      const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+      const supabaseUrl = (await getSecret("SUPABASE_URL")) ||
+        Deno.env.get("SUPABASE_URL")!;
+      const serviceKey = (await getSecret("SUPABASE_SERVICE_ROLE_KEY")) ||
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
       const formData = new FormData();
       formData.append(

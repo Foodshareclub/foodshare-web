@@ -1,5 +1,6 @@
 /** AI-assisted search of licensed Commons images; no image generation. */
 import { ServiceUnavailableError } from "../../_shared/errors.ts";
+import { getSecret } from "../../_shared/vault.ts";
 import type { CoverInput } from "./listing-cover.ts";
 
 import { coverSearchContext } from "../../_shared/cover-search-context.ts";
@@ -727,7 +728,8 @@ export async function searchListingReference(
   try {
     const send = options.fetch ?? fetch;
     const signal = AbortSignal.timeout(options.timeoutMs ?? 35_000);
-    const apiKey = options.apiKey ?? Deno.env.get("GROQ_API_KEY");
+    const apiKey = options.apiKey ??
+      (await getSecret("GROQ_API_KEY")) ?? Deno.env.get("GROQ_API_KEY");
     if (!apiKey) {
       return await searchListingReferenceDeterministic(input, send, signal);
     }

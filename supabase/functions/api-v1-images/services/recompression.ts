@@ -3,6 +3,7 @@
  */
 
 import { logger } from "../../_shared/logger.ts";
+import { getSecret } from "../../_shared/vault.ts";
 
 export interface RecompressionResults {
   processed: number;
@@ -82,8 +83,10 @@ export async function recompressOldImages(
         // const _originalSize = fileData.size;
         const buffer = await fileData.arrayBuffer();
 
-        const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-        const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+        const supabaseUrl = (await getSecret("SUPABASE_URL")) ||
+          Deno.env.get("SUPABASE_URL")!;
+        const serviceKey = (await getSecret("SUPABASE_SERVICE_ROLE_KEY")) ||
+          Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
         const formData = new FormData();
         formData.append("file", new Blob([buffer]));

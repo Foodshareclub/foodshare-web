@@ -22,6 +22,7 @@
 
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { logger } from "../../_shared/logger.ts";
+import { getSecret } from "../../_shared/vault.ts";
 
 // =============================================================================
 // Types
@@ -374,7 +375,8 @@ export default async function translationsHandler(
     }
 
     // Create Supabase client
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseUrl = (await getSecret("SUPABASE_URL")) ||
+      Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const authHeader = request.headers.get("Authorization");
 

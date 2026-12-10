@@ -8,6 +8,7 @@
  */
 
 import { logger } from "../../logger.ts";
+import { getSecretSync } from "../../vault.ts";
 import {
   COLD_START_RETRY_DELAY_MS,
   FUNCTION_DEGRADED_THRESHOLD_MS,
@@ -207,7 +208,8 @@ export function createFunctionChecker(
   config?: Partial<FunctionCheckerConfig>,
 ): FunctionChecker {
   if (!checkerInstance) {
-    const supabaseUrl = config?.supabaseUrl ?? Deno.env.get("SUPABASE_URL");
+    const supabaseUrl = config?.supabaseUrl ??
+      (getSecretSync("SUPABASE_URL") || Deno.env.get("SUPABASE_URL"));
     const supabaseAnonKey = config?.supabaseAnonKey ??
       Deno.env.get("SUPABASE_ANON_KEY");
 

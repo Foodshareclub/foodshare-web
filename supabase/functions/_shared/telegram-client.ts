@@ -6,6 +6,7 @@
 import { logger } from "./logger.ts";
 import { CircuitBreakerError, getCircuitStatus, withCircuitBreaker } from "./circuit-breaker.ts";
 import { getAdminClient } from "./supabase.ts";
+import { getSecretSync } from "./vault.ts";
 
 const CIRCUIT_CONFIG = {
   failureThreshold: 5,
@@ -40,7 +41,8 @@ export function setTelegramBotToken(token: string): void {
  * but throw when actually used.
  */
 function getTelegramApiUrl(): string {
-  let token = _telegramBotToken || Deno.env.get("TELEGRAM_BOT_TOKEN") ||
+  let token = _telegramBotToken || getSecretSync("TELEGRAM_BOT_TOKEN") ||
+    Deno.env.get("TELEGRAM_BOT_TOKEN") || getSecretSync("BOT_TOKEN") ||
     Deno.env.get("BOT_TOKEN");
   token = token?.trim();
   if (!token) {

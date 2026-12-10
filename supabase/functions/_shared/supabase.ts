@@ -27,6 +27,9 @@ let supabaseClient: SupabaseClient<Database> | null = null;
  */
 export function getSupabaseClient(): SupabaseClient<Database> {
   if (!supabaseClient) {
+    // Structural exception (F-021): this client is the service-role client the
+    // vault RPC itself runs through, so it cannot be vault-first — vault.ts
+    // imports getAdminClient from this file. It reads env directly by design.
     const url = Deno.env.get("SUPABASE_URL");
     const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 

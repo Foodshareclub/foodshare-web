@@ -331,6 +331,8 @@ async function sendPagerDutyAlert(alert: ErrorAlert): Promise<void> {
     "production";
 
   try {
+    const dashboardUrl = await getSecret("SUPABASE_URL") || Deno.env.get("SUPABASE_URL") ||
+      `https://${Deno.env.get("API_DOMAIN") || Deno.env.get("API_DOMAIN") || "api.foodshare.club"}`;
     await fetch("https://events.pagerduty.com/v2/enqueue", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -356,13 +358,7 @@ async function sendPagerDutyAlert(alert: ErrorAlert): Promise<void> {
         },
         links: [
           {
-            href: `${
-              Deno.env.get("SUPABASE_URL") ||
-              `https://${
-                Deno.env.get("API_DOMAIN") || Deno.env.get("API_DOMAIN") ||
-                "api.foodshare.club"
-              }`
-            }/`,
+            href: `${dashboardUrl}/`,
             text: "View Supabase Dashboard",
           },
         ],

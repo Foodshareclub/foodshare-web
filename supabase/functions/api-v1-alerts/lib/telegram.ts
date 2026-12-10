@@ -8,6 +8,7 @@
  */
 
 import { logger } from "../../_shared/logger.ts";
+import { getSecret } from "../../_shared/vault.ts";
 
 export function escapeTelegramHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
@@ -17,8 +18,10 @@ export function escapeTelegramHtml(text: string): string {
 }
 
 export async function sendTelegramMessage(text: string): Promise<boolean> {
-  const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN") || Deno.env.get("BOT_TOKEN");
-  const chatId = Deno.env.get("ADMIN_CHAT_ID");
+  const botToken = (await getSecret("TELEGRAM_BOT_TOKEN")) ||
+    (await getSecret("BOT_TOKEN")) || Deno.env.get("TELEGRAM_BOT_TOKEN") ||
+    Deno.env.get("BOT_TOKEN");
+  const chatId = (await getSecret("ADMIN_CHAT_ID")) || Deno.env.get("ADMIN_CHAT_ID");
 
   if (!botToken || !chatId) {
     logger.warn(

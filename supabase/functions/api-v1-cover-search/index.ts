@@ -1,5 +1,6 @@
 /** Authenticated AI-assisted reference-image search and durable Supabase upload. */
 import { createAPIHandler, ok } from "../_shared/api-handler.ts";
+import { getSecretSync } from "../_shared/vault.ts";
 import { coverSearchSchema, handleCoverSearch } from "./lib/handler.ts";
 Deno.serve(createAPIHandler({
   service: "api-v1-cover-search",
@@ -23,7 +24,7 @@ Deno.serve(createAPIHandler({
             status: "healthy",
             source: "wikimedia-commons",
             imageGeneration: false,
-            aiConfigured: Boolean(Deno.env.get("GROQ_API_KEY")),
+            aiConfigured: Boolean(getSecretSync("GROQ_API_KEY") || Deno.env.get("GROQ_API_KEY")),
           }, ctx),
         ),
     },

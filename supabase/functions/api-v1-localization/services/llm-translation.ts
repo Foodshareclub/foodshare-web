@@ -17,6 +17,7 @@
 import { getSupabaseClient } from "../../_shared/supabase.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { logger as sharedLogger } from "../../_shared/logger.ts";
+import { getSecret, getSecretSync } from "../../_shared/vault.ts";
 
 // ============================================================================
 // TYPES & INTERFACES
@@ -1356,10 +1357,11 @@ class LLMTranslationService {
     targetLang: string,
   ): Promise<TranslationResult> {
     const awsAccessKeyId = this.config.awsAccessKeyId ||
-      Deno.env.get("AWS_ACCESS_KEY_ID");
+      (await getSecret("AWS_ACCESS_KEY_ID")) || Deno.env.get("AWS_ACCESS_KEY_ID");
     const awsSecretAccessKey = this.config.awsSecretAccessKey ||
-      Deno.env.get("AWS_SECRET_ACCESS_KEY");
-    const awsRegion = this.config.awsRegion || Deno.env.get("AWS_REGION") ||
+      (await getSecret("AWS_SECRET_ACCESS_KEY")) || Deno.env.get("AWS_SECRET_ACCESS_KEY");
+    const awsRegion = this.config.awsRegion ||
+      (await getSecret("AWS_REGION")) || Deno.env.get("AWS_REGION") ||
       "us-east-1";
 
     if (!awsAccessKeyId || !awsSecretAccessKey) {
@@ -2300,9 +2302,10 @@ function createTranslationService(): LLMTranslationService {
     googleApiKey: Deno.env.get("GOOGLE_TRANSLATE_API_KEY"),
     microsoftApiKey: Deno.env.get("MICROSOFT_TRANSLATOR_API_KEY"),
     microsoftRegion: Deno.env.get("MICROSOFT_TRANSLATOR_REGION"),
-    awsAccessKeyId: Deno.env.get("AWS_ACCESS_KEY_ID"),
-    awsSecretAccessKey: Deno.env.get("AWS_SECRET_ACCESS_KEY"),
-    awsRegion: Deno.env.get("AWS_REGION"),
+    awsAccessKeyId: getSecretSync("AWS_ACCESS_KEY_ID") || Deno.env.get("AWS_ACCESS_KEY_ID"),
+    awsSecretAccessKey: getSecretSync("AWS_SECRET_ACCESS_KEY") ||
+      Deno.env.get("AWS_SECRET_ACCESS_KEY"),
+    awsRegion: getSecretSync("AWS_REGION") || Deno.env.get("AWS_REGION"),
   });
 }
 

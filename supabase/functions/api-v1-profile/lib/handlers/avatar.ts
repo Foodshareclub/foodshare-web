@@ -1,6 +1,7 @@
 import { type HandlerContext, noContent, ok } from "../../../_shared/api-handler.ts";
 import { ServerError, ValidationError } from "../../../_shared/errors.ts";
 import { logger } from "../../../_shared/logger.ts";
+import { getSecret } from "../../../_shared/vault.ts";
 import type { QueryParams, UploadAvatarBody } from "../schemas.ts";
 
 export async function uploadAvatar(
@@ -40,8 +41,10 @@ export async function uploadAvatar(
   const ext = extMap[body.mimeType] || "jpg";
   const fileName = `${userId}/avatar.${ext}`;
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const supabaseUrl = (await getSecret("SUPABASE_URL")) ||
+    Deno.env.get("SUPABASE_URL")!;
+  const serviceKey = (await getSecret("SUPABASE_SERVICE_ROLE_KEY")) ||
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
   const formData = new FormData();
   formData.append("file", new Blob([binaryData], { type: body.mimeType }));

@@ -7,7 +7,7 @@
  *
  * Design: idempotent, rate-limited, cached, provenance-tracked.
  * Services: SERPAPI_API_KEY, OPENAI_API_KEY (or GEMINI_API_KEY fallback).
- * All credential access via Deno.env (vault-synced). Fingerprint-only on records.
+ * All credential access via getSecret (vault-first, env fallback). Fingerprint-only on records.
  *
  * @module api-v1-ai/lib/providers/image-pipeline
  */
@@ -15,6 +15,7 @@
 import { ServerError, ValidationError } from "../../../_shared/errors.ts";
 import { logger } from "../../../_shared/logger.ts";
 import { fetchPinned, resolveAndValidateUrl } from "../../../_shared/url-validation.ts";
+import { getSecret } from "../../../_shared/vault.ts";
 import ExifReader from "exifreader";
 import JPEG from "jpeg-js";
 import { Buffer } from "node:buffer";
@@ -111,7 +112,7 @@ export async function imageSearch(
   // deno-lint-ignore no-explicit-any
   supabase: any,
 ): Promise<ImageSearchResult> {
-  const serpKey = Deno.env.get("SERPAPI_API_KEY");
+  const serpKey = (await getSecret("SERPAPI_API_KEY")) || Deno.env.get("SERPAPI_API_KEY");
   if (!serpKey) throw new ServerError("Missing SERPAPI_API_KEY");
 
   if (!input.name?.trim()) throw new ValidationError("name is required");
@@ -663,8 +664,8 @@ export async function imageVerify(
   if (!input.image_url?.trim()) throw new ValidationError("image_url is required");
   if (!input.listing_name?.trim()) throw new ValidationError("listing_name is required");
 
-  const openaiKey = Deno.env.get("OPENAI_API_KEY");
-  const geminiKey = Deno.env.get("GEMINI_API_KEY");
+  const openaiKey = (await getSecret("OPENAI_API_KEY")) || Deno.env.get("OPENAI_API_KEY");
+  const geminiKey = (await getSecret("GEMINI_API_KEY")) || Deno.env.get("GEMINI_API_KEY");
   if (!openaiKey && !geminiKey) {
     throw new ServerError("Missing OPENAI_API_KEY or GEMINI_API_KEY for image verification");
   }
@@ -1207,7 +1208,10 @@ export async function enrichListing(
     typeof img === "string" && img.startsWith("AgAC") && img.length > 20
   );
 
-  if (telegramFileId && Deno.env.get("TELEGRAM_BOT_TOKEN")) {
+  if (
+    telegramFileId &&
+    ((await getSecret("TELEGRAM_BOT_TOKEN")) || Deno.env.get("TELEGRAM_BOT_TOKEN"))
+  ) {
     try {
       const { downloadAndUploadTelegramFile } = await import(
         "../../../telegram-bot-foodshare/services/telegram-files.ts"

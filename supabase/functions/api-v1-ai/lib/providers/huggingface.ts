@@ -10,6 +10,7 @@ import { ServerError, ValidationError } from "../../../_shared/errors.ts";
 import { generateHuggingFaceImage } from "../../../_shared/huggingface-image.ts";
 import { downloadImage } from "../../../_shared/image-utils.ts";
 import { generateCacheKey, getCachedResult, setCachedResult } from "../cache.ts";
+import { getSecret } from "../../../_shared/vault.ts";
 import type { PostBody } from "../schemas.ts";
 
 /**
@@ -44,7 +45,8 @@ export async function runHfInference(
     cacheSource?: string;
   }
 > {
-  const hfToken = Deno.env.get("HUGGINGFACE_ACCESS_TOKEN");
+  const hfToken = (await getSecret("HUGGINGFACE_ACCESS_TOKEN")) ||
+    Deno.env.get("HUGGINGFACE_ACCESS_TOKEN");
   if (!hfToken) throw new ServerError("Missing HUGGINGFACE_ACCESS_TOKEN");
 
   // Binary output must not use the JSON cache (or its truncated base64 key).

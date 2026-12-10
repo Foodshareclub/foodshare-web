@@ -14,6 +14,7 @@ import type {
   NotificationContext,
 } from "../types.ts";
 import { logger } from "../../../_shared/logger.ts";
+import { getSecret } from "../../../_shared/vault.ts";
 
 export class InAppChannelAdapter implements ChannelAdapter {
   name = "in_app";
@@ -144,10 +145,10 @@ export class InAppChannelAdapter implements ChannelAdapter {
 
       // Check if in_app_notifications table exists
       // This is a simple check - just query the table
-      const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-      const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get(
-        "SUPABASE_SERVICE_ROLE_KEY",
-      )!;
+      const SUPABASE_URL = (await getSecret("SUPABASE_URL")) ||
+        Deno.env.get("SUPABASE_URL")!;
+      const SUPABASE_SERVICE_ROLE_KEY = (await getSecret("SUPABASE_SERVICE_ROLE_KEY")) ||
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
       const response = await fetch(
         `${SUPABASE_URL}/rest/v1/in_app_notifications?limit=1`,

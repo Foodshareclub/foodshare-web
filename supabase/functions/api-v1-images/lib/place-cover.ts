@@ -64,6 +64,7 @@ import { fetchPinned, resolveAndValidateUrl, validateUrl } from "../../_shared/u
 import type { Json } from "../../_shared/database.types.ts";
 import { a1Scrape } from "../../api-v1-ai/lib/providers/image-pipeline.ts";
 import { rasterType } from "../../api-v1-products/lib/listing-cover.ts";
+import { getSecret } from "../../_shared/vault.ts";
 import {
   type CoverEnsureInput,
   type CoverEnsureProvenance,
@@ -481,8 +482,9 @@ export async function placeCoverPipeline(
 // ---------------------------------------------------------------------------
 
 async function callAiInference<T>(task: string, body: unknown, timeoutMs: number): Promise<T> {
-  const base = Deno.env.get("SUPABASE_URL");
-  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const base = (await getSecret("SUPABASE_URL")) || Deno.env.get("SUPABASE_URL");
+  const key = (await getSecret("SUPABASE_SERVICE_ROLE_KEY")) ||
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!base || !key) {
     throw new ServerError("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not configured");
   }

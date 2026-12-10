@@ -6,9 +6,11 @@
  */
 
 import { logger } from "./logger.ts";
+import { getSecretSync } from "./vault.ts";
 
-const getAlertBotToken = () => Deno.env.get("TELEGRAM_BOT_TOKEN");
-const getAlertChatId = () => Deno.env.get("ADMIN_CHAT_ID");
+const getAlertBotToken = () =>
+  getSecretSync("TELEGRAM_BOT_TOKEN") || Deno.env.get("TELEGRAM_BOT_TOKEN");
+const getAlertChatId = () => getSecretSync("ADMIN_CHAT_ID") || Deno.env.get("ADMIN_CHAT_ID");
 
 export type AlertSeverity = "low" | "medium" | "high" | "critical";
 

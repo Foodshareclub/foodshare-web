@@ -24,12 +24,13 @@ import {
 } from "../registration.ts";
 import { logger } from "../../../_shared/logger.ts";
 import { sendMessage, sendPhoto } from "../../../_shared/telegram-client.ts";
+import { getSecretSync } from "../../../_shared/vault.ts";
 
 // =============================================================================
 // Configuration
 // =============================================================================
 
-const getAdminChatId = () => Deno.env.get("ADMIN_CHAT_ID") || "";
+const getAdminChatId = () => getSecretSync("ADMIN_CHAT_ID") || Deno.env.get("ADMIN_CHAT_ID") || "";
 const channelUsername = "@foodshare_club";
 const getChannelThreadId = () => Deno.env.get("CHANNEL_THREAD_ID");
 const getAppUrl = () =>
@@ -47,7 +48,7 @@ const getAppUrl = () =>
  */
 function missingTelegramConfig(): string | null {
   if (!getAdminChatId()) return "ADMIN_CHAT_ID is not configured";
-  if (!Deno.env.get("TELEGRAM_BOT_TOKEN")) {
+  if (!(getSecretSync("TELEGRAM_BOT_TOKEN") || Deno.env.get("TELEGRAM_BOT_TOKEN"))) {
     return "TELEGRAM_BOT_TOKEN is not configured";
   }
   return null;

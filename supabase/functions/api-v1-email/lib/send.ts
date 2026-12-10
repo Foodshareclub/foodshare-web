@@ -18,6 +18,7 @@ import {
   type SendTemplateEmailParams,
 } from "../../_shared/email/index.ts";
 import { getSupabaseClient } from "../../_shared/supabase.ts";
+import { getSecret } from "../../_shared/vault.ts";
 import { escapeHtml, requireServiceAuth, VERSION } from "./utils.ts";
 import { verifyGoTrueEmailWebhook } from "./webhook-auth.ts";
 import type {
@@ -384,7 +385,7 @@ export async function handleGoTrueWebhook(
   // The auth/v1/verify endpoint is standard for Supabase
   // We MUST point this to the Supabase API URL, not the Next.js site URL,
   // because GoTrue handles the PKCE/OTP verification before redirecting.
-  const apiUrl = Deno.env.get("SUPABASE_URL");
+  const apiUrl = (await getSecret("SUPABASE_URL")) || Deno.env.get("SUPABASE_URL");
   if (!apiUrl) {
     throw new AppError(
       "Missing SUPABASE_URL environment variable",

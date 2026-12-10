@@ -7,6 +7,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 
+import { getSecretSync } from "../vault.ts";
 import type { Database } from "../database.types.ts";
 
 /**
@@ -17,7 +18,7 @@ import type { Database } from "../database.types.ts";
  * or a wrong filter here is a privacy question and not only a crash.
  */
 export function createSupabaseClient(authHeader?: string | null) {
-  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const supabaseUrl = getSecretSync("SUPABASE_URL") || Deno.env.get("SUPABASE_URL")!;
   const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 
   return createClient<Database>(supabaseUrl, supabaseKey, {

@@ -15,11 +15,13 @@ import { createClient } from "@supabase/supabase-js";
 import { getSupabaseClient } from "../../_shared/supabase.ts";
 import type { AuthMode, AuthResult } from "./types.ts";
 import { logger } from "../../_shared/logger.ts";
-import { getSecret } from "../../_shared/vault.ts";
+import { getSecret, getSecretSync } from "../../_shared/vault.ts";
 import { timingSafeEqual } from "../../_shared/utils.ts";
 
-const getSupabaseUrl = () => Deno.env.get("SUPABASE_URL")!;
-const getSupabaseServiceRoleKey = () => Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const getSupabaseUrl = () => getSecretSync("SUPABASE_URL") || Deno.env.get("SUPABASE_URL")!;
+const getSupabaseServiceRoleKey = () =>
+  getSecretSync("SUPABASE_SERVICE_ROLE_KEY") ||
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const getSupabaseAnonKey = () => Deno.env.get("SUPABASE_ANON_KEY")!;
 
 // Webhook secrets
@@ -233,7 +235,8 @@ async function authenticateAdmin(req: Request): Promise<AuthResult> {
   }
 
   // Also check for internal service secret
-  const internalSecret = Deno.env.get("INTERNAL_SERVICE_SECRET");
+  const internalSecret = (await getSecret("INTERNAL_SERVICE_SECRET")) ||
+    Deno.env.get("INTERNAL_SERVICE_SECRET");
   if (token && internalSecret && timingSafeEqual(token, internalSecret)) {
     logger.info("Admin auth via internal service secret");
     return { authenticated: true, isAdmin: true };

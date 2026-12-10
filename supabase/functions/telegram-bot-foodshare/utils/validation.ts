@@ -7,6 +7,7 @@ import {
   MAX_DESCRIPTION_LENGTH,
   MIN_DESCRIPTION_LENGTH,
 } from "../config/constants.ts";
+import { getSecretSync } from "../../_shared/vault.ts";
 
 /**
  * Stricter email validation
@@ -79,7 +80,8 @@ export function validateImageUrl(url: string): boolean {
     // Check if it's a Supabase Storage URL
     const supabaseHost = (() => {
       try {
-        return new URL(Deno.env.get("SUPABASE_URL") || "").hostname;
+        return new URL(getSecretSync("SUPABASE_URL") || Deno.env.get("SUPABASE_URL") || "")
+          .hostname;
       } catch {
         return Deno.env.get("API_DOMAIN") || "api.foodshare.club";
       }

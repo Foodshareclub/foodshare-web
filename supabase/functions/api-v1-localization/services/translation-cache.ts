@@ -35,6 +35,7 @@
 
 import { logger } from "../../_shared/logger.ts";
 import { isConfigured, notConfiguredReason } from "../../_shared/placeholder-config.ts";
+import { getSecret } from "../../_shared/vault.ts";
 import {
   redisBreaker,
   upstashCommand,
@@ -120,9 +121,11 @@ async function initClient(): Promise<RedisClient | null> {
 
   // Support self-hosted Redis HTTP adapter (priority) and Upstash (fallback)
   const redisUrl = Deno.env.get("REDIS_HTTP_URL") ||
+    (await getSecret("UPSTASH_REDIS_REST_URL")) ||
     Deno.env.get("UPSTASH_REDIS_REST_URL") ||
     Deno.env.get("UPSTASH_REDIS_URL");
   const redisToken = Deno.env.get("REDIS_HTTP_TOKEN") ||
+    (await getSecret("UPSTASH_REDIS_REST_TOKEN")) ||
     Deno.env.get("UPSTASH_REDIS_REST_TOKEN") ||
     Deno.env.get("UPSTASH_REDIS_TOKEN");
 

@@ -11,6 +11,7 @@
 
 import { logger } from "../../../_shared/logger.ts";
 import { getEmailService } from "../../../_shared/email/index.ts";
+import { getSecret } from "../../../_shared/vault.ts";
 import type { NotificationContext } from "../types.ts";
 
 const REQUEST_TIMEOUT_MS = 15000;
@@ -82,7 +83,7 @@ async function fetchWithTimeout(
 // ============================================================================
 
 async function fetchBrevoStats(): Promise<Record<string, unknown>> {
-  const apiKey = Deno.env.get("BREVO_API_KEY");
+  const apiKey = (await getSecret("BREVO_API_KEY")) || Deno.env.get("BREVO_API_KEY");
   if (!apiKey) return {};
 
   try {
@@ -126,7 +127,7 @@ async function fetchBrevoStats(): Promise<Record<string, unknown>> {
 }
 
 async function fetchMailerSendStats(): Promise<Record<string, unknown>> {
-  const apiKey = Deno.env.get("MAILERSEND_API_KEY");
+  const apiKey = (await getSecret("MAILERSEND_API_KEY")) || Deno.env.get("MAILERSEND_API_KEY");
   if (!apiKey) return {};
 
   try {
@@ -165,7 +166,7 @@ async function fetchMailerSendStats(): Promise<Record<string, unknown>> {
 }
 
 async function fetchResendStats(): Promise<Record<string, unknown>> {
-  const apiKey = Deno.env.get("RESEND_API_KEY");
+  const apiKey = (await getSecret("RESEND_API_KEY")) || Deno.env.get("RESEND_API_KEY");
   if (!apiKey) return {};
 
   try {
