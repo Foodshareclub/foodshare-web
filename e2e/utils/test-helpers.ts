@@ -1,6 +1,46 @@
 import type { Page } from "@playwright/test";
 
 /**
+ * Dawn's device-lost signatures, as captured from a page while a WebGPU gate
+ * waits:
+ *
+ * - `OperationError: A valid external Instance reference no longer exists.` —
+ *   CI Linux/SwiftShader lane, run 48212490447 (Playwright trace console).
+ * - `ValidationError: The GPU device was lost (unknown): A valid external
+ *   Instance reference no longer exists.` — local dev under host GPU
+ *   contention, w4-remeasure 2026-12-07 run1.
+ * - `The GPU device was lost (destroyed): Device was destroyed.` — React
+ *   strict-mode remount teardown, web CI run 48361433423 (map page).
+ *
+ * A device lost this way is never re-created for the document (the decorative
+ * shader's `fail()` latches), so a GPU premise expires through no fault of the
+ * app. The third arm is vgpu's own no-adapter error: the same expired premise —
+ * and it is thrown, not logged, in production builds.
+ *
+ * This is the single definition for the suite: both the map runtime gate and
+ * the GPU paint gate use it, so a new Dawn signature is added once.
+ */
+const DEVICE_LOST = /device was lost|Instance reference no longer exists|requestAdapter\(\) returned null/i;
+
+/** Whether a page error is known Dawn/WebGPU device-lost teardown noise. */
+export function isDeviceLostError(message: string): boolean {
+  return DEVICE_LOST.test(message);
+}
+
+/**
+ * Collect the page errors that should fail a browser-runtime gate. Known
+ * device-lost teardown noise is ignored; every other uncaught page error is
+ * kept, so a gate that uses this list still fails on a real app fault.
+ */
+export function collectPageErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => {
+    if (!isDeviceLostError(error.message)) errors.push(error.message);
+  });
+  return errors;
+}
+
+/**
  * Whether the live API is reachable.
  *
  * The end-to-end suite runs against the estate's own API, not a stub, so
