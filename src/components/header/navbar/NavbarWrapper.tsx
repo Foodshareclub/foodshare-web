@@ -39,9 +39,7 @@ export function NavbarWrapper({
 }: NavbarWrapperProps) {
   const pathname = usePathname();
   const path = pathname?.split("/")[1] || "food";
-  const validCategory = CATEGORIES.find(
-    ({ id }) => id === path || dbToUrlType(urlToDbType(id)) === path,
-  );
+  const validCategory = CATEGORIES.find(({ id }) => id === path || dbToUrlType(urlToDbType(id)) === path);
   const [productType, setProductType] = useState<string>(validCategory?.id ?? defaultProductType);
 
   // Keep the selector in sync with direct navigation and browser history.
