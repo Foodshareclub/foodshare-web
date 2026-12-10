@@ -141,6 +141,7 @@ export function PostGallery({
             src={cover}
             alt={title}
             fill
+            fetchPriority="high"
             sizes="(max-width: 1440px) 50vw, 720px"
             className="object-cover transition-opacity duration-200 hover:opacity-90"
             priority

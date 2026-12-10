@@ -121,7 +121,7 @@ const UserLocationMarker: FC<LocationMarkerType> = ({ icon }) => {
       )}
 
       {/* Locate Me Button */}
-      <div className="fixed bottom-20 md:bottom-8 end-4 z-40">
+      <div className="fixed bottom-36 md:bottom-8 end-4 z-40 pb-[env(safe-area-inset-bottom)]">
         <button
           type="button"
           onClick={() => triggerLocate(true)}

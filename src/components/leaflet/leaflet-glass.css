@@ -266,6 +266,12 @@
   border: 1px solid rgba(255, 255, 255, 0.2) !important;
 }
 
+.dark .leaflet-control-geosearch a.leaflet-bar-part,
+.dark .leaflet-control-geosearch a.glass {
+  color: rgba(255, 255, 255, 0.95) !important;
+  filter: invert(1) brightness(1.8);
+}
+
 .dark .leaflet-control-geosearch .results > * {
   border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
 }

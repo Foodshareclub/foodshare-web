@@ -184,15 +184,16 @@ function HeroSection({
             {/* CTA for non-auth users */}
             {!isAuth && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }}>
-                <Link href="/auth/login">
-                  <Button
-                    size="lg"
-                    className="gap-2 bg-gradient-to-r from-primary to-teal-500 hover:from-primary/90 hover:to-teal-500/90 shadow-lg shadow-primary/25"
-                  >
+                <Button
+                  asChild
+                  size="lg"
+                  className="gap-2 bg-gradient-to-r from-primary to-teal-500 hover:from-primary/90 hover:to-teal-500/90 shadow-lg shadow-primary/25"
+                >
+                  <Link href="/auth/login">
                     Join the Movement
                     <ChevronRight className="w-4 h-4" />
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
               </motion.div>
             )}
           </div>
