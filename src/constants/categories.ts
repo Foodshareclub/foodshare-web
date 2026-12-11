@@ -3,8 +3,8 @@
  * IDs match URL paths (plural form where applicable)
  */
 
+import { AvocadoIcon } from "@/components/ui/avocado-icon";
 import {
-  Apple,
   BarChart3,
   Boxes,
   Building2,
@@ -23,7 +23,7 @@ import {
 
 // Order: Food basics → Community resources → Lifestyle → Engagement → Forum
 export const CATEGORIES = [
-  { id: "food", labelKey: "categories.food", icon: Apple },
+  { id: "food", labelKey: "categories.food", icon: AvocadoIcon },
   { id: "thing", labelKey: "categories.things", icon: Package },
   { id: "borrow", labelKey: "categories.borrow", icon: Repeat },
   { id: "wanted", labelKey: "categories.wanted", icon: PackageSearch },

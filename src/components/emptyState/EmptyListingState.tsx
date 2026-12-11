@@ -1,12 +1,12 @@
 "use client";
 
+import { AvocadoIcon } from "@/components/ui/avocado-icon";
 import { AddListingButton } from "@/components/becomeSharerBlock/AddListingButton";
 import AuthenticationUserModal from "@/components/modals/AuthenticationUser/AuthenticationUserModal";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { formatSearchRadius } from "@/lib/location/search-radius";
 import {
-  Apple,
   HandHelping,
   HeartHandshake,
   LampDesk,
@@ -51,7 +51,7 @@ const CATEGORY_CONFIGS: Record<string, CategoryEmptyConfig> = {
   food: {
     name: "Food",
     targetType: "food",
-    icon: Apple,
+    icon: AvocadoIcon,
     actionLabel: "Share Food",
     title: "No food listings in your area yet",
     description:

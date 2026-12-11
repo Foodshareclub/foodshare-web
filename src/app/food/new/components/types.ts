@@ -1,5 +1,5 @@
+import { AvocadoIcon } from "@/components/ui/avocado-icon";
 import {
-  Apple,
   Building2,
   Camera,
   Car,
@@ -39,7 +39,7 @@ export const AVAILABILITY_OPTIONS = [
 ] as const;
 
 export const POST_TYPE_OPTIONS = [
-  { value: "food", label: "Food", Icon: Apple, iconClass: "text-red-500" },
+  { value: "food", label: "Food", Icon: AvocadoIcon, iconClass: "text-emerald-600 dark:text-emerald-400" },
   { value: "thing", label: "Things", Icon: Gift, iconClass: "text-purple-500" },
   { value: "borrow", label: "Borrow", Icon: Wrench, iconClass: "text-blue-500" },
   { value: "wanted", label: "Wanted", Icon: HandHelping, iconClass: "text-amber-500" },
