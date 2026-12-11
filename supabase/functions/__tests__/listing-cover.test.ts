@@ -83,7 +83,8 @@ Deno.test("unusable reference downloads fall back to a generated cover", async (
     const result = await ensureListingCover(input, "user", deps);
     assertEquals(result.images[0].includes("user/generated-covers/"), true);
     assertEquals(result.cover?.kind, "generated");
-    assertEquals(result.cover?.pageId, undefined);
+    if (result.cover?.kind !== "generated") throw new Error("expected generated provenance");
+    assertEquals("pageId" in result.cover, false);
   }
 });
 Deno.test("item backfill accepts a subject reference without requiring a place name", async () => {
@@ -94,8 +95,9 @@ Deno.test("item backfill accepts a subject reference without requiring a place n
     deps,
   );
   assertEquals(result.cover?.kind, "reference");
-  assertEquals(result.cover?.matchScope, "subject");
-  assertEquals(result.cover?.locationNameVerified, undefined);
+  if (result.cover?.kind !== "reference") throw new Error("expected reference provenance");
+  assertEquals(result.cover.matchScope, "subject");
+  assertEquals(result.cover.locationNameVerified, undefined);
 });
 Deno.test("location backfill generates a cover when search lacks evidence of the named place", async () => {
   const deps = dependencies();
@@ -151,7 +153,8 @@ Deno.test("a licensed reference of the named location retains verification prove
     });
   const result = await ensureListingCover(location, "user", deps);
   assertEquals(result.cover?.kind, "reference");
-  assertEquals(result.cover?.locationNameVerified, true);
+  if (result.cover?.kind !== "reference") throw new Error("expected reference provenance");
+  assertEquals(result.cover.locationNameVerified, true);
 });
 Deno.test("searched cover retains source and license after owner-scoped upload and public readback", async () => {
   const deps = dependencies();
@@ -174,9 +177,10 @@ Deno.test("searched cover retains source and license after owner-scoped upload a
   assertEquals(calls, ["store", "verify"]);
   assertEquals(result.images.length, 1);
   assertEquals(result.cover?.kind, "reference");
-  assertEquals(result.cover?.contextHash.length, 64);
-  assertEquals(result.cover?.license, "CC0");
-  assertEquals(result.cover?.pageId, 42);
+  if (result.cover?.kind !== "reference") throw new Error("expected reference provenance");
+  assertEquals(result.cover.contextHash.length, 64);
+  assertEquals(result.cover.license, "CC0");
+  assertEquals(result.cover.pageId, 42);
 });
 Deno.test("mismatched public readback fails closed before publication", async () => {
   const deps = dependencies();
@@ -249,7 +253,10 @@ Deno.test("catalog fallback verifies backend bytes and does not invent attributi
   assertEquals(fallbackResult.images.length, 1);
   assertEquals(fallbackResult.images[0].includes("assets/covers/food/banana"), true);
   assertEquals(fallbackResult.cover?.kind, "reference");
-  assertEquals(fallbackResult.cover?.provider, "realistic-catalog");
+  if (fallbackResult.cover?.kind !== "reference") {
+    throw new Error("expected reference provenance");
+  }
+  assertEquals(fallbackResult.cover.provider, "realistic-catalog");
   assertEquals(checked, fallbackResult.images[0]);
   assertEquals(fallbackResult.cover.matchScope, "category");
   assertEquals(fallbackResult.cover.contextHash.length, 64);

@@ -48,7 +48,7 @@ import { STORAGE_BUCKETS } from "../../_shared/storage-constants.ts";
 import { coverSearchContext } from "../../_shared/cover-search-context.ts";
 import { generateCoverImage } from "../../_shared/generate-cover-image.ts";
 export { buildGenerationPrompt } from "../../_shared/generate-cover-image.ts";
-import { rasterType } from "../../api-v1-products/lib/listing-cover.ts";
+import { rasterType, sha256Hex, storeTitleCardFloor } from "../../_shared/cover-floor.ts";
 import { renderTitleCard } from "./cover-title-card.ts";
 import { uploadImage } from "./storage.ts";
 
@@ -101,11 +101,6 @@ export interface CoverEnsureResult {
   tier: 0 | 2 | 3;
   storedPath: string | null;
   provenance: CoverEnsureProvenance | null;
-}
-
-async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
-  return [...new Uint8Array(digest)].map((v) => v.toString(16).padStart(2, "0")).join("");
 }
 
 /**
@@ -173,26 +168,45 @@ export async function ensureCoverLadder(
     ),
   );
 
-  let tier: 2 | 3 = 2;
-  let candidate: { bytes: Uint8Array; format: "png" | "jpeg" | "webp" } | null = null;
+  let generated: { bytes: Uint8Array; format: "png" | "jpeg" | "webp" } | null = null;
   try {
     const bytes = await deps.generate(input);
-    candidate = { bytes, format: rasterType(bytes) };
+    generated = { bytes, format: rasterType(bytes) };
   } catch (error) {
     logger.warn("Cover generation tier failed; falling back to title card", {
       error: error instanceof Error ? error.message : String(error),
     });
   }
-  if (!candidate) {
-    tier = 3;
+  if (!generated) {
     // No catch: a broken floor is a loud 5xx, never a silent 0-image row.
-    const bytes = deps.render(input.title, input.description);
-    candidate = { bytes, format: rasterType(bytes) };
+    // The shared helper owns the render, content-addressed path, store and
+    // readback verification; only the `cover-ensure` prefix and `ensuredAt`
+    // field are specific to this route.
+    const card = await storeTitleCardFloor(
+      input,
+      ownerId,
+      "cover-ensure",
+      deps.store,
+      deps.verify,
+      deps.render,
+    );
+    return {
+      url: card.url,
+      images: [card.url],
+      tier: 3,
+      storedPath: card.path,
+      provenance: {
+        kind: "title-card",
+        renderer: "local-png-v1",
+        contextHash: card.contextHash,
+        ensuredAt: new Date().toISOString(),
+      },
+    };
   }
 
-  const digest = await sha256Hex(candidate.bytes);
-  const path = `${ownerId}/cover-ensure/${digest}.${candidate.format}`;
-  const url = await deps.store(path, candidate.bytes, `image/${candidate.format}`);
+  const digest = await sha256Hex(generated.bytes);
+  const path = `${ownerId}/cover-ensure/${digest}.${generated.format}`;
+  const url = await deps.store(path, generated.bytes, `image/${generated.format}`);
   const readback = await deps.verify(url);
   if (await sha256Hex(readback) !== digest) {
     throw new ServerError("Cover public readback verification failed");
@@ -201,22 +215,15 @@ export async function ensureCoverLadder(
   return {
     url,
     images: [url],
-    tier,
+    tier: 2,
     storedPath: path,
-    provenance: tier === 2
-      ? {
-        kind: "generated",
-        provider: "huggingface",
-        model: "black-forest-labs/FLUX.1-schnell",
-        contextHash,
-        ensuredAt: new Date().toISOString(),
-      }
-      : {
-        kind: "title-card",
-        renderer: "local-png-v1",
-        contextHash,
-        ensuredAt: new Date().toISOString(),
-      },
+    provenance: {
+      kind: "generated",
+      provider: "huggingface",
+      model: "black-forest-labs/FLUX.1-schnell",
+      contextHash,
+      ensuredAt: new Date().toISOString(),
+    },
   };
 }
 

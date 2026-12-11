@@ -22,8 +22,9 @@ import { createProduct } from "../api-v1-products/lib/handlers/create-product.ts
 import { updateProduct } from "../api-v1-products/lib/handlers/update-product.ts";
 import {
   type CoverInput,
-  type CoverProvenance,
+  createListingCover,
   fallbackCover,
+  type TitleCardCoverProvenance,
   titleCardFloor,
 } from "../api-v1-products/lib/listing-cover.ts";
 import {
@@ -86,37 +87,15 @@ const floorInput: CoverInput = {
   images: [],
 };
 
-function floorHarness(overrides: {
-  render?: (title: string, description: string) => Uint8Array;
-  store?: (path: string, bytes: Uint8Array, contentType: string) => Promise<string>;
-  verify?: (url: string) => Promise<Uint8Array>;
-} = {}) {
-  const stored = new Map<string, Uint8Array>();
-  const calls = { render: 0, store: [] as string[] };
-  const result = titleCardFloor(
+Deno.test("floor: renders, stores and readback-verifies one image with title-card provenance", async () => {
+  const { deps, calls, stored } = ladderDeps();
+  const outcome = await titleCardFloor(
     floorInput,
     OWNER,
-    overrides.store ?? ((path, bytes, _contentType) => {
-      calls.store.push(path);
-      const url = storedUrl(path);
-      stored.set(url, bytes);
-      return Promise.resolve(url);
-    }),
-    overrides.verify ?? ((url) => {
-      const bytes = stored.get(url);
-      return bytes ? Promise.resolve(bytes) : Promise.reject(new Error("readback 404"));
-    }),
-    overrides.render ?? ((title, description) => {
-      calls.render++;
-      return renderTitleCard(title, description);
-    }),
+    deps.store,
+    deps.verify,
+    deps.render,
   );
-  return { result, calls, stored };
-}
-
-Deno.test("floor: renders, stores and readback-verifies one image with title-card provenance", async () => {
-  const { result, calls, stored } = floorHarness();
-  const outcome = await result;
   assertEquals(outcome.images.length, 1);
   assertEquals(stored.has(outcome.images[0]), true);
   assertEquals(calls.render, 1);
@@ -128,13 +107,25 @@ Deno.test("floor: renders, stores and readback-verifies one image with title-car
 });
 
 Deno.test("floor: deterministic — the same listing yields the same content-addressed path", async () => {
-  const first = await floorHarness().result;
-  const second = await floorHarness().result;
+  const firstDeps = ladderDeps().deps;
+  const first = await titleCardFloor(
+    floorInput,
+    OWNER,
+    firstDeps.store,
+    firstDeps.verify,
+  );
+  const secondDeps = ladderDeps().deps;
+  const second = await titleCardFloor(
+    floorInput,
+    OWNER,
+    secondDeps.store,
+    secondDeps.verify,
+  );
   assertEquals(first.images, second.images);
 });
 
 Deno.test("floor: the default renderer is the production title card, offline", async () => {
-  const stored = new Map<string, Uint8Array>();
+  const { deps, stored } = ladderDeps();
   const outcome = await titleCardFloor(
     {
       title: "Community fridge restock",
@@ -143,12 +134,8 @@ Deno.test("floor: the default renderer is the production title card, offline", a
       images: [],
     },
     OWNER,
-    (path, bytes, _contentType) => {
-      const url = storedUrl(path);
-      stored.set(url, bytes);
-      return Promise.resolve(url);
-    },
-    (url) => Promise.resolve(stored.get(url) ?? new Uint8Array()),
+    deps.store,
+    deps.verify,
   );
   assertEquals(outcome.images.length, 1);
   assertEquals(stored.has(outcome.images[0]), true);
@@ -156,27 +143,36 @@ Deno.test("floor: the default renderer is the production title card, offline", a
 });
 
 Deno.test("floor: a readback mismatch fails loudly", async () => {
-  const { result } = floorHarness({
+  const { deps } = ladderDeps({
     verify: () => Promise.resolve(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])),
   });
-  await assertRejects(() => result, ServerError);
+  await assertRejects(
+    () => titleCardFloor(floorInput, OWNER, deps.store, deps.verify, deps.render),
+    ServerError,
+  );
 });
 
 Deno.test("floor: a broken renderer fails loudly and nothing is stored", async () => {
-  const { result, calls } = floorHarness({
+  const { deps, calls } = ladderDeps({
     render: () => {
       throw new ServerError("renderer exploded");
     },
   });
-  await assertRejects(() => result, ServerError);
+  await assertRejects(
+    () => titleCardFloor(floorInput, OWNER, deps.store, deps.verify, deps.render),
+    ServerError,
+  );
   assertEquals(calls.store.length, 0);
 });
 
 Deno.test("floor: a store failure propagates — no silent zero-image path", async () => {
-  const { result } = floorHarness({
+  const { deps } = ladderDeps({
     store: () => Promise.reject(new ServerError("storage unavailable")),
   });
-  await assertRejects(() => result, ServerError);
+  await assertRejects(
+    () => titleCardFloor(floorInput, OWNER, deps.store, deps.verify, deps.render),
+    ServerError,
+  );
 });
 
 Deno.test("fallback: a catalog refusal lands a stored title card", async () => {
@@ -202,7 +198,47 @@ Deno.test("fallback: a catalog refusal lands a stored title card", async () => {
   );
   assertEquals(outcome.images.length, 1);
   assertEquals(stored.has(outcome.images[0]), true);
-  assertEquals(outcome.cover.kind, "title-card");
+  if (outcome.cover.kind !== "title-card") throw new Error("expected a title-card cover");
+  assertEquals(outcome.cover.renderer, "local-png-v1");
+});
+
+Deno.test("createListingCover: no overrides falls from the catalog to the floor", async () => {
+  const { deps, stored } = ladderDeps();
+  const supabase = {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          limit: () => Promise.resolve({ data: [] }),
+        }),
+      }),
+    }),
+  };
+  const outcome = await createListingCover(
+    {
+      title: "Help at the community garden",
+      description: "Saturday morning volunteering",
+      postType: "volunteer",
+      images: [],
+    },
+    OWNER,
+    supabase as never,
+    "test-request",
+    undefined,
+    {
+      quota: () => Promise.resolve(true),
+      search: () => Promise.reject(new Error("no reference")),
+      generate: () => Promise.reject(new Error("no generation")),
+      download: () => Promise.reject(new Error("unused")),
+      store: deps.store,
+      verify: deps.verify,
+      render: deps.render,
+    },
+  );
+  assertEquals(outcome.images.length, 1);
+  assertEquals(stored.has(outcome.images[0]), true);
+  if (outcome.cover?.kind !== "title-card") {
+    throw new Error("expected the catalog refusal to land a title card");
+  }
   assertEquals(outcome.cover.renderer, "local-png-v1");
 });
 
@@ -519,7 +555,7 @@ interface UpdateRow {
   metadata: Record<string, unknown> | null;
 }
 
-const titleCardProvenance = (contextHash = "0".repeat(64)): CoverProvenance => ({
+const titleCardProvenance = (contextHash = "0".repeat(64)): TitleCardCoverProvenance => ({
   kind: "title-card",
   renderer: "local-png-v1",
   contextHash,

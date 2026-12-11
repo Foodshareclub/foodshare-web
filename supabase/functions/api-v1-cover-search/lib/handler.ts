@@ -67,13 +67,22 @@ export async function handleCoverSearch(
 
   if (postId && result.images && result.images.length > 0) {
     const now = new Date().toISOString();
+    const cover = result.cover;
+    const coverSourceImage = cover?.kind === "reference" ? cover.sourceImageUrl : undefined;
+    const coverProvider = cover && (cover.kind === "reference" || cover.kind === "generated")
+      ? cover.provider
+      : undefined;
+    const coverModel = cover && (cover.kind === "reference" || cover.kind === "generated")
+      ? cover.model
+      : undefined;
+    const coverConfidence = cover?.kind === "reference" ? cover.confidence : undefined;
     const newMetadata = {
       cover: result.cover,
       image_provenance: {
-        source_url: result.cover?.sourceImageUrl || result.images[0],
-        source: result.cover?.provider || "wikimedia-commons",
-        verify_score: result.cover?.confidence ?? (result.cover?.kind === "generated" ? 0 : 1.0),
-        verify_model: result.cover?.model || "commons-search-v1",
+        source_url: coverSourceImage || result.images[0],
+        source: coverProvider || "wikimedia-commons",
+        verify_score: coverConfidence ?? (cover?.kind === "generated" ? 0 : 1.0),
+        verify_model: coverModel || "commons-search-v1",
         crawled_at: now,
         placed_at: now,
         status: "placed",

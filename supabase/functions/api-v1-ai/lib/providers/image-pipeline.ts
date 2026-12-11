@@ -1478,16 +1478,24 @@ export async function enrichListing(
     if (coverResult.images && coverResult.images.length > 0) {
       const imageUrl = coverResult.images[0];
       const now = new Date().toISOString();
+      const cover = coverResult.cover;
+      const coverSourceImage = cover?.kind === "reference" ? cover.sourceImageUrl : undefined;
+      const coverProvider = cover && (cover.kind === "reference" || cover.kind === "generated")
+        ? cover.provider
+        : undefined;
+      const coverModel = cover && (cover.kind === "reference" || cover.kind === "generated")
+        ? cover.model
+        : undefined;
+      const coverConfidence = cover?.kind === "reference" ? cover.confidence : undefined;
       const newMetadata = {
         ...(post.metadata || {}),
         cover_image_archive: coverImageArchive,
         cover: coverResult.cover,
         image_provenance: {
-          source_url: coverResult.cover?.sourceImageUrl || imageUrl,
-          source: coverResult.cover?.provider || "commons-search-v1",
-          verify_score: coverResult.cover?.confidence ??
-            (coverResult.cover?.kind === "generated" ? 0 : 1.0),
-          verify_model: coverResult.cover?.model || "commons-search-v1",
+          source_url: coverSourceImage || imageUrl,
+          source: coverProvider || "commons-search-v1",
+          verify_score: coverConfidence ?? (cover?.kind === "generated" ? 0 : 1.0),
+          verify_model: coverModel || "commons-search-v1",
           crawled_at: now,
           placed_at: now,
           status: "placed",

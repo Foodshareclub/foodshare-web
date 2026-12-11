@@ -120,8 +120,9 @@ Deno.test("generated fallback is persisted and verified with truthful provenance
   assertEquals(result.images[0].includes("owner/generated-covers/"), true);
   assertEquals(result.cover?.kind, "generated");
   assertEquals(result.cover?.provider, "zai");
-  assertEquals(result.cover?.license, undefined);
-  assertEquals(result.cover?.confidence, undefined);
+  if (result.cover?.kind !== "generated") throw new Error("expected generated provenance");
+  assertEquals("license" in result.cover, false);
+  assertEquals("confidence" in result.cover, false);
   assertEquals(JSON.stringify(result).includes("secret=private"), false);
   assertEquals(
     result.cover?.disclosure,
