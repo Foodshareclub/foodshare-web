@@ -243,6 +243,34 @@ export async function titleCardFloor(
   };
 }
 
+/**
+ * The production fallback when the ladder cannot produce a cover: try the
+ * curated catalog, then the deterministic title card. Exporting this keeps the
+ * catalog-to-floor wiring testable without network calls; `createListingCover`
+ * reaches it only when no dependency overrides are injected.
+ */
+export async function fallbackCover(
+  input: CoverInput,
+  userId: string,
+  excludeUrls: string[],
+  store: (path: string, bytes: Uint8Array, contentType: string) => Promise<string>,
+  verify: (url: string) => Promise<Uint8Array>,
+  render: (title: string, description: string) => Uint8Array = renderTitleCard,
+): Promise<{ images: string[]; cover: CoverProvenance }> {
+  try {
+    return await verifiedCatalogCover(input, excludeUrls, verify);
+  } catch {
+    // Tier-3 floor: the curated catalog only covers food/fridge listings
+    // with a subject-matched, readback-verified object; every other case
+    // (and every catalog failure) lands the deterministic title card
+    // rendered from the listing's own title + description. Contexts that
+    // reach here must persist >=1 image or fail loudly — never a
+    // client-actionable 400 for a missing cover, never a silent
+    // zero-image row.
+    return await titleCardFloor(input, userId, store, verify, render);
+  }
+}
+
 export async function createListingCover(
   input: CoverInput,
   userId: string,
@@ -317,20 +345,13 @@ export async function createListingCover(
       verify,
     });
   } catch (err) {
+    // A caller that injects overrides (cover-search, AI enrichment) opts out
+    // of the floor: its error must stay loud. Only the default production
+    // wiring, as used by the update path, falls through to the catalog and
+    // then the title card.
     if (overrides || input.requireSubjectMatch || err instanceof RateLimitError) {
       throw err;
     }
-    try {
-      return await verifiedCatalogCover(input, excludeUrls, verify);
-    } catch {
-      // Tier-3 floor: the curated catalog only covers food/fridge listings
-      // with a subject-matched, readback-verified object; every other case
-      // (and every catalog failure) lands the deterministic title card
-      // rendered from the listing's own title + description. Contexts that
-      // reach here must persist >=1 image or fail loudly — never a
-      // client-actionable 400 for a missing cover, never a silent
-      // zero-image row.
-      return await titleCardFloor(input, userId, store, verify, render);
-    }
+    return await fallbackCover(input, userId, excludeUrls, store, verify, render);
   }
 }

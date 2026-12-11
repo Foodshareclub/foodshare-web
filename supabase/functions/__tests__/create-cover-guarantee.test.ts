@@ -23,6 +23,7 @@ import { updateProduct } from "../api-v1-products/lib/handlers/update-product.ts
 import {
   type CoverInput,
   type CoverProvenance,
+  fallbackCover,
   titleCardFloor,
 } from "../api-v1-products/lib/listing-cover.ts";
 import {
@@ -176,6 +177,33 @@ Deno.test("floor: a store failure propagates — no silent zero-image path", asy
     store: () => Promise.reject(new ServerError("storage unavailable")),
   });
   await assertRejects(() => result, ServerError);
+});
+
+Deno.test("fallback: a catalog refusal lands a stored title card", async () => {
+  const stored = new Map<string, Uint8Array>();
+  const outcome = await fallbackCover(
+    {
+      title: "Help at the community garden",
+      description: "Saturday morning volunteering",
+      postType: "volunteer",
+      images: [],
+    },
+    OWNER,
+    [],
+    (path, bytes, _contentType) => {
+      const url = storedUrl(path);
+      stored.set(url, bytes);
+      return Promise.resolve(url);
+    },
+    (url) => {
+      const bytes = stored.get(url);
+      return bytes ? Promise.resolve(bytes) : Promise.reject(new Error("readback 404"));
+    },
+  );
+  assertEquals(outcome.images.length, 1);
+  assertEquals(stored.has(outcome.images[0]), true);
+  assertEquals(outcome.cover.kind, "title-card");
+  assertEquals(outcome.cover.renderer, "local-png-v1");
 });
 
 // ---------------------------------------------------------------------------
