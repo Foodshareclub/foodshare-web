@@ -85,8 +85,11 @@ export default async function ListingDetailPage({ params }: PageProps) {
   // Resolved only after the canonical-URL checks, so a redirect out of a
   // non-canonical URL never pays for the rating aggregate. `cache()` means
   // this shares one round trip with anything else on the request.
-  const rating = await getCachedRating(productId);
-  const aggregateRating = buildAggregateRating(rating.avg_rating, rating.total_reviews);
+  // Rating feeds SEO-only JSON-LD (aggregateRating): a transient fetch failure
+  // must not take down the listing. Degrade to "no aggregateRating" instead of
+  // throwing to the error boundary — mirrors the guarded getCachedProduct above.
+  const rating = await getCachedRating(productId).catch(() => null);
+  const aggregateRating = rating ? buildAggregateRating(rating.avg_rating, rating.total_reviews) : null;
   const jsonLd = generateProductJsonLd({
     id: product.id,
     name: product.post_name || "Food Item",
