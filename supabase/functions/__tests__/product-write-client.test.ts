@@ -9,6 +9,8 @@ import { assertEquals } from "./test-utils.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { HandlerContext } from "../_shared/api-handler.ts";
 import { createProduct } from "../api-v1-products/lib/handlers/create-product.ts";
+import type { CoverEnsureDependencies } from "../api-v1-images/lib/cover-ensure.ts";
+import { renderTitleCard } from "../api-v1-images/lib/cover-title-card.ts";
 import { deleteProduct } from "../api-v1-products/lib/handlers/delete-product.ts";
 import { updateProduct } from "../api-v1-products/lib/handlers/update-product.ts";
 import type {
@@ -125,6 +127,20 @@ Deno.test("createProduct inserts through the privileged client and returns the r
     },
   };
 
+  let storedCover: Uint8Array | undefined;
+  const coverDependencies: CoverEnsureDependencies = {
+    isAlive: () => Promise.resolve(false),
+    generate: () => Promise.reject(new Error("generation unavailable")),
+    render: renderTitleCard,
+    store: (_path, bytes) => {
+      storedCover = bytes;
+      return Promise.resolve(
+        "https://api.foodshare.club/storage/v1/object/public/posts/x/y.jpg",
+      );
+    },
+    verify: () => Promise.resolve(storedCover ?? new Uint8Array()),
+    remove: () => Promise.resolve(),
+  };
   const response = await createProduct(
     {
       supabase: caller as unknown as SupabaseClient,
@@ -146,10 +162,7 @@ Deno.test("createProduct inserts through the privileged client and returns the r
     } as unknown as HandlerContext<CreateProductBody>,
     {
       validateImages: () => Promise.resolve({ valid: true }),
-      cover: () =>
-        Promise.resolve({
-          images: ["https://api.foodshare.club/storage/v1/object/public/posts/x/y.jpg"],
-        }),
+      coverDependencies,
     },
   );
 

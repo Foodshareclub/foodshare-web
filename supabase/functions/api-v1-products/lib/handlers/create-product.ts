@@ -14,12 +14,17 @@ import { transformProduct } from "../transformers.ts";
 import { cache } from "../../../_shared/cache.ts";
 import { classifyListing } from "../classification.ts";
 import { predictListingCategory } from "../classification-ai.ts";
-import { createListingCover } from "../listing-cover.ts";
+import {
+  type CoverEnsureDependencies,
+  defaultCoverEnsureDependencies,
+  ensureCoverLadder,
+} from "../../../api-v1-images/lib/cover-ensure.ts";
 
 /** Narrow seams for tests; production always uses the real implementations. */
 export interface CreateProductDependencies {
   validateImages?: typeof validateProductImageUrls;
-  cover?: typeof createListingCover;
+  /** Test seam for the cover ladder (same DI convention as POST /cover/ensure). */
+  coverDependencies?: CoverEnsureDependencies;
 }
 
 export async function createProduct(
@@ -63,101 +68,145 @@ export async function createProduct(
   // it only here: an unauthenticated or invalid request must fail before any
   // privileged client is constructed. Tests inject `ctx.rpcClient`.
   const writeClient = ctx.rpcClient ?? getSupabaseClient();
-  const coverResult = await (dependencies.cover ?? createListingCover)(
-    {
+  const requestId = ctx.ctx?.requestId || "";
+
+  // Cover guarantee: the schema allows 0 images, but no 0-image row may
+  // persist through the API. Before commit, run the same tier ladder as
+  // POST /cover/ensure (api-v1-images): live images are kept, empty or
+  // all-dead images are replaced by a stored, readback-verified cover, and
+  // the deterministic title card is the floor. The create path runs
+  // pre-insert, so it calls the ladder directly rather than the route.
+  //
+  // Tier 2 (generation) is deliberately unavailable in the create context:
+  // every authenticated 0-image create would otherwise fire one paid
+  // fal-ai generation before validate_listing can reject the payload.
+  // Tier-2 generation is exclusive to the service-only /cover/ensure repair
+  // route; wrapping the default wiring with a floor-forcing generate means
+  // the ladder always falls through to the title-card floor (zero external
+  // calls) while the >=1 stored, readback-verified image guarantee holds.
+  const coverInput = {
+    title: sanitizedTitle,
+    description: sanitizedDescription ?? "",
+    postType: body.postType,
+    images: body.images,
+  };
+  const baseDeps = dependencies.coverDependencies ??
+    defaultCoverEnsureDependencies(writeClient, requestId);
+  const coverDeps: CoverEnsureDependencies = {
+    ...baseDeps,
+    generate: () =>
+      Promise.reject(
+        new Error(
+          "generation is not available in the create context; the service repair route owns tier 2",
+        ),
+      ),
+  };
+  const coverResult = await ensureCoverLadder(coverInput, userId, coverDeps);
+  const storedPath = coverResult.storedPath;
+  const provenance = coverResult.provenance;
+
+  let data;
+  try {
+    // `validate_listing_content` does not exist — no migration defines it, so
+    // PostgREST rejected the call, `validation` was always null, and the gate
+    // below never ran. The function that does exist is `validate_listing`,
+    // which returns `{ valid, errors[], sanitized }`.
+    //
+    // Two details matter and both were wrong before:
+    //
+    //   * the result fields are `valid` and `errors`, not `is_valid` and
+    //     `issues` — reading the old names would have made `!validation.valid`
+    //     true for every listing and rejected all of them;
+    //   * `p_images` is required by the rules ("at least one image is
+    //     required") and has no default, so calling without it would have
+    //     failed every listing for the wrong reason.
+    //
+    // The coordinates are passed for the same reason: the function checks
+    // them ("Location coordinates are required") and treats a listing
+    // without them as invalid, so calling with six of its eight arguments
+    // rejected every listing before it was ever created.
+    const { data: validation, error: validationError } = await supabase.rpc(
+      "validate_listing",
+      {
+        p_title: sanitizedTitle,
+        p_description: sanitizedDescription || "",
+        p_images: coverResult.images,
+        p_post_type: body.postType ?? "food",
+        p_latitude: body.latitude ?? null,
+        p_longitude: body.longitude ?? null,
+        p_pickup_address: sanitizedPickupAddress ?? null,
+        p_pickup_time: sanitizedPickupTime ?? null,
+      },
+    );
+
+    if (validationError) {
+      // Fail closed. The alternative — logging a warning and continuing — is
+      // what made this gate invisible in the first place: the RPC had been
+      // failing on every request and creation carried on regardless.
+      logger.error("Content validation unavailable", {
+        error: validationError.message,
+      });
+      throw new ServerError("Content validation is unavailable");
+    }
+
+    if (validation && validation.valid === false) {
+      throw new ValidationError("Content validation failed", validation.errors);
+    }
+
+    const classification = await classifyListing({
       title: sanitizedTitle,
       description: sanitizedDescription,
       postType: body.postType,
-      images: body.images,
-    },
-    userId,
-    writeClient,
-    ctx.ctx?.requestId || "",
-  );
+      categoryMode: body.categoryMode,
+    }, predictListingCategory);
 
-  // `validate_listing_content` does not exist — no migration defines it, so
-  // PostgREST rejected the call, `validation` was always null, and the gate
-  // below never ran. The function that does exist is `validate_listing`,
-  // which returns `{ valid, errors[], sanitized }`.
-  //
-  // Two details matter and both were wrong before:
-  //
-  //   * the result fields are `valid` and `errors`, not `is_valid` and
-  //     `issues` — reading the old names would have made `!validation.valid`
-  //     true for every listing and rejected all of them;
-  //   * `p_images` is required by the rules ("at least one image is
-  //     required") and has no default, so calling without it would have
-  //     failed every listing for the wrong reason.
-  //
-  // The coordinates are passed for the same reason: the function checks
-  // them ("Location coordinates are required") and treats a listing
-  // without them as invalid, so calling with six of its eight arguments
-  // rejected every listing before it was ever created.
-  const { data: validation, error: validationError } = await supabase.rpc(
-    "validate_listing",
-    {
-      p_title: sanitizedTitle,
-      p_description: sanitizedDescription || "",
-      p_images: coverResult.images,
-      p_post_type: body.postType ?? "food",
-      p_latitude: body.latitude ?? null,
-      p_longitude: body.longitude ?? null,
-      p_pickup_address: sanitizedPickupAddress ?? null,
-      p_pickup_time: sanitizedPickupTime ?? null,
-    },
-  );
+    const inserted = await writeClient
+      .from("posts")
+      .insert({
+        profile_id: userId,
+        post_name: sanitizedTitle,
+        post_description: sanitizedDescription,
+        images: coverResult.images,
+        post_type: classification.postType,
+        ...(body.longitude !== undefined && body.latitude !== undefined
+          ? { location: `SRID=4326;POINT(${body.longitude} ${body.latitude})` }
+          : {}),
+        post_address: sanitizedPickupAddress,
+        pickup_time: sanitizedPickupTime,
+        available_hours: sanitizedPickupTime,
+        transportation: body.transportation ? sanitizeHtml(body.transportation) : undefined,
+        condition: body.condition ? sanitizeHtml(body.condition) : undefined,
+        // A subcategory chosen for the old type may be incompatible with the resolved type.
+        category_id: classification.postType === body.postType ? body.categoryId : undefined,
+        expires_at: body.expiresAt,
+        is_active: classification.postType !== "volunteer",
+        metadata: {
+          classification: { ...classification, decidedAt: new Date().toISOString() },
+          ...(provenance ? { cover: provenance } : {}),
+        },
+      })
+      .select()
+      .single();
 
-  if (validationError) {
-    // Fail closed. The alternative — logging a warning and continuing — is
-    // what made this gate invisible in the first place: the RPC had been
-    // failing on every request and creation carried on regardless.
-    logger.error("Content validation unavailable", {
-      error: validationError.message,
-    });
-    throw new ServerError("Content validation is unavailable");
-  }
-
-  if (validation && validation.valid === false) {
-    throw new ValidationError("Content validation failed", validation.errors);
-  }
-
-  const classification = await classifyListing({
-    title: sanitizedTitle,
-    description: sanitizedDescription,
-    postType: body.postType,
-    categoryMode: body.categoryMode,
-  }, predictListingCategory);
-
-  const { data, error } = await writeClient
-    .from("posts")
-    .insert({
-      profile_id: userId,
-      post_name: sanitizedTitle,
-      post_description: sanitizedDescription,
-      images: coverResult.images,
-      post_type: classification.postType,
-      ...(body.longitude !== undefined && body.latitude !== undefined
-        ? { location: `SRID=4326;POINT(${body.longitude} ${body.latitude})` }
-        : {}),
-      post_address: sanitizedPickupAddress,
-      pickup_time: sanitizedPickupTime,
-      available_hours: sanitizedPickupTime,
-      transportation: body.transportation ? sanitizeHtml(body.transportation) : undefined,
-      condition: body.condition ? sanitizeHtml(body.condition) : undefined,
-      // A subcategory chosen for the old type may be incompatible with the resolved type.
-      category_id: classification.postType === body.postType ? body.categoryId : undefined,
-      expires_at: body.expiresAt,
-      is_active: classification.postType !== "volunteer",
-      metadata: {
-        classification: { ...classification, decidedAt: new Date().toISOString() },
-        ...(coverResult.cover ? { cover: coverResult.cover } : {}),
-      },
-    })
-    .select()
-    .single();
-
-  if (error) {
-    logger.error("Failed to create product", new Error(error.message));
+    if (inserted.error) {
+      logger.error("Failed to create product", new Error(inserted.error.message));
+      throw inserted.error;
+    }
+    data = inserted.data;
+  } catch (error) {
+    // The cover was stored before commit; if the create does not persist,
+    // remove the stored object — the same cleanup-on-failure contract as the
+    // ensure route. A cleanup failure is logged, never masks the create error.
+    if (storedPath) {
+      try {
+        await coverDeps.remove(storedPath);
+      } catch (cleanupError) {
+        logger.error("Cover object cleanup after failed create", {
+          error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError),
+          path: storedPath,
+        });
+      }
+    }
     throw error;
   }
 
