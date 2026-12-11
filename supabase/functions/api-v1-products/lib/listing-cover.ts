@@ -11,6 +11,7 @@ import {
 } from "./listing-cover-search.ts";
 import { resolveRealisticCover } from "./realistic-covers-catalog.ts";
 import { type GeneratedCover, generateListingCover } from "./listing-cover-generation.ts";
+import { renderTitleCard } from "../../api-v1-images/lib/cover-title-card.ts";
 export { coverSearchContext } from "./listing-cover-search.ts";
 export { resolveRealisticCover } from "./realistic-covers-catalog.ts";
 
@@ -23,14 +24,26 @@ export interface CoverInput {
   excludeUrls?: string[];
   requireSubjectMatch?: boolean;
 }
+/**
+ * Provenance for a derived cover, stored in `posts.metadata.cover`.
+ *
+ * Deliberately flat: the column is heterogeneous JSONB (reference, generated
+ * and title-card records, plus legacy shapes) and readers are best-effort
+ * summaries with fallbacks. Tier-specific fields are optional; each
+ * variant's writer fills in what it knows:
+ *   reference  -> provider/model/query/matchScope + license fields
+ *   generated  -> provider/model/query/matchScope
+ *   title-card -> renderer (deterministic local render from title/description)
+ */
 export interface CoverProvenance {
-  kind: "reference" | "generated";
-  provider: "wikimedia-commons" | "zai" | "realistic-catalog";
-  model: string;
+  kind: "reference" | "generated" | "title-card";
+  provider?: "wikimedia-commons" | "zai" | "realistic-catalog";
+  renderer?: "local-png-v1";
+  model?: string;
   contextHash: string;
   matchedAt: string;
-  query: string;
-  matchScope: "subject" | "category";
+  query?: string;
+  matchScope?: "subject" | "category";
   locationNameVerified?: true;
   confidence?: number;
   sourcePageUrl?: string;
@@ -58,6 +71,8 @@ export interface CoverDependencies {
   download(url: string): Promise<Uint8Array>;
   store(path: string, bytes: Uint8Array, contentType: string): Promise<string>;
   verify(url: string): Promise<Uint8Array>;
+  /** Tier-3 floor renderer seam (tests); production uses renderTitleCard. */
+  render?(title: string, description: string): Uint8Array;
 }
 /**
  * An unmatched title is a client-actionable request problem (the caller can
@@ -186,6 +201,48 @@ export async function ensureListingCover(
       : undefined,
   };
 }
+async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
+  return [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Tier-3 floor: the deterministic local title card rendered from the
+ * listing's own title + description (cover-title-card.ts). Zero external
+ * calls, byte-stable for the same input. Stored owner-scoped and
+ * content-addressed, then read back and hash-verified exactly like the
+ * ladder's outputs. A floor failure propagates loudly: there is no silent
+ * path to a zero-image row.
+ */
+export async function titleCardFloor(
+  input: CoverInput,
+  userId: string,
+  store: (path: string, bytes: Uint8Array, contentType: string) => Promise<string>,
+  verify: (url: string) => Promise<Uint8Array>,
+  render: (title: string, description: string) => Uint8Array = renderTitleCard,
+): Promise<{ images: string[]; cover: CoverProvenance }> {
+  const bytes = render(input.title, input.description ?? "");
+  const format = rasterType(bytes);
+  const digest = await sha256Hex(bytes);
+  const path = `${userId}/title-cards/${digest}.${format}`;
+  const url = await store(path, bytes, `image/${format}`);
+  const readback = await verify(url);
+  if (await sha256Hex(readback) !== digest) {
+    throw new ServerError("Cover public readback verification failed");
+  }
+  return {
+    images: [url],
+    cover: {
+      kind: "title-card",
+      renderer: "local-png-v1",
+      contextHash: await sha256Hex(new TextEncoder().encode(coverSearchContext(input))),
+      matchedAt: new Date().toISOString(),
+      disclosure:
+        "Rendered locally from the listing title and description; not a photograph of the listed item",
+    },
+  };
+}
+
 export async function createListingCover(
   input: CoverInput,
   userId: string,
@@ -242,21 +299,38 @@ export async function createListingCover(
     excludeUrls,
   };
 
+  const store = overrides?.store ??
+    (async (path: string, bytes: Uint8Array, contentType: string) =>
+      (await uploadImage(supabase, "food-images", path, bytes, contentType)).publicUrl);
+  const verify = overrides?.verify ?? downloadImage;
+  // Capture before the catch: `if (overrides || ...) throw` narrows
+  // `overrides` to undefined on the floor path, so reading it there would
+  // not type-check.
+  const render = overrides?.render;
   try {
     return await ensureListingCover(distinctInput, userId, {
       quota: overrides?.quota ?? (() => checkRateLimit(userId, supabase)),
       search: overrides?.search ?? ((context) => searchListingReference(context)),
       generate: overrides?.generate ?? generateListingCover,
       download: overrides?.download ?? downloadImage,
-      store: overrides?.store ??
-        (async (path, bytes, contentType) =>
-          (await uploadImage(supabase, "food-images", path, bytes, contentType)).publicUrl),
-      verify: overrides?.verify ?? downloadImage,
+      store,
+      verify,
     });
   } catch (err) {
     if (overrides || input.requireSubjectMatch || err instanceof RateLimitError) {
       throw err;
     }
-    return await verifiedCatalogCover(input, excludeUrls);
+    try {
+      return await verifiedCatalogCover(input, excludeUrls, verify);
+    } catch {
+      // Tier-3 floor: the curated catalog only covers food/fridge listings
+      // with a subject-matched, readback-verified object; every other case
+      // (and every catalog failure) lands the deterministic title card
+      // rendered from the listing's own title + description. Contexts that
+      // reach here must persist >=1 image or fail loudly — never a
+      // client-actionable 400 for a missing cover, never a silent
+      // zero-image row.
+      return await titleCardFloor(input, userId, store, verify, render);
+    }
   }
 }

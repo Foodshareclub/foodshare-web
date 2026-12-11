@@ -19,9 +19,17 @@ import { ServerError, ValidationError } from "../_shared/errors.ts";
 import { type CoverEnsureDependencies } from "../api-v1-images/lib/cover-ensure.ts";
 import { renderTitleCard } from "../api-v1-images/lib/cover-title-card.ts";
 import { createProduct } from "../api-v1-products/lib/handlers/create-product.ts";
+import { updateProduct } from "../api-v1-products/lib/handlers/update-product.ts";
+import {
+  type CoverInput,
+  type CoverProvenance,
+  titleCardFloor,
+} from "../api-v1-products/lib/listing-cover.ts";
 import {
   type CreateProductBody,
   createProductSchema,
+  type ListQuery,
+  type UpdateProductBody,
   updateProductSchema,
 } from "../api-v1-products/lib/schemas.ts";
 
@@ -64,6 +72,110 @@ Deno.test("schema bounds: update allows empty for server cover generation, rejec
   assertEquals(update({ images: images(1) }).success, true);
   assertEquals(update({ images: images(3) }).success, true);
   assertEquals(update({ title: "Updated title" }).success, true);
+});
+
+// ---------------------------------------------------------------------------
+// Tier-3 floor — the title card shared by the update path
+// ---------------------------------------------------------------------------
+
+const floorInput: CoverInput = {
+  title: "Organic apples",
+  description: "Fresh apples from the garden",
+  postType: "food",
+  images: [],
+};
+
+function floorHarness(overrides: {
+  render?: (title: string, description: string) => Uint8Array;
+  store?: (path: string, bytes: Uint8Array, contentType: string) => Promise<string>;
+  verify?: (url: string) => Promise<Uint8Array>;
+} = {}) {
+  const stored = new Map<string, Uint8Array>();
+  const calls = { render: 0, store: [] as string[] };
+  const result = titleCardFloor(
+    floorInput,
+    OWNER,
+    overrides.store ?? ((path, bytes, _contentType) => {
+      calls.store.push(path);
+      const url = storedUrl(path);
+      stored.set(url, bytes);
+      return Promise.resolve(url);
+    }),
+    overrides.verify ?? ((url) => {
+      const bytes = stored.get(url);
+      return bytes ? Promise.resolve(bytes) : Promise.reject(new Error("readback 404"));
+    }),
+    overrides.render ?? ((title, description) => {
+      calls.render++;
+      return renderTitleCard(title, description);
+    }),
+  );
+  return { result, calls, stored };
+}
+
+Deno.test("floor: renders, stores and readback-verifies one image with title-card provenance", async () => {
+  const { result, calls, stored } = floorHarness();
+  const outcome = await result;
+  assertEquals(outcome.images.length, 1);
+  assertEquals(stored.has(outcome.images[0]), true);
+  assertEquals(calls.render, 1);
+  assertEquals(calls.store.length, 1);
+  assertEquals(calls.store[0].startsWith(`${OWNER}/title-cards/`), true);
+  assertEquals(outcome.cover.kind, "title-card");
+  assertEquals(outcome.cover.renderer, "local-png-v1");
+  assertEquals(outcome.cover.contextHash.length, 64);
+});
+
+Deno.test("floor: deterministic — the same listing yields the same content-addressed path", async () => {
+  const first = await floorHarness().result;
+  const second = await floorHarness().result;
+  assertEquals(first.images, second.images);
+});
+
+Deno.test("floor: the default renderer is the production title card, offline", async () => {
+  const stored = new Map<string, Uint8Array>();
+  const outcome = await titleCardFloor(
+    {
+      title: "Community fridge restock",
+      description: "Milk, bread, greens",
+      postType: "food",
+      images: [],
+    },
+    OWNER,
+    (path, bytes, _contentType) => {
+      const url = storedUrl(path);
+      stored.set(url, bytes);
+      return Promise.resolve(url);
+    },
+    (url) => Promise.resolve(stored.get(url) ?? new Uint8Array()),
+  );
+  assertEquals(outcome.images.length, 1);
+  assertEquals(stored.has(outcome.images[0]), true);
+  assertEquals(outcome.cover.kind, "title-card");
+});
+
+Deno.test("floor: a readback mismatch fails loudly", async () => {
+  const { result } = floorHarness({
+    verify: () => Promise.resolve(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])),
+  });
+  await assertRejects(() => result, ServerError);
+});
+
+Deno.test("floor: a broken renderer fails loudly and nothing is stored", async () => {
+  const { result, calls } = floorHarness({
+    render: () => {
+      throw new ServerError("renderer exploded");
+    },
+  });
+  await assertRejects(() => result, ServerError);
+  assertEquals(calls.store.length, 0);
+});
+
+Deno.test("floor: a store failure propagates — no silent zero-image path", async () => {
+  const { result } = floorHarness({
+    store: () => Promise.reject(new ServerError("storage unavailable")),
+  });
+  await assertRejects(() => result, ServerError);
 });
 
 // ---------------------------------------------------------------------------
@@ -362,4 +474,135 @@ Deno.test("create guarantee: all-dead images are replaced by one stored cover", 
     assertEquals(stored.has(inserts[0].images[0]), true);
     assertEquals(inserts[0].metadata.cover?.kind, "title-card");
   });
+});
+
+// ---------------------------------------------------------------------------
+// Update handler — clear-to-empty regenerates instead of emptying the row
+// ---------------------------------------------------------------------------
+
+interface UpdateRow {
+  id: number;
+  profile_id: string;
+  version: number;
+  post_type: string;
+  post_name: string;
+  post_description: string | null;
+  images: string[];
+  metadata: Record<string, unknown> | null;
+}
+
+const titleCardProvenance = (contextHash = "0".repeat(64)): CoverProvenance => ({
+  kind: "title-card",
+  renderer: "local-png-v1",
+  contextHash,
+  matchedAt: "2026-12-10T00:00:00.000Z",
+  disclosure: "Rendered locally from the listing title and description",
+});
+
+function mockUpdateContext(options: {
+  body?: Partial<UpdateProductBody>;
+  existing?: UpdateRow;
+  updateError?: { message: string } | null;
+} = {}) {
+  const existing: UpdateRow = options.existing ?? {
+    id: 42,
+    profile_id: OWNER,
+    version: 1,
+    post_type: "food",
+    post_name: "Organic apples",
+    post_description: "Fresh apples from the garden",
+    images: [ownImageUrl("old-a.jpg"), ownImageUrl("old-b.jpg")],
+    metadata: {},
+  };
+  const updates: Array<Record<string, unknown>> = [];
+  const supabase = {
+    from: (table: string) => {
+      if (table !== "posts") throw new Error(`Unexpected table: ${table}`);
+      return {
+        select: (_cols: string) => ({
+          eq: (_col: string, _val: unknown) => ({
+            maybeSingle: () => Promise.resolve({ data: existing, error: null }),
+          }),
+        }),
+      };
+    },
+  };
+  const rpcClient = {
+    from: (table: string) => {
+      if (table !== "posts") throw new Error(`Unexpected table: ${table}`);
+      return {
+        update: (payload: Record<string, unknown>) => {
+          updates.push(payload);
+          return {
+            eq: (_col1: string, _val1: unknown) => ({
+              eq: (_col2: string, _val2: unknown) => ({
+                eq: (_col3: string, _val3: unknown) => ({
+                  select: () => ({
+                    maybeSingle: () =>
+                      Promise.resolve({
+                        data: options.updateError ? null : {
+                          ...existing,
+                          ...payload,
+                          version: existing.version + 1,
+                        },
+                        error: options.updateError ?? null,
+                      }),
+                  }),
+                }),
+              }),
+            }),
+          };
+        },
+      };
+    },
+  };
+  const body: UpdateProductBody = { version: 1, images: [], ...options.body };
+  const ctx = {
+    request: new Request(`${STORAGE_ORIGIN}/functions/v1/api-v1-products?id=42`, { method: "PUT" }),
+    body,
+    query: { id: "42" },
+    userId: OWNER,
+    supabase,
+    rpcClient,
+    ctx: { requestId: "test-update" },
+    corsHeaders: {},
+  } as unknown as HandlerContext<UpdateProductBody, ListQuery>;
+  return { ctx, updates };
+}
+
+Deno.test("update guarantee: clearing images regenerates a cover instead of emptying the row", async () => {
+  const floorUrl = ownImageUrl("title-cards/xyz.png");
+  const seen: CoverInput[] = [];
+  const { ctx, updates } = mockUpdateContext();
+  const response = await updateProduct(ctx, {
+    createCover: async (input) => {
+      seen.push(input);
+      return { images: [floorUrl], cover: titleCardProvenance() };
+    },
+  });
+  assertEquals(response.status, 200);
+  assertEquals(updates.length, 1);
+  assertEquals(updates[0].images, [floorUrl]);
+  assertEquals(seen.length, 1);
+  assertEquals(seen[0].images, []);
+  assertEquals(seen[0].title, "Organic apples");
+  const metadata = updates[0].metadata as
+    | { cover?: { kind: string }; cover_image_archive?: string[] }
+    | undefined;
+  assertEquals(metadata?.cover?.kind, "title-card");
+  assertEquals(metadata?.cover_image_archive, [
+    ownImageUrl("old-a.jpg"),
+    ownImageUrl("old-b.jpg"),
+  ]);
+});
+
+Deno.test("update guarantee: a failed regeneration fails the update, nothing writes", async () => {
+  const { ctx, updates } = mockUpdateContext();
+  await assertRejects(() =>
+    updateProduct(ctx, {
+      createCover: async () => {
+        throw new ServerError("floor down");
+      },
+    }), ServerError);
+  assertEquals(updates.length, 0);
 });
