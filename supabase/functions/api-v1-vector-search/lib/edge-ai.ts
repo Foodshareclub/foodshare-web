@@ -16,17 +16,13 @@ export {
 } from "../../_shared/edge-ai.ts";
 
 export function getZaiKey(): string {
-  return getSecretSync("ZAI_API_KEY") || Deno.env.get("ZAI_API_KEY") || "";
+  return getSecretSync("ZAI_API_KEY") || "";
 }
 
 export function getGroqKey(): string {
-  return getSecretSync("GROQ_API_KEY") || Deno.env.get("GROQ_API_KEY") || "";
+  return getSecretSync("GROQ_API_KEY") || "";
 }
 
 export function getHfKey(): string {
-  return (
-    getSecretSync("HUGGINGFACE_ACCESS_TOKEN") ||
-    Deno.env.get("HUGGINGFACE_ACCESS_TOKEN") ||
-    ""
-  );
+  return getSecretSync("HUGGINGFACE_ACCESS_TOKEN") || "";
 }

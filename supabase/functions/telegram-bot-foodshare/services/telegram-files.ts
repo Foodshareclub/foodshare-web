@@ -5,8 +5,7 @@
 import { logger } from "../../_shared/logger.ts";
 import { getSecret, getSecretSync } from "../../_shared/vault.ts";
 
-const getTelegramBotToken = () =>
-  getSecretSync("TELEGRAM_BOT_TOKEN") || Deno.env.get("TELEGRAM_BOT_TOKEN");
+const getTelegramBotToken = () => getSecretSync("TELEGRAM_BOT_TOKEN");
 
 /**
  * Download a file from Telegram and upload to Supabase Storage with retry logic

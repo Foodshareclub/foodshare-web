@@ -72,7 +72,6 @@ export class ResendProvider implements EmailProvider {
     this.config = {
       apiKey: config.apiKey || getSecretSync("RESEND_API_KEY") || "",
       fromEmail: config.fromEmail || getSecretSync("EMAIL_FROM") ||
-        Deno.env.get("EMAIL_FROM") ||
         "contact@foodshare.club",
       fromName: config.fromName || getSecretSync("EMAIL_FROM_NAME") ||
         "FoodShare",

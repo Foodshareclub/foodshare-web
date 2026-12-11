@@ -42,8 +42,7 @@ export function setTelegramBotToken(token: string): void {
  */
 function getTelegramApiUrl(): string {
   let token = _telegramBotToken || getSecretSync("TELEGRAM_BOT_TOKEN") ||
-    Deno.env.get("TELEGRAM_BOT_TOKEN") || getSecretSync("BOT_TOKEN") ||
-    Deno.env.get("BOT_TOKEN");
+    getSecretSync("BOT_TOKEN");
   token = token?.trim();
   if (!token) {
     throw new Error(

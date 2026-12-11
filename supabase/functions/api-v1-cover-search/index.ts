@@ -24,7 +24,7 @@ Deno.serve(createAPIHandler({
             status: "healthy",
             source: "wikimedia-commons",
             imageGeneration: false,
-            aiConfigured: Boolean(getSecretSync("GROQ_API_KEY") || Deno.env.get("GROQ_API_KEY")),
+            aiConfigured: Boolean(getSecretSync("GROQ_API_KEY")),
           }, ctx),
         ),
     },

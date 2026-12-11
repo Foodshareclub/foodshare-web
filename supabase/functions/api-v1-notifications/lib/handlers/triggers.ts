@@ -30,7 +30,7 @@ import { getSecretSync } from "../../../_shared/vault.ts";
 // Configuration
 // =============================================================================
 
-const getAdminChatId = () => getSecretSync("ADMIN_CHAT_ID") || Deno.env.get("ADMIN_CHAT_ID") || "";
+const getAdminChatId = () => getSecretSync("ADMIN_CHAT_ID") || "";
 const channelUsername = "@foodshare_club";
 const getChannelThreadId = () => Deno.env.get("CHANNEL_THREAD_ID");
 const getAppUrl = () =>
@@ -48,7 +48,7 @@ const getAppUrl = () =>
  */
 function missingTelegramConfig(): string | null {
   if (!getAdminChatId()) return "ADMIN_CHAT_ID is not configured";
-  if (!(getSecretSync("TELEGRAM_BOT_TOKEN") || Deno.env.get("TELEGRAM_BOT_TOKEN"))) {
+  if (!getSecretSync("TELEGRAM_BOT_TOKEN")) {
     return "TELEGRAM_BOT_TOKEN is not configured";
   }
   return null;

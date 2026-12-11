@@ -160,8 +160,7 @@ export interface EmailServiceConfig {
 // ============================================================================
 
 export const DEFAULT_EMAIL_CONFIG: EmailServiceConfig = {
-  defaultFromEmail: getSecretSync("EMAIL_FROM") || Deno.env.get("EMAIL_FROM") ||
-    "contact@foodshare.club",
+  defaultFromEmail: getSecretSync("EMAIL_FROM") || "contact@foodshare.club",
   defaultFromName: "FoodShare",
   providerPriority: {
     // AWS SES first: it is the provider with production access and a verified foodshare.club

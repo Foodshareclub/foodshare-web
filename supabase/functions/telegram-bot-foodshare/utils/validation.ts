@@ -80,8 +80,7 @@ export function validateImageUrl(url: string): boolean {
     // Check if it's a Supabase Storage URL
     const supabaseHost = (() => {
       try {
-        return new URL(getSecretSync("SUPABASE_URL") || Deno.env.get("SUPABASE_URL") || "")
-          .hostname;
+        return new URL(getSecretSync("SUPABASE_URL") || "").hostname;
       } catch {
         return Deno.env.get("API_DOMAIN") || "api.foodshare.club";
       }

@@ -44,8 +44,7 @@ export const getSupabaseUrl = () => optionalEnv("SUPABASE_URL", "");
 export const getSupabaseServiceRoleKey = () => optionalEnv("SUPABASE_SERVICE_ROLE_KEY", "");
 
 // Optional webhook secret for security (recommended in production)
-export const getWebhookSecret = () =>
-  getSecretSync("TELEGRAM_WEBHOOK_SECRET") || Deno.env.get("TELEGRAM_WEBHOOK_SECRET");
+export const getWebhookSecret = () => getSecretSync("TELEGRAM_WEBHOOK_SECRET");
 
 // Bot username for detecting mentions in group chats (without @)
 export const getBotUsername = () =>

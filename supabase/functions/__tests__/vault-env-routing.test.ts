@@ -4,8 +4,9 @@ import { VAULT_PRELOAD_NAMES } from "../_shared/vault-secret-names.ts";
 /**
  * F-021: a secret that lives in Vault must not be resolved by a bare
  * `Deno.env.get("NAME")` or `Deno.env["NAME"]`. It must go through
- * `getSecret()` or `getSecretSync()` first, with the environment kept only as
- * the fallback tail. Two sites are documented exceptions:
+ * `getSecret()` or `getSecretSync()` first. `getSecretSync()` already falls
+ * back to the environment, so a same-name `Deno.env.get` after it is redundant
+ * and rejected by `findRedundantSyncTails`. Two sites are documented exceptions:
  *
  * - `_shared/supabase.ts` builds the service-role client that the Vault RPC
  *   itself runs through, so it cannot resolve its own URL and key through
@@ -60,6 +61,16 @@ interface DirectRead {
   name: string;
 }
 
+interface RedundantTail {
+  path: string;
+  line: number;
+  name: string;
+}
+
+/** A same-name environment read after getSecretSync, which already falls back. */
+const REDUNDANT_SYNC_TAIL =
+  /\(?\s*getSecretSync\(\s*["'`]([A-Z][A-Z0-9_]*)["'`]\s*\)\s*\)?\s*(?:\|\||\?\?)\s*\(?\s*Deno\.env\.get\(\s*["'`]\1["'`](?:\s+as\s+const)?\s*\)\s*!?\s*\)?/g;
+
 /** Keep newlines and offsets stable, but drop comment text. */
 function blankComments(source: string): string {
   return source
@@ -77,10 +88,12 @@ function statementAround(source: string, index: number): { start: number; text: 
 
 /**
  * A direct read is a literal `Deno.env` read of a Vault name that is not
- * preceded, in the same statement, by a Vault lookup for that name. The
- * fallback tails (`getSecretSync("X") || Deno.env.get("X")`) are allowed, as
- * is the one legacy alias `BOT_TOKEN` -> `TELEGRAM_BOT_TOKEN`, while a bare read
- * or a lookup for another name is not.
+ * preceded, in the same statement, by a Vault lookup for that name. A fallback
+ * tail (`getSecretSync("X") || Deno.env.get("X")`) still counts as Vault-first
+ * for this scan, but it is redundant and rejected separately by
+ * `findRedundantSyncTails`. The one legacy alias `BOT_TOKEN` ->
+ * `TELEGRAM_BOT_TOKEN` is allowed, while a bare read or a lookup for another
+ * name is not.
  */
 export function findDirectReads(files: readonly SourceFile[]): DirectRead[] {
   const violations: DirectRead[] = [];
@@ -111,6 +124,31 @@ export function findDirectReads(files: readonly SourceFile[]): DirectRead[] {
           name,
         });
       }
+    }
+  }
+  return violations;
+}
+
+/**
+ * Find a repeated environment fallback after getSecretSync. The function
+ * already returns the environment value when the Vault value is absent, so the
+ * extra read is dead code and hides which lookup owns the fallback.
+ */
+export function findRedundantSyncTails(files: readonly SourceFile[]): RedundantTail[] {
+  const violations: RedundantTail[] = [];
+  for (const { path, source } of files) {
+    if (path === AUDITED_FALLBACK) continue;
+    const code = blankComments(source);
+    REDUNDANT_SYNC_TAIL.lastIndex = 0;
+    for (const match of code.matchAll(REDUNDANT_SYNC_TAIL)) {
+      // getSecretSync deliberately returns undefined for R2_ names, so their
+      // environment tail is the only fallback and is not redundant.
+      if (match[1].startsWith("R2_")) continue;
+      violations.push({
+        path,
+        line: code.slice(0, match.index).split("\n").length,
+        name: match[1],
+      });
     }
   }
   return violations;
@@ -178,6 +216,8 @@ Deno.test("the direct-read scan catches every bare literal Vault read", () => {
   }]);
   assertEquals(wrongName.length, 1);
 
+  // F-021 still treats the tail as Vault-first; the redundancy scan below
+  // rejects it because getSecretSync already performs that fallback.
   const tail = findDirectReads([{
     path: "api-v1-test/index.ts",
     source: 'const key = getSecretSync("GROQ_API_KEY") || Deno.env.get("GROQ_API_KEY") || "";',
@@ -198,8 +238,50 @@ Deno.test("the direct-read scan catches every bare literal Vault read", () => {
   assertEquals(authDocumented, []);
 });
 
+Deno.test("the redundancy scan catches only a same-name getSecretSync tail", () => {
+  const same = findRedundantSyncTails([{
+    path: "api-v1-test/index.ts",
+    source: 'const key = getSecretSync("GROQ_API_KEY") ||\n  Deno.env.get("GROQ_API_KEY") || "";',
+  }]);
+  assertEquals(same.map((tail) => tail.name), ["GROQ_API_KEY"]);
+
+  const nullish = findRedundantSyncTails([{
+    path: "api-v1-test/index.ts",
+    source:
+      'const key = (getSecretSync(`GROQ_API_KEY`)) ?? (Deno.env.get("GROQ_API_KEY" as const))!;',
+  }]);
+  assertEquals(nullish.map((tail) => tail.name), ["GROQ_API_KEY"]);
+
+  const r2 = findRedundantSyncTails([{
+    path: "api-v1-test/index.ts",
+    source: 'const key = getSecretSync("R2_ACCESS_KEY_ID") || Deno.env.get("R2_ACCESS_KEY_ID");',
+  }]);
+  assertEquals(r2, []);
+
+  const alias = findRedundantSyncTails([{
+    path: "api-v1-test/index.ts",
+    source: 'const token = getSecretSync("TELEGRAM_BOT_TOKEN") || Deno.env.get("BOT_TOKEN");',
+  }]);
+  assertEquals(alias, []);
+
+  const asyncRead = findRedundantSyncTails([{
+    path: "api-v1-test/index.ts",
+    source: 'const key = (await getSecret("GROQ_API_KEY")) || Deno.env.get("GROQ_API_KEY");',
+  }]);
+  assertEquals(asyncRead, []);
+});
+
 Deno.test("every production Vault name is Vault-first or a documented exception", async () => {
   const files = await collectProductionFiles(PRODUCTION_ROOT);
   assertEquals(files.length > 100, true, "the production scan found too few files");
   assertEquals(findDirectReads(files), []);
+});
+
+Deno.test("no production file repeats the environment fallback after getSecretSync", async () => {
+  const files = await collectProductionFiles(PRODUCTION_ROOT);
+  assertEquals(
+    findRedundantSyncTails(files),
+    [],
+    "Remove the Deno.env.get tail: getSecretSync already falls back to the environment.",
+  );
 });

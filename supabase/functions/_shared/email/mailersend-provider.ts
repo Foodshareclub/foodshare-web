@@ -62,8 +62,7 @@ export class MailerSendProvider implements EmailProvider {
     this.config = {
       apiKey: config.apiKey || getSecretSync("MAILERSEND_API_KEY") || "",
       fromEmail: config.fromEmail || getSecretSync("MAILERSEND_SENDER_EMAIL") ||
-        getSecretSync("EMAIL_FROM") || Deno.env.get("EMAIL_FROM") ||
-        "contact@foodshare.club",
+        getSecretSync("EMAIL_FROM") || "contact@foodshare.club",
       fromName: config.fromName || getSecretSync("MAILERSEND_SENDER_NAME") ||
         "FoodShare",
     };

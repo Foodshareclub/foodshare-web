@@ -9,12 +9,9 @@ import { getSecretSync } from "../../_shared/vault.ts";
 
 export const VERSION = "1.0.0";
 
-export const getGroqKey = () => getSecretSync("GROQ_API_KEY") || Deno.env.get("GROQ_API_KEY") || "";
-export const getZaiKey = () => getSecretSync("ZAI_API_KEY") || Deno.env.get("ZAI_API_KEY") || "";
-export const getHfKey = () =>
-  getSecretSync("HUGGINGFACE_ACCESS_TOKEN") ||
-  Deno.env.get("HUGGINGFACE_ACCESS_TOKEN") ||
-  "";
+export const getGroqKey = () => getSecretSync("GROQ_API_KEY") || "";
+export const getZaiKey = () => getSecretSync("ZAI_API_KEY") || "";
+export const getHfKey = () => getSecretSync("HUGGINGFACE_ACCESS_TOKEN") || "";
 
 export const HF_CACHE_TTL = 3600000; // 1 hour
 export const MAX_INFERENCE_CACHE_SIZE = 200;

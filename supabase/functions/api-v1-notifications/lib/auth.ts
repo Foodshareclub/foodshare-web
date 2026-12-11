@@ -18,10 +18,8 @@ import { logger } from "../../_shared/logger.ts";
 import { getSecret, getSecretSync } from "../../_shared/vault.ts";
 import { timingSafeEqual } from "../../_shared/utils.ts";
 
-const getSupabaseUrl = () => getSecretSync("SUPABASE_URL") || Deno.env.get("SUPABASE_URL")!;
-const getSupabaseServiceRoleKey = () =>
-  getSecretSync("SUPABASE_SERVICE_ROLE_KEY") ||
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const getSupabaseUrl = () => getSecretSync("SUPABASE_URL")!;
+const getSupabaseServiceRoleKey = () => getSecretSync("SUPABASE_SERVICE_ROLE_KEY")!;
 const getSupabaseAnonKey = () => Deno.env.get("SUPABASE_ANON_KEY")!;
 
 // Webhook secrets

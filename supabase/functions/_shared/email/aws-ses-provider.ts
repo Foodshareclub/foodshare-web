@@ -78,8 +78,7 @@ export class AWSSESProvider implements EmailProvider {
         "",
       fromEmail: config.fromEmail ||
         getSecretSync("AWS_SES_FROM_EMAIL") ||
-        getSecretSync("EMAIL_FROM") ||
-        Deno.env.get("EMAIL_FROM") || "contact@foodshare.club",
+        getSecretSync("EMAIL_FROM") || "contact@foodshare.club",
       fromName: config.fromName ||
         getSecretSync("AWS_SES_FROM_NAME") ||
         getSecretSync("EMAIL_FROM_NAME") ||
