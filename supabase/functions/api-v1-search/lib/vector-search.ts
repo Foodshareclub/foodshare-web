@@ -4,6 +4,7 @@
 
 import { logger } from "../../_shared/logger.ts";
 import { AppError, ValidationError } from "../../_shared/errors.ts";
+import { getSecret } from "../../_shared/vault.ts";
 import { generateEmbedding, generateEmbeddings } from "../../_shared/embeddings.ts";
 import { slugify } from "../../_shared/utils.ts";
 import {
@@ -397,7 +398,8 @@ export async function verifyWebhookSignature(
   request: Request,
   rawBody: string,
 ): Promise<boolean> {
-  const webhookSecret = Deno.env.get("WEBHOOK_SECRET");
+  const webhookSecret = (await getSecret("WEBHOOK_SECRET")) ||
+    Deno.env.get("WEBHOOK_SECRET");
   if (!webhookSecret) {
     // Fail closed. Returning true here made the index route an anonymous
     // write path: any caller could delete or overwrite post vectors the

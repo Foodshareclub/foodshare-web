@@ -8,6 +8,7 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import type { HandlerContext } from "../_shared/api-handler.ts";
 import {
+  ConflictError,
   DatabaseError,
   ForbiddenError,
   NotFoundError,
@@ -210,11 +211,58 @@ Deno.test("fetchableCandidate: https public image URLs pass; SSRF targets are re
 Deno.test("placeholder and ladder-floor classification", () => {
   assertEquals(isPlaceholderLike(PLACEHOLDER), true);
   assertEquals(isPlaceholderLike("https://cdn.foodshare.club/PLACEHOLDER-foodbank.png"), true);
+  assertEquals(
+    isPlaceholderLike(
+      "https://api.foodshare.club/storage/v1/object/public/assets/listing-reference/894dde9782bab60c989c760adbcd15be6eb0ad8f65e2969d1a3e1f6c27ee9166/fridge.jpg?v=1",
+    ),
+    true,
+  );
+  assertEquals(
+    isPlaceholderLike(
+      "https://api.foodshare.club/storage/v1/object/public/assets/listing-reference/90786a0e89ada832fb6dda81264181f822f404f4078709abf1b647ea271d651f/foodbank.jpg",
+    ),
+    true,
+  );
   assertEquals(isPlaceholderLike("https://example.org/photos/fridge.jpg"), false);
+  assertEquals(
+    isPlaceholderLike("https://api.foodshare.club/storage/v1/object/public/assets/fridge_pic.png"),
+    true,
+  );
+  assertEquals(isPlaceholderLike("https://example.org/photos/fridge_pic.png"), false);
   assertEquals(isLadderFloor(`${STORED_BASE}/${OWNER}/cover-ensure/abc.png`), true);
   assertEquals(isLadderFloor(`${STORED_BASE}/${OWNER}/place-cover/abc.jpg`), true);
   assertEquals(isLadderFloor(`${STORED_BASE}/${OWNER}/reference-covers/abc.jpg`), true);
   assertEquals(isLadderFloor("https://example.org/photos/fridge.jpg"), false);
+});
+
+Deno.test("place-cover persistence rejects a stale listing revision", async () => {
+  const filters: Record<string, unknown> = {};
+  const query = {
+    update() {
+      return this;
+    },
+    eq(column: string, value: unknown) {
+      filters[column] = value;
+      return this;
+    },
+    is(column: string, value: unknown) {
+      filters[column] = value;
+      return this;
+    },
+    select() {
+      return this;
+    },
+    maybeSingle() {
+      return Promise.resolve({ data: null, error: null });
+    },
+  };
+  const deps = defaultPlaceCoverDependencies({ from: () => query }, "test", 3);
+  await assertRejects(
+    () => deps.updateCover(7, [], {}),
+    ConflictError,
+    "Listing changed during cover processing",
+  );
+  assertEquals(filters, { id: 7, version: 3, is_active: true, deleted_at: null });
 });
 
 Deno.test("domainTieBasis: own-website, host-listing-photo, and serp-verified evidence", () => {
@@ -925,7 +973,7 @@ Deno.test("place-cover: fell-through response carries tier, reason, and floor pr
 });
 
 Deno.test("place-cover: production fetchBytes rejects SSRF targets before download", async () => {
-  const deps = defaultPlaceCoverDependencies({} as never, "test");
+  const deps = defaultPlaceCoverDependencies({} as never, "test", 1);
   await assertRejects(
     () => deps.fetchBytes("https://169.254.169.254/latest/meta-data/"),
     ValidationError,
@@ -1006,7 +1054,7 @@ Deno.test("production crawl: a1 runs first and fails closed; SERP stays uncalled
       SUPABASE_URL: "https://api.foodshare.club",
       SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY,
     }, async () => {
-      const deps = defaultPlaceCoverDependencies({} as never, "test");
+      const deps = defaultPlaceCoverDependencies({} as never, "test", 1);
       const result = await deps.crawl({
         name: "Parnell Community Fridge",
         post_type: "fridge",
@@ -1032,7 +1080,7 @@ Deno.test("production crawl: a2 SERP is gated off without the operator's source 
       SUPABASE_URL: "https://api.foodshare.club",
       SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY,
     }, async () => {
-      const deps = defaultPlaceCoverDependencies({} as never, "test");
+      const deps = defaultPlaceCoverDependencies({} as never, "test", 1);
       const result = await deps.crawl({
         name: "Parnell Community Fridge",
         post_type: "fridge",
@@ -1071,7 +1119,7 @@ Deno.test("production crawl: a2 SERP runs only when ALLOW_SERP_FALLBACK=true, af
       SUPABASE_URL: "https://api.foodshare.club",
       SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY,
     }, async () => {
-      const deps = defaultPlaceCoverDependencies({} as never, "test");
+      const deps = defaultPlaceCoverDependencies({} as never, "test", 1);
       const result = await deps.crawl({
         name: "Parnell Community Fridge",
         post_type: "fridge",
@@ -1094,7 +1142,7 @@ Deno.test("production fetchBytes: http scheme is rejected before any fetch", asy
     throw new Error(`unexpected fetch: ${url}`);
   });
   try {
-    const deps = defaultPlaceCoverDependencies({} as never, "test");
+    const deps = defaultPlaceCoverDependencies({} as never, "test", 1);
     await assertRejects(
       () => deps.fetchBytes("http://img.example/f.jpg"),
       ValidationError,
@@ -1112,7 +1160,7 @@ Deno.test("production fetchBytes: an empty resolution fails closed before any fe
     throw new Error(`unexpected fetch: ${url}`);
   });
   try {
-    const deps = defaultPlaceCoverDependencies({} as never, "test");
+    const deps = defaultPlaceCoverDependencies({} as never, "test", 1);
     await assertRejects(
       () => deps.fetchBytes(IMG_URL),
       ValidationError,
@@ -1130,7 +1178,7 @@ Deno.test("production fetchBytes: a private resolution is rejected before downlo
     throw new Error(`unexpected fetch: ${url}`);
   });
   try {
-    const deps = defaultPlaceCoverDependencies({} as never, "test");
+    const deps = defaultPlaceCoverDependencies({} as never, "test", 1);
     await assertRejects(
       () => deps.fetchBytes(IMG_URL),
       ValidationError,

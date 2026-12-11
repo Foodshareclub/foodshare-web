@@ -51,6 +51,7 @@
 import type { HandlerContext } from "../../_shared/api-handler.ts";
 import { ok } from "../../_shared/api-handler.ts";
 import {
+  ConflictError,
   DatabaseError,
   NotFoundError,
   ServerError,
@@ -232,9 +233,18 @@ export interface PlaceCoverDependencies {
 // Guards and helpers
 // ---------------------------------------------------------------------------
 
-/** Stored placeholder URLs (the sweep's `images[0] LIKE /placeholder%`). */
+// The legacy backfill copied these category images into public storage.
+const LEGACY_CATEGORY_COVER_PATHS = [
+  "/assets/listing-reference/894dde9782bab60c989c760adbcd15be6eb0ad8f65e2969d1a3e1f6c27ee9166/fridge.jpg",
+  "/assets/listing-reference/90786a0e89ada832fb6dda81264181f822f404f4078709abf1b647ea271d651f/foodbank.jpg",
+  "/assets/fridge_pic.png",
+];
+
+/** Recognize both the original placeholders and their stored copies. */
 export function isPlaceholderLike(url: string): boolean {
-  return /placeholder/i.test(url);
+  const path = url.split(/[?#]/, 1)[0];
+  return /placeholder/i.test(path) ||
+    LEGACY_CATEGORY_COVER_PATHS.some((cover) => path.endsWith(cover));
 }
 
 /** Covers produced by the guarantee ladders — transient floors, upgradeable. */
@@ -324,8 +334,13 @@ async function persistCover(
   provenance: ImageProvenance,
   deps: PlaceCoverDependencies,
 ): Promise<void> {
-  const metadata: Json = { ...metadataObject(listing.metadata), image_provenance: provenance };
-  await deps.updateCover(listing.id, images, metadata);
+  const metadata = { ...metadataObject(listing.metadata) };
+  delete metadata.cover;
+  await deps.updateCover(listing.id, images, {
+    ...metadata,
+    ...(provenance.status === "fell-through" ? { cover: provenance.cover } : {}),
+    image_provenance: provenance,
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -512,6 +527,7 @@ export function defaultPlaceCoverDependencies(
   // deno-lint-ignore no-explicit-any
   supabase: any,
   requestId: string,
+  listingVersion: number,
 ): PlaceCoverDependencies {
   const ladderDeps = defaultCoverEnsureDependencies(supabase, requestId);
   // Resolved-IP SSRF gate + rebinding-proof pinned fetch (t_a199d39d):
@@ -582,13 +598,17 @@ export function defaultPlaceCoverDependencies(
       return probeImageUrl(url);
     },
     updateCover: async (listingId, images, metadata) => {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("posts")
         .update({ images, metadata })
         .eq("id", listingId)
+        .eq("version", listingVersion)
+        .eq("is_active", true)
+        .is("deleted_at", null)
         .select("id")
-        .single();
+        .maybeSingle();
       if (error) throw new DatabaseError(`Failed to persist cover: ${error.message}`);
+      if (!data) throw new ConflictError("Listing changed during cover processing");
     },
     now: Date.now,
   };
@@ -614,7 +634,7 @@ export async function handlePlaceCover(
   const { data: listing, error } = await ctx.supabase
     .from("posts")
     .select(
-      "id, profile_id, post_name, post_description, post_type, images, metadata, website, post_address, fridge_id, is_active",
+      "id, profile_id, post_name, post_description, post_type, images, metadata, website, post_address, fridge_id, is_active, version",
     )
     .eq("id", listingId)
     .is("deleted_at", null)
@@ -636,7 +656,8 @@ export async function handlePlaceCover(
     }, ctx);
   }
 
-  const dependencies = deps ?? defaultPlaceCoverDependencies(ctx.supabase, requestId);
+  const dependencies = deps ??
+    defaultPlaceCoverDependencies(ctx.supabase, requestId, listing.version);
   const images = listing.images ?? [];
   const first = images[0];
   // Tier 1: a stored live real photo wins — never overwrite a user's cover.

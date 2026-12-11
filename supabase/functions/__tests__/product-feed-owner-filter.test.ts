@@ -21,7 +21,7 @@ const rows = [viewer, otherOwner].map((owner, index) => ({
   created_at: "2026-10-12T00:00:00Z",
 }));
 
-function database() {
+function database(listings = rows) {
   const ownerFilters: unknown[] = [];
   const nearbyRadii: unknown[] = [];
   const client = {
@@ -36,7 +36,7 @@ function database() {
     },
     from(table: string) {
       assertEquals(table, "posts_with_location");
-      let selected = [...rows];
+      let selected = [...listings];
       const builder = {
         select() {
           return builder;
@@ -46,6 +46,10 @@ function database() {
         },
         limit(limit: number) {
           selected = selected.slice(0, limit);
+          return builder;
+        },
+        range(start: number, end: number) {
+          selected = selected.slice(start, end + 1);
           return builder;
         },
         in(_column: string, ids: number[]) {
@@ -158,4 +162,38 @@ Deno.test("nearby food requests honor the radius above 100 km on both feed endpo
   await listProducts(context(db.client, viewer, query));
   await getFeed(context(db.client, viewer, query));
   assertEquals(db.nearbyRadii, [160_000, 160_000]);
+});
+
+Deno.test("a nearby refresh re-reads the database and updates the local result cache", async () => {
+  cache.clear();
+  const db = database();
+  const query = listQuerySchema.parse({ lat: "38", lng: "-121", postType: "food", radiusKm: "5" });
+  const ctx = context(db.client, null, query);
+  await listProducts(ctx);
+  await listProducts(ctx);
+  assertEquals(db.nearbyRadii, [5_000]);
+
+  const refresh = await listProducts({
+    ...ctx,
+    headers: new Headers({ "Cache-Control": "no-cache" }),
+  });
+  assertEquals(refresh.headers.get("Cache-Control"), "private, no-store");
+  await listProducts(ctx);
+  assertEquals(db.nearbyRadii, [5_000, 5_000]);
+  cache.clear();
+});
+
+Deno.test("pantry directory offsets return the next rows without a location", async () => {
+  const db = database(rows.map((row) => ({ ...row, post_type: "pantry" })));
+  for (const offset of [0, 1]) {
+    const query = listQuerySchema.parse({
+      limit: "1",
+      offset: String(offset),
+      postType: "pantry",
+    });
+    const response = await listProducts(context(db.client, null, query));
+    const { data, pagination } = await response.json();
+    assertEquals(data.map((row: { id: number }) => row.id), [rows[offset].id]);
+    assertEquals(pagination.hasMore, offset === 0);
+  }
 });

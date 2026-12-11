@@ -710,7 +710,11 @@ Deno.test("enrichListing: own-site replacement archives the displaced full-galle
   const { result, captured } = await runEnrich(
     enrichPost({
       images,
-      metadata: { owner_note: "keep", cover_image_archive: [archived, images[0]] },
+      metadata: {
+        owner_note: "keep",
+        cover: { kind: "title-card" },
+        cover_image_archive: [archived, images[0]],
+      },
     }),
     FRIDGE_ROW,
   );
@@ -720,6 +724,7 @@ Deno.test("enrichListing: own-site replacement archives the displaced full-galle
   const metadata = update.metadata as Record<string, unknown>;
   assertEquals(metadata.cover_image_archive, [archived, ...images]);
   assertEquals(metadata.owner_note, "keep");
+  assertEquals(metadata.cover, undefined);
 });
 
 Deno.test("enrichListing: a wrong-facility verdict never places (orchestrator-level crux)", async () => {

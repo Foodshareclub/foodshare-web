@@ -86,6 +86,7 @@ export async function sendApns(
           url: deepLinkUrl,
           deepLink: payload.deepLink,
           ...payload.data,
+          recipient_profile_id: device.profile_id,
         };
 
         if (payload.image) {

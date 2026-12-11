@@ -29,6 +29,13 @@ export async function listProducts(
   // ultimately rejects it or treats it as anonymous. The edge bypass rule
   // matches the header; the origin uses the same signal here.
   const carriesAuthHeader = Boolean(ctx.headers?.get("authorization"));
+  const refreshRequested = ctx.headers?.get("cache-control")?.split(",").some((directive) => {
+    const value = directive.trim().toLowerCase();
+    return value === "no-cache" || value === "max-age=0";
+  });
+  const responseCache = authUserId || carriesAuthHeader || refreshRequested
+    ? undefined
+    : PUBLIC_LIST_CACHE;
 
   // The validated query identifies the public listing owner to filter by.
   // Authentication separately determines coordinate privacy; an owner filter
@@ -42,7 +49,7 @@ export async function listProducts(
     nextCursor: string | null;
     limit: number;
   }
-  const cached = cache.get<CachedListResult>(cacheKey);
+  const cached = refreshRequested ? undefined : cache.get<CachedListResult>(cacheKey);
   if (cached) {
     const fuzzedCachedItems = fuzzProductListCoordinates(
       cached.items,
@@ -53,7 +60,7 @@ export async function listProducts(
       limit: cached.limit,
       total: cached.total,
       nextCursor: cached.nextCursor,
-    }, authUserId || carriesAuthHeader ? undefined : PUBLIC_LIST_CACHE);
+    }, responseCache);
   }
 
   const limit = normalizeLimit(parseIntSafe(query.limit, 20));
@@ -67,6 +74,11 @@ export async function listProducts(
     MAX_NEARBY_RADIUS_KM,
     10,
   );
+
+  // The iOS directory uses offsets when browsing pantries without a location.
+  const directoryOffset = postType === "pantry" && lat === undefined && !query.cursor
+    ? Math.max(0, Math.min(100_000, parseIntSafe(query.offset, 0)))
+    : 0;
 
   let dbQuery;
   let isDistanceSorted = false;
@@ -99,8 +111,10 @@ export async function listProducts(
       .select("*", { count: "exact" })
       .eq("is_active", true)
       .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(limit + 1);
+      .order("id", { ascending: false });
+    dbQuery = directoryOffset > 0
+      ? dbQuery.range(directoryOffset, directoryOffset + limit)
+      : dbQuery.limit(limit + 1);
 
     if (postType) {
       dbQuery = dbQuery.eq("post_type", postType);
@@ -167,6 +181,6 @@ export async function listProducts(
       total: count || resultItems.length,
       nextCursor,
     },
-    authUserId || carriesAuthHeader ? undefined : PUBLIC_LIST_CACHE,
+    responseCache,
   );
 }

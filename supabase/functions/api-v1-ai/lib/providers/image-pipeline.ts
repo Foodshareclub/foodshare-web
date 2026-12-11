@@ -1396,8 +1396,10 @@ export async function enrichListing(
       // Update the post: set images[0] + provenance
       const existingImages = post.images && post.images.length > 0 ? post.images : [];
       const newImages = [imageUrl, ...existingImages.slice(0, 2)]; // keep max 3
+      const metadata = { ...post.metadata };
+      delete metadata.cover;
       const newMetadata = {
-        ...(post.metadata || {}),
+        ...metadata,
         cover_image_archive: coverImageArchive,
         image_provenance: {
           source_url: verifiedUrl,
