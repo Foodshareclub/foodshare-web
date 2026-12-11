@@ -97,13 +97,14 @@ export function ForumPostCard({ post, onMouseEnter, onMouseLeave, index = 0 }: F
     imageUrl: post.forum_post_image,
   });
 
-  const plainExcerpt = post.forum_post_description
+  const cleanedText = post.forum_post_description
     ? post.forum_post_description
         .replace(/<[^>]*>/g, " ")
+        .replace(/\uFFFD+/g, "")
         .replace(/\s+/g, " ")
         .trim()
-        .slice(0, 200)
     : "";
+  const plainExcerpt = Array.from(cleanedText).slice(0, 200).join("");
 
   return (
     <div

@@ -124,9 +124,17 @@ const CONNECT_SRC = [
   "https://appleid.cdn-apple.com",
   // Google Analytics (env-gated, but the <Script> tag renders unconditionally).
   "https://www.googletagmanager.com",
+  // Cloudflare Web Analytics beacon auto-injected at the edge proxy.
+  "https://cloudflareinsights.com",
 ];
 
-const SCRIPT_SRC = ["'self'", "'unsafe-inline'", "https://www.googletagmanager.com", "https://appleid.cdn-apple.com"];
+const SCRIPT_SRC = [
+  "'self'",
+  "'unsafe-inline'",
+  "https://www.googletagmanager.com",
+  "https://appleid.cdn-apple.com",
+  "https://static.cloudflareinsights.com",
+];
 
 /**
  * Build the policy string. Directives are joined with "; " and values with " ".

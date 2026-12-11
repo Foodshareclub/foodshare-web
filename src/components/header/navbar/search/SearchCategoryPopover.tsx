@@ -38,7 +38,7 @@ export function SearchCategoryPopover({
         "popover-reveal scroll-fade-y absolute top-[calc(100%+8px)] inset-x-0 z-20",
         "bg-background/95 text-foreground rounded-3xl border border-border/80 p-5 sm:p-6",
         "shadow-2xl backdrop-blur-2xl",
-        "max-h-[min(460px,62dvh)] overflow-y-auto overscroll-contain scrollbar-thin scroll-py-6",
+        "max-h-[min(560px,72dvh)] overflow-y-auto overscroll-contain scrollbar-thin scroll-py-6",
       )}
     >
       <div className="flex items-center justify-between mb-4">

@@ -54,7 +54,7 @@ export function HeroDeckCard({ challenge, className, isFaceUp = true, isLarge = 
         {/* Main card - GPU composite with containment */}
         <div
           className={cn(
-            "relative w-full h-full overflow-hidden rounded-2xl",
+            "relative flex flex-col w-full h-full overflow-hidden rounded-2xl",
             "bg-card/95 backdrop-blur-xl",
             "border border-border/50",
             "shadow-2xl shadow-black/30",
@@ -83,7 +83,7 @@ export function HeroDeckCard({ challenge, className, isFaceUp = true, isLarge = 
           />
 
           {/* Challenge Image */}
-          <div className={cn("relative overflow-hidden", isLarge ? "h-48 sm:h-56 md:h-64" : "h-40 sm:h-48")}>
+          <div className={cn("relative shrink-0 overflow-hidden", isLarge ? "h-40 sm:h-44 md:h-48" : "h-36 sm:h-40")}>
             <Image
               src={imageUrl}
               alt={challenge.post_name}
@@ -207,29 +207,31 @@ export function HeroDeckCard({ challenge, className, isFaceUp = true, isLarge = 
           </div>
 
           {/* Content */}
-          <div className={cn("p-4 space-y-2", isLarge && "p-5 space-y-3")}>
-            <h3
-              className={cn(
-                "font-bold text-foreground leading-tight line-clamp-2",
-                isLarge ? "text-lg sm:text-xl" : "text-base sm:text-lg",
-              )}
-            >
-              {challenge.post_name}
-            </h3>
+          <div className={cn("flex flex-1 flex-col justify-between p-4 pb-5", isLarge && "p-5 pb-5")}>
+            <div className={cn("space-y-1.5", isLarge && "space-y-2")}>
+              <h3
+                className={cn(
+                  "font-bold text-foreground leading-tight line-clamp-2",
+                  isLarge ? "text-lg sm:text-xl" : "text-base sm:text-lg",
+                )}
+              >
+                {challenge.post_name}
+              </h3>
 
-            <p
-              className={cn(
-                "text-muted-foreground leading-relaxed line-clamp-2",
-                isLarge ? "text-sm" : "text-xs sm:text-sm",
-              )}
-            >
-              {challenge.post_description}
-            </p>
+              <p
+                className={cn(
+                  "text-muted-foreground leading-relaxed line-clamp-2",
+                  isLarge ? "text-sm" : "text-xs sm:text-sm",
+                )}
+              >
+                {challenge.post_description}
+              </p>
+            </div>
 
             {/* Call to action hint - Enhanced */}
             <div className="flex items-center justify-center gap-2 pt-2 text-xs text-muted-foreground/80">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-primary/15 to-teal-500/15 text-primary border border-primary/20">
-                <Sparkles className="w-3.5 h-3.5" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-primary/15 to-teal-500/15 text-primary border border-primary/20">
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                 Tap to explore
               </span>
             </div>
