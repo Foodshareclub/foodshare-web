@@ -19,8 +19,7 @@ async function deleteAccount(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect(signInPath);
-  if (formData.get("confirm") !== "yes")
-    redirect("/delete-account?status=confirm");
+  if (formData.get("confirm") !== "yes") redirect("/delete-account?status=confirm");
 
   const result = await apiDelete("api-v1-profile", { action: "account" });
   if (!result.success) redirect("/delete-account?status=failed");
@@ -29,11 +28,7 @@ async function deleteAccount(formData: FormData) {
   redirect("/delete-account?status=submitted");
 }
 
-export default async function DeleteAccountPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ status?: string }>;
-}) {
+export default async function DeleteAccountPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const supabase = await createClient();
   const [
     { status },
@@ -45,10 +40,7 @@ export default async function DeleteAccountPage({
   return (
     <main className="mx-auto max-w-xl space-y-4 px-5 py-12">
       <h1 className="text-3xl font-semibold">Delete your FoodShare account</h1>
-      <p>
-        Deleting your account is permanent. You will lose access to your account
-        and profile.
-      </p>
+      <p>Deleting your account is permanent. You will lose access to your account and profile.</p>
       <p>
         Read our{" "}
         <Link className="underline" href="/privacy">
@@ -57,30 +49,19 @@ export default async function DeleteAccountPage({
         for information about data retention.
       </p>
       {status === "submitted" && (
-        <p>
-          We signed you out. If you still have access to your account, contact
-          FoodShare through Help.
-        </p>
+        <p>We signed you out. If you still have access to your account, contact FoodShare through Help.</p>
       )}
       {status === "failed" && (
-        <p role="alert">
-          FoodShare could not confirm deletion. Try again or contact us through
-          Help.
-        </p>
+        <p role="alert">FoodShare could not confirm deletion. Try again or contact us through Help.</p>
       )}
-      {status === "confirm" && (
-        <p role="alert">Confirm that you want to delete your account.</p>
-      )}
+      {status === "confirm" && <p role="alert">Confirm that you want to delete your account.</p>}
       {user ? (
         <form action={deleteAccount} className="space-y-4">
           <label className="flex items-center gap-2">
-            <input type="checkbox" name="confirm" value="yes" required />I want
-            to permanently delete my FoodShare account.
+            <input type="checkbox" name="confirm" value="yes" required />I want to permanently delete my FoodShare
+            account.
           </label>
-          <button
-            type="submit"
-            className="rounded-md border border-destructive px-4 py-2 text-destructive"
-          >
+          <button type="submit" className="rounded-md border border-destructive px-4 py-2 text-destructive">
             Delete my account
           </button>
         </form>

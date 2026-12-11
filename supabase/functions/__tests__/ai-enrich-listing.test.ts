@@ -346,6 +346,7 @@ for (const postType of ["food", "fridge", "foodbank"]) {
     Deno.test(`enrichListing: ${postType} reference cover ${conflict ? "cannot overwrite concurrent edits" : "preserves photos and metadata"}`, async () => {
       const original =
         "https://api.foodshare.club/storage/v1/object/public/posts/owner/original.jpg";
+      const hasTitleCard = postType === "fridge";
       const generated =
         "https://api.foodshare.club/storage/v1/object/public/food-images/owner/cover.jpg";
       const newer = "https://api.foodshare.club/storage/v1/object/public/posts/owner/newer.jpg";
@@ -356,11 +357,22 @@ for (const postType of ["food", "fridge", "foodbank"]) {
         post_type: postType,
         post_name: "Apples",
         post_description: "Garden apples",
-        images: postType === "food" ? [original, `${original}?second`, `${original}?third`] : [],
-        metadata: { owner_note: "keep", cover_image_archive: [`${original}?archived`, original] },
+        images: postType === "food"
+          ? [original, `${original}?second`, `${original}?third`]
+          : hasTitleCard
+          ? [original]
+          : [],
+        metadata: {
+          owner_note: "keep",
+          cover_image_archive: [`${original}?archived`, original],
+          ...(hasTitleCard
+            ? { cover: { kind: "title-card" }, image_provenance: { status: "placed" } }
+            : {}),
+        },
       };
       const filters: Record<string, unknown> = {};
       let writes = 0;
+      let placedReads = 0;
       const supabase = {
         from: () => ({
           select: () => ({
@@ -389,6 +401,10 @@ for (const postType of ["food", "fridge", "foodbank"]) {
         }),
       };
       const result = await enrichListing({ post_id: 7 }, supabase, {
+        readPlacedCover: () => {
+          placedReads++;
+          return Promise.reject(new Error("Unexpected placed-cover read"));
+        },
         createCover: () => {
           if (conflict) {
             state.version++;
@@ -410,6 +426,7 @@ for (const postType of ["food", "fridge", "foodbank"]) {
           });
         },
       });
+      assertEquals(placedReads, 0);
       assertEquals(filters, { id: 7, version: 12 });
       assertEquals(result.status, conflict ? "fell_through" : "placed");
       if (conflict) assertEquals(result.error, "cover persistence: version conflict");
@@ -420,6 +437,8 @@ for (const postType of ["food", "fridge", "foodbank"]) {
           ? [newer]
           : postType === "food"
           ? [generated, original, `${original}?second`]
+          : hasTitleCard
+          ? [generated, original]
           : [generated],
       );
       assertEquals(state.metadata.owner_note, conflict ? "updated during generation" : "keep");

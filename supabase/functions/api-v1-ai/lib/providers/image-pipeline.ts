@@ -1168,11 +1168,13 @@ export async function enrichListing(
   // provenance and a live secondary URL cannot prove the displayed cover works.
   const primary = Array.isArray(post.images) ? post.images[0] : undefined;
   const provenance = post.metadata?.image_provenance;
-  const unverifiedLocationReference = isLocation &&
-    post.metadata?.cover?.locationNameVerified !== true &&
-    typeof primary === "string" && primary.includes("/reference-covers/");
+  const needsLocationCoverUpgrade = isLocation && (
+    post.metadata?.cover?.kind === "title-card" ||
+    (post.metadata?.cover?.locationNameVerified !== true &&
+      typeof primary === "string" && primary.includes("/reference-covers/"))
+  );
   if (
-    typeof primary === "string" && provenance?.status === "placed" && !unverifiedLocationReference
+    typeof primary === "string" && provenance?.status === "placed" && !needsLocationCoverUpgrade
   ) {
     try {
       if (await isOwnStorageUrl(primary)) {
