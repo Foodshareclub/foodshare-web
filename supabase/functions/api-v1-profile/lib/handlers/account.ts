@@ -1,6 +1,7 @@
 import { type HandlerContext, ok } from "../../../_shared/api-handler.ts";
-import { ValidationError } from "../../../_shared/errors.ts";
+import { ServerError, ValidationError } from "../../../_shared/errors.ts";
 import { logger } from "../../../_shared/logger.ts";
+import { STORAGE_BUCKETS } from "../../../_shared/storage-constants.ts";
 import { getAdminClient } from "../../../_shared/supabase.ts";
 import { deleteAvatar } from "./avatar.ts";
 import type { QueryParams } from "../schemas.ts";
@@ -16,34 +17,40 @@ export async function deleteAccount(ctx: HandlerContext): Promise<Response> {
 
   const supabaseAdmin = getAdminClient();
 
-  try {
-    const { data: avatarFiles } = await supabaseAdmin.storage.from("avatars")
-      .list(userId);
-    if (avatarFiles?.length) {
-      await supabaseAdmin.storage.from("avatars").remove(
-        avatarFiles.map((f) => `${userId}/${f.name}`),
-      );
-      logger.info("Deleted avatar files", { count: avatarFiles.length });
+  for (
+    const bucket of ["avatars", STORAGE_BUCKETS.PROFILES, STORAGE_BUCKETS.POSTS, "post-images"]
+  ) {
+    const storage = supabaseAdmin.storage.from(bucket);
+    const folders = [userId];
+    for (const folder of folders) {
+      const paths: string[] = [];
+      const limit = 100;
+      for (let offset = 0;; offset += limit) {
+        const { data, error } = await storage.list(folder, {
+          limit,
+          offset,
+          sortBy: { column: "name", order: "asc" },
+        });
+        if (error) {
+          if (bucket !== STORAGE_BUCKETS.POSTS && /^bucket not found$/i.test(error.message)) break;
+          logger.warn("Account media listing failed", { bucket, error: error.message });
+          throw new ServerError("Could not remove account media. Please try again.");
+        }
+        for (const entry of data) {
+          const path = `${folder}/${entry.name}`;
+          if (entry.id === null) folders.push(path);
+          else paths.push(path);
+        }
+        if (data.length < limit) break;
+      }
+      for (let offset = 0; offset < paths.length; offset += limit) {
+        const { error } = await storage.remove(paths.slice(offset, offset + limit));
+        if (error) {
+          logger.warn("Account media removal failed", { bucket, error: error.message });
+          throw new ServerError("Could not remove account media. Please try again.");
+        }
+      }
     }
-  } catch (error) {
-    logger.warn("Storage cleanup error", {
-      error: error instanceof Error ? error.message : String(error),
-    });
-  }
-
-  try {
-    const { data: postImages } = await supabaseAdmin.storage.from("post-images")
-      .list(userId);
-    if (postImages?.length) {
-      await supabaseAdmin.storage.from("post-images").remove(
-        postImages.map((f) => `${userId}/${f.name}`),
-      );
-      logger.info("Deleted post images", { count: postImages.length });
-    }
-  } catch (error) {
-    logger.warn("Post images cleanup error", {
-      error: error instanceof Error ? error.message : String(error),
-    });
   }
 
   const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(
