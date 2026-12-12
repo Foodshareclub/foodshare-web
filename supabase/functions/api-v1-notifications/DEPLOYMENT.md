@@ -81,11 +81,12 @@ supabase secrets set RESEND_API_KEY=re_xxxxx
 # Check if email service is working
 curl https://your-project.supabase.co/functions/v1/api-v1-email/health
 
-# Check if push notifications are working
-curl https://your-project.supabase.co/functions/v1/unified-notifications/status
+# Check notification API liveness
+curl --fail https://your-project.supabase.co/functions/v1/api-v1-notifications/health
 
-# Check notification preferences
-curl https://your-project.supabase.co/functions/v1/api-v1-notification-preferences/health
+# Read notification preferences with an authenticated test user
+curl --fail https://your-project.supabase.co/functions/v1/api-v1-notifications/preferences \
+  -H "Authorization: Bearer $TEST_JWT"
 ```
 
 ## Deployment Steps
@@ -152,6 +153,20 @@ curl -X POST https://your-project.supabase.co/functions/v1/api-v1-notifications/
 
 # Expected: Success response with notification details
 ```
+
+### Verify push delivery on release builds
+
+Use an internal QA account with a registered device on each platform. Install the exact
+release build through TestFlight and Google Play testing, enable notifications, and
+exercise a production event between controlled QA accounts. Repeat with the app in
+the foreground, background, and closed. Tap the notification and check the destination
+and the corresponding entry in the in-app inbox. Repeat with a supported non-default
+device language, then disable that notification category and verify that delivery stops.
+
+Record the build IDs, platform, locale, event timestamp, and request ID. Treat an HTTP
+200 from `/health` as API liveness. A successful push result records provider acceptance.
+Use the device observation to verify presentation and routing. Keep device tokens and
+notification content out of the release record.
 
 ### Step 5: Configure Webhooks
 

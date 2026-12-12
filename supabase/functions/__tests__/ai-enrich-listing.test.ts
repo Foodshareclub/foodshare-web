@@ -355,8 +355,9 @@ for (const postType of ["food", "fridge", "foodbank"]) {
         version: 12,
         profile_id: "owner",
         post_type: postType,
-        post_name: "Apples",
-        post_description: "Garden apples",
+        post_name: "Apples at 123 Main St. (rear)",
+        post_description: "Garden apples at 123 MAIN  ST. (rear)",
+        post_address: "123 Main St. (rear)",
         images: postType === "food"
           ? [original, `${original}?second`, `${original}?third`]
           : hasTitleCard
@@ -405,7 +406,12 @@ for (const postType of ["food", "fridge", "foodbank"]) {
           placedReads++;
           return Promise.reject(new Error("Unexpected placed-cover read"));
         },
-        createCover: () => {
+        createCover: (input) => {
+          assertEquals(input.title, postType === "food" ? "Apples at" : state.post_name);
+          assertEquals(
+            input.description,
+            postType === "food" ? "Garden apples at" : state.post_description,
+          );
           if (conflict) {
             state.version++;
             state.images = [newer];

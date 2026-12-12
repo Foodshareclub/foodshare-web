@@ -1456,11 +1456,20 @@ export async function enrichListing(
 
   // 7. A missing place photo also needs a durable cover. Reference/generated
   // provenance and disclosure distinguish this fallback from an authentic site photo.
+  const privateAddress = isLocation ? undefined : address?.trim();
+  const addressPattern = privateAddress
+    ? new RegExp(
+      privateAddress.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+"),
+      "giu",
+    )
+    : undefined;
+  const coverText = (text: string | null | undefined) =>
+    addressPattern ? text?.replace(addressPattern, " ") : text;
   try {
     const coverResult = await (deps.createCover ?? createListingCover)(
       {
-        title: post.post_name || "Community Food",
-        description: post.post_description || undefined,
+        title: coverText(post.post_name)?.trim() || "Community Food",
+        description: coverText(post.post_description)?.trim() || undefined,
         postType,
         images: [],
         requireSubjectMatch: isLocation,
