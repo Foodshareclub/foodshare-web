@@ -18,7 +18,16 @@ export async function deleteAccount(ctx: HandlerContext): Promise<Response> {
   const supabaseAdmin = getAdminClient();
 
   for (
-    const bucket of ["avatars", STORAGE_BUCKETS.PROFILES, STORAGE_BUCKETS.POSTS, "post-images"]
+    const bucket of [
+      "avatars",
+      STORAGE_BUCKETS.PROFILES,
+      STORAGE_BUCKETS.POSTS,
+      "post-images",
+      "food-images",
+      STORAGE_BUCKETS.FORUM,
+      STORAGE_BUCKETS.CHALLENGES,
+      STORAGE_BUCKETS.ROOMS,
+    ]
   ) {
     const storage = supabaseAdmin.storage.from(bucket);
     const folders = [userId];
