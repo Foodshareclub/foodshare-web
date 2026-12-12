@@ -187,7 +187,7 @@ export async function compressImage(
     throw new Error("All compression services unavailable");
   }
 
-  // Race both services
+  // Try both compression services; the first to SUCCEED wins.
   const promises: Promise<CompressResult>[] = [];
 
   if (tinyPNGAvailable) {
@@ -218,7 +218,14 @@ export async function compressImage(
     );
   }
 
-  return await Promise.race(promises);
+  // Promise.any, not Promise.race: an unprovisioned provider (missing
+  // credentials) rejects synchronously, and Promise.race would let that fast
+  // rejection sink the upload before a healthy provider (TinyPNG) finishes its
+  // network round-trip — 500-ing every upload >= 100 KiB while Cloudinary was
+  // unconfigured. Promise.any tolerates individual rejections and resolves with
+  // the first success; it rejects (AggregateError) only when every provider
+  // fails.
+  return await Promise.any(promises);
 }
 
 export async function generateThumbnail(
