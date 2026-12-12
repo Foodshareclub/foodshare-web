@@ -162,6 +162,12 @@ const nextConfig: NextConfig = {
   // Custom redirects — 308 permanent for SEO reindex to agnostic /product/[id]-[slug]
   async redirects() {
     return [
+      // Keep the privacy policy URL published on Google Play working.
+      {
+        source: "/privacy-policy-2",
+        destination: "/privacy",
+        permanent: true,
+      },
       // Convenience registration routes → /auth/login?mode=signup
       {
         source: "/register",
