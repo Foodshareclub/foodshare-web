@@ -53,13 +53,13 @@ export const saveDraftSchema = z.object({
   draftId: uuidSchema.optional(),
   title: z.string().max(200).optional(),
   description: z.string().max(10000).optional(),
-  richContent: z.record(z.unknown()).optional(),
+  richContent: z.record(z.string(), z.unknown()).optional(),
   categoryId: positiveIntSchema.optional(),
   postType: z.enum(["discussion", "question", "announcement", "guide"])
     .optional(),
   tags: z.array(positiveIntSchema).max(5).optional(),
-  imageUrl: z.string().url().optional(),
-  pollData: z.record(z.unknown()).optional(),
+  imageUrl: z.url().optional(),
+  pollData: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const createPollSchema = z.object({

@@ -10,7 +10,7 @@ export const listingSchema = z.object({
   title: z.string(),
   description: z.string().optional().default(""),
   quantity: z.number().int().optional().default(1),
-  expiresAt: z.string().datetime().optional(),
+  expiresAt: z.iso.datetime().optional(),
 });
 
 export const profileSchema = z.object({
@@ -21,7 +21,7 @@ export const profileSchema = z.object({
 export const reviewSchema = z.object({
   rating: z.number().int(),
   comment: z.string().optional().nullable(),
-  revieweeId: z.string().uuid().optional().nullable(),
+  revieweeId: z.uuid().optional().nullable(),
 });
 
 export const emailSchema = z.object({
@@ -35,6 +35,6 @@ export const passwordSchema = z.object({
 export const batchSchema = z.object({
   validations: z.array(z.object({
     type: z.enum(["listing", "profile", "review", "email", "password"]),
-    data: z.record(z.unknown()),
+    data: z.record(z.string(), z.unknown()),
   })).min(1).max(20),
 });

@@ -14,18 +14,18 @@ import { z } from "zod";
 
 const createRoomSchema = z.object({
   postId: z.number().int().positive(),
-  sellerId: z.string().uuid(),
+  sellerId: z.uuid(),
   message: z.string().min(1).max(1000).optional(),
 });
 
 const sendMessageSchema = z.object({
-  roomId: z.string().uuid(),
+  roomId: z.uuid(),
   content: z.string().min(1).max(5000),
   type: z.enum(["text", "image", "location", "system"]).default("text"),
 });
 
 const updateRoomStateSchema = z.object({
-  roomId: z.string().uuid(),
+  roomId: z.uuid(),
   status: z.enum(["accepted", "completed", "archived", "cancelled"]),
 });
 

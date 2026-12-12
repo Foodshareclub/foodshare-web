@@ -12,16 +12,16 @@ export const syncRequestSchema = z.object({
     10,
     "Maximum 10 tables per request",
   ),
-  checkpoints: z.record(z.number()).optional(),
+  checkpoints: z.record(z.string(), z.number()).optional(),
 });
 
 export const pendingOperationSchema = z.object({
-  operationId: z.string().uuid(),
+  operationId: z.uuid(),
   table: z.string(),
   operation: z.enum(["insert", "update", "delete"]),
-  recordId: z.string().uuid().optional(),
-  data: z.record(z.unknown()).optional(),
-  clientTimestamp: z.string().datetime(),
+  recordId: z.uuid().optional(),
+  data: z.record(z.string(), z.unknown()).optional(),
+  clientTimestamp: z.iso.datetime(),
 });
 
 export const pendingOperationsSchema = z.object({

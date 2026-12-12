@@ -41,7 +41,7 @@ export const listWasteQuerySchema = z.object({
 export type ListWasteQuery = z.infer<typeof listWasteQuerySchema>;
 
 export const deleteWasteQuerySchema = z.object({
-  id: z.string().uuid("id must be a uuid"),
+  id: z.uuid("id must be a uuid"),
 });
 
 export type DeleteWasteQuery = z.infer<typeof deleteWasteQuerySchema>;

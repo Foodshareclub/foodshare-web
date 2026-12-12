@@ -6,8 +6,8 @@ import { cache } from "../_shared/cache.ts";
 import { getFeed, listProducts } from "../api-v1-products/lib/handlers/get-products.ts";
 import { type ListQuery, listQuerySchema } from "../api-v1-products/lib/schemas.ts";
 
-const viewer = "00000000-0000-0000-0000-000000000001";
-const otherOwner = "00000000-0000-0000-0000-000000000002";
+const viewer = "00000000-0000-4000-8000-000000000001";
+const otherOwner = "00000000-0000-4000-8000-000000000002";
 const rows = [viewer, otherOwner].map((owner, index) => ({
   id: 100 + index,
   profile_id: owner,

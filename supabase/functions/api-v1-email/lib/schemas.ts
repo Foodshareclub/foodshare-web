@@ -36,26 +36,26 @@ export const emailTypeEnum = z.enum([
 ]);
 
 export const sendSchema = z.object({
-  to: z.union([z.string().email(), z.array(z.string().email()).min(1).max(50)]),
+  to: z.union([z.email(), z.array(z.email()).min(1).max(50)]),
   subject: z.string().min(1).max(500),
   html: z.string().min(1),
   text: z.string().optional(),
-  replyTo: z.string().email().optional(),
+  replyTo: z.email().optional(),
   tags: z.array(z.string()).max(10).optional(),
   emailType: emailTypeEnum.optional().default("notification"),
 });
 
 export const sendTemplateSchema = z.object({
-  to: z.union([z.string().email(), z.array(z.string().email()).min(1).max(50)]),
+  to: z.union([z.email(), z.array(z.email()).min(1).max(50)]),
   slug: z.string().min(1),
-  variables: z.record(z.unknown()),
+  variables: z.record(z.string(), z.unknown()),
   emailType: emailTypeEnum.optional().default("notification"),
 });
 
 export const sendInvitationSchema = z.object({
-  recipientEmail: z.string().email(),
+  recipientEmail: z.email(),
   senderName: z.string().min(1).max(100),
-  senderEmail: z.string().email().optional(),
+  senderEmail: z.email().optional(),
   message: z.string().max(500).optional(),
 });
 
@@ -68,10 +68,10 @@ export const automationProcessSchema = z.object({
 export const goTrueEmailHookSchema = z.object({
   user: z.object({
     id: z.string(),
-    email: z.string().email(),
+    email: z.email(),
     phone: z.string().optional(),
-    app_metadata: z.record(z.unknown()).optional(),
-    user_metadata: z.record(z.unknown()).optional(),
+    app_metadata: z.record(z.string(), z.unknown()).optional(),
+    user_metadata: z.record(z.string(), z.unknown()).optional(),
   }),
   email_data: z.object({
     token: z.string().optional(),

@@ -324,7 +324,7 @@ async function handlePost(ctx: HandlerContext): Promise<Response> {
     const parsed = iosAttestationSchema.safeParse(body);
     if (!parsed.success) {
       throw new ValidationError(
-        parsed.error.errors.map((e) => e.message).join(", "),
+        parsed.error.issues.map((e) => e.message).join(", "),
       );
     }
     return handleIOSAttestation(parsed.data, ctx);
@@ -334,7 +334,7 @@ async function handlePost(ctx: HandlerContext): Promise<Response> {
     const parsed = androidAttestationSchema.safeParse(body);
     if (!parsed.success) {
       throw new ValidationError(
-        parsed.error.errors.map((e) => e.message).join(", "),
+        parsed.error.issues.map((e) => e.message).join(", "),
       );
     }
     return handleAndroidAttestation(parsed.data, ctx);

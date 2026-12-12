@@ -68,15 +68,15 @@ export const priorityLevelEnum = z.enum(["critical", "high", "normal", "low"]);
 // =============================================================================
 
 export const sendRequestSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
   type: notificationTypeEnum,
   title: z.string().min(1).max(100),
   body: z.string().min(1).max(50000), // Allow HTML templates up to 50KB
-  data: z.record(z.string()).optional(),
+  data: z.record(z.string(), z.string()).optional(),
   channels: z.array(notificationChannelEnum).max(5).optional(),
   priority: priorityLevelEnum.optional(),
-  scheduledFor: z.string().datetime().optional(),
-  imageUrl: z.string().url().optional(),
+  scheduledFor: z.iso.datetime().optional(),
+  imageUrl: z.url().optional(),
   sound: z.string().max(50).optional(),
   badge: z.number().int().min(0).optional(),
   ttl: z.number().int().min(0).max(2592000).optional(), // Max 30 days
@@ -97,9 +97,9 @@ export const batchSendRequestSchema = z.object({
 });
 
 export const templateSendRequestSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
   template: z.string().min(1).max(100),
-  variables: z.record(z.unknown()),
+  variables: z.record(z.string(), z.unknown()),
   channels: z.array(notificationChannelEnum).max(5).optional(),
   priority: priorityLevelEnum.optional(),
 });
@@ -134,7 +134,7 @@ export const digestSettingsSchema = z.object({
 
 export const dndSettingsSchema = z.object({
   enabled: z.boolean().optional(),
-  until: z.string().datetime().optional(),
+  until: z.iso.datetime().optional(),
 });
 
 export const updatePreferencesSchema = z.object({
@@ -147,7 +147,9 @@ export const updatePreferencesSchema = z.object({
   dnd: dndSettingsSchema.optional(),
   categories: z
     .record(
+      z.string(),
       z.record(
+        z.string(),
         z.object({
           enabled: z.boolean().optional(),
           frequency: notificationFrequencyEnum.optional(),
@@ -158,7 +160,7 @@ export const updatePreferencesSchema = z.object({
 });
 
 export const dndRequestSchema = z.object({
-  until: z.string().datetime().optional(),
+  until: z.iso.datetime().optional(),
   duration_hours: z.number().int().min(1).max(168).optional(), // Max 1 week
 });
 
@@ -177,9 +179,9 @@ export const providerControlSchema = z.object({
 });
 
 export const suppressionAddSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
   reason: z.string().min(1).max(500),
-  expiresAt: z.string().datetime().optional(),
+  expiresAt: z.iso.datetime().optional(),
 });
 
 // =============================================================================

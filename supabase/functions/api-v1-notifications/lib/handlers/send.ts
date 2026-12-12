@@ -73,11 +73,11 @@ export async function handleSend(
     if (error instanceof z.ZodError) {
       logger.warn("Validation error", {
         requestId: context.requestId,
-        errors: error.errors,
+        errors: error.issues,
       });
       return {
         success: false,
-        error: `Validation error: ${error.errors.map((e) => e.message).join(", ")}`,
+        error: `Validation error: ${error.issues.map((e) => e.message).join(", ")}`,
       };
     }
 
@@ -200,7 +200,7 @@ export async function handleSendBatch(
     if (error instanceof z.ZodError) {
       return {
         success: false,
-        error: `Validation error: ${error.errors.map((e) => e.message).join(", ")}`,
+        error: `Validation error: ${error.issues.map((e) => e.message).join(", ")}`,
       };
     }
 
@@ -286,7 +286,7 @@ export async function handleSendTemplate(
     if (error instanceof z.ZodError) {
       return {
         success: false,
-        error: `Validation error: ${error.errors.map((e) => e.message).join(", ")}`,
+        error: `Validation error: ${error.issues.map((e) => e.message).join(", ")}`,
       };
     }
 

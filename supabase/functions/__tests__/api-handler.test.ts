@@ -91,7 +91,7 @@ Deno.test("API Handler - skipOptionalAuth does not ask GoTrue about a machine to
 Deno.test("API Handler - POST with Zod validation", async () => {
   const schema = z.object({
     name: z.string().min(1),
-    email: z.string().email(),
+    email: z.email(),
   });
 
   const handler = createAPIHandler({
@@ -127,7 +127,7 @@ Deno.test("API Handler - POST with Zod validation", async () => {
 
 Deno.test("API Handler - Validation error", async () => {
   const schema = z.object({
-    email: z.string().email(),
+    email: z.email(),
   });
 
   const handler = createAPIHandler({

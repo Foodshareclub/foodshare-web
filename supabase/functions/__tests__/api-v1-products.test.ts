@@ -33,7 +33,7 @@ Deno.test({
       const createProductSchema = z.object({
         title: z.string().min(3).max(100),
         description: z.string().max(2000).optional(),
-        images: z.array(z.string().url()).min(1).max(5),
+        images: z.array(z.url()).min(1).max(5),
         postType: z.enum(["food", "non-food", "request"]),
         latitude: z.number().min(-90).max(90),
         longitude: z.number().min(-180).max(180),
@@ -55,7 +55,7 @@ Deno.test({
     await t.step("createProductSchema - rejects invalid title", () => {
       const createProductSchema = z.object({
         title: z.string().min(3).max(100),
-        images: z.array(z.string().url()).min(1).max(5),
+        images: z.array(z.url()).min(1).max(5),
         postType: z.enum(["food", "non-food", "request"]),
         latitude: z.number().min(-90).max(90),
         longitude: z.number().min(-180).max(180),
@@ -77,7 +77,7 @@ Deno.test({
     await t.step("createProductSchema - rejects invalid coordinates", () => {
       const createProductSchema = z.object({
         title: z.string().min(3).max(100),
-        images: z.array(z.string().url()).min(1).max(5),
+        images: z.array(z.url()).min(1).max(5),
         postType: z.enum(["food", "non-food", "request"]),
         latitude: z.number().min(-90).max(90),
         longitude: z.number().min(-180).max(180),
@@ -99,7 +99,7 @@ Deno.test({
     await t.step("createProductSchema - rejects empty images array", () => {
       const createProductSchema = z.object({
         title: z.string().min(3).max(100),
-        images: z.array(z.string().url()).min(1).max(5),
+        images: z.array(z.url()).min(1).max(5),
         postType: z.enum(["food", "non-food", "request"]),
         latitude: z.number().min(-90).max(90),
         longitude: z.number().min(-180).max(180),

@@ -15,17 +15,17 @@ import { z } from "zod";
 // the request by `getClientIp`; a body field that claimed one was believed, and
 // the blocklist counted the value the attacker chose.
 export const rateCheckSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
 });
 
 export const rateRecordSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
   userAgent: z.string().optional(),
   appPlatform: z.enum(["ios", "android", "web"]).optional(),
   appVersion: z.string().optional(),
   success: z.boolean(),
   failureReason: z.string().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 // =============================================================================
@@ -33,22 +33,22 @@ export const rateRecordSchema = z.object({
 // =============================================================================
 
 export const verifySendSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
 });
 
 export const verifyConfirmSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
   code: z.string().length(6).regex(/^\d{6}$/, "Code must be 6 digits"),
 });
 
 export const verifyResendSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
 });
 
 export const appleSignInSchema = z.object({
   identityToken: z.string().min(1, "Identity token is required"),
   nonce: z.string().optional(),
-  email: z.string().email().optional(),
+  email: z.email().optional(),
   firstName: z.string().optional(),
   lastName: z.string().optional(),
 });

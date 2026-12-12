@@ -38,7 +38,7 @@ export const sendMessageSchema = z.object({
   replyToId: uuidSchema.optional(),
   attachments: z.array(z.object({
     type: z.enum(["image", "file", "voice"]),
-    url: z.string().url(),
+    url: z.url(),
     name: z.string().optional(),
     size: z.number().optional(),
   })).max(5).optional(),
@@ -102,7 +102,7 @@ export async function listRooms(
   // Validate it so an RPC failure cannot become a successful empty inbox.
   const result = z.object({
     success: z.literal(true),
-    rooms: z.array(z.record(z.unknown())),
+    rooms: z.array(z.record(z.string(), z.unknown())),
     totalCount: z.number().int().nonnegative(),
   }).safeParse(data);
   if (!result.success) throw new ServerError("Invalid room-list response");

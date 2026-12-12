@@ -27,7 +27,7 @@ export function createRouteHandlers(
 
       if (!parsed.success) {
         throw new ValidationError(
-          parsed.error.errors.map((e) => e.message).join(", "),
+          parsed.error.issues.map((e) => e.message).join(", "),
         );
       }
 
@@ -39,7 +39,7 @@ export function createRouteHandlers(
 
     if (!parsed.success) {
       throw new ValidationError(
-        parsed.error.errors.map((e) => e.message).join(", "),
+        parsed.error.issues.map((e) => e.message).join(", "),
       );
     }
 

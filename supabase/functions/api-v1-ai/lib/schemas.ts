@@ -9,7 +9,7 @@ import { z } from "zod";
 export const postBodySchema = z
   .object({
     // Chat fields
-    messages: z.array(z.record(z.unknown())).max(100).optional(),
+    messages: z.array(z.record(z.string(), z.unknown())).max(100).optional(),
     model: z.string().optional(),
     temperature: z.number().optional(),
     maxTokens: z.number().optional(),
@@ -17,7 +17,7 @@ export const postBodySchema = z
     input: z.union([z.string(), z.array(z.string()).max(100)]).optional(),
     // HF inference fields
     inputs: z.union([z.string(), z.array(z.string()).max(100)]).optional(),
-    parameters: z.record(z.unknown()).optional(),
+    parameters: z.record(z.string(), z.unknown()).optional(),
     imageUrl: z.string().optional(),
     imageData: z.unknown().optional(),
     question: z.string().optional(),

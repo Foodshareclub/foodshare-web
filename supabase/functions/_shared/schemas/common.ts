@@ -12,19 +12,19 @@ import { z } from "zod";
 // =============================================================================
 
 /** UUID v4 string */
-export const uuidSchema = z.string().uuid();
+export const uuidSchema = z.uuid();
 
 /** Email address */
-export const emailSchema = z.string().email();
+export const emailSchema = z.email();
 
 /** ISO 8601 datetime string */
-export const datetimeSchema = z.string().datetime();
+export const datetimeSchema = z.iso.datetime();
 
 /** Positive integer (e.g., post IDs, category IDs) */
 export const positiveIntSchema = z.number().int().positive();
 
 /** URL string */
-export const urlSchema = z.string().url();
+export const urlSchema = z.url();
 
 // =============================================================================
 // Re-export z for convenience

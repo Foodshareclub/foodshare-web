@@ -25,7 +25,7 @@ export const postTypeSchema = z.enum([
 export const createProductSchema = z.object({
   title: z.string().min(LISTING.title.minLength).max(LISTING.title.maxLength),
   description: z.string().max(LISTING.description.maxLength).optional(),
-  images: z.array(z.string().url()).max(3).default([]),
+  images: z.array(z.url()).max(3).default([]),
   postType: postTypeSchema,
   categoryMode: z.enum(["auto", "manual"]).optional(),
   latitude: latitudeSchema.optional(),
@@ -45,7 +45,7 @@ export const updateProductSchema = z.object({
   title: z.string().min(LISTING.title.minLength).max(LISTING.title.maxLength)
     .optional(),
   description: z.string().max(LISTING.description.maxLength).optional(),
-  images: z.array(z.string().url()).max(3).optional(),
+  images: z.array(z.url()).max(3).optional(),
   pickupAddress: z.string().max(500).optional(),
   pickupTime: z.string().max(200).optional(),
   categoryId: positiveIntSchema.optional(),

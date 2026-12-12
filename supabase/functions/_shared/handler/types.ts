@@ -32,7 +32,12 @@ export interface Schema<T = unknown> {
     data: unknown,
   ) => { success: true; data: T } | {
     success: false;
-    error: { errors: Array<{ path: (string | number)[]; message: string }> };
+    error: {
+      issues: Array<{
+        path: (string | number | symbol)[];
+        message: string;
+      }>;
+    };
   };
   // Valibot (use `any` for input/output to remain compatible with Zod's internal types)
   // deno-lint-ignore no-explicit-any

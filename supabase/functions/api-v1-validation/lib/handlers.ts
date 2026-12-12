@@ -93,7 +93,7 @@ export async function handlePost(ctx: HandlerContext): Promise<Response> {
     if (error instanceof z.ZodError) {
       throw new ValidationError(
         "Validation failed",
-        error.errors.map((e) => ({
+        error.issues.map((e) => ({
           field: e.path.join("."),
           message: e.message,
         })),

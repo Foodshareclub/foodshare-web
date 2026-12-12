@@ -27,8 +27,8 @@ export const createPostSchema = z.object({
     "discussion",
   ),
   tags: z.array(positiveIntSchema).max(5).optional(),
-  imageUrl: z.string().url().optional(),
-  richContent: z.record(z.unknown()).optional(),
+  imageUrl: z.url().optional(),
+  richContent: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const updatePostSchema = z.object({
@@ -38,8 +38,8 @@ export const updatePostSchema = z.object({
   postType: z.enum(["discussion", "question", "announcement", "guide"])
     .optional(),
   tags: z.array(positiveIntSchema).max(5).optional(),
-  imageUrl: z.string().url().nullable().optional(),
-  richContent: z.record(z.unknown()).nullable().optional(),
+  imageUrl: z.url().nullable().optional(),
+  richContent: z.record(z.string(), z.unknown()).nullable().optional(),
 });
 
 export const recordViewSchema = z.object({

@@ -48,7 +48,7 @@ const syncSubscriptionSchema = z.object({
   originalPurchaseDate: z.number().int().positive().optional(),
   expiresDate: z.number().int().positive().optional(),
   environment: z.enum(["Production", "Sandbox"]).default("Production"),
-  appAccountToken: z.string().uuid().optional(),
+  appAccountToken: z.uuid().optional(),
   status: z
     .enum([
       "active",

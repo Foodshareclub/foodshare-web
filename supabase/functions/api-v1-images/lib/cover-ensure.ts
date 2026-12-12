@@ -56,7 +56,7 @@ export const coverEnsureBodySchema = z.object({
   /** The operated listing (posts.id). */
   listingId: z.number().int().positive(),
   /** The owner context the caller operates under; must own the listing. */
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 });
 export type CoverEnsureBody = z.infer<typeof coverEnsureBodySchema>;
 

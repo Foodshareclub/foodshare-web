@@ -22,12 +22,12 @@ export const createCommentSchema = z.object({
   forumId: positiveIntSchema,
   content: z.string().min(1).max(5000),
   parentId: positiveIntSchema.optional(),
-  richContent: z.record(z.unknown()).optional(),
+  richContent: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const updateCommentSchema = z.object({
   content: z.string().min(1).max(5000),
-  richContent: z.record(z.unknown()).nullable().optional(),
+  richContent: z.record(z.string(), z.unknown()).nullable().optional(),
 });
 
 export const markBestAnswerSchema = z.object({

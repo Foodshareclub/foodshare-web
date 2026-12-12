@@ -41,7 +41,7 @@ export const foodCreateRoomSchema = z.object({
 export const foodSendMessageSchema = z.object({
   roomId: uuidSchema,
   text: z.string().min(1).max(5000),
-  image: z.string().url().optional().nullable(),
+  image: z.url().optional().nullable(),
 });
 
 export const foodUpdateRoomSchema = z.object({
@@ -191,16 +191,16 @@ export async function foodGetRoom(
       .eq("id", cursorId)
       .single();
     if (anchorError || !anchor) throw new ValidationError("Message cursor unavailable");
-    const timestamp = z.string().datetime({ offset: true }).parse(anchor.timestamp);
+    const timestamp = z.iso.datetime({ offset: true }).parse(anchor.timestamp);
     const comparison = ascending ? "gt" : "lt";
     messageQuery = messageQuery.or(
       `timestamp.${comparison}.${timestamp},and(timestamp.eq.${timestamp},id.${comparison}.${cursorId})`,
     );
   } else if (query.messagesBefore) {
-    const timestamp = z.string().datetime({ offset: true }).parse(query.messagesBefore);
+    const timestamp = z.iso.datetime({ offset: true }).parse(query.messagesBefore);
     messageQuery = messageQuery.lt("timestamp", timestamp);
   } else if (query.messagesAfter) {
-    const timestamp = z.string().datetime({ offset: true }).parse(query.messagesAfter);
+    const timestamp = z.iso.datetime({ offset: true }).parse(query.messagesAfter);
     messageQuery = messageQuery.gt("timestamp", timestamp);
   }
   const { data: page, error: messagesError } = await messageQuery

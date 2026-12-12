@@ -11,7 +11,7 @@ export const coverSearchSchema = z.object({
   title: z.string().min(LISTING.title.minLength).max(LISTING.title.maxLength).optional(),
   description: z.string().max(LISTING.description.maxLength).optional(),
   postType: postTypeSchema.optional(),
-  images: z.array(z.string().url()).max(5).default([]),
+  images: z.array(z.url()).max(5).default([]),
 });
 
 export async function handleCoverSearch(

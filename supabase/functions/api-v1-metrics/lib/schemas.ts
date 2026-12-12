@@ -12,8 +12,8 @@ export const metricsQuerySchema = z.object({
 
 export const eventSchema = z.object({
   eventType: z.string(),
-  data: z.record(z.unknown()).optional(),
-  timestamp: z.string().datetime().optional(),
+  data: z.record(z.string(), z.unknown()).optional(),
+  timestamp: z.iso.datetime().optional(),
 });
 
 export const batchEventsSchema = z.object({
