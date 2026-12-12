@@ -130,6 +130,31 @@ Deno.test("generated fallback is persisted and verified with truthful provenance
   );
 });
 
+Deno.test("FLUX bytes are published with their provider and require a verified storage readback", async () => {
+  const deps = dependencies();
+  deps.generate = () =>
+    Promise.resolve({
+      bytes: png,
+      provider: "huggingface",
+      model: "black-forest-labs/FLUX.1-schnell",
+    });
+  deps.download = () => {
+    throw new Error("Generated image bytes should not need a provider URL");
+  };
+  const result = await ensureListingCover(input, "owner", deps);
+  assertEquals(result.images[0].includes("owner/generated-covers/"), true);
+  if (result.cover?.kind !== "generated") throw new Error("expected generated provenance");
+  assertEquals(result.cover.provider, "huggingface");
+  assertEquals(result.cover.model, "black-forest-labs/FLUX.1-schnell");
+
+  deps.verify = () => Promise.resolve(new Uint8Array([1]));
+  await assertRejects(
+    () => ensureListingCover(input, "owner", deps),
+    Error,
+    "Cover public readback verification failed",
+  );
+});
+
 Deno.test("exhausted quota calls neither provider", async () => {
   const deps = dependencies();
   deps.quota = () => Promise.resolve(false);

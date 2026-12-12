@@ -54,7 +54,7 @@ export interface ReferenceCoverProvenance {
 }
 export interface GeneratedCoverProvenance {
   kind: "generated";
-  provider: "zai";
+  provider: "zai" | "huggingface";
   model: string;
   contextHash: string;
   matchedAt: string;
@@ -158,7 +158,9 @@ export async function ensureListingCover(
   } catch (error) {
     if (!dependencies.generate) throw error;
     generated = await dependencies.generate(input);
-    bytes = await dependencies.download(generated.imageUrl);
+    bytes = "bytes" in generated
+      ? generated.bytes
+      : await dependencies.download(generated.imageUrl);
     format = rasterType(bytes);
   }
   const digest = await sha256Hex(bytes);
@@ -178,7 +180,7 @@ export async function ensureListingCover(
     cover: generated
       ? {
         kind: "generated",
-        provider: "zai",
+        provider: "provider" in generated ? generated.provider : "zai",
         model: generated.model,
         contextHash,
         matchedAt: new Date().toISOString(),

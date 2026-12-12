@@ -7,15 +7,16 @@ import { coverSearchContext } from "./listing-cover-search.ts";
 export const COVER_GENERATION_MODEL = "glm-image";
 const ZAI_API_URL = "https://api.z.ai/api/paas/v4";
 const ASYNC_POLL_INTERVAL_MS = 3_000;
-export interface GeneratedCover {
-  imageUrl: string;
-  model: string;
-}
+type ZaiGeneratedCover = { imageUrl: string; model: string };
+
+export type GeneratedCover =
+  | ZaiGeneratedCover
+  | { bytes: Uint8Array; model: string; provider: "huggingface" };
 
 export async function generateListingCover(
   input: CoverInput,
   options: { apiKey?: string; fetch?: typeof fetch; timeoutMs?: number; background?: boolean } = {},
-): Promise<GeneratedCover> {
+): Promise<ZaiGeneratedCover> {
   const apiKey = options.apiKey ?? await getSecret("ZAI_API_KEY");
   if (!apiKey) throw new ServiceUnavailableError("Cover generation is not configured", 30_000);
   // Treat listing text as data, retain multilingual context and remove contact data.
