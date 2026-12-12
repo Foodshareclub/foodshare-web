@@ -8,7 +8,7 @@ import type { WhatsAppMessage } from "../types/index.ts";
 import { getUserState, setUserState } from "../services/user-state.ts";
 import { getProfileByWhatsAppPhone, updateProfile } from "../services/profile.ts";
 import { getSupabaseClient } from "../../_shared/supabase.ts";
-import type { Database } from "../../_shared/database.types.ts";
+import type { Database, Json } from "../../_shared/database.types.ts";
 
 type PostsInsert = Database["public"]["Tables"]["posts"]["Insert"];
 import { extractCoordinates, geocodeAddress } from "../services/geocoding.ts";
@@ -30,6 +30,7 @@ import {
 import * as emoji from "../lib/emojis.ts";
 import { getAppUrl } from "../config/index.ts";
 import { createPostGISPoint, sanitizeText } from "../utils/validation.ts";
+import { ensureBotListingCover } from "../lib/listing-cover.ts";
 import {
   handleEmailInput,
   handleResendCode,
@@ -332,13 +333,38 @@ async function createFoodPost(
 
   const supabase = getSupabaseClient();
 
+  const title = (data.description as string)?.substring(0, 100) || "Food";
+  const description = typeof data.description === "string" ? data.description : undefined;
+
+  // The trigger rejects a zero-image insert. The Meta photo URL in
+  // `data.photo` expires, so render and store a durable title card instead.
+  let cover: Awaited<ReturnType<typeof ensureBotListingCover>>;
+  try {
+    cover = await ensureBotListingCover(
+      { title, description, postType: "food", images: [] },
+      profile.id,
+      supabase,
+    );
+  } catch (error) {
+    logger.error("Failed to prepare a listing cover", { error: String(error) });
+    await sendTextMessage(
+      phoneNumber,
+      `${emoji.ERROR} We could not prepare an image for your listing. Please try again.`,
+    );
+    await setUserState(phoneNumber, null);
+    return;
+  }
+
+  // `id` is database-assigned; the generated Insert type marks it required.
   const postData = {
     profile_id: profile.id,
     post_type: "food",
-    post_name: (data.description as string)?.substring(0, 100) || "Food",
-    post_description: data.description,
+    post_name: title,
+    post_description: description,
+    images: cover.images,
+    metadata: { cover: cover.cover as unknown as Json },
     is_active: true,
-  } as PostsInsert;
+  } as unknown as PostsInsert;
 
   if (data.latitude && data.longitude) {
     const lat = Number(data.latitude);
