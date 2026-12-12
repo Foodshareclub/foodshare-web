@@ -30,7 +30,7 @@ import {
 import * as emoji from "../lib/emojis.ts";
 import { getAppUrl } from "../config/index.ts";
 import { createPostGISPoint, sanitizeText } from "../utils/validation.ts";
-import { ensureBotListingCover } from "../lib/listing-cover.ts";
+import { ensureBotListingCover } from "../../_shared/bot-listing-cover.ts";
 import {
   handleEmailInput,
   handleResendCode,
@@ -341,7 +341,7 @@ async function createFoodPost(
   let cover: Awaited<ReturnType<typeof ensureBotListingCover>>;
   try {
     cover = await ensureBotListingCover(
-      { title, description, postType: "food", images: [] },
+      { title, description, postType: "food" },
       profile.id,
       supabase,
     );

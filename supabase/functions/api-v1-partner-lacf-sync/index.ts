@@ -17,6 +17,7 @@
  */
 
 import { createAPIHandler } from "../_shared/api-handler.ts";
+import { ensureBotListingCover } from "../_shared/bot-listing-cover.ts";
 import { logger } from "../_shared/logger.ts";
 import { downloadImage } from "../_shared/image-utils.ts";
 import { STORAGE_BUCKETS } from "../_shared/storage-constants.ts";
@@ -31,6 +32,7 @@ import {
 import { mapRecord, type PartnerRow } from "../_shared/partner-sync/mapper.ts";
 import { inspectRecords } from "../_shared/partner-sync/validate.ts";
 import { parseOpeningHours } from "../_shared/partner-sync/hours.ts";
+import { ensurePartnerCover } from "../_shared/partner-sync/cover.ts";
 import {
   type PartnerPhotoDeps,
   type PartnerPhotoSource,
@@ -62,7 +64,10 @@ interface ExistingPost {
   profile_id: string;
   fridge_id: string | null;
   images: string[] | null;
-  metadata: { lacf?: { photo?: StoredPartnerPhoto } } | null;
+  metadata: {
+    lacf?: { photo?: StoredPartnerPhoto };
+    cover?: Record<string, unknown>;
+  } | null;
 }
 
 /**
@@ -207,6 +212,32 @@ async function handleSync(ctx: { request: Request }): Promise<Response> {
       readback: downloadImage,
     };
 
+    const coverFor = (row: PartnerRow, current?: ExistingPost) =>
+      ensurePartnerCover(
+        {
+          title: row.post_name,
+          address: row.post_address,
+          locationType: row.location_type,
+          current: current
+            ? {
+              images: current.images,
+              cover: current.metadata?.cover,
+              profileId: current.profile_id,
+            }
+            : undefined,
+          fallbackOwnerId: SYSTEM_OWNER,
+        },
+        {
+          generate: async (input, ownerId) => {
+            const cover = await ensureBotListingCover(input, ownerId, admin);
+            return {
+              images: cover.images,
+              cover: cover.cover as unknown as Record<string, unknown>,
+            };
+          },
+        },
+      );
+
     for (const row of rows) {
       const current = byFridge.get(row.fridge_id);
       // Only a listed record needs a cover. A record that is not Active is
@@ -216,30 +247,26 @@ async function handleSync(ctx: { request: Request }): Promise<Response> {
         const kept = current?.metadata?.lacf?.photo;
         if (kept) row.metadata.lacf.photo = kept;
         else delete row.metadata.lacf.photo;
+        const keptCover = current?.metadata?.cover;
+        if (keptCover) row.metadata.cover = keptCover;
+        else delete row.metadata.cover;
         continue;
       }
       const attachment = (row.metadata.lacf.photo as PartnerPhotoSource | null | undefined) ??
         null;
+      let resolved: Awaited<ReturnType<typeof resolvePartnerPhoto>>;
       try {
-        const resolved = await resolvePartnerPhoto({
+        resolved = await resolvePartnerPhoto({
           ownerId: current?.profile_id ?? SYSTEM_OWNER,
           attachment,
           currentImages: current?.images ?? [],
           stored: current?.metadata?.lacf?.photo ?? null,
         }, deps);
-        row.images = resolved.images;
-        if (resolved.photo) row.metadata.lacf.photo = resolved.photo;
-        else delete row.metadata.lacf.photo;
-        if (resolved.replacedUrl) replaced.add(resolved.replacedUrl);
-        if (
-          resolved.replacedUrl ||
-          (attachment === null && (current?.images?.length ?? 0) > 0)
-        ) {
-          photosUpdated += 1;
-        }
       } catch (error) {
-        // Fail closed on the photo only: keep what the listing has, sync the
-        // rest, and let the next run retry the download.
+        // Fail closed on the download only: keep what the listing has, sync
+        // the rest, and let the next run retry. Cover generation below is
+        // deliberately outside this catch, so a cover failure cannot keep a
+        // photo the partner removed.
         logger.warn("Partner photo refresh failed; keeping the current photo", {
           network: NETWORK,
           record_id: row.fridge_id,
@@ -249,6 +276,36 @@ async function handleSync(ctx: { request: Request }): Promise<Response> {
         const kept = current?.metadata?.lacf?.photo;
         if (kept) row.metadata.lacf.photo = kept;
         else delete row.metadata.lacf.photo;
+        if (row.images.length === 0) {
+          const fallback = await coverFor(row, current);
+          row.images = fallback.images;
+          if (fallback.cover) row.metadata.cover = fallback.cover;
+          else delete row.metadata.cover;
+        } else {
+          const keptCover = current?.metadata?.cover;
+          if (keptCover) row.metadata.cover = keptCover;
+          else delete row.metadata.cover;
+        }
+        continue;
+      }
+
+      if (resolved.images.length === 0) {
+        const fallback = await coverFor(row, current);
+        row.images = fallback.images;
+        if (fallback.cover) row.metadata.cover = fallback.cover;
+        else delete row.metadata.cover;
+      } else {
+        row.images = resolved.images;
+        delete row.metadata.cover;
+      }
+      if (resolved.photo) row.metadata.lacf.photo = resolved.photo;
+      else delete row.metadata.lacf.photo;
+      if (resolved.replacedUrl) replaced.add(resolved.replacedUrl);
+      if (
+        resolved.replacedUrl ||
+        (attachment === null && (current?.images?.length ?? 0) > 0)
+      ) {
+        photosUpdated += 1;
       }
     }
   }

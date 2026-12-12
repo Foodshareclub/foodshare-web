@@ -26,7 +26,11 @@ export interface PartnerRow {
   opening_hours: WeeklyHours | null;
   /** IANA zone the hours are evaluated in. */
   timezone: string;
-  metadata: { lacf: Record<string, unknown> };
+  metadata: {
+    lacf: Record<string, unknown>;
+    /** Provenance of a generated fallback cover, when one is used. */
+    cover?: Record<string, unknown>;
+  };
 }
 
 const text = (value: unknown): string =>

@@ -1,5 +1,5 @@
 /**
- * The WhatsApp bot's listing cover is stored, verified and durable.
+ * The chat bots' listing cover is stored, verified and durable.
  *
  * The bot does not re-host the Meta photo, so it must not persist that
  * temporary URL. `ensureBotListingCover` renders the deterministic title card
@@ -9,7 +9,7 @@
  */
 
 import { assert, assertEquals } from "@std/assert";
-import { ensureBotListingCover } from "../whatsapp-bot-foodshare/lib/listing-cover.ts";
+import { ensureBotListingCover } from "../_shared/bot-listing-cover.ts";
 
 const OWNER = "11111111-1111-4111-8111-111111111111";
 const STORAGE_ORIGIN = "https://api.foodshare.club/storage/v1/object/public/food-images";
@@ -23,7 +23,6 @@ Deno.test("bot listing cover: renders, stores and verifies a title card", async 
       title: "Fresh vegetable boxes",
       description: "Three boxes available this afternoon near the library.",
       postType: "food",
-      images: [],
     },
     OWNER,
     undefined as never, // store is injected; the client is never touched

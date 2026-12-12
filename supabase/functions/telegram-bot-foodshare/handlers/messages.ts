@@ -2,6 +2,7 @@
  * Message handlers for text, photo, and location messages
  */
 
+import { ensureBotListingCover } from "../../_shared/bot-listing-cover.ts";
 import { logger } from "../../_shared/logger.ts";
 import { scheduleGroupMessageDeletion, sendMessage } from "../../_shared/telegram-client.ts";
 import { getUserState, setUserState } from "../services/user-state.ts";
@@ -13,9 +14,45 @@ import * as emoji from "../lib/emojis.ts";
 import * as msg from "../lib/messages.ts";
 import type { TelegramMessage, TelegramUser } from "../types/index.ts";
 import { safeExecute } from "../utils/errors.ts";
-import type { Database } from "../../_shared/database.types.ts";
+import type { Database, Json } from "../../_shared/database.types.ts";
 
 type PostsInsert = Database["public"]["Tables"]["posts"]["Insert"];
+
+/**
+ * Store a durable title card when a Telegram listing has no usable photo.
+ * Sends the user-facing error and resets the flow when the floor fails.
+ */
+async function prepareTelegramCover(
+  supabase: Parameters<typeof ensureBotListingCover>[2],
+  profileId: string,
+  chatId: number,
+  userId: number,
+  title: string,
+  description: string | undefined,
+): Promise<{ images: string[]; metadata: Json } | null> {
+  try {
+    const cover = await ensureBotListingCover(
+      { title: title || "Food", description, postType: "food" },
+      profileId,
+      supabase,
+    );
+    return {
+      images: cover.images,
+      metadata: { cover: cover.cover } as unknown as Json,
+    };
+  } catch (error) {
+    logger.error("Failed to prepare a listing cover", { error: String(error) });
+    await sendMessage(
+      chatId,
+      msg.errorMessage(
+        "Could Not Create Post",
+        `${emoji.ERROR} We could not prepare an image for your listing. Please try again.`,
+      ),
+    );
+    await setUserState(userId, null);
+    return null;
+  }
+}
 import {
   handleFindCommand,
   handleHelpCommand,
@@ -351,34 +388,52 @@ export async function handleTextMessage(
           logger.error("Invalid image URL returned", {
             url: uploadResult.value,
           });
-          photoWarning = `\n\n${emoji.WARNING} <i>Note: Photo upload failed validation.</i>`;
+          photoWarning =
+            `\n\n${emoji.WARNING} <i>Note: Photo upload failed validation, so we used a generated cover.</i>`;
         }
       } else {
         logger.warn("Failed to upload photo", {
           reason: uploadResult.status === "rejected" ? String(uploadResult.reason) : "No result",
         });
         photoWarning =
-          `\n\n${emoji.WARNING} <i>Note: Photo upload failed, but your post was created.</i>`;
+          `\n\n${emoji.WARNING} <i>Note: Photo upload failed, so we used a generated cover.</i>`;
       }
     }
 
     const supabase = getSupabaseClient();
     const point = `POINT(${coords.longitude} ${coords.latitude})`;
+    const postName = (userState.data.description || "").split("\n")[0]
+      .substring(0, 100);
+    let coverMetadata: Json | undefined;
+
+    // The trigger rejects a zero-image insert. The Telegram photo is optional
+    // and its upload can fail, so store a durable title card before the insert.
+    if (imageUrls.length === 0) {
+      const cover = await prepareTelegramCover(
+        supabase,
+        profile.value.id,
+        chatId,
+        userId,
+        postName,
+        userState.data.description,
+      );
+      if (!cover) return;
+      imageUrls = cover.images;
+      coverMetadata = cover.metadata;
+    }
 
     const { data: post, error } = await supabase
       .from("posts")
       .insert({
         profile_id: profile.value.id,
-        post_name: (userState.data.description || "").split("\n")[0].substring(
-          0,
-          100,
-        ),
+        post_name: postName || "Food",
         post_description: userState.data.description,
         post_address: text,
         location: point,
         post_type: "food",
         is_active: true,
         images: imageUrls,
+        metadata: coverMetadata,
       } as PostsInsert)
       .select()
       .single();
@@ -537,26 +592,43 @@ export async function handleLocationMessage(
           reason: uploadResult.status === "rejected" ? String(uploadResult.reason) : "No result",
         });
         photoWarning =
-          `\n\n${emoji.WARNING} <i>Note: Photo upload failed, but your post was created.</i>`;
+          `\n\n${emoji.WARNING} <i>Note: Photo upload failed, so we used a generated cover.</i>`;
       }
     }
 
     const supabase = getSupabaseClient();
     const point = `POINT(${message.location.longitude} ${message.location.latitude})`;
+    const postName = (userState.data.description || "").split("\n")[0]
+      .substring(0, 100);
+    let coverMetadata: Json | undefined;
+
+    // The trigger rejects a zero-image insert. The Telegram photo is optional
+    // and its upload can fail, so store a durable title card before the insert.
+    if (imageUrls.length === 0) {
+      const cover = await prepareTelegramCover(
+        supabase,
+        profile.value.id,
+        chatId,
+        userId,
+        postName,
+        userState.data.description,
+      );
+      if (!cover) return;
+      imageUrls = cover.images;
+      coverMetadata = cover.metadata;
+    }
 
     const { data: post, error } = await supabase
       .from("posts")
       .insert({
         profile_id: profile.value.id,
-        post_name: (userState.data.description || "").split("\n")[0].substring(
-          0,
-          100,
-        ),
+        post_name: postName || "Food",
         post_description: userState.data.description,
         location: point,
         post_type: "food",
         is_active: true,
         images: imageUrls,
+        metadata: coverMetadata,
       } as PostsInsert)
       .select()
       .single();

@@ -11793,6 +11793,10 @@ export type Database = {
       };
         Returns: Json;
       },
+      require_post_images: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
       requires_mfa: {
         Args: {
         p_profile_id: string | null;
