@@ -24,6 +24,8 @@ interface CircuitState {
 const circuits = new Map<string, CircuitState>();
 const CIRCUIT_THRESHOLD = 3;
 const CIRCUIT_TIMEOUT = 60000;
+/** Upper bound for one compression-provider network call. */
+const PROVIDER_TIMEOUT_MS = 30000;
 
 function checkCircuit(service: string): boolean {
   const circuit = circuits.get(service);
@@ -67,6 +69,7 @@ async function compressWithTinyPNG(
     method: "POST",
     headers: { Authorization: authHeader },
     body: imageData as any,
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
   });
 
   if (!compressResponse.ok) {
@@ -85,6 +88,7 @@ async function compressWithTinyPNG(
     body: JSON.stringify({
       resize: { method: "fit", width: targetWidth },
     }),
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
   });
 
   if (!resizeResponse.ok) {
@@ -131,6 +135,7 @@ async function compressWithCloudinary(
   const uploadResponse = await fetch(uploadUrl, {
     method: "POST",
     body: formData,
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
   });
 
   if (!uploadResponse.ok) {
@@ -143,7 +148,9 @@ async function compressWithCloudinary(
     `/upload/w_${targetWidth},c_fit,q_auto,f_auto/`,
   );
 
-  const imageResponse = await fetch(transformedUrl);
+  const imageResponse = await fetch(transformedUrl, {
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+  });
   if (!imageResponse.ok) {
     throw new Error(`Cloudinary transform failed: ${imageResponse.status}`);
   }
@@ -225,7 +232,20 @@ export async function compressImage(
   // unconfigured. Promise.any tolerates individual rejections and resolves with
   // the first success; it rejects (AggregateError) only when every provider
   // fails.
-  return await Promise.any(promises);
+  try {
+    return await Promise.any(promises);
+  } catch (error) {
+    // Keep every provider's reason in the message. Logs and alerts only keep
+    // `message`, so a bare AggregateError would reduce a real outage to
+    // "All promises were rejected" and hide which provider failed and why.
+    if (error instanceof AggregateError) {
+      const reasons = error.errors.map((reason) =>
+        reason instanceof Error ? reason.message : String(reason)
+      );
+      throw new Error(`All compression services failed: ${reasons.join("; ")}`, { cause: error });
+    }
+    throw error;
+  }
 }
 
 export async function generateThumbnail(

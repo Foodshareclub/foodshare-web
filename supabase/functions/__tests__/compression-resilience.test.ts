@@ -1,22 +1,21 @@
 /**
  * Regression guard for the listing-photo upload 500 (production, 2026-12-11).
  *
- * compressImage races TinyPNG against Cloudinary. Cloudinary credentials are
- * not provisioned in this deployment, so compressWithCloudinary rejects
- * synchronously with "Cloudinary credentials not set" — instantly, before the
- * slower-but-healthy TinyPNG network round-trip can resolve. Under
- * Promise.race that fast rejection won, so every upload >= 100 KiB failed with
- * a 500 and listing photo posts broke. The orchestrator now uses Promise.any:
- * the first SUCCESS wins, individual rejections are tolerated, and it rejects
- * only when every provider fails.
+ * compressImage runs TinyPNG and Cloudinary together. Cloudinary credentials
+ * are not provisioned in this deployment, so compressWithCloudinary rejects
+ * with "Cloudinary credentials not set" before the slower-but-healthy TinyPNG
+ * network round-trip can resolve. Under Promise.race that fast rejection won,
+ * so every upload >= 100 KiB failed with a 500 and listing photo posts broke.
+ * The orchestrator now uses Promise.any: the first SUCCESS wins, individual
+ * rejections are tolerated, and it rejects only when every provider fails.
  *
- * Hermetic: globalThis.fetch is stubbed; no real network is touched.
+ * Hermetic: globalThis.fetch is stubbed and any unexpected request fails.
  */
 
-import { assertEquals, assertRejects } from "@std/assert";
+import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { compressImage } from "../_shared/compression/service.ts";
 
-const CLOUDINARY_NAMES = [
+const CLOUDINARY_ENV = [
   "CLOUDINARY_CLOUD_NAME",
   "CLOUDINARY_API_KEY",
   "CLOUDINARY_API_SECRET",
@@ -25,35 +24,44 @@ const CLOUDINARY_NAMES = [
 const BIG = new Uint8Array(150 * 1024); // >= 100 KiB threshold -> compresses
 const SMALL = new Uint8Array(64 * 1024); // < 100 KiB -> compression skipped
 
-/** Stub fetch so TinyPNG's shrink+resize succeed (or fail, per `tinypngOk`). */
-function stubFetch(tinypngOk: boolean): () => void {
+/** Stub fetch for each provider; an unexpected URL fails the test. */
+function stubFetch(healthy: { tinypng: boolean; cloudinary: boolean }): () => void {
   const realFetch = globalThis.fetch;
-  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+  const bytes = (value: number[]) => new Response(new Uint8Array(value), { status: 200 });
+  const json = (value: unknown) =>
+    new Response(JSON.stringify(value), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  const failure = () => new Response("upstream error", { status: 500 });
+
+  globalThis.fetch = ((input: RequestInfo | URL) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
 
     if (url.startsWith("https://api.tinify.com/shrink")) {
-      if (!tinypngOk) {
-        return Promise.resolve(new Response("upstream error", { status: 500 }));
-      }
       return Promise.resolve(
-        new Response(
-          JSON.stringify({ output: { url: "https://api.tinify.com/output/fake" } }),
-          { status: 200, headers: { "content-type": "application/json" } },
-        ),
+        healthy.tinypng
+          ? json({ output: { url: "https://api.tinify.com/output/fake" } })
+          : failure(),
       );
     }
-
     if (url.startsWith("https://api.tinify.com/output/fake")) {
-      if (!tinypngOk) {
-        return Promise.resolve(new Response("upstream error", { status: 500 }));
-      }
       return Promise.resolve(
-        new Response(new Uint8Array([0xde, 0xad, 0xbe, 0xef]), { status: 200 }),
+        healthy.tinypng ? bytes([0xde, 0xad, 0xbe, 0xef]) : failure(),
       );
     }
+    if (url.startsWith("https://api.cloudinary.com/")) {
+      return Promise.resolve(
+        healthy.cloudinary
+          ? json({ secure_url: "https://res.cloudinary.com/demo/image/upload/fake.jpg" })
+          : failure(),
+      );
+    }
+    if (url.startsWith("https://res.cloudinary.com/")) {
+      return Promise.resolve(healthy.cloudinary ? bytes([0xca, 0xfe]) : failure());
+    }
 
-    // Transparent for anything else (e.g. localhost in other suites).
-    return realFetch(input, init);
+    throw new Error(`unexpected fetch: ${url}`);
   }) as typeof fetch;
 
   return () => {
@@ -61,17 +69,27 @@ function stubFetch(tinypngOk: boolean): () => void {
   };
 }
 
-/** Provision TinyPNG via env and remove any Cloudinary credentials. */
-function provisionTinyOnly(): () => void {
-  const names = ["TINYPNG_API_KEY", ...CLOUDINARY_NAMES];
-  const previous = names.map((n) => Deno.env.get(n));
-  Deno.env.set("TINYPNG_API_KEY", "test-tinypng-key");
-  for (const n of CLOUDINARY_NAMES) Deno.env.delete(n);
+/** Set the credentials of the named providers and clear the others. */
+function provision(providers: { tinypng?: boolean; cloudinary?: boolean }): () => void {
+  const names = ["TINYPNG_API_KEY", ...CLOUDINARY_ENV];
+  const previous = names.map((name) => Deno.env.get(name));
+
+  if (providers.tinypng) Deno.env.set("TINYPNG_API_KEY", "test-tinypng-key");
+  else Deno.env.delete("TINYPNG_API_KEY");
+
+  if (providers.cloudinary) {
+    Deno.env.set("CLOUDINARY_CLOUD_NAME", "demo");
+    Deno.env.set("CLOUDINARY_API_KEY", "test-key");
+    Deno.env.set("CLOUDINARY_API_SECRET", "test-secret");
+  } else {
+    for (const name of CLOUDINARY_ENV) Deno.env.delete(name);
+  }
+
   return () => {
-    names.forEach((n, i) => {
-      const v = previous[i];
-      if (v === undefined) Deno.env.delete(n);
-      else Deno.env.set(n, v);
+    names.forEach((name, index) => {
+      const value = previous[index];
+      if (value === undefined) Deno.env.delete(name);
+      else Deno.env.set(name, value);
     });
   };
 }
@@ -79,8 +97,8 @@ function provisionTinyOnly(): () => void {
 Deno.test(
   "compressImage: resolves via TinyPNG when Cloudinary is unconfigured (regression: prod 500 'Cloudinary credentials not set')",
   async () => {
-    const restoreEnv = provisionTinyOnly();
-    const restoreFetch = stubFetch(true);
+    const restoreEnv = provision({ tinypng: true });
+    const restoreFetch = stubFetch({ tinypng: true, cloudinary: true });
     try {
       const result = await compressImage(BIG, 800);
       assertEquals(result.service, "tinypng");
@@ -94,12 +112,37 @@ Deno.test(
 );
 
 Deno.test(
-  "compressImage: rejects when every provider fails (a real outage is not swallowed)",
+  "compressImage: resolves via Cloudinary when TinyPNG is unconfigured (the symmetric case)",
   async () => {
-    const restoreEnv = provisionTinyOnly();
-    const restoreFetch = stubFetch(false); // TinyPNG errors; Cloudinary has no creds
+    const restoreEnv = provision({ cloudinary: true });
+    const restoreFetch = stubFetch({ tinypng: true, cloudinary: true });
     try {
-      await assertRejects(() => compressImage(BIG, 800), Error);
+      const result = await compressImage(BIG, 800);
+      assertEquals(result.service, "cloudinary");
+      assertEquals(result.method, "cloudinary");
+      assertEquals(Array.from(result.buffer), [0xca, 0xfe]);
+    } finally {
+      restoreFetch();
+      restoreEnv();
+    }
+  },
+);
+
+Deno.test(
+  "compressImage: an all-provider failure keeps every provider's reason",
+  async () => {
+    const restoreEnv = provision({ tinypng: true }); // Cloudinary stays unconfigured
+    const restoreFetch = stubFetch({ tinypng: false, cloudinary: false });
+    try {
+      let caught: unknown;
+      try {
+        await compressImage(BIG, 800);
+      } catch (error) {
+        caught = error;
+      }
+      assert(caught instanceof Error);
+      assertStringIncludes(caught.message, "TinyPNG failed: 500");
+      assertStringIncludes(caught.message, "Cloudinary credentials not set");
     } finally {
       restoreFetch();
       restoreEnv();
