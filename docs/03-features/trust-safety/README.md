@@ -1,0 +1,96 @@
+# Trust, Safety & Privacy Playbook
+
+The estate's protection posture for the registration-wave era: rules that let anyone
+who plays fair share listings, post blog articles, and volunteer — while user privacy
+and safety are enforced in code, not just promised in text.
+
+Companion policy documents (the public-facing rule set, ready to serve):
+
+- [Community Guidelines](./COMMUNITY_GUIDELINES.md) — the rules, written for users
+- [Privacy](./PRIVACY.md) — what we collect, why, and for how long (draft — legal review pending)
+- [Reporting & Appeals](./REPORTING_AND_APPEALS.md) — how harm gets fixed, and how decisions get challenged
+
+---
+
+## 1. Design principles
+
+Grounded in current practice — the DTSP Safe Framework (now ISO/IEC 25389:2025, 35
+practices across five commitments), the OWASP Bot Management cheat sheet (account
+creation risk OAT-019), and GDPR Article 25 (privacy by design and by default):
+
+1. **Open by default, guarded at the edges.** Anyone may list, post, and volunteer.
+   Friction is earned by behavior, never imposed on identity (stakes-gated verification,
+   not signup-gated).
+2. **Graduated response.** Cheap invisible checks first (verification, velocity);
+   friction (challenge, review queue) only when signals say so; blocks reserved for
+   confirmed abuse — always with an appeal path.
+3. **Remedy is a product surface.** Every enforcement action (takedown, suspension)
+   has a visible appeal route. A rule without a remedy is a liability, not a shield.
+4. **Minimize, then protect.** Collect only what each feature needs; approximate
+   locations by default; short retention on logs; need-to-know access via RLS.
+5. **Publish and report.** Policies are public; enforcement is logged; periodic
+   transparency summaries build the trust the platform runs on.
+
+## 2. What the estate already enforces (verified inventory)
+
+| Surface              | Mechanism                                                                 | Where                                                           |
+| -------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Row-level privacy    | RLS policies across all tables (491 policy matches in 24 migration files) | `foodshare-backend/supabase/migrations/`                        |
+| User blocking        | `blocked_users` table                                                     | `supabase/functions/_shared/database.types.ts`                  |
+| Content reporting    | `post_reports` table (FK-cascaded)                                        | migrations + edge functions                                     |
+| Forum moderation     | `forum_moderation_queue` / `_notes` / `_stats` / `forum_moderator_logs`   | migrations                                                      |
+| Rate limiting        | `check_rate_limit` RPC (Redis/Upstash), **fails closed**                  | `api-v1-cache/lib/redis.ts`, `api-v1-auth`, `ai-enrich-listing` |
+| Auth throttle        | verification-resend 3/hr per email (in-memory)                            | `api-v1-auth/lib/verify.ts`                                     |
+| Admin access         | defense-in-depth: `proxy.ts` + admin layout + service-role-only check     | `src/proxy.ts`, `src/lib/data/admin-check.ts`                   |
+| Location privacy     | `post_stripped_address` + `location_type` (approximate by design)         | `posts` schema                                                  |
+| Moderation fields    | `moderator_id`, `moderator_notes` on posts                                | `posts` schema                                                  |
+| Listing quality gate | cover invariant: a1 own-domain → a2 generated (tier-gated)                | `listing_enrich_queue` + `ai-enrich-listing`                    |
+
+## 3. Verified gaps (reviewed 2026-12-13, against §1 sources)
+
+| #   | Gap                                                                                                                 | Evidence                                                                                                                        | Risk under a registration wave                                                                             |
+| --- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| G1  | **No published policy set** — guidelines/privacy/terms exist only as PRD intentions and an unchecked OAuth checkbox | `docs/context/PRD.md` L1176/1282/1342; `OAUTH_SETUP_GUIDE.md` L230 ⬜                                                           | Users can't know the rules; stores (Apple/Play) require a privacy URL; enforcement lacks a published basis |
+| G2  | **No signup velocity / disposable-domain / honeypot checks**                                                        | 0 matches for disposable/honeypot/burner in edge functions; `check_rate_limit` is used on cache/enrich/search paths, not signup | Bot mass-registration pollutes listings, chat, reviews                                                     |
+| G3  | **No appeals path** for takedowns/suspensions                                                                       | 0 matches for appeal in web src                                                                                                 | DTSP remedy commitment unmet; blocked users have no recourse → reputation damage                           |
+| G4  | **No trust-gating of new accounts** (limits until trust is earned)                                                  | 0 matches for account-age/posting-limit logic                                                                                   | New bot accounts can post/list/message at full power from minute one                                       |
+| G5  | **Moderation queue is not risk-scored; no auto-hide threshold**                                                     | forum queue exists; no risk ordering or 3-report auto-hide rule found                                                           | Reviewer time burns on low-risk items; single-report weaponization possible                                |
+| G6  | **No retention schedule / transparency reporting**                                                                  | no purge jobs for logs/queue rows found; no reporting doc                                                                       | Storage creep; no public accountability record                                                             |
+
+## 4. Target control set (prioritized)
+
+**P0 — before the wave peaks (policy + signup hygiene):**
+
+- Serve the three policy documents (§ companion files) as public pages (`/community`,
+  `/privacy`, `/report`); link them in signup, OAuth consent, and listing/post forms
+  (in-flow policy guidance — the Upwork pattern). Privacy policy needs legal review
+  before publication.
+- Signup hardening per OWASP OAT-019: verify email **before** the account is usable
+  (gate posting/messaging behind verification); disposable-domain denylist (refresh
+  weekly); per-IP + per-email signup velocity via the existing `check_rate_limit`
+  RPC (suggest 3 accounts/hr/IP as a starting ceiling); honeypot + render-time check
+  on the signup form.
+
+**P1 — within the wave (behavioral protection):**
+
+- Trust-gating: new accounts (age < 24h or < N verified posts) get reduced quotas
+  (posts/day, DM recipients/day) lifted by behavior — not by payment.
+- Appeals: `appeals` table + admin queue; every enforcement action writes a
+  notification with the appeal link (REPORTING_AND_APPEALS.md defines the flow).
+- Risk-scored moderation queue: order `forum_moderation_queue` and listing reports by
+  (report count, reporter trust, content classifier score); auto-hide only at 3+
+  distinct reports or a high-confidence classifier flag (never a single report).
+
+**P2 — after the wave (accountability):**
+
+- Retention schedule: auto-purge `post_activity_logs`, analytics, and queue terminal
+  rows on a schedule (suggest 90 days); register it in this playbook.
+- Quarterly transparency summary (reports received/acted-on, accounts removed) —
+  the DTSP Commitment 5 practice, at startup scale.
+
+## 5. Review rule
+
+This playbook is a living document: every wave that touches auth, posting, messaging,
+or moderation re-reads §3–§4 and either closes a gap or records why it stays open.
+Gaps are closed by code + policy together — a rule without enforcement is decoration,
+and enforcement without a published rule is arbitrary.

@@ -28,6 +28,13 @@
 - [Storage](./03-features/storage/README.md) - File storage
 - [Telegram Bot](./03-features/telegram-bot/README.md) - Bot integration
 
+## Trust, Safety & Privacy
+
+- [Playbook](./03-features/trust-safety/README.md) - Protection posture, verified inventory, gap review, prioritized controls
+- [Community Guidelines](./03-features/trust-safety/COMMUNITY_GUIDELINES.md) - The public rule set (listings, blog, volunteering, conduct)
+- [Privacy](./03-features/trust-safety/PRIVACY.md) - What we collect, why, retention, rights (draft — legal review pending)
+- [Reporting & Appeals](./03-features/trust-safety/REPORTING_AND_APPEALS.md) - Harm-fixing and remedy paths
+
 ## Deployment
 
 - [Deployment Guide](./04-deployment/DEPLOYMENT_GUIDE.md) - Production setup (Podman/Quadlet)
