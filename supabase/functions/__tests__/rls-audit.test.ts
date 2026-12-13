@@ -1,7 +1,7 @@
 /**
  * RLS audit: coverage and reachability.
  *
- * CLAUDE.md rule 7 states "RLS on all tables. No exceptions." That is an
+ * AGENTS.md rule 7 states "RLS on all tables. No exceptions." That is an
  * absolute security invariant, and an invariant nobody checks is a hope. This
  * test checks both halves of it:
  *
@@ -156,7 +156,7 @@ Deno.test("rls audit: every table has row-level security enabled", () => {
     missing,
     [],
     "These tables are reachable by the anon or authenticated key and have no " +
-      "RLS, so that key reads and writes them outright. CLAUDE.md rule 7 " +
+      "RLS, so that key reads and writes them outright. AGENTS.md rule 7 " +
       "states RLS on all tables, with no exceptions.\n" +
       missing.map((t) => `  - ${t}`).join("\n"),
   );

@@ -88,6 +88,111 @@ Deno.test("API Handler - skipOptionalAuth does not ask GoTrue about a machine to
   }
 });
 
+Deno.test("API Handler - optional auth fails closed when Auth is temporarily unavailable", async () => {
+  const originalFetch = globalThis.fetch;
+  const restAuthHeaders: string[] = [];
+  let authCalls = 0;
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    const request = input instanceof Request ? input : new Request(input, init);
+    if (request.url.includes("/auth/v1/user")) {
+      authCalls++;
+      return Promise.resolve(
+        new Response(JSON.stringify({ code: "unexpected_failure", msg: "upstream unavailable" }), {
+          status: 503,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    }
+    if (request.url.includes("/rest/v1/posts")) {
+      restAuthHeaders.push(request.headers.get("authorization") ?? "");
+      return Promise.resolve(
+        new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } }),
+      );
+    }
+    return Promise.resolve(
+      new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+  }) as typeof fetch;
+  try {
+    const handler = createAPIHandler({
+      service: "test-service",
+      requireAuth: false,
+      routes: {
+        GET: {
+          handler: async (ctx) => {
+            const { data, error } = await ctx.supabase.from("posts").select("id").limit(1);
+            if (error) throw error;
+            return ok({ rows: data, userId: ctx.userId }, ctx);
+          },
+        },
+      },
+    });
+    const response = await handler(
+      new Request("https://example.com/test", {
+        headers: { authorization: "Bearer valid-user-token" },
+      }),
+    );
+    assertEquals(response.status, 503);
+    const body = await response.json();
+    assertEquals(body.success, false);
+    assertEquals(body.error.code, "SERVICE_UNAVAILABLE");
+    assertEquals(body.error.retryable, true);
+    assertEquals(authCalls, 1);
+    assertEquals(restAuthHeaders, []);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+Deno.test("API Handler - optional auth falls back to anon only for a rejected bearer", async () => {
+  const originalFetch = globalThis.fetch;
+  const restAuthHeaders: string[] = [];
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    const request = input instanceof Request ? input : new Request(input, init);
+    if (request.url.includes("/auth/v1/user")) {
+      return Promise.resolve(
+        new Response(JSON.stringify({ code: "bad_jwt", msg: "invalid JWT" }), {
+          status: 401,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    }
+    if (request.url.includes("/rest/v1/posts")) {
+      restAuthHeaders.push(request.headers.get("authorization") ?? "");
+      return Promise.resolve(
+        new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } }),
+      );
+    }
+    return Promise.resolve(
+      new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+  }) as typeof fetch;
+  try {
+    const handler = createAPIHandler({
+      service: "test-service",
+      requireAuth: false,
+      routes: {
+        GET: {
+          handler: async (ctx) => {
+            const { data, error } = await ctx.supabase.from("posts").select("id").limit(1);
+            if (error) throw error;
+            return ok({ rows: data, userId: ctx.userId }, ctx);
+          },
+        },
+      },
+    });
+    const response = await handler(
+      new Request("https://example.com/test", {
+        headers: { authorization: "Bearer expired-user-token" },
+      }),
+    );
+    assertEquals(response.status, 200);
+    assertEquals(restAuthHeaders, ["Bearer test-anon-key"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 Deno.test("API Handler - POST with Zod validation", async () => {
   const schema = z.object({
     name: z.string().min(1),

@@ -367,7 +367,7 @@ Deno.test("oracle: the catalog is populated", () => {
 });
 
 Deno.test("oracle: every table the public can reach has row-level security", () => {
-  // CLAUDE.md rule 7 — "RLS on all tables. No exceptions." — asserted against
+  // AGENTS.md rule 7 — "RLS on all tables. No exceptions." — asserted against
   // PostgreSQL's own `relrowsecurity` rather than against a parse of the
   // migration text.
   //

@@ -6,7 +6,7 @@
  * checkout byte-matches against the backend):
  *
  *   * `docs/oracle.md`            — the catalog's live figures (doc-drift)
- *   * `CLAUDE.md`'s function table — the function registry's doc (contract-drift)
+ *   * `AGENTS.md`'s function table — the function registry's doc (contract-drift)
  *   * `services/crates/fs-db/src` — the Rust worker's SQL (worker-grants)
  *   * `scripts/deploy.sh`         — the deploy pipeline's classifier (oracle)
  *   * `types/*.d.ts` at the root  — the Deno shims the tsrs budget compiles

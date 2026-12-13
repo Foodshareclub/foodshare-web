@@ -3,7 +3,7 @@
  *
  * ## Why this exists
  *
- * `contract-drift.test.ts` holds `CLAUDE.md`'s *function table* against
+ * `contract-drift.test.ts` holds `AGENTS.md`'s *function table* against
  * `config.toml`, because two lists that agree on a count is the most dangerous
  * kind of drift. `docs/oracle.md` had the same problem in a form nothing
  * checked: about twenty hand-maintained numbers describing the catalog, the
@@ -302,7 +302,7 @@ Deno.test("doc: the measured numbers are themselves plausible", () => {
   );
   assert(
     ACTUAL["tables a client role can reach that lack RLS"] === 0,
-    "a table a client role can reach has no RLS. This is CLAUDE.md rule 7 and " +
+    "a table a client role can reach has no RLS. This is AGENTS.md rule 7 and " +
       "it is also a figure in this document, so the two now disagree.",
   );
 });

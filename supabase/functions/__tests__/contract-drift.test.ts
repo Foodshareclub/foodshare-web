@@ -141,7 +141,7 @@ Deno.test("contract: the function registry is not silently empty", () => {
 const NON_ENDPOINTS = new Set(["main"]);
 
 Deno.test("contract: every function on disk is declared in config.toml", () => {
-  // CLAUDE.md records the failure mode: a function missing from `config.toml`
+  // AGENTS.md records the failure mode: a function missing from `config.toml`
   // does not get `verify_jwt = false`, and an unauthenticated call to it is
   // answered with a 401. It is listed under Common Pitfalls as the cause of a
   // webhook returning 401, which means it has happened.
@@ -179,7 +179,7 @@ Deno.test("contract: every function declared in config.toml exists on disk", () 
   );
 });
 
-Deno.test("contract: the function table in CLAUDE.md is the real one", () => {
+Deno.test("contract: the function table in AGENTS.md is the real one", () => {
   // The table is the first thing anyone reads about which functions exist, and
   // it was wrong in the way a hand-maintained list is always wrong: it listed
   // 28 functions, `supabase/config.toml` declared 28, and the two disagreed,
@@ -192,12 +192,12 @@ Deno.test("contract: the function table in CLAUDE.md is the real one", () => {
   // is the router and has no config entry.
   //
   // The table is a contract of the repo that owns the function registry; a
-  // vendored checkout points at `foodshare-backend/CLAUDE.md` instead of
+  // vendored checkout points at `foodshare-backend/AGENTS.md` instead of
   // carrying a second copy. See `ownsCorpus`.
   if (!ownsCorpus()) return;
 
-  const CLAUDE_MD = new URL("../../../CLAUDE.md", import.meta.url);
-  const table = Deno.readTextFileSync(CLAUDE_MD).split("## Functions (")[1]
+  const AGENTS_MD = new URL("../../../AGENTS.md", import.meta.url);
+  const table = Deno.readTextFileSync(AGENTS_MD).split("## Functions (")[1]
     ?.split("## Key Patterns")[0] ?? "";
 
   const listed = new Set(
@@ -210,7 +210,7 @@ Deno.test("contract: the function table in CLAUDE.md is the real one", () => {
   assertEquals(
     { missing, extra },
     { missing: [], extra: [] },
-    "The function table in CLAUDE.md disagrees with supabase/config.toml.\n" +
+    "The function table in AGENTS.md disagrees with supabase/config.toml.\n" +
       (missing.length
         ? `  declared in config.toml but absent from the table: ${missing.join(", ")}\n`
         : "") +
