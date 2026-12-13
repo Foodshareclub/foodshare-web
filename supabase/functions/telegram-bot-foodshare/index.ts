@@ -26,6 +26,7 @@ import {
   setWebhook,
 } from "../_shared/telegram-client.ts";
 import { verifyTelegramWebhook as verifyTelegramSignature } from "../_shared/webhook-security.ts";
+import { requireServiceAuth } from "../_shared/service-auth.ts";
 import { handleCallbackQuery } from "./handlers/callbacks.ts";
 import {
   handleLocationMessage,
@@ -419,6 +420,7 @@ async function handlePost(ctx: HandlerContext): Promise<Response> {
 
   const url = new URL(ctx.request.url);
   if (url.pathname.endsWith("/_internal/delete-messages")) {
+    requireServiceAuth(ctx.request); // throws ForbiddenError → 403 via framework mapping
     return handleInternalDeleteMessages(ctx);
   }
 
