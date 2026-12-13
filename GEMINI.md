@@ -153,7 +153,7 @@ supabase/               # Vendored copy — canonical source lives in foodshare-
 | Server Actions, React Query hooks                   | This repo            |
 | Edge Functions, migrations, RLS, push notifications | `foodshare-backend/` |
 
-See `foodshare-backend/CLAUDE.md` for Edge Function patterns, security docs, and database schema.
+See `foodshare-backend/AGENTS.md` for Edge Function patterns, security docs, and database schema.
 
 ## Common Pitfalls
 
