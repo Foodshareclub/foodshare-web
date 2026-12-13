@@ -5,7 +5,7 @@ agent fleet; external contributions are welcome as issues and discussion.
 
 ## Before you start
 
-1. Read [CLAUDE.md](CLAUDE.md). It is the authoritative description of the toolchain
+1. Read [AGENTS.md](AGENTS.md). It is the authoritative description of the toolchain
    and the invariants of this codebase — the rules in it exist because something broke
    before.
 2. Search existing issues before opening a new one.
