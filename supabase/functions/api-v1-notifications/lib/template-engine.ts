@@ -125,3 +125,47 @@ export async function loadTemplate(
 export function clearTemplateCache(): void {
   templateCache.clear();
 }
+
+export async function loadRecipientTemplate(
+  supabase: SupabaseClient,
+  name: string,
+  userId: string,
+): Promise<NotificationTemplate | null> {
+  const base = await loadTemplate(supabase, name);
+  if (!base) return null;
+
+  const { data, error } = await supabase.from("profiles")
+    .select("preferred_locale")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) {
+    logger.warn("Could not read recipient notification language", { name, code: error.code });
+    return base;
+  }
+
+  const preferred = data?.preferred_locale;
+  if (!preferred) return base;
+  let locale: Intl.Locale;
+  try {
+    locale = new Intl.Locale(preferred.replaceAll("_", "-"));
+  } catch {
+    return base;
+  }
+
+  const candidates = new Set([
+    locale.baseName,
+    locale.script ? `${locale.language}-${locale.script}` : locale.language,
+    locale.language,
+  ]);
+  for (const candidate of candidates) {
+    const localized = await loadTemplate(supabase, `${name}:${candidate.toLowerCase()}`);
+    if (localized) {
+      return {
+        ...base,
+        title_template: localized.title_template,
+        body_template: localized.body_template,
+      };
+    }
+  }
+  return base;
+}

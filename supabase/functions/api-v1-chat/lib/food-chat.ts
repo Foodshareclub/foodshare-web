@@ -349,7 +349,7 @@ export async function foodSendMessage(
       room_id: body.roomId,
       profile_id: userId,
       text: encryptedText,
-      image: body.image || null,
+      image: body.image || "",
     })
     .select("id,room_id,profile_id,text,image,timestamp")
     .single();

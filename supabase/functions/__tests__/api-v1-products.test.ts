@@ -15,6 +15,7 @@ import {
   setupTestEnv,
 } from "./test-utils.ts";
 import { z } from "zod";
+import { transformProduct, transformProductDetail } from "../_shared/product-transformers.ts";
 
 // ============================================================================
 // Test Setup
@@ -292,5 +293,69 @@ Deno.test({
         console.log("Integration test placeholder");
       },
     );
+  },
+});
+
+// ============================================================================
+// Images dedupe in product transformers (t_a0bd9af5)
+// ============================================================================
+
+Deno.test({
+  name: "Products API - transformProduct dedupes repeated image URLs",
+  fn: async (t) => {
+    const cardUrl = "https://cdn.test/posts/u1/cover-ensure/4366002f.png";
+    const photoUrl = "https://cdn.test/posts/u1/photo.jpg";
+
+    await t.step("collapses repeated URLs preserving first-occurrence order", () => {
+      // Prod id=1920 shape: the same title-card URL stored three times.
+      const tripled = transformProduct({
+        id: 1920,
+        post_name: "title card",
+        images: [cardUrl, cardUrl, cardUrl],
+      });
+      assertEquals(tripled.images, [cardUrl]);
+
+      const mixed = transformProduct({
+        id: 1913,
+        post_name: "mixed",
+        images: [cardUrl, photoUrl, cardUrl, photoUrl],
+      });
+      assertEquals(mixed.images, [cardUrl, photoUrl]);
+    });
+
+    await t.step("transformed output is duplicate-free", () => {
+      const out = transformProduct({
+        id: 1917,
+        post_name: "dup-free check",
+        images: [cardUrl, cardUrl, photoUrl, cardUrl],
+      });
+      const urls = out.images as string[];
+      assertEquals(new Set(urls).size, urls.length);
+    });
+
+    await t.step("transformProductDetail inherits the dedupe", () => {
+      // Prod id=36 shape: legacy duplicate pair. The detail transformer's
+      // inferred return type drops the row index signature, so re-widen
+      // through a fresh literal to assert on `images`.
+      const detail = transformProductDetail({
+        id: 36,
+        post_name: "legacy",
+        images: [cardUrl, cardUrl],
+      });
+      const out: Record<string, unknown> = { ...detail };
+      assertEquals(out.images, [cardUrl]);
+    });
+
+    await t.step("non-string entries pass through; missing images untouched", () => {
+      const out = transformProduct({
+        id: 2,
+        post_name: "mixed types",
+        images: [null, cardUrl, "telegram:photo", cardUrl],
+      });
+      assertEquals(out.images, [null, cardUrl, "telegram:photo"]);
+
+      const none = transformProduct({ id: 3, post_name: "no images" });
+      assertEquals(none.images, undefined);
+    });
   },
 });

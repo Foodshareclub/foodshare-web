@@ -1,0 +1,58 @@
+-- Add the remaining bundled app languages for the three built-in templates.
+INSERT INTO public.notification_templates (
+  name, type, title_template, body_template, channels, priority
+)
+SELECT base.name || ':' || translation.locale, base.type,
+       translation.title, translation.body, base.channels, base.priority
+FROM (VALUES
+  ('welcome', 'ar', 'مرحبًا بك في FoodShare يا {{username}}!', 'أهلًا {{username}}، شكرًا لانضمامك! شارك الطعام مع أفراد مجتمعك.'),
+  ('new_message', 'ar', 'رسالة جديدة من {{sender_name}}', 'أرسل إليك {{sender_name}} رسالة: «{{message_preview}}»'),
+  ('listing_nearby', 'ar', 'عرض جديد بالقرب منك!', 'نشر {{poster_name}} عرضًا بعنوان «{{listing_title}}» على بُعد {{distance}} منك.'),
+  ('welcome', 'cs', 'Vítej ve FoodShare, {{username}}!', 'Ahoj {{username}}, díky, že jsi s námi! Sdílej jídlo s lidmi ve svém okolí.'),
+  ('new_message', 'cs', 'Nová zpráva od uživatele {{sender_name}}', '{{sender_name}} ti posílá zprávu: „{{message_preview}}“'),
+  ('listing_nearby', 'cs', 'Nová nabídka poblíž!', '{{poster_name}} zveřejnil nabídku „{{listing_title}}“ ve vzdálenosti {{distance}} od tebe.'),
+  ('welcome', 'hi', 'FoodShare में आपका स्वागत है, {{username}}!', 'नमस्ते {{username}}, जुड़ने के लिए धन्यवाद! अपने समुदाय के लोगों के साथ खाना साझा करें।'),
+  ('new_message', 'hi', '{{sender_name}} का नया संदेश', '{{sender_name}} ने आपको संदेश भेजा: “{{message_preview}}”'),
+  ('listing_nearby', 'hi', 'आपके आस-पास नई लिस्टिंग!', '{{poster_name}} ने आपसे {{distance}} दूर “{{listing_title}}” पोस्ट की है।'),
+  ('welcome', 'id', 'Selamat datang di FoodShare, {{username}}!', 'Halo {{username}}, terima kasih sudah bergabung! Bagikan makanan dengan orang-orang di sekitarmu.'),
+  ('new_message', 'id', 'Pesan baru dari {{sender_name}}', '{{sender_name}} mengirimimu pesan: “{{message_preview}}”'),
+  ('listing_nearby', 'id', 'Ada penawaran baru di dekatmu!', '{{poster_name}} baru saja memposting “{{listing_title}}” pada jarak {{distance}} darimu.'),
+  ('welcome', 'it', 'Ti diamo il benvenuto su FoodShare, {{username}}!', 'Ciao {{username}}, grazie per esserti unito a noi! Condividi il cibo con la tua comunità.'),
+  ('new_message', 'it', 'Nuovo messaggio da {{sender_name}}', '{{sender_name}} ti ha inviato un messaggio: «{{message_preview}}»'),
+  ('listing_nearby', 'it', 'Nuovo annuncio vicino a te!', '{{poster_name}} ha appena pubblicato «{{listing_title}}» a {{distance}} da te.'),
+  ('welcome', 'ja', '{{username}}さん、FoodShareへようこそ！', '{{username}}さん、ご参加ありがとうございます。地域の仲間と食べ物を分け合いましょう。'),
+  ('new_message', 'ja', '{{sender_name}}さんから新着メッセージ', '{{sender_name}}さんからメッセージが届きました：「{{message_preview}}」'),
+  ('listing_nearby', 'ja', '近くに新しい投稿があります！', '{{poster_name}}さんが、あなたから{{distance}}の場所で「{{listing_title}}」を投稿しました。'),
+  ('welcome', 'ko', '{{username}}님, FoodShare에 오신 것을 환영합니다!', '안녕하세요, {{username}}님! 함께해 주셔서 감사합니다. 이웃과 음식을 나눠 보세요.'),
+  ('new_message', 'ko', '{{sender_name}}님의 새 메시지', '{{sender_name}}님이 메시지를 보냈습니다. “{{message_preview}}”'),
+  ('listing_nearby', 'ko', '근처에 새 게시물이 있어요!', '{{poster_name}}님이 {{distance}} 떨어진 곳에서 “{{listing_title}}” 게시물을 올렸어요.'),
+  ('welcome', 'nl', 'Welkom bij FoodShare, {{username}}!', 'Hoi {{username}}, fijn dat je meedoet! Deel eten met mensen in je buurt.'),
+  ('new_message', 'nl', 'Nieuw bericht van {{sender_name}}', '{{sender_name}} heeft je een bericht gestuurd: ‘{{message_preview}}’'),
+  ('listing_nearby', 'nl', 'Nieuw aanbod bij jou in de buurt!', '{{poster_name}} heeft zojuist ‘{{listing_title}}’ geplaatst op {{distance}} bij je vandaan.'),
+  ('welcome', 'pl', 'Witaj w FoodShare, {{username}}!', 'Cześć, {{username}}! Dziękujemy, że jesteś z nami. Dziel się jedzeniem z osobami w Twojej okolicy.'),
+  ('new_message', 'pl', 'Nowa wiadomość od {{sender_name}}', 'Masz wiadomość od {{sender_name}}: „{{message_preview}}”'),
+  ('listing_nearby', 'pl', 'Nowe ogłoszenie w Twojej okolicy!', 'W odległości {{distance}} pojawiło się ogłoszenie „{{listing_title}}” od {{poster_name}}.'),
+  ('welcome', 'ru', 'Добро пожаловать в FoodShare, {{username}}!', 'Привет, {{username}}! Спасибо, что присоединились. Делитесь едой с соседями.'),
+  ('new_message', 'ru', 'Новое сообщение от {{sender_name}}', 'Вам пришло сообщение от {{sender_name}}: «{{message_preview}}»'),
+  ('listing_nearby', 'ru', 'Новое объявление рядом с вами!', '{{poster_name}} разместил объявление «{{listing_title}}» на расстоянии {{distance}} от вас.'),
+  ('welcome', 'sv', 'Välkommen till FoodShare, {{username}}!', 'Hej {{username}}, vad roligt att du är med! Dela mat med människor i ditt närområde.'),
+  ('new_message', 'sv', 'Nytt meddelande från {{sender_name}}', '{{sender_name}} har skickat ett meddelande till dig: ”{{message_preview}}”'),
+  ('listing_nearby', 'sv', 'Ny annons nära dig!', '{{poster_name}} lade precis upp ”{{listing_title}}” {{distance}} från dig.'),
+  ('welcome', 'th', 'ยินดีต้อนรับสู่ FoodShare คุณ {{username}}!', 'สวัสดีคุณ {{username}} ขอบคุณที่เข้าร่วม! มาแบ่งปันอาหารกับคนในชุมชนของคุณกัน'),
+  ('new_message', 'th', 'ข้อความใหม่จาก {{sender_name}}', '{{sender_name}} ส่งข้อความถึงคุณ: “{{message_preview}}”'),
+  ('listing_nearby', 'th', 'มีประกาศใหม่ใกล้คุณ!', '{{poster_name}} เพิ่งโพสต์ “{{listing_title}}” ห่างจากคุณ {{distance}}'),
+  ('welcome', 'tr', 'FoodShare’e hoş geldin, {{username}}!', 'Merhaba {{username}}, aramıza katıldığın için teşekkürler! Yiyeceklerini çevrendeki insanlarla paylaş.'),
+  ('new_message', 'tr', '{{sender_name}} adlı kullanıcıdan yeni mesaj', '{{sender_name}} sana bir mesaj gönderdi: “{{message_preview}}”'),
+  ('listing_nearby', 'tr', 'Yakınında yeni bir ilan var!', '{{poster_name}}, sana {{distance}} mesafede “{{listing_title}}” ilanını paylaştı.'),
+  ('welcome', 'uk', 'Вітаємо у FoodShare, {{username}}!', 'Привіт, {{username}}! Дякуємо, що ви з нами. Діліться їжею з людьми у вашій громаді.'),
+  ('new_message', 'uk', 'Нове повідомлення від {{sender_name}}', 'Ви отримали повідомлення від {{sender_name}}: «{{message_preview}}»'),
+  ('listing_nearby', 'uk', 'Нове оголошення поруч із вами!', 'Від {{poster_name}} з’явилося оголошення «{{listing_title}}» на відстані {{distance}} від вас.'),
+  ('welcome', 'vi', 'Chào mừng {{username}} đến với FoodShare!', 'Chào {{username}}, cảm ơn bạn đã tham gia! Hãy chia sẻ thực phẩm với mọi người trong cộng đồng của bạn.'),
+  ('new_message', 'vi', 'Tin nhắn mới từ {{sender_name}}', '{{sender_name}} đã gửi cho bạn một tin nhắn: “{{message_preview}}”'),
+  ('listing_nearby', 'vi', 'Có tin đăng mới gần bạn!', '{{poster_name}} vừa đăng “{{listing_title}}” cách bạn {{distance}}.'),
+  ('welcome', 'zh', '{{username}}，欢迎加入 FoodShare！', '{{username}}，你好！感谢加入。快来和附近的邻居分享食物吧。'),
+  ('new_message', 'zh', '来自 {{sender_name}} 的新消息', '{{sender_name}} 给你发来一条消息：“{{message_preview}}”'),
+  ('listing_nearby', 'zh', '你附近有新发布的信息！', '{{poster_name}} 刚在距离你 {{distance}} 的地方发布了“{{listing_title}}”。')
+) AS translation(template_name, locale, title, body)
+JOIN public.notification_templates AS base ON base.name = translation.template_name
+ON CONFLICT (name) DO NOTHING;

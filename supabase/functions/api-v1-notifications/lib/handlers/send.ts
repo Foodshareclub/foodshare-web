@@ -22,7 +22,7 @@ import {
   sendRequestSchema,
   templateSendRequestSchema,
 } from "../validation.ts";
-import { interpolateTemplate, loadTemplate } from "../template-engine.ts";
+import { interpolateTemplate, loadRecipientTemplate } from "../template-engine.ts";
 
 /**
  * The orchestrator writes with the service client, so the recipient in the body
@@ -245,7 +245,11 @@ export async function handleSendTemplate(
     });
 
     // Load template from database
-    const template = await loadTemplate(context.supabase, request.template);
+    const template = await loadRecipientTemplate(
+      context.supabase,
+      request.template,
+      request.userId,
+    );
 
     if (!template) {
       return {

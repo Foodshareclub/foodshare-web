@@ -11,6 +11,20 @@ export function transformProduct(data: Record<string, unknown>) {
   const raw = { ...data } as Record<string, unknown>;
   // The edit revision is separate from analytics/sync updates.
   raw.version = raw.version ?? null;
+  // Legacy cover-repair round-trips and client edits can persist the same
+  // URL more than once in `images`; the listing carousel renders one entry
+  // per occurrence (t_a0bd9af5). Dedupe preserving first-occurrence order;
+  // non-string entries pass through untouched and stored rows are not
+  // mutated — this normalizes the transformed read output only.
+  if (Array.isArray(raw.images)) {
+    const seen = new Set<string>();
+    raw.images = (raw.images as unknown[]).filter((url: unknown) => {
+      if (typeof url !== "string") return true;
+      if (seen.has(url)) return false;
+      seen.add(url);
+      return true;
+    });
+  }
   const point = raw.location_json as { type?: string; coordinates?: unknown[] } | null;
   if (point?.type === "Point" && Array.isArray(point.coordinates)) {
     const [longitude, latitude] = point.coordinates;

@@ -8,6 +8,7 @@ import { assertEquals } from "@std/assert";
 import {
   clearTemplateCache,
   interpolateTemplate,
+  loadRecipientTemplate,
   loadTemplate,
 } from "../api-v1-notifications/lib/template-engine.ts";
 
@@ -215,4 +216,58 @@ Deno.test("template + interpolation: end-to-end flow", () => {
     body,
     'Alice sent you a message: "Hey, is the pasta still available?"',
   );
+});
+
+Deno.test("recipient template uses locale fallback and preserves base routing", async () => {
+  clearTemplateCache();
+  const lookedUp: string[] = [];
+  const base = {
+    name: "welcome",
+    title_template: "Welcome, {{username}}!",
+    body_template: "Welcome to FoodShare.",
+    channels: ["push"],
+    priority: "high",
+  };
+  const localized = {
+    ...base,
+    name: "welcome:es",
+    title_template: "¡Hola, {{username}}!",
+    channels: ["email"],
+  };
+  const templates: Record<string, typeof base> = { welcome: base, "welcome:es": localized };
+  const mockSupabase = {
+    from(table: string) {
+      let key = "";
+      const query = {
+        select: () => query,
+        eq: (column: string, value: string) => {
+          if (column === "name" || column === "id") key = value;
+          return query;
+        },
+        maybeSingle: async () => {
+          lookedUp.push(key);
+          const data = table === "profiles"
+            ? { preferred_locale: key === "spanish-recipient" ? "es_MX" : "fr-CA" }
+            : templates[key] ?? null;
+          return { data, error: null };
+        },
+      };
+      return query;
+    },
+  };
+
+  const spanish = await loadRecipientTemplate(mockSupabase as any, "welcome", "spanish-recipient");
+  assertEquals(spanish?.title_template, localized.title_template);
+  assertEquals(spanish?.channels, base.channels);
+  const french = await loadRecipientTemplate(mockSupabase as any, "welcome", "french-recipient");
+  assertEquals(french?.title_template, base.title_template);
+  assertEquals(lookedUp, [
+    "welcome",
+    "spanish-recipient",
+    "welcome:es-mx",
+    "welcome:es",
+    "french-recipient",
+    "welcome:fr-ca",
+    "welcome:fr",
+  ]);
 });

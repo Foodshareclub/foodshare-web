@@ -5,7 +5,12 @@ import { invalidateProfileCache } from "../../../_shared/cache.ts";
 import { sanitizeHtml } from "../../../_shared/validation-rules.ts";
 import { transformAddress } from "../../../_shared/transformers.ts";
 import { transformProfile } from "../transformers.ts";
-import type { QueryParams, UpdateAddressBody, UpdateProfileBody } from "../schemas.ts";
+import {
+  type QueryParams,
+  type UpdateAddressBody,
+  updateLocaleSchema,
+  type UpdateProfileBody,
+} from "../schemas.ts";
 
 export async function updateProfile(
   ctx: HandlerContext<UpdateProfileBody>,
@@ -130,9 +135,29 @@ export async function updateAddress(
   return ok(transformAddress(result), ctx);
 }
 
+async function updateLocale(ctx: HandlerContext<unknown, QueryParams>): Promise<Response> {
+  const { supabase, userId, body } = ctx;
+  if (!userId) throw new ValidationError("Authentication required");
+
+  const parsed = updateLocaleSchema.safeParse(body);
+  if (!parsed.success) throw new ValidationError("Provide a canonical locale or null");
+
+  const { locale } = parsed.data;
+  const { error } = await supabase.from("profiles")
+    .update({ preferred_locale: locale })
+    .eq("id", userId)
+    .select("id")
+    .single();
+  if (error) throw error;
+
+  invalidateProfileCache(userId);
+  return ok({ locale }, ctx);
+}
+
 export function handlePut(
-  ctx: HandlerContext<UpdateProfileBody | UpdateAddressBody, QueryParams>,
+  ctx: HandlerContext<unknown, QueryParams>,
 ): Promise<Response> {
+  if (ctx.query.action === "locale") return updateLocale(ctx);
   if (ctx.query.action === "address") {
     return updateAddress(ctx as HandlerContext<UpdateAddressBody, QueryParams>);
   }

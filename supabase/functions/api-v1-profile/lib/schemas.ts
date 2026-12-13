@@ -32,8 +32,18 @@ export const uploadAvatarSchema = z.object({
   fileName: z.string().optional(),
 });
 
+export const updateLocaleSchema = z.strictObject({
+  locale: z.string().max(35).refine((value) => {
+    try {
+      return new Intl.Locale(value).baseName === value;
+    } catch {
+      return false;
+    }
+  }, "Expected a canonical language tag").nullable(),
+});
+
 export const querySchema = z.object({
-  action: z.enum(["avatar", "address", "dashboard", "account", "session"])
+  action: z.enum(["avatar", "address", "dashboard", "account", "session", "locale"])
     .optional(),
   includeListings: z.string().transform((v) => v === "true").optional(),
 });

@@ -11367,10 +11367,6 @@ export type Database = {
         Args: Record<never, never>;
         Returns: unknown;
       },
-      notify_new_chat_message: {
-        Args: Record<never, never>;
-        Returns: unknown;
-      },
       notify_new_feedback: {
         Args: Record<never, never>;
         Returns: unknown;
@@ -11392,10 +11388,6 @@ export type Database = {
         Returns: unknown;
       },
       notify_new_review: {
-        Args: Record<never, never>;
-        Returns: unknown;
-      },
-      notify_new_room_message: {
         Args: Record<never, never>;
         Returns: unknown;
       },

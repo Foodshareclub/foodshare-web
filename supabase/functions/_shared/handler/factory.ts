@@ -186,7 +186,7 @@ export function createAPIHandler(config: APIHandlerConfig) {
 
       // Create Supabase client
       const authHeader = request.headers.get("authorization");
-      const supabase = createSupabaseClient(authHeader);
+      let supabase = createSupabaseClient(authHeader);
 
       // Authenticate if required
       const routeRequiresAuth = routeConfig.requireAuth ?? requireAuth;
@@ -207,7 +207,14 @@ export function createAPIHandler(config: APIHandlerConfig) {
       } else if (authHeader && !skipOptionalAuth) {
         // Optional auth - try to get user but don't require it
         userId = await authenticateRequest(supabase);
-        if (userId) setUserId(userId);
+        if (userId) {
+          setUserId(userId);
+        } else {
+          // An expired or malformed bearer must not be forwarded to PostgREST
+          // on a public route: it would turn an anonymous read into a 401
+          // that the handler reports as a 500. Continue as the anon role.
+          supabase = createSupabaseClient(null);
+        }
       }
 
       // Parse URL and query params
