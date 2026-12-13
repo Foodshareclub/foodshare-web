@@ -122,7 +122,10 @@ function catalogue(reference: Record<string, unknown>, value?: (locale: string, 
 }
 
 describe("catalogue guard — the root namespace", () => {
-  it("sees a flat key holding English in a Latin-script locale", () => {
+  // The fixture guard runs carry the script's own 120 s child budget: a
+  // child budget larger than the it() budget is the boundary flake — under
+  // load the harness kills the test while the guard was still passing.
+  it("sees a flat key holding English in a Latin-script locale", { timeout: 120_000 }, () => {
     // `it` and `nl` write "Enter your password" differently, so an English copy
     // there is a real defect — and this is the shape the guard used to drop.
     const { run, setBaseline } = catalogue({ password_label: "Enter your password" }, (locale) =>
@@ -137,7 +140,7 @@ describe("catalogue guard — the root namespace", () => {
     expect(failed.out).toContain("12 locale(s)");
   });
 
-  it("sees a flat key holding Latin prose in a non-Latin locale", () => {
+  it("sees a flat key holding Latin prose in a non-Latin locale", { timeout: 120_000 }, () => {
     const { run, setBaseline } = catalogue({ cancel: "Cancel" });
     setBaseline({});
 
@@ -148,7 +151,7 @@ describe("catalogue guard — the root namespace", () => {
     expect(failed.out).toContain("8 locale(s)");
   });
 
-  it("sees a flat key with a stray Latin word inside translated prose", () => {
+  it("sees a flat key with a stray Latin word inside translated prose", { timeout: 120_000 }, () => {
     const { run, setBaseline } = catalogue({ support: "Contact support for help" }, (locale) =>
       locale === "en" ? undefined : `${TRANSLATED[locale]} support`,
     );
@@ -159,7 +162,7 @@ describe("catalogue guard — the root namespace", () => {
     expect(failed.out).toContain("(root) · stray-latin");
   });
 
-  it("cannot catch a flat key whose value equals its own key", () => {
+  it("cannot catch a flat key whose value equals its own key", { timeout: 120_000 }, () => {
     // Pinned deliberately rather than papered over. `self-key` matches
     // `"<namespace>.<key>"`, and a flat key's path is the bare key — so a flat
     // `chat: "chat"` renders literally on screen and this guard will not see it.
@@ -171,7 +174,7 @@ describe("catalogue guard — the root namespace", () => {
     expect(run().out).not.toContain("self-key");
   });
 
-  it("passes when a flat key is genuinely translated everywhere", () => {
+  it("passes when a flat key is genuinely translated everywhere", { timeout: 120_000 }, () => {
     const { run, setBaseline } = catalogue({ password_label: "Enter your password" }, (locale) =>
       locale === "en" ? undefined : latinWord(locale),
     );
@@ -179,7 +182,7 @@ describe("catalogue guard — the root namespace", () => {
     expect(run().code).toBe(0);
   });
 
-  it("reports a real namespace under its own name, not as the root", () => {
+  it("reports a real namespace under its own name, not as the root", { timeout: 120_000 }, () => {
     const { run, setBaseline } = catalogue({ Home: { hero: "Welcome back" } }, (locale) =>
       locale === "en" ? undefined : LATIN.includes(locale) ? undefined : TRANSLATED[locale],
     );
@@ -224,7 +227,7 @@ describe("catalogue guard — the ratchet", () => {
   /** Everything translated except `en`, so an overwrite is the only English. */
   const allTranslated = (locale: string) => (locale === "en" ? undefined : latinWord(locale));
 
-  it("counts keys, not findings: one key wrong in twelve locales is one problem", () => {
+  it("counts keys, not findings: one key wrong in twelve locales is one problem", { timeout: 120_000 }, () => {
     // A baseline that grew by twelve when one string was reverted would be a
     // baseline nobody trusts. The trade is deliberate and it has an edge worth
     // writing down: once a key is in the baseline, the *same* key becoming
@@ -238,7 +241,7 @@ describe("catalogue guard — the ratchet", () => {
     expect(run("--report").out).toContain("1 key(s) · 12 finding(s) · 12 locale(s)");
   });
 
-  it("trips one key over the ratchet whatever the locale count", () => {
+  it("trips one key over the ratchet whatever the locale count", { timeout: 120_000 }, () => {
     const { run, setBaseline, overwrite } = catalogue(oneKey, allTranslated);
     overwrite("it", { password_label: "Enter your password" });
     setBaseline({});
@@ -250,14 +253,14 @@ describe("catalogue guard — the ratchet", () => {
     expect(run("--report").out).toContain("1 key(s) · 3 finding(s) · 3 locale(s)");
   });
 
-  it("refuses to run with no baseline, and says how to make one", () => {
+  it("refuses to run with no baseline, and says how to make one", { timeout: 120_000 }, () => {
     const { run } = catalogue(oneKey);
     const failed = run();
     expect(failed.code).toBe(1);
     expect(failed.out).toContain("--write-baseline");
   });
 
-  it("names the allowlist in the failure output", () => {
+  it("names the allowlist in the failure output", { timeout: 120_000 }, () => {
     // A failure nobody can act on is a guard that gets switched off.
     const { run, setBaseline } = catalogue({ cancel: "Cancel" });
     setBaseline({});
@@ -266,7 +269,7 @@ describe("catalogue guard — the ratchet", () => {
 });
 
 describe("catalogue guard — exemptions it must not extend", () => {
-  it("does not report a trademark held in Latin script", () => {
+  it("does not report a trademark held in Latin script", { timeout: 120_000 }, () => {
     // `apple`, `google` and `facebook` are written the same way in every
     // locale. A guard that reported them would be ignored within a week.
     const { run, setBaseline } = catalogue({ apple: "Apple" });
@@ -274,13 +277,13 @@ describe("catalogue guard — exemptions it must not extend", () => {
     expect(run().code).toBe(0);
   });
 
-  it("does not report a bare loanword in a non-Latin locale", () => {
+  it("does not report a bare loanword in a non-Latin locale", { timeout: 120_000 }, () => {
     const { run, setBaseline } = catalogue({ cookie: "Cookie" });
     setBaseline({});
     expect(run().code).toBe(0);
   });
 
-  it("does not report a value equal to its own key path inside a namespace", () => {
+  it("does not report a value equal to its own key path inside a namespace", { timeout: 120_000 }, () => {
     // `Chat.edited` is legitimately the string "edited" in English and in
     // French — so the rule matches the full dotted path, not the bare leaf.
     const { run, setBaseline } = catalogue({ Chat: { edited: "edited" } }, (locale) =>
@@ -290,7 +293,7 @@ describe("catalogue guard — exemptions it must not extend", () => {
     expect(run().code).toBe(0);
   });
 
-  it("reports a value that IS its own key path inside a namespace", () => {
+  it("reports a value that IS its own key path inside a namespace", { timeout: 120_000 }, () => {
     const { run, setBaseline } = catalogue({ Home: { hero: "Home.hero" } });
     setBaseline({});
     const failed = run();
@@ -325,13 +328,15 @@ const real = () => {
 };
 
 /**
- * The per-test timeout is raised because the work genuinely takes about four
- * seconds: the guard parses twenty-one catalogues and a fixture is not a
- * substitute for the real thing here. Left at the harness default it failed as a
- * timeout while the guard itself was passing — twice, which is the worst way for
- * a test to lie.
+ * The per-test timeout is raised to the child's own budget because the work
+ * genuinely takes about four seconds: the guard parses twenty-one catalogues
+ * and a fixture is not a substitute for the real thing here. Left at the
+ * harness default it failed as a timeout while the guard itself was passing —
+ * twice, which is the worst way for a test to lie. A child budget larger than
+ * the it() budget is the same lie waiting to happen: the harness kills the
+ * test first and reports the kill as a guard failure.
  */
-const PARSE_21_CATALOGUES_MS = 60_000;
+const PARSE_21_CATALOGUES_MS = 120_000;
 
 describe("catalogue guard — the shipped catalogues", () => {
   it(

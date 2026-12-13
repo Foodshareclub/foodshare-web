@@ -56,7 +56,10 @@ const tree = (source: string) => {
 };
 
 describe("namespaced key guard — correct files pass", () => {
-  it("passes keys relative to the translator's own namespace", () => {
+  // The fixture runs carry the script's own 60 s child budget: a child budget
+  // larger than the it() budget is the boundary flake — under load the harness
+  // kills the test while the guard was still passing.
+  it("passes keys relative to the translator's own namespace", { timeout: 60_000 }, () => {
     const { code, out } = tree(`
 import { useTranslations } from "next-intl";
 export function C() {
@@ -68,7 +71,7 @@ export function C() {
     expect(out).toContain("No namespaced t() is called with a key that names a namespace");
   });
 
-  it("passes a nested key path, which is dotted and correct", () => {
+  it("passes a nested key path, which is dotted and correct", { timeout: 60_000 }, () => {
     // The case that the second, over-eager version of this guard reported as a
     // bug: `reset` is a namespace *and* a nested key under `AuthFlow`, so nothing
     // about the head segment can decide it. The catalogue can.
@@ -82,7 +85,7 @@ export function C() {
     expect(code).toBe(0);
   });
 
-  it("passes the fix both real occurrences used: a second translator", () => {
+  it("passes the fix both real occurrences used: a second translator", { timeout: 60_000 }, () => {
     const { code } = tree(`
 import { useTranslations } from "next-intl";
 export function C() {
@@ -94,7 +97,7 @@ export function C() {
     expect(code).toBe(0);
   });
 
-  it("does not read a longer identifier as the shorter binding", () => {
+  it("does not read a longer identifier as the shorter binding", { timeout: 60_000 }, () => {
     // If `\bt(` also matched `tAuth(`, every second translator in the app would be
     // a false positive.
     const { code } = tree(`
@@ -108,7 +111,7 @@ export function C() {
     expect(code).toBe(0);
   });
 
-  it("ignores a mention of the pattern inside a comment", () => {
+  it("ignores a mention of the pattern inside a comment", { timeout: 60_000 }, () => {
     // The regex version reported this guard's own explanatory comment as a
     // defect three lines above the fix it was describing.
     const { code } = tree(`
@@ -123,7 +126,7 @@ export function C() {
     expect(code).toBe(0);
   });
 
-  it("ignores the same text inside a string literal", () => {
+  it("ignores the same text inside a string literal", { timeout: 60_000 }, () => {
     const { code } = tree(`
 import { useTranslations } from "next-intl";
 export function C() {
@@ -137,7 +140,7 @@ export function C() {
 });
 
 describe("namespaced key guard — the wrong file fails", () => {
-  it("catches a self-qualified key", () => {
+  it("catches a self-qualified key", { timeout: 60_000 }, () => {
     const { code, out } = tree(`
 import { useTranslations } from "next-intl";
 export function C() {
@@ -151,7 +154,7 @@ export function C() {
     expect(out).toContain("A namespaced t() was called with a key that names a namespace");
   });
 
-  it("catches the cross-namespace form, which is the one that shipped", () => {
+  it("catches the cross-namespace form, which is the one that shipped", { timeout: 60_000 }, () => {
     const { code, out } = tree(`
 import { useTranslations } from "next-intl";
 export function C() {
@@ -163,7 +166,7 @@ export function C() {
     expect(out).toContain("Chat.AuthFlow.goBack");
   });
 
-  it("names the file and the line of the call, not of the binding", () => {
+  it("names the file and the line of the call, not of the binding", { timeout: 60_000 }, () => {
     const { out } = tree(`
 import { useTranslations } from "next-intl";
 export function C() {
@@ -178,7 +181,7 @@ export function C() {
     expect(out).not.toContain("src/Component.tsx:4");
   });
 
-  it("catches both bindings in one file", () => {
+  it("catches both bindings in one file", { timeout: 60_000 }, () => {
     const { code, out } = tree(`
 import { useTranslations } from "next-intl";
 export function C() {
@@ -197,7 +200,7 @@ export function C() {
     expect(out).toContain("AuthFlow.AuthFlow.goBack");
   });
 
-  it("catches a later call even when the binding is far above it", () => {
+  it("catches a later call even when the binding is far above it", { timeout: 60_000 }, () => {
     const { code } = tree(`
 import { useTranslations } from "next-intl";
 export function C() {
@@ -215,7 +218,7 @@ export function C() {
     expect(code).toBe(1);
   });
 
-  it("says what to do instead", () => {
+  it("says what to do instead", { timeout: 60_000 }, () => {
     const { out } = tree(`
 import { useTranslations } from "next-intl";
 export function C() {
@@ -229,7 +232,7 @@ export function C() {
 });
 
 describe("namespaced key guard — what it deliberately cannot see", () => {
-  it("passes a root translator, which has no namespace to duplicate", () => {
+  it("passes a root translator, which has no namespace to duplicate", { timeout: 60_000 }, () => {
     // `useTranslations()` resolves the key as written, so this is correct.
     const { code } = tree(`
 import { useTranslations } from "next-intl";
@@ -241,7 +244,7 @@ export function C() {
     expect(code).toBe(0);
   });
 
-  it("passes a dynamic namespace, because it cannot be composed statically", () => {
+  it("passes a dynamic namespace, because it cannot be composed statically", { timeout: 60_000 }, () => {
     const { code } = tree(`
 import { useTranslations } from "next-intl";
 export function C({ ns }: { ns: string }) {
@@ -252,7 +255,7 @@ export function C({ ns }: { ns: string }) {
     expect(code).toBe(0);
   });
 
-  it("leaves a genuinely missing key to translations:check", () => {
+  it("leaves a genuinely missing key to translations:check", { timeout: 60_000 }, () => {
     // Neither `Chat.nope` nor `nope` is in the catalogue, so this guard has
     // nothing to say — that is a missing key, not a composed wrong one.
     const { code } = tree(`

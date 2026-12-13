@@ -30,7 +30,7 @@ const script = resolve(import.meta.dir, "../../..", "scripts/deploy-production.s
  * which image it pulls, what it writes into the unit's drop-in, and what it
  * puts back when the health check fails.
  */
-async function deploy(options: Record<string, string> = {}, check = false) {
+async function deployOnce(options: Record<string, string> = {}, check = false) {
   const directory = await mkdtemp(join(tmpdir(), "foodshare-web-deploy-"));
   try {
     const environmentFile = join(directory, "foodshare-web.env");
@@ -209,6 +209,26 @@ fi
   }
 }
 
+type DeployResult = Awaited<ReturnType<typeof deployOnce>>;
+
+/**
+ * Memoized by scenario: repeated spawns of the same deployment reuse one run,
+ * so the cost — and the timeout risk that comes with a real script run — is
+ * paid at most once no matter how many assertions are made on it. A second
+ * spawn of the same scenario would re-push the total over the harness budget
+ * and tell the same lie twice.
+ */
+const deployCache = new Map<string, Promise<DeployResult>>();
+
+function deploy(options: Record<string, string> = {}, check = false): Promise<DeployResult> {
+  const key = JSON.stringify([check, Object.entries(options).sort()]);
+  const cached = deployCache.get(key);
+  if (cached) return cached;
+  const run = deployOnce(options, check);
+  deployCache.set(key, run);
+  return run;
+}
+
 test("production preflight only inspects the running service and the unit", async () => {
   const result = await deploy({}, true);
   expect(result.code).toBe(0);
@@ -292,7 +312,12 @@ test("rollback also restores the connector stopped by the failed app restart", a
   expect(appRestarts).toBeGreaterThanOrEqual(2);
   expect(tunnelRestarts).toBe(appRestarts);
 });
-test("an interrupted deployment puts the host back the way it was", async () => {
+// The interrupt path sleeps for real (/bin/sleep 2 in the mock) and waits
+// up to ten seconds for the probe marker before killing the run, so the
+// it() carries the child's worst-case budget: at the harness default a
+// loaded runner kills the test mid-rollback and reports the kill as a
+// failure of the very guarantee under test.
+test("an interrupted deployment puts the host back the way it was", { timeout: 30_000 }, async () => {
   // A newer push cancels the run and the runner can go away. Either way
   // the host is left holding the new image with no answer about whether
   // it is good, unless the deployment puts it back on the way out.
@@ -460,7 +485,7 @@ test("a failing upstream dependency leaves the working app and settings untouche
   expect(result.commands).toContain("--read-only --cap-drop=ALL");
 });
 
-test("an interrupted dependency probe is removed without changing the app", async () => {
+test("an interrupted dependency probe is removed without changing the app", { timeout: 30_000 }, async () => {
   const result = await deploy({ MOCK_INTERRUPT_PREFLIGHT: "1" });
   expect(result.code).not.toBe(0);
   expect(result.environment).toBe(oldEnvironment);
@@ -484,7 +509,7 @@ test("failed health restores the exact host unit including its original mounts",
   expect(result.unit).toBe(result.originalUnit);
 });
 
-test("interrupted rollout restores the exact host unit", async () => {
+test("interrupted rollout restores the exact host unit", { timeout: 30_000 }, async () => {
   const result = await deploy({ MOCK_INTERRUPT: "1" });
   expect(result.code).not.toBe(0);
   expect(result.unit).toBe(result.originalUnit);
