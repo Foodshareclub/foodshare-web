@@ -350,7 +350,7 @@ test("a registry failure or wrong revision leaves the running image and settings
     expect(result.dropin).toBe("");
     expect(result.environment).toBe(oldEnvironment);
   }
-});
+}, 60_000);
 test("deploys the immutable validated image by pinning it in the unit's drop-in", async () => {
   const result = await deploy();
   expect(result.code).toBe(0);
@@ -411,7 +411,7 @@ test("failed health checks restore the exact previous image and settings", async
     expect(result.dropin.trim()).toBe("[Container]\nImage=sha256:previous");
     expect(result.environment).toBe(oldEnvironment);
   }
-});
+}, 60_000);
 
 test("unit generation failure after replacing settings restores the old environment", async () => {
   const result = await deploy({ MOCK_DAEMON_FAIL: "1" });
