@@ -163,6 +163,16 @@ function main(): void {
       `vendored-sync: sourced ${result.sha} (origin/main tip ${result.tip}); ` +
         `${result.filesCompared} files byte-identical.`,
     );
+    // Suggested commit message for the operator-side sync session — this
+    // script does not create commits. The trailer standardizes forensics
+    // (today's formats are inconsistent: subject sha in 303f4005, body prose
+    // in 43cec95a, absent in 078e1e80). The mirror gate never reads the
+    // trailer — deliberately, so operator-side format drift can never
+    // re-flake the gate (t_52a67608).
+    console.log("");
+    console.log(`chore(vendored): sync backend ${result.sha.slice(0, 8)}`);
+    console.log("");
+    console.log(`Vendored-Source-Sha: ${result.sha}`);
     if (result.sha !== result.tip) {
       console.log(
         "NOTE: sourced a commit behind the origin/main tip — the mirror gate " +
