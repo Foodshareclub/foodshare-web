@@ -229,7 +229,10 @@ export function renderNewUserTelegramMessage(
     64,
   );
 
-  const device = truncate(enrichment?.device?.label || "not provided", 120);
+  const deviceLabel = enrichment?.device?.label ||
+    "Unknown device (not reported)";
+  const deviceSuffix = enrichment?.device?.inferred ? " (inferred from signup request)" : "";
+  const device = truncate(`${deviceLabel}${deviceSuffix}`, 180);
   const location = enrichment?.location;
   const locationLabel = truncate(
     location
@@ -240,7 +243,7 @@ export function renderNewUserTelegramMessage(
           ? "approx. from IP"
           : "approx."
       })`
-      : "not provided",
+      : "approximate location unavailable",
     180,
   );
 
@@ -267,10 +270,23 @@ export function renderNewUserTelegramMessage(
   return message;
 }
 
+export interface NewUserDeliveryProof {
+  profileId: string | null;
+  device: string | null;
+  deviceInferred: boolean;
+  location: string | null;
+  locationAvailable: boolean;
+}
+
 export async function handleTriggerNewUser(
   body: unknown,
   context: NotificationContext,
-): Promise<{ success: boolean; message?: string; error?: string }> {
+): Promise<{
+  success: boolean;
+  message?: string;
+  error?: string;
+  enrichment?: NewUserDeliveryProof;
+}> {
   const payload = body as Record<string, unknown> | null | undefined;
   let record: NewUserWebhookRecord | undefined;
 
@@ -333,12 +349,21 @@ export async function handleTriggerNewUser(
     });
   }
 
+  const deliveryProof: NewUserDeliveryProof = {
+    profileId: record.id ?? null,
+    device: enrichment.device?.label ?? null,
+    deviceInferred: enrichment.device?.inferred === true,
+    location: enrichment.location?.label ?? null,
+    locationAvailable: enrichment.location !== null,
+  };
+
   logger.info("New user trigger processed", {
     requestId: context.requestId,
     profileId: record.id,
     source: record.telegram_id ? "telegram" : "web_app",
-    hasDevice: enrichment.device !== null,
-    hasLocation: enrichment.location !== null,
+    device: deliveryProof.device,
+    deviceInferred: deliveryProof.deviceInferred,
+    hasLocation: deliveryProof.locationAvailable,
     locationSource: enrichment.location?.source ?? null,
     sent,
   });
@@ -346,6 +371,7 @@ export async function handleTriggerNewUser(
   return {
     success: sent,
     message: sent ? "Notification sent" : "Failed to send notification",
+    ...(sent ? { enrichment: deliveryProof } : {}),
   };
 }
 
@@ -789,7 +815,13 @@ export async function handleTrigger(
   triggerType: string,
   body: unknown,
   context: NotificationContext,
-): Promise<{ success: boolean; data?: unknown; error?: string }> {
+): Promise<{
+  success: boolean;
+  data?: unknown;
+  message?: string;
+  enrichment?: NewUserDeliveryProof;
+  error?: string;
+}> {
   logger.info("Processing trigger", {
     requestId: context.requestId,
     triggerType,

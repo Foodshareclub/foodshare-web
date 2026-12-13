@@ -30,10 +30,15 @@
  * }
  * ```
  *
- * `signup_location` is written by the Before User Created auth hook. When it
- * is absent (hook not configured, or the lookup failed) the raw signup IP is
- * geolocated once here, so the admin still sees an approximate place. No
- * location is invented when neither is available.
+ * The Kong gateway fills `signup_client` from the signup request when the
+ * client did not send one, and marks it with `"source": "gateway"`. The
+ * notifier labels that device as inferred. The gateway captures the raw
+ * request user agent and nearest proxy IP; the notifier geolocates the IP
+ * once and removes the raw values after the message is sent.
+ *
+ * `signup_location` is optional client metadata. The Before User Created
+ * auth hook cannot write user metadata, so no location is invented when
+ * neither a stored location nor an IP is available.
  *
  * @module api-v1-notifications/lib/registration
  */
@@ -51,6 +56,8 @@ export interface UserAgentInfo {
 
 export interface RegistrationDevice {
   label: string;
+  /** True when the gateway derived the device from the signup request. */
+  inferred?: boolean;
 }
 
 export interface RegistrationLocation {
@@ -165,7 +172,24 @@ function normalizePlatform(platform: string | null): string | null {
   if (lower === "ios" || lower === "iphone") return "iOS";
   if (lower === "ipad" || lower === "ipados") return "iPadOS";
   if (lower === "android") return "Android";
+  if (lower === "app" || lower === "native") return "Native app";
   return platform.slice(0, 40);
+}
+
+/**
+ * Device model the User-Agent names, if any. It never guesses: an Android UA
+ * carries the model between the OS version and the build marker, and Apple
+ * UAs name the product directly.
+ */
+export function modelFromUserAgent(userAgent: string): string | null {
+  const ua = userAgent.slice(0, MAX_USER_AGENT_LENGTH);
+  if (/iPhone/i.test(ua)) return "iPhone";
+  if (/iPad/i.test(ua)) return "iPad";
+  if (/iPod/i.test(ua)) return "iPod";
+  const android = /Android[^;)]*;\s*([^;)]+?)(?:\s+Build[^;)]*)?[;)]/i.exec(ua);
+  const model = android?.[1]?.trim().replace(/\s+Build\/?.*$/i, "").trim();
+  if (!model || /^wv$/i.test(model)) return null;
+  return model.slice(0, 40);
 }
 
 function cleanVersion(version: string | null): string | null {
@@ -191,9 +215,13 @@ export function resolveRegistrationDevice(
   const userAgent = stringValue(client.user_agent);
   const platform = normalizePlatform(stringValue(client.platform));
   const appVersion = cleanVersion(stringValue(client.app_version));
-  const model = stringValue(client.device_model);
+  const model = stringValue(client.device_model) ??
+    (userAgent ? modelFromUserAgent(userAgent) : null);
+  const inferred = stringValue(client.source)?.toLowerCase() === "gateway";
 
-  if (!userAgent && !platform && !model && !appVersion) return null;
+  if (!userAgent && !platform && !model && !appVersion) {
+    return { label: "Unknown device (not reported)" };
+  }
 
   const parsed = userAgent ? parseUserAgent(userAgent) : null;
   const appLabel = parsed?.app ? (appVersion ? `FoodShare ${appVersion}` : parsed.app) : null;
@@ -206,9 +234,9 @@ export function resolveRegistrationDevice(
   else if (parsed?.browser) parts.push(parsed.browser);
   if (appVersion && !appLabel) parts.push(`v${appVersion}`);
 
-  return {
-    label: (parts.join(" · ") || "Unknown device").slice(0, MAX_LABEL_LENGTH),
-  };
+  const label = (parts.join(" · ") || "Unknown device (not reported)")
+    .slice(0, MAX_LABEL_LENGTH);
+  return inferred ? { label, inferred: true } : { label };
 }
 
 interface StoredSignupLocation {
@@ -299,13 +327,18 @@ function formatStoredLocation(
   return null;
 }
 
+const REGISTRATION_GEO_TIMEOUT_MS = 2500;
+
 async function lookupRegistrationLocation(
   ipAddress: string,
-  options: { lookup?: LocationLookup; requestId?: string },
+  options: { lookup?: LocationLookup; requestId?: string; timeoutMs?: number },
 ): Promise<RegistrationLocation | null> {
   const lookup = options.lookup ?? getLocationFromIP;
   try {
-    const geo = await lookup(ipAddress, options.requestId ?? "registration");
+    const geo = await withTimeout(
+      lookup(ipAddress, options.requestId ?? "registration"),
+      options.timeoutMs ?? REGISTRATION_GEO_TIMEOUT_MS,
+    );
     if (!geo) return null;
 
     const region = formatRegion(
@@ -338,16 +371,19 @@ async function lookupRegistrationLocation(
 /**
  * Approximate signup location.
  *
- * Web signups run inside the Next server action, so the Before User Created
- * hook records the web server's IP, not the browser's. When the client was
- * able to send its own IP (`signup_client.platform === "web"`), that address
- * wins; otherwise the hook's already-resolved `signup_location` is preferred
- * and a raw IP lookup is the last resort. Coordinates are rounded to ~1 km so
- * the notification never implies street-level accuracy it does not have.
+ * Web signups send the browser IP; native signups get the request IP from
+ * the Kong gateway. A stored `signup_location` is used when no IP lookup is
+ * possible. Coordinates are rounded to ~1 km so the notification never
+ * implies street-level accuracy it does not have. The lookup is bounded so a
+ * slow geolocation provider cannot hold the notification open indefinitely.
  */
 export async function resolveRegistrationLocation(
   metadata: RegistrationMetadata,
-  options: { lookup?: LocationLookup; requestId?: string } = {},
+  options: {
+    lookup?: LocationLookup;
+    requestId?: string;
+    timeoutMs?: number;
+  } = {},
 ): Promise<RegistrationLocation | null> {
   const client = objectValue(metadata.signup_client);
   const ipAddress = extractSignupIp(metadata);

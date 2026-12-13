@@ -26,19 +26,28 @@ approximate location. The trigger payload only carries the profile row, so
 the handler reads `auth.users.raw_user_meta_data` with the service-role
 client and merges it with the profile:
 
-| Message field | Primary source                                           | Fallbacks                                                       |
-| ------------- | -------------------------------------------------------- | --------------------------------------------------------------- |
-| Name          | `profiles.first_name` + `second_name`                    | auth `last_name`, `name`, `full_name`, `nickname`               |
-| Device        | `signup_client.user_agent` / `platform` / `device_model` | Telegram bot marker                                             |
-| Location      | `signup_location` (`city`, `region`, `country`)          | one IP lookup from `signup_client.ip`, then rounded coordinates |
+| Message field | Primary source                                           | Fallbacks                                                                    |
+| ------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Name          | `profiles.first_name` + `second_name`                    | auth `last_name`, `name`, `full_name`, `nickname`                            |
+| Device        | `signup_client.user_agent` / `platform` / `device_model` | Kong gateway capture from the signup request User-Agent; Telegram bot marker |
+| Location      | `signup_client.ip` (client or gateway)                   | `signup_location` (`city`, `region`, `country`), then rounded coordinates    |
 
-Clients attach `signup_client` at signup (the web email/password action
-captures the request user agent and nearest proxy IP). When the Before User
-Created auth hook is configured it also writes `signup_location`; when it is
-not, the raw signup IP is looked up once at notification time using the same
-provider as the signup hook. Web signups run inside the Next server action,
-so a captured browser IP takes precedence over the hook's server-side IP;
-native clients call Supabase directly and keep the hook's resolved location.
+The web email/password action sends `signup_client` from the incoming browser
+request. Native app signups send no such metadata, so the Kong `pre-function`
+plugin on `/auth/v1/signup` fills a missing `signup_client` from the request
+User-Agent and nearest proxy IP and marks it `"source": "gateway"`. The
+notifier labels that device as inferred from the signup request. Client-supplied
+metadata always wins, and Telegram bot signups are left alone and keep the
+explicit bot marker.
+
+The Before User Created auth hook cannot write user metadata. `signup_location`
+is optional client metadata only; when it is absent, the captured IP is looked
+up once. Web signups send the browser IP; native signups get the gateway's
+nearest proxy IP. Coordinates are rounded to two decimals (~1 km). When no
+device or IP is available, the message says `Unknown device (not reported)`
+and `approximate location unavailable` rather than omitting the fields. The
+geolocation lookup is bounded at 2.5 seconds so a slow provider cannot hold the
+notification open.
 
 ```json
 {
@@ -61,14 +70,21 @@ native clients call Supabase directly and keep the hook's resolved location.
 
 Every location is labelled approximate, coordinates are rounded to two
 decimals (~1 km), and the notification never renders the raw IP. When no
-location was captured it says `not provided` rather than guessing.
+location was captured it says `approximate location unavailable`; when no
+device was captured it says `Unknown device (not reported)`. It never guesses.
 
 After the notification is built, the handler replaces `signup_client` with a
 copy without `ip` and `user_agent` (top-level merge, best effort, 2 s
-deadline). Device label, app version and the resolved `signup_location`
-remain. If email auto-confirm issues a session at signup, that first session
-can carry the raw values until the scrub completes; with confirmation
-required no session exists yet. No new tables or columns are introduced.
+deadline). Device label, app version, `platform`, `source` and the resolved
+`signup_location` remain. If email auto-confirm issues a session at signup,
+that first session can carry the raw values until the scrub completes; with
+confirmation required no session exists yet. No new tables or columns are
+introduced.
+
+The new-user trigger response records the `profileId`, resolved `device`,
+`deviceInferred`, `location` and `locationAvailable`. The deploy proof reads
+that stored answer from `net._http_response`, so it can show which signup the
+message belonged to and what device/location the message carried.
 
 ## Architecture
 

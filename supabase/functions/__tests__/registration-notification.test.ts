@@ -12,6 +12,7 @@ import {
 } from "../api-v1-notifications/lib/handlers/triggers.ts";
 import {
   fetchRegistrationMetadata,
+  modelFromUserAgent,
   parseUserAgent,
   resolveRegistrationDevice,
   resolveRegistrationLocation,
@@ -152,11 +153,16 @@ Deno.test("user agent parser: mobile, tablet, desktop and bot", () => {
 });
 
 Deno.test("registration device: client metadata, model and Telegram bot", () => {
+  assertEquals(modelFromUserAgent(IPHONE_UA), "iPhone");
+  assertEquals(modelFromUserAgent(IPAD_UA), "iPad");
+  assertEquals(modelFromUserAgent(ANDROID_UA), "Pixel 8");
+  assertEquals(modelFromUserAgent(MAC_UA), null);
+
   assertEquals(
     resolveRegistrationDevice({ id: "1" }, {
       signup_client: { platform: "web", user_agent: IPHONE_UA },
     }),
-    { label: "iOS · Safari" },
+    { label: "iPhone · Safari" },
   );
   assertEquals(
     resolveRegistrationDevice({ id: "1" }, {
@@ -171,10 +177,23 @@ Deno.test("registration device: client metadata, model and Telegram bot", () => 
     { label: "Android · v2.0" },
   );
   assertEquals(
+    resolveRegistrationDevice({ id: "1" }, {
+      signup_client: {
+        platform: "app",
+        source: "gateway",
+        user_agent: "FoodShare/9.9.9 (iPhone; iOS 17.5; Scale/3.00)",
+        ip: "8.8.8.8",
+      },
+    }),
+    { label: "iPhone · FoodShare 9.9.9", inferred: true },
+  );
+  assertEquals(
     resolveRegistrationDevice({ id: "1", telegram_id: 987654321 }),
     { label: "Telegram bot" },
   );
-  assertEquals(resolveRegistrationDevice({ id: "1" }), null);
+  assertEquals(resolveRegistrationDevice({ id: "1" }), {
+    label: "Unknown device (not reported)",
+  });
 });
 
 Deno.test("registration location: stored metadata, coordinates and IP fallback", async () => {
@@ -285,6 +304,19 @@ Deno.test("registration location: stored metadata, coordinates and IP fallback",
   );
 });
 
+Deno.test("registration location: a hung lookup is bounded", async () => {
+  const started = Date.now();
+  const location = await resolveRegistrationLocation(
+    { signup_client: { platform: "app", ip: "8.8.8.8" } },
+    {
+      lookup: () => new Promise(() => {}),
+      timeoutMs: 10,
+    },
+  );
+  assertEquals(location, null);
+  assert(Date.now() - started < 1000);
+});
+
 Deno.test("new user message: includes name, device and approximate location", () => {
   const message = renderNewUserTelegramMessage({
     id: "user-1",
@@ -306,14 +338,110 @@ Deno.test("new user message: includes name, device and approximate location", ()
   assertStringIncludes(message, "Location:</b> Berlin, Germany (approx. from IP)");
 });
 
+Deno.test("new user message: gateway capture covers a signup with no client metadata", async () => {
+  const record = {
+    id: "user-gateway",
+    email: "native@example.com",
+    first_name: "Native",
+    created_time: "2026-12-13T18:00:00Z",
+  };
+  // The Kong pre-function fills this from the request when the app sends no
+  // data. The source marks it as inferred rather than client supplied.
+  const metadata = {
+    signup_client: {
+      platform: "app",
+      source: "gateway",
+      user_agent: "FoodShare/9.9.9 (iPhone; iOS 17.5; Scale/3.00)",
+      ip: "8.8.8.8",
+    },
+  };
+  const device = resolveRegistrationDevice(record, metadata);
+  assertEquals(device, {
+    label: "iPhone · FoodShare 9.9.9",
+    inferred: true,
+  });
+  const location = await resolveRegistrationLocation(metadata, {
+    lookup: () =>
+      Promise.resolve({
+        latitude: 37.386,
+        longitude: -122.0838,
+        city: "Mountain View",
+        region: "California",
+        country: "United States",
+        countryCode: "US",
+      }),
+  });
+
+  const message = renderNewUserTelegramMessage(record, {
+    fullName: resolveRegistrationName(record, metadata),
+    device,
+    location,
+  });
+
+  assertStringIncludes(message, "New Registration on FoodShare");
+  assertStringIncludes(message, "Name:</b> Native");
+  assertStringIncludes(message, "Email:</b> <code>native@example.com</code>");
+  assertStringIncludes(message, "Source:</b>");
+  assertStringIncludes(message, "Web / App");
+  assertStringIncludes(message, "Joined:</b> 2026-12-13T18:00:00Z");
+  assertStringIncludes(
+    message,
+    "Device:</b> iPhone · FoodShare 9.9.9 (inferred from signup request)",
+  );
+  assertStringIncludes(
+    message,
+    "Location:</b> Mountain View, California, United States (approx. from IP)",
+  );
+});
+
+Deno.test("new user message: no metadata still names the fallback device and location", () => {
+  const message = renderNewUserTelegramMessage({
+    id: "user-none",
+    email: "none@example.com",
+    first_name: "No",
+    created_time: "2026-12-13T18:00:00Z",
+  });
+
+  assertStringIncludes(message, "Name:</b> No");
+  assertStringIncludes(message, "Email:</b> <code>none@example.com</code>");
+  assertStringIncludes(message, "Source:</b>");
+  assertStringIncludes(message, "Web / App");
+  assertStringIncludes(message, "Joined:</b> 2026-12-13T18:00:00Z");
+  assertStringIncludes(message, "Device:</b> Unknown device (not reported)");
+  assertStringIncludes(
+    message,
+    "Location:</b> approximate location unavailable",
+  );
+});
+
 Deno.test("new user message: reports missing enrichment and escapes values", () => {
   const missing = renderNewUserTelegramMessage({
     id: "user-1",
     email: "ada@example.com",
     first_name: "Ada",
   });
-  assertStringIncludes(missing, "Device:</b> not provided");
-  assertStringIncludes(missing, "Location:</b> not provided");
+  assertStringIncludes(missing, "Device:</b> Unknown device (not reported)");
+  assertStringIncludes(
+    missing,
+    "Location:</b> approximate location unavailable",
+  );
+
+  const inferred = renderNewUserTelegramMessage({
+    id: "user-1",
+    email: "ada@example.com",
+  }, {
+    fullName: "Ada",
+    device: { label: "iPhone · FoodShare 9.9.9", inferred: true },
+    location: null,
+  });
+  assertStringIncludes(
+    inferred,
+    "Device:</b> iPhone · FoodShare 9.9.9 (inferred from signup request)",
+  );
+  assertStringIncludes(
+    inferred,
+    "Location:</b> approximate location unavailable",
+  );
 
   const escaped = renderNewUserTelegramMessage({ id: "user-1" }, {
     fullName: "<b>Ada</b>",
@@ -465,8 +593,11 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
 
     assertEquals(result.success, true);
     assertStringIncludes(sentText, "Name:</b> Ada Lovelace");
-    assertStringIncludes(sentText, "Device:</b> iOS · Safari");
+    assertStringIncludes(sentText, "Device:</b> iPhone · Safari");
     assertStringIncludes(sentText, "Location:</b> Berlin, Germany (approx.)");
+    assertEquals(result.enrichment?.profileId, "user-1");
+    assertEquals(result.enrichment?.deviceInferred, false);
+    assertEquals(result.enrichment?.locationAvailable, true);
 
     const scrubbed = scrubbedMetadata as unknown as
       | Record<string, unknown>
