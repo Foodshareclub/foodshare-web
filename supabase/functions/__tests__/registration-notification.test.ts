@@ -553,6 +553,7 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
                 data: {
                   user: {
                     user_metadata: {
+                      delivery_proof: true,
                       signup_client: {
                         platform: "ios",
                         user_agent: IPHONE_UA,
@@ -598,6 +599,17 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
     assertEquals(result.enrichment?.profileId, "user-1");
     assertEquals(result.enrichment?.deviceInferred, false);
     assertEquals(result.enrichment?.locationAvailable, true);
+    assertStringIncludes(result.enrichment?.text ?? "", "Name:</b> Ada Lovelace");
+    assertStringIncludes(
+      result.enrichment?.text ?? "",
+      "Email:</b> <code>ada@example.com</code>",
+    );
+    assertStringIncludes(result.enrichment?.text ?? "", "Device:</b> iPhone · Safari");
+    assertStringIncludes(
+      result.enrichment?.text ?? "",
+      "Location:</b> Berlin, Germany (approx.)",
+    );
+    assertStringIncludes(result.enrichment?.text ?? "", "Joined:</b>");
 
     const scrubbed = scrubbedMetadata as unknown as
       | Record<string, unknown>
@@ -610,6 +622,74 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
       | undefined;
     assertEquals(scrubbedClient?.user_agent, undefined);
     assertEquals(scrubbedClient?.ip, undefined);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (previousChat === undefined) Deno.env.delete("ADMIN_CHAT_ID");
+    else Deno.env.set("ADMIN_CHAT_ID", previousChat);
+    if (previousToken === undefined) Deno.env.delete("TELEGRAM_BOT_TOKEN");
+    else Deno.env.set("TELEGRAM_BOT_TOKEN", previousToken);
+  }
+});
+
+Deno.test("handleTriggerNewUser: a normal signup does not copy the message", async () => {
+  const previousChat = Deno.env.get("ADMIN_CHAT_ID");
+  const previousToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
+  const originalFetch = globalThis.fetch;
+
+  Deno.env.set("ADMIN_CHAT_ID", "-1001234567890");
+  Deno.env.set("TELEGRAM_BOT_TOKEN", "123456789:ABCdefGHIjklMNOpqrsTUVwxyz");
+  globalThis.fetch = (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url.includes("api.telegram.org")) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({ ok: true, result: { message_id: 1 } }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      );
+    }
+    return originalFetch(input, init);
+  };
+
+  try {
+    const context = {
+      requestId: "test-request-id",
+      supabase: {
+        auth: {
+          admin: {
+            getUserById: () =>
+              Promise.resolve({
+                data: {
+                  user: {
+                    user_metadata: {
+                      signup_client: {
+                        platform: "ios",
+                        user_agent: IPHONE_UA,
+                        ip: "8.8.8.8",
+                      },
+                    },
+                  },
+                },
+                error: null,
+              }),
+            updateUserById: () => Promise.resolve({ data: { user: {} }, error: null }),
+          },
+        },
+      },
+    } as unknown as NotificationContext;
+
+    const result = await handleTriggerNewUser({
+      record: {
+        id: "user-normal",
+        first_name: "Ada",
+        second_name: "Lovelace",
+        email: "ada@example.com",
+      },
+    }, context);
+
+    assertEquals(result.success, true);
+    assertEquals(result.enrichment?.profileId, "user-normal");
+    assertEquals(result.enrichment?.text, undefined);
   } finally {
     globalThis.fetch = originalFetch;
     if (previousChat === undefined) Deno.env.delete("ADMIN_CHAT_ID");

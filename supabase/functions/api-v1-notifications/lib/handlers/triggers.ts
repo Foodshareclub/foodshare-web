@@ -276,6 +276,12 @@ export interface NewUserDeliveryProof {
   deviceInferred: boolean;
   location: string | null;
   locationAvailable: boolean;
+  /**
+   * The exact rendered Telegram message. Present only when the signup asked
+   * for it with `delivery_proof: true`; the deploy probe does. Ordinary
+   * signups do not set the flag, so their message stays out of the response.
+   */
+  text?: string;
 }
 
 export async function handleTriggerNewUser(
@@ -349,12 +355,15 @@ export async function handleTriggerNewUser(
     });
   }
 
+  const probe = metadata.delivery_proof === true ||
+    metadata.delivery_proof === "true";
   const deliveryProof: NewUserDeliveryProof = {
     profileId: record.id ?? null,
     device: enrichment.device?.label ?? null,
     deviceInferred: enrichment.device?.inferred === true,
     location: enrichment.location?.label ?? null,
     locationAvailable: enrichment.location !== null,
+    ...(probe ? { text: truncate(message, 1500) } : {}),
   };
 
   logger.info("New user trigger processed", {

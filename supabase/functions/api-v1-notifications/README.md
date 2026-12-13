@@ -86,6 +86,12 @@ The new-user trigger response records the `profileId`, resolved `device`,
 that stored answer from `net._http_response`, so it can show which signup the
 message belonged to and what device/location the message carried.
 
+A signup can ask for the exact rendered message in that response with
+`delivery_proof: true` in its metadata. The deploy probe does this, so its
+stored answer carries the full message text (name, email, source, device,
+location, join time). Other signups never include the text: their names,
+emails and locations stay out of the pg_net response table.
+
 ## Architecture
 
 ```
