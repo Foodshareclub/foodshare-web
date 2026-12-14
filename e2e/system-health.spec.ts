@@ -2,8 +2,14 @@ import { expect, test } from "@playwright/test";
 
 test.describe("System Health Checks & Resilience", () => {
   test("Web application health endpoint returns 200 OK", async ({ request }) => {
-    // Attempt to hit the healthcheck route
-    const response = await request.get("/api/health");
+    // A concurrent backend deploy can restart the functions and answer 503
+    // for a few seconds. Retry briefly so the probe measures health, not a
+    // deploy window; a persistent 503 still fails.
+    let response = await request.get("/api/health");
+    for (let attempt = 0; attempt < 10 && !response.ok(); attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      response = await request.get("/api/health");
+    }
 
     // Verify HTTP status is 200
     expect(response.ok()).toBeTruthy();
