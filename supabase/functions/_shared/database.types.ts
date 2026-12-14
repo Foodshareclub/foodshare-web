@@ -6621,6 +6621,7 @@ export type Database = {
         metadata: Json | null;
         new_state: Json | null;
         notes: string | null;
+        orphaned_at: string | null;
         post_id: number | null;
         previous_state: Json | null;
         reason: string | null;
@@ -6640,6 +6641,7 @@ export type Database = {
         metadata?: Json;
         new_state?: Json;
         notes?: string;
+        orphaned_at?: string;
         post_id?: number;
         previous_state?: Json;
         reason?: string;
@@ -6659,6 +6661,7 @@ export type Database = {
         metadata?: Json | null;
         new_state?: Json | null;
         notes?: string | null;
+        orphaned_at?: string | null;
         post_id?: number | null;
         previous_state?: Json | null;
         reason?: string | null;
@@ -8958,6 +8961,10 @@ export type Database = {
         Returns: Json;
       },
       audit_display_name_override_changes: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
+      auto_hide_reported_listing: {
         Args: Record<never, never>;
         Returns: unknown;
       },
@@ -11551,6 +11558,12 @@ export type Database = {
       };
         Returns: boolean;
       },
+      purge_orphaned_post_activity_logs: {
+        Args: {
+        p_retention_days?: number | null;
+      };
+        Returns: number;
+      },
       queue_email: {
         Args: {
         p_recipient_id: string | null;
@@ -12047,6 +12060,10 @@ export type Database = {
       snapshot_provider_health: {
         Args: Record<never, never>;
         Returns: undefined;
+      },
+      stamp_orphaned_post_activity: {
+        Args: Record<never, never>;
+        Returns: unknown;
       },
       start_conversation: {
         Args: {
