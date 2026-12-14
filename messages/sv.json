@@ -1,5 +1,5 @@
 {
-  "Appeals":   {
+  "Appeals": {
     "meta_title": "Överklaga ett moderationsbeslut",
     "meta_description": "Varje FoodShare-åtgärd kan överklagas — skicka ett överklagande som granskas av en moderator som inte fattade det ursprungliga beslutet.",
     "title": "Överklaga ett beslut",
@@ -994,5 +994,6 @@
     "s6_body": "Beslut utifrån de publicerade riktlinjerna, inte mot personen. Dokumentera den citerade regeln och beviskategorin för varje åtgärd — beslut du inte kan förklara på en mening genomförs inte. I stället för att improvisera precedens, eskalera osäkerhet uppåt, och kom ihåg att även dina egna beslut kan överklagas.",
     "s7_title": "Transparens",
     "s7_body": "Regelbundet (mål: varje kvartal) publicerar vi en kort sammanfattning: mottagna anmälningar, åtgärder per typ, överklaganden som lagts fram och bifallits, samt bearbetade förfrågningar om data.",
-    "s5_appeal_link": "Skicka ett överklagande om du anser att ett beslut var felaktigt."}
+    "s5_appeal_link": "Skicka ett överklagande om du anser att ett beslut var felaktigt."
+  }
 }

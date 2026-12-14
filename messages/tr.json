@@ -1,5 +1,5 @@
 {
-  "Appeals":   {
+  "Appeals": {
     "meta_title": "Bir moderasyon kararına itiraz",
     "meta_description": "Her FoodShare uygulaması itiraz edilebilir — bir itiraz gönderin, asıl kararı vermeyen bir moderatör incelesin.",
     "title": "Bir karara itiraz et",
@@ -896,5 +896,6 @@
     "s6_body": "Kişiye değil, yayımlanmış kurallara göre karar verin. Her işlem için atıf yapılan kuralı ve kanıt kategorisini kaydedin — tek cümleyle açıklayamadığınız kararlar uygulanmaz. Belirsizliği yukarı taşıyın, özgün emsaller uydurmak yerine, ve kendi kararlarınızın da itiraz edilebilir olduğunu hatırlayın.",
     "s7_title": "Şeffaflık",
     "s7_body": "Periyodik olarak (hedef: üç aylık) kısa bir özet yayımlarız: alınan şikâyetler, türlerine göre uygulanan işlemler, yapılan itirazlar ve geri çevrilenler, işlenen veri talepleri.",
-    "s5_appeal_link": "Bir kararın yanlış olduğunu düşünüyorsanız itiraz edin."}
+    "s5_appeal_link": "Bir kararın yanlış olduğunu düşünüyorsanız itiraz edin."
+  }
 }

@@ -46,6 +46,12 @@ verify_jwt = false
 [functions.api-v1-health]
 verify_jwt = false
 
+# Appeals API v1 — public remedy path for enforcement actions (T&S playbook G3).
+# Public by design: appellants whose account was closed must still be able to
+# appeal. Abuse control is the handler's IP rate limit + honeypot + schema.
+[functions.api-v1-appeals]
+verify_jwt = false
+
 # Unified Search & Indexing API v2
 # - GET ?q=...&mode=hybrid — search
 # - GET ?route=health|stats — monitoring

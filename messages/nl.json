@@ -1,5 +1,5 @@
 {
-  "Appeals":   {
+  "Appeals": {
     "meta_title": "Een moderatiebeslissing aanvechten",
     "meta_description": "Elke FoodShare-maatregel kan worden aangevochten — dien een beroep in, beoordeeld door een moderator die de oorspronkelijke beslissing niet nam.",
     "title": "Een beslissing aanvechten",
@@ -896,5 +896,6 @@
     "s6_body": "Beslis aan de hand van de gepubliceerde richtlijnen, niet tegen de persoon. Leg de aangehaalde regel en de bewijscategorie vast voor elke actie — beslissingen die je in één zin niet kunt uitleggen, ga niet door. Escaleer twijfel omhoog in plaats van precedenten te improviseren, en onthoud dat je eigen beslissingen ook in bezwaar te nemen zijn.",
     "s7_title": "Transparantie",
     "s7_body": "Periodiek (streefcriterium: per kwartaal) publiceren we een korte samenvatting: ontvangen meldingen, ondernomen acties per type, ingediende bezwaren en herroepen beslissingen, en afgehandelde dataverzoeken.",
-    "s5_appeal_link": "Dien een beroep in als je vindt dat een beslissing fout was."}
+    "s5_appeal_link": "Dien een beroep in als je vindt dat een beslissing fout was."
+  }
 }

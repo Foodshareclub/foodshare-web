@@ -1,5 +1,5 @@
 {
-  "Appeals":   {
+  "Appeals": {
     "meta_title": "Apelar una decisión de moderación",
     "meta_description": "Toda decisión de FoodShare puede impugnarse — presenta una apelación que revisará un moderador que no tomó la decisión original.",
     "title": "Apelar una decisión",
@@ -920,5 +920,6 @@
     "s6_body": "Decide según las normas publicadas, no contra la persona. Registra la regla citada y la categoría de evidencia de cada acción: las decisiones que no puedes explicar en una frase no se aplican. Escala las ambigüedades en lugar de improvisar precedentes, y recuerda que tus propias decisiones también se pueden apelar.",
     "s7_title": "Transparencia",
     "s7_body": "Periódicamente (objetivo: trimestral), publicamos un breve resumen: reportes recibidos, acciones realizadas por tipo, apelaciones presentadas y revocadas, y solicitudes de datos atendidas.",
-    "s5_appeal_link": "Presenta una apelación si crees que una decisión fue errónea."}
+    "s5_appeal_link": "Presenta una apelación si crees que una decisión fue errónea."
+  }
 }

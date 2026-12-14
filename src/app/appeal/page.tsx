@@ -5,10 +5,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [t, locale] = await Promise.all([
-    getTranslations("Appeals"),
-    getLocale(),
-  ]);
+  const [t, locale] = await Promise.all([getTranslations("Appeals"), getLocale()]);
 
   return generatePageMetadata({
     title: t("meta_title"),
@@ -35,9 +32,7 @@ export default async function AppealPage() {
       <div className="container mx-auto max-w-2xl py-8 px-4">
         <div className="bg-card rounded-2xl shadow-sm p-8 md:p-10">
           <AppealForm />
-          <p className="mt-6 text-xs text-muted-foreground">
-            {t("privacy_note")}
-          </p>
+          <p className="mt-6 text-xs text-muted-foreground">{t("privacy_note")}</p>
         </div>
       </div>
     </div>

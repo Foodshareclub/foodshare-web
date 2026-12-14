@@ -1,5 +1,5 @@
 {
-  "Appeals":   {
+  "Appeals": {
     "meta_title": "Contester une décision de modération",
     "meta_description": "Chaque décision FoodShare peut être contestée — déposez un recours, examiné par un modérateur qui n'a pas pris la décision initiale.",
     "title": "Contester une décision",
@@ -1098,5 +1098,6 @@
     "s6_body": "Décidez au regard des règles publiées, pas contre la personne. Enregistrez la règle citée et la catégorie de preuve pour chaque action : les décisions que vous ne pouvez pas expliquer en une phrase ne s'appliquent pas. Remontez les ambiguïtés plutôt que d'inventer des précédents, et rappelez-vous que vos propres décisions sont également contestables.",
     "s7_title": "Transparence",
     "s7_body": "Périodiquement (objectif : trimestriel), nous publions un bref résumé : signalements reçus, actions menées par type, recours déposés et décisions infirmées, et demandes de données traitées.",
-    "s5_appeal_link": "Déposez un recours si vous pensez qu'une décision est erronée."}
+    "s5_appeal_link": "Déposez un recours si vous pensez qu'une décision est erronée."
+  }
 }

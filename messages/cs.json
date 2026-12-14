@@ -1,5 +1,5 @@
 {
-  "Appeals":   {
+  "Appeals": {
     "meta_title": "Odvolání proti rozhodnutí moderace",
     "meta_description": "Každé rozhodnutí FoodShare lze zpochybnit — odešlete odvolání, které posoudí moderátor, který nevydal původní rozhodnutí.",
     "title": "Odvolat rozhodnutí",
@@ -1098,5 +1098,6 @@
     "s6_body": "Rozhodujte podle zveřejněných pravidel, ne proti osobě. Zaznamenávejte citované pravidlo a kategorii důkazů u každého kroku — rozhodnutí, které nedokážete vysvětlit jednou větou, se neprovedou. V případě nejednoznačnosti eskalujte vyšším úrovním namísto improvizování precedensů a pamatujte, že vaše vlastní rozhodnutí lze také napadnout.",
     "s7_title": "Transparentnost",
     "s7_body": "Pravidelně (cíl: čtvrtletně) zveřejňujeme krátké shrnutí: obdržená nahlášení, přijaté kroky podle typu, podaná odvolání a zrušená rozhodnutí a vyřízené žádosti o data.",
-    "s5_appeal_link": "Podějte odvolání, pokud si myslíte, že rozhodnutí bylo nesprávné."}
+    "s5_appeal_link": "Podějte odvolání, pokud si myslíte, že rozhodnutí bylo nesprávné."
+  }
 }

@@ -4,10 +4,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [t, locale] = await Promise.all([
-    getTranslations("Reporting"),
-    getLocale(),
-  ]);
+  const [t, locale] = await Promise.all([getTranslations("Reporting"), getLocale()]);
 
   return generatePageMetadata({
     title: t("meta_title"),
@@ -19,13 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** @see src/app/privacy/page.tsx — the number is a reading aid, not copy. */
-function SectionHeading({
-  n,
-  children,
-}: {
-  n: number;
-  children: React.ReactNode;
-}) {
+function SectionHeading({ n, children }: { n: number; children: React.ReactNode }) {
   return (
     <h2 className="text-xl font-semibold text-foreground mb-4">
       <span className="text-muted-foreground">{n}.</span> {children}
@@ -79,10 +70,7 @@ export default async function ReportPage() {
                 <li>{t("s5_window")}</li>
                 <li>{t("s5_restore")}</li>
                 <li>
-                  <a
-                    href="/appeal"
-                    className="underline hover:text-foreground transition-colors"
-                  >
+                  <a href="/appeal" className="underline hover:text-foreground transition-colors">
                     {t("s5_appeal_link")}
                   </a>
                 </li>

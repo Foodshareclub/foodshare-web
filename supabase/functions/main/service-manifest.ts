@@ -39,6 +39,7 @@ export const SERVICE_NAMES: readonly string[] = [
   "api-v1-ai",
   "api-v1-alerts",
   "api-v1-analytics",
+  "api-v1-appeals",
   "api-v1-attestation",
   "api-v1-auth",
   "api-v1-cache",

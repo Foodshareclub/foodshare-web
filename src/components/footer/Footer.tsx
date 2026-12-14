@@ -25,14 +25,7 @@ type SocialButtonProps = {
   target?: string;
 };
 
-function SocialButton({
-  children,
-  label,
-  href,
-  w,
-  h,
-  target,
-}: SocialButtonProps) {
+function SocialButton({ children, label, href, w, h, target }: SocialButtonProps) {
   return (
     <a
       href={href}
@@ -45,9 +38,7 @@ function SocialButton({
         height: h ? `${h * 0.25}rem` : undefined,
       }}
     >
-      <div className="transition-transform duration-300 group-hover:scale-110">
-        {children}
-      </div>
+      <div className="transition-transform duration-300 group-hover:scale-110">{children}</div>
     </a>
   );
 }
@@ -72,10 +63,7 @@ export default async function Footer() {
   const currentYear = await getCurrentYear();
 
   return (
-    <footer
-      id="site-footer"
-      className="relative mt-auto border-t border-border/50 bg-background/80 backdrop-blur-xl"
-    >
+    <footer id="site-footer" className="relative mt-auto border-t border-border/50 bg-background/80 backdrop-blur-xl">
       <OrganicShapes variant="subtle" />
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -83,50 +71,27 @@ export default async function Footer() {
           <div className="flex flex-col items-center gap-6 text-center">
             <div className="flex items-center gap-2">
               <Heart className="size-5 text-primary fill-primary" />
-              <span className="text-lg font-semibold text-foreground">
-                FoodShare
-              </span>
+              <span className="text-lg font-semibold text-foreground">FoodShare</span>
             </div>
-            <p className="max-w-md text-sm text-muted-foreground leading-relaxed">
-              {t("footer_tagline")}
-            </p>
+            <p className="max-w-md text-sm text-muted-foreground leading-relaxed">{t("footer_tagline")}</p>
           </div>
 
-          <GlassCard
-            hover={false}
-            intensity="subtle"
-            className="w-full max-w-2xl p-6"
-          >
+          <GlassCard hover={false} intensity="subtle" className="w-full max-w-2xl p-6">
             <div className="flex flex-col items-center gap-6">
               <div className="flex flex-wrap items-center justify-center gap-3">
-                <SocialButton
-                  label="Twitter"
-                  href="https://twitter.com/foodshareclub"
-                >
+                <SocialButton label="Twitter" href="https://twitter.com/foodshareclub">
                   <TwitterSocialIcon className="size-5 text-muted-foreground transition-colors group-hover:text-foreground" />
                 </SocialButton>
-                <SocialButton
-                  label="Facebook"
-                  href="https://www.facebook.com/foodshareclub"
-                >
+                <SocialButton label="Facebook" href="https://www.facebook.com/foodshareclub">
                   <FacebookSocialIcon className="size-5 text-muted-foreground transition-colors group-hover:text-foreground" />
                 </SocialButton>
-                <SocialButton
-                  label="Instagram"
-                  href="https://www.instagram.com/foodshareclub/"
-                >
+                <SocialButton label="Instagram" href="https://www.instagram.com/foodshareclub/">
                   <InstagramSocialIcon className="size-5 text-muted-foreground transition-colors group-hover:text-foreground" />
                 </SocialButton>
-                <SocialButton
-                  label="LinkedIn"
-                  href="https://www.linkedin.com/company/37215158"
-                >
+                <SocialButton label="LinkedIn" href="https://www.linkedin.com/company/37215158">
                   <LinkedInSocialIcon className="size-5 text-muted-foreground transition-colors group-hover:text-foreground" />
                 </SocialButton>
-                <SocialButton
-                  label="Telegram"
-                  href="https://t.me/foodshare_club"
-                >
+                <SocialButton label="Telegram" href="https://t.me/foodshare_club">
                   <TelegramSocialIcon className="size-5 text-muted-foreground transition-colors group-hover:text-foreground" />
                 </SocialButton>
               </div>
@@ -145,10 +110,7 @@ export default async function Footer() {
                   href={PATH.donationPage}
                   className="flex items-center gap-2 text-primary transition-colors duration-200 hover:text-primary/80"
                 >
-                  <Heart
-                    className="size-4 fill-primary text-primary"
-                    aria-hidden="true"
-                  />
+                  <Heart className="size-4 fill-primary text-primary" aria-hidden="true" />
                   {t("footer_donate")}
                 </a>
               </div>
@@ -159,38 +121,23 @@ export default async function Footer() {
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
               <span>{`© ${currentYear} Foodshare Club, Limited.`}</span>
               <span aria-hidden="true">{"·"}</span>
-              <a
-                href="/privacy"
-                className="hover:underline hover:text-foreground transition-colors"
-              >
+              <a href="/privacy" className="hover:underline hover:text-foreground transition-colors">
                 <span>{"Privacy"}</span>
               </a>
               <span aria-hidden="true">{"·"}</span>
-              <a
-                href="/terms"
-                className="hover:underline hover:text-foreground transition-colors"
-              >
+              <a href="/terms" className="hover:underline hover:text-foreground transition-colors">
                 <span>{"Terms"}</span>
               </a>
               <span aria-hidden="true">{"·"}</span>
-              <a
-                href="/guidelines"
-                className="hover:underline hover:text-foreground transition-colors"
-              >
+              <a href="/guidelines" className="hover:underline hover:text-foreground transition-colors">
                 <span>{"Community"}</span>
               </a>
               <span aria-hidden="true">{"·"}</span>
-              <a
-                href="/report"
-                className="hover:underline hover:text-foreground transition-colors"
-              >
+              <a href="/report" className="hover:underline hover:text-foreground transition-colors">
                 <span>{"Reporting"}</span>
               </a>
               <span aria-hidden="true">{"·"}</span>
-              <a
-                href="/appeal"
-                className="hover:underline hover:text-foreground transition-colors"
-              >
+              <a href="/appeal" className="hover:underline hover:text-foreground transition-colors">
                 <span>{"Appeals"}</span>
               </a>
               <span aria-hidden="true">{"·"}</span>

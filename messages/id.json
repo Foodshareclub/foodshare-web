@@ -1,5 +1,5 @@
 {
-  "Appeals":   {
+  "Appeals": {
     "meta_title": "Memohon keputusan moderasi",
     "meta_description": "Setiap tindakan FoodShare dapat ditantang — ajukan banding, ditinjau moderator yang tidak membuat keputusan awal.",
     "title": "Menantang keputusan",
@@ -994,5 +994,6 @@
     "s6_body": "Putuskan berdasarkan pedoman yang dipublikasikan, bukan terhadap orangnya. Catat aturan yang dikutip dan kategori bukti untuk setiap tindakan: keputusan yang tidak bisa Anda jelaskan dalam satu kalimat tidak berlaku. Eskalasi ketidakjelasan ke atas, jangan improvisasi preseden, dan ingat bahwa keputusan Anda sendiri juga dapat digugat.",
     "s7_title": "Transparansi",
     "s7_body": "Secara berkala (target: triwulanan), kami mempublikasikan ringkasan singkat: laporan yang diterima, tindakan yang diambil per jenis, banding yang diajukan dan dikabulkan, serta permintaan data yang ditangani.",
-    "s5_appeal_link": "Ajukan banding jika Anda menganggap sebuah keputusan keliru."}
+    "s5_appeal_link": "Ajukan banding jika Anda menganggap sebuah keputusan keliru."
+  }
 }

@@ -1,5 +1,5 @@
 {
-  "Appeals":   {
+  "Appeals": {
     "meta_title": "Khiếu nại quyết định kiểm duyệt",
     "meta_description": "Mọi quyết định thực thi của FoodShare đều có thể phản đối — gửi khiếu nại, một điều phối viên không ra quyết định gốc sẽ xem xét.",
     "title": "Phản đối một quyết định",
@@ -994,5 +994,6 @@
     "s6_body": "Hãy quyết định dựa trên các quy tắc đã công bố, không dựa trên con người. Hãy ghi lại quy tắc được trích dẫn và loại bằng chứng cho mọi hành động — quyết định mà bạn không thể giải thích trong một câu thì không được áp dụng. Hãy chuyển vấn đề mơ hồ lên cấp trên thay vì tự tạo tiền lệ, và nhớ rằng quyết định của chính bạn cũng có thể bị khiếu nại.",
     "s7_title": "Minh bạch",
     "s7_body": "Định kỳ (mục tiêu: hàng quý), chúng tôi công bố một bản tóm tắt ngắn: số báo cáo nhận được, các hành động đã thực hiện theo loại, số khiếu nại đã nộp và bị đảo ngược, cùng các yêu cầu dữ liệu đã xử lý.",
-    "s5_appeal_link": "Gửi khiếu nại nếu bạn cho rằng một quyết định đã sai."}
+    "s5_appeal_link": "Gửi khiếu nại nếu bạn cho rằng một quyết định đã sai."
+  }
 }

@@ -21,13 +21,7 @@ import { z } from "zod";
 //  2. A first-line honeypot rejection mirroring the signup trap, so a filled
 //     trap never reaches the edge at all.
 
-const APPEAL_ACTION_TYPES = [
-  "content_removal",
-  "content_hidden",
-  "suspension",
-  "account_closure",
-  "other",
-] as const;
+const APPEAL_ACTION_TYPES = ["content_removal", "content_hidden", "suspension", "account_closure", "other"] as const;
 
 const submitAppealSchema = z.object({
   action_type: z.enum(APPEAL_ACTION_TYPES, { message: "Invalid appeal type" }),
@@ -48,9 +42,7 @@ export interface SubmitAppealResult {
 /**
  * File a moderation appeal. Public — no session required.
  */
-export async function submitAppeal(
-  input: SubmitAppealInput,
-): Promise<ActionResult<SubmitAppealResult>> {
+export async function submitAppeal(input: SubmitAppealInput): Promise<ActionResult<SubmitAppealResult>> {
   const validation = validateWithSchema(submitAppealSchema, input);
   if (!validation.success) {
     return validation;

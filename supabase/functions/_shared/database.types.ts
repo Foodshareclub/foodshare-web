@@ -940,6 +940,51 @@ export type Database = {
         };
         Relationships: [];
       },
+      appeals: {
+        Row: {
+        action_type: string;
+        appellant_user_id: string | null;
+        contact_email: string | null;
+        created_at: string;
+        decided_at: string | null;
+        decision_notes: string | null;
+        id: string;
+        message: string;
+        moderator_id: string | null;
+        reference_id: string | null;
+        status: string;
+        updated_at: string;
+        };
+        Insert: {
+        action_type: string;
+        appellant_user_id?: string;
+        contact_email?: string;
+        created_at?: string;
+        decided_at?: string;
+        decision_notes?: string;
+        id?: string;
+        message: string;
+        moderator_id?: string;
+        reference_id?: string;
+        status?: string;
+        updated_at?: string;
+        };
+        Update: {
+        action_type?: string;
+        appellant_user_id?: string | null;
+        contact_email?: string | null;
+        created_at?: string;
+        decided_at?: string | null;
+        decision_notes?: string | null;
+        id?: string;
+        message?: string;
+        moderator_id?: string | null;
+        reference_id?: string | null;
+        status?: string;
+        updated_at?: string;
+        };
+        Relationships: [];
+      },
       audience_segments: {
         Row: {
         cached_count: number | null;
@@ -12393,6 +12438,10 @@ export type Database = {
         Returns: number;
       },
       update_app_config_updated_at: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
+      update_appeals_updated_at: {
         Args: Record<never, never>;
         Returns: unknown;
       },

@@ -4,25 +4,13 @@ import { submitAppeal } from "@/app/actions/appeals";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslations } from "next-intl";
 import { useFormStatus } from "react-dom";
 import { useState } from "react";
 
-function SubmitButton({
-  label,
-  pendingLabel,
-}: {
-  label: string;
-  pendingLabel: string;
-}) {
+function SubmitButton({ label, pendingLabel }: { label: string; pendingLabel: string }) {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" disabled={pending} className="min-w-[140px]">
@@ -60,12 +48,7 @@ export function AppealForm() {
 
     const formData = new FormData(e.currentTarget);
     const result = await submitAppeal({
-      action_type: actionType as
-        | "content_removal"
-        | "content_hidden"
-        | "suspension"
-        | "account_closure"
-        | "other",
+      action_type: actionType as "content_removal" | "content_hidden" | "suspension" | "account_closure" | "other",
       reference_id: referenceId || undefined,
       contact_email: contactEmail || undefined,
       message,
@@ -83,17 +66,10 @@ export function AppealForm() {
 
   if (status === "success") {
     return (
-      <div
-        className="rounded-xl border border-border/60 bg-card p-6 text-center"
-        role="status"
-      >
-        <h2 className="text-lg font-semibold text-foreground mb-2">
-          {t("success_title")}
-        </h2>
+      <div className="rounded-xl border border-border/60 bg-card p-6 text-center" role="status">
+        <h2 className="text-lg font-semibold text-foreground mb-2">{t("success_title")}</h2>
         <p className="text-sm text-muted-foreground">{t("success_body")}</p>
-        <p className="mt-3 text-xs text-muted-foreground font-mono break-all">
-          {appealId}
-        </p>
+        <p className="mt-3 text-xs text-muted-foreground font-mono break-all">{appealId}</p>
       </div>
     );
   }
@@ -108,14 +84,10 @@ export function AppealForm() {
             <SelectValue placeholder={t("field_action")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="content_removal">
-              {t("action_removal")}
-            </SelectItem>
+            <SelectItem value="content_removal">{t("action_removal")}</SelectItem>
             <SelectItem value="content_hidden">{t("action_hidden")}</SelectItem>
             <SelectItem value="suspension">{t("action_suspension")}</SelectItem>
-            <SelectItem value="account_closure">
-              {t("action_closure")}
-            </SelectItem>
+            <SelectItem value="account_closure">{t("action_closure")}</SelectItem>
             <SelectItem value="other">{t("action_other")}</SelectItem>
           </SelectContent>
         </Select>
@@ -130,11 +102,7 @@ export function AppealForm() {
         />
       </FormField>
 
-      <FormField
-        label={t("field_email")}
-        description={t("email_hint")}
-        required
-      >
+      <FormField label={t("field_email")} description={t("email_hint")} required>
         <Input
           type="email"
           value={contactEmail}
@@ -145,11 +113,7 @@ export function AppealForm() {
         />
       </FormField>
 
-      <FormField
-        label={t("field_message")}
-        description={t("message_hint")}
-        required
-      >
+      <FormField label={t("field_message")} description={t("message_hint")} required>
         <Textarea
           value={message}
           onChange={(e) => setMessage(e.target.value)}
@@ -163,18 +127,9 @@ export function AppealForm() {
       {/* Honeypot — the signup trap's convention: mundane name, invisible and
           unreachable for humans, any value means bot. Server-side enforcement
           is the rule; this markup is the trap. */}
-      <div
-        className="absolute -left-[9999px] top-auto h-px w-px overflow-hidden"
-        aria-hidden="true"
-      >
+      <div className="absolute -start-[9999px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
         <label htmlFor="appeal-website">Website</label>
-        <input
-          id="appeal-website"
-          type="text"
-          name="website"
-          tabIndex={-1}
-          autoComplete="off"
-        />
+        <input id="appeal-website" type="text" name="website" tabIndex={-1} autoComplete="off" />
       </div>
 
       {status === "error" && (

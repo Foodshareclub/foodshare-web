@@ -1,5 +1,5 @@
 {
-  "Appeals":   {
+  "Appeals": {
     "meta_title": "Recorrer de uma decisão de moderação",
     "meta_description": "Toda decisão da FoodShare pode ser contestada — envie um recurso, analisado por um moderador que não tomou a decisão original.",
     "title": "Contestar uma decisão",
@@ -895,5 +895,6 @@
     "s6_body": "Decida com base nas diretrizes publicadas, não contra a pessoa. Registre a regra citada e a categoria de evidência de cada ação: decisões que você não consegue explicar em uma frase não valem. Escale ambiguidades em vez de improvisar precedentes, e lembre que suas próprias decisões também podem ser contestadas.",
     "s7_title": "Transparência",
     "s7_body": "Periodicamente (meta: trimestral), publicamos um breve resumo: denúncias recebidas, ações realizadas por tipo, recursos apresentados e revertidos, e solicitações de dados atendidas.",
-    "s5_appeal_link": "Envie um recurso se você acha que uma decisão foi incorreta."}
+    "s5_appeal_link": "Envie um recurso se você acha que uma decisão foi incorreta."
+  }
 }

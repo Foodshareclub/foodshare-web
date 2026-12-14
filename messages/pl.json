@@ -1,5 +1,5 @@
 {
-  "Appeals":   {
+  "Appeals": {
     "meta_title": "Odwołanie od decyzji moderacyjnej",
     "meta_description": "Każda decyzja FoodShare może być zakwestionowana — złóż odwołanie, sprawdzi je moderator, który nie podjął oryginalnej decyzji.",
     "title": "Zakwestionuj decyzję",
@@ -896,5 +896,6 @@
     "s6_body": "Decyduj na podstawie opublikowanych zasad, nie wobec osoby. Odnotuj cytowaną zasadę i kategorię dowodów przy każdym działaniu — decyzji, których nie potrafisz wyjaśnić w jednym zdaniu, nie wdrażamy. W razie wątpliwości eskaluj wyżej zamiast improwizować precedensy i pamiętaj, że twoje własne decyzje też podlegają odwołaniom.",
     "s7_title": "Przejrzystość",
     "s7_body": "Regularnie (cel: kwartalnie) publikujemy krótkie podsumowanie: liczbę otrzymanych zgłoszeń, podjęte działania według typu, złożone odwołania i unieważnione decyzje oraz obsłużone żądania danych.",
-    "s5_appeal_link": "Złóż odwołanie, jeśli uważasz, że decyzja była błędna."}
+    "s5_appeal_link": "Złóż odwołanie, jeśli uważasz, że decyzja była błędna."
+  }
 }

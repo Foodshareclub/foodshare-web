@@ -1,5 +1,5 @@
 {
-  "Appeals":   {
+  "Appeals": {
     "meta_title": "Einspruch gegen eine Moderationsentscheidung",
     "meta_description": "Jede FoodShare-Maßnahme lässt sich anfechten — reichen Sie einen Einspruch ein; ihn prüft eine Moderatorin oder ein Moderator, der nicht über die ursprüngliche Entscheidung befunden hat.",
     "title": "Gegen eine Entscheidung Einspruch einlegen",
@@ -920,5 +920,6 @@
     "s6_body": "Entscheiden Sie anhand der veröffentlichten Richtlinien, nicht gegen die Person. Halten Sie die zitierte Regel und die Beweiskategorie für jede Maßnahme fest — Entscheidungen, die Sie in einem Satz nicht erklären können, werden nicht umgesetzt. Eskalieren Sie Ungewissheit nach oben, statt Präzedenzfälle zu improvisieren, und denken Sie daran, dass auch Ihre eigenen Entscheidungen anfechtbar sind.",
     "s7_title": "Transparenz",
     "s7_body": "In regelmäßigen Abständen (Ziel: vierteljährlich) veröffentlichen wir eine kurze Zusammenfassung: eingegangene Meldungen, ergriffene Maßnahmen nach Art, eingereichte Einsprüche und aufgehobene Entscheidungen sowie bearbeitete Datenanfragen.",
-    "s5_appeal_link": "Einreichen Sie einen Einspruch, wenn Sie eine Entscheidung für falsch halten."}
+    "s5_appeal_link": "Einreichen Sie einen Einspruch, wenn Sie eine Entscheidung für falsch halten."
+  }
 }
