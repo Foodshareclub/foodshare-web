@@ -16,7 +16,7 @@ import { checkDistributedRateLimit } from "../rate-limiter.ts";
 import { getSecret, loadAllSecrets } from "../vault.ts";
 import { clearContext, handleWithContext, setUserId } from "../context.ts";
 import { getCorsHeaders, handleCorsPreflight } from "../cors.ts";
-import { authenticateOptionalRequest, authenticateRequest } from "./auth.ts";
+import { authenticateOptionalRequest, resolveAuthentication } from "./auth.ts";
 import { checkIdempotencyKey, storeIdempotencyKey } from "./idempotency.ts";
 import { parseQueryParams, parseRequestBody } from "./body-parser.ts";
 import { validateWithSchema } from "./validation.ts";
@@ -192,10 +192,29 @@ export function createAPIHandler(config: APIHandlerConfig) {
       const routeRequiresAuth = routeConfig.requireAuth ?? requireAuth;
       let userId: string | null = null;
 
-      if (routeRequiresAuth) {
-        userId = await authenticateRequest(supabase);
+      const authUnavailableResponse = (scope: "Required" | "Optional") => {
+        // A temporary GoTrue failure is not proof that the bearer is bad.
+        // A 401 would tell the client to discard a valid session; fail closed
+        // with a retryable response instead.
+        logger.warn(
+          `${scope} authentication unavailable; failing closed`,
+          { service, path: new URL(request.url).pathname },
+        );
+        return buildErrorResponse(
+          new AppError(
+            "Authentication service is temporarily unavailable",
+            ERROR_CODES.SERVICE_UNAVAILABLE,
+            503,
+            { retryable: true },
+          ),
+          corsHeaders,
+          { version },
+        );
+      };
 
-        if (!userId) {
+      if (routeRequiresAuth) {
+        // Missing credentials are a client error, not an Auth outage.
+        if (!authHeader) {
           return buildErrorResponse(
             new AuthenticationError(),
             corsHeaders,
@@ -203,6 +222,21 @@ export function createAPIHandler(config: APIHandlerConfig) {
           );
         }
 
+        const requiredAuth = await resolveAuthentication(supabase);
+
+        if (requiredAuth.status === "unavailable") {
+          return authUnavailableResponse("Required");
+        }
+
+        if (requiredAuth.status !== "authenticated") {
+          return buildErrorResponse(
+            new AuthenticationError(),
+            corsHeaders,
+            { version },
+          );
+        }
+
+        userId = requiredAuth.userId;
         setUserId(userId);
       } else if (authHeader && !skipOptionalAuth) {
         // Optional auth - try to get user but don't require it.
@@ -216,25 +250,11 @@ export function createAPIHandler(config: APIHandlerConfig) {
           // that the handler reports as a 500. Continue as the anon role.
           supabase = createSupabaseClient(null);
         } else {
-          // A temporary GoTrue failure is not proof that the bearer is bad.
           // Switching to the anon key would silently drop a valid user's
           // RLS-scoped data, and continuing without a user id would drop the
           // owner-specific fields the handlers derive from it. Fail closed
           // with a retryable response instead of serving the wrong scope.
-          logger.warn(
-            "Optional authentication unavailable; failing closed",
-            { service, path: new URL(request.url).pathname },
-          );
-          return buildErrorResponse(
-            new AppError(
-              "Authentication service is temporarily unavailable",
-              ERROR_CODES.SERVICE_UNAVAILABLE,
-              503,
-              { retryable: true },
-            ),
-            corsHeaders,
-            { version },
-          );
+          return authUnavailableResponse("Optional");
         }
       }
 

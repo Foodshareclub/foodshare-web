@@ -2,42 +2,28 @@
  * Request Authentication
  *
  * Supabase Auth user resolution for edge handlers.
- * Extracted from `_shared/api-handler.ts` — no logic changes.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-// deno-lint-ignore no-explicit-any
-export async function authenticateRequest(
-  supabase: SupabaseClient<any, any, any>,
-): Promise<string | null> {
-  try {
-    const { data: { user }, error } = await supabase.auth.getUser();
-
-    if (error || !user) {
-      return null;
-    }
-
-    return user.id;
-  } catch {
-    return null;
-  }
-}
-
 /**
- * Result of an optional authentication attempt.
+ * Result of an authentication attempt.
  *
  * `invalid` means the verifier actively rejected the token, so the caller can
  * safely continue as the anon role. `unavailable` means the verifier could not
  * answer (network failure, throttling or a 5xx); it is not proof that the
  * token is bad, so the caller must keep the bearer-scoped client.
  */
-export type OptionalAuthResult =
+export type AuthResult =
   | { status: "authenticated"; userId: string }
   | { status: "invalid" }
   | { status: "unavailable" };
 
+/** Backward-compatible alias for callers that still use this name. */
+export type OptionalAuthResult = AuthResult;
+
 type AuthFailure = {
+  name?: string;
   status?: number;
   code?: string;
 };
@@ -58,6 +44,10 @@ const DEFINITIVE_REJECTION_CODES = new Set([
 ]);
 
 function isDefinitiveRejection(error: AuthFailure): boolean {
+  // No bearer is a client error. Some GoTrue versions return this as a 400
+  // with no code, which must not be mistaken for an unavailable verifier.
+  if (error.name === "AuthSessionMissingError") return true;
+
   const status = error.status;
   // Throttling and 5xx responses are verifier failures, even when a proxy
   // or an odd upstream response attaches a rejection-looking code.
@@ -73,15 +63,16 @@ function isDefinitiveRejection(error: AuthFailure): boolean {
 }
 
 /**
- * Resolve an optional bearer without conflating a bad token with an auth
- * outage. A temporary GoTrue failure keeps the caller's bearer client so a
- * valid user's RLS-scoped data is not silently downgraded to the anon role.
+ * Resolve a bearer without conflating a bad token with an auth outage. A
+ * temporary GoTrue failure keeps the caller's bearer client so a valid user's
+ * RLS-scoped data is not silently downgraded to the anon role. Required-auth
+ * callers must map `unavailable` to a retryable 503, never a 401.
  *
  * deno-lint-ignore no-explicit-any
  */
-export async function authenticateOptionalRequest(
+export async function resolveAuthentication(
   supabase: SupabaseClient<any, any, any>,
-): Promise<OptionalAuthResult> {
+): Promise<AuthResult> {
   try {
     const { data: { user }, error } = await supabase.auth.getUser();
 
@@ -99,4 +90,23 @@ export async function authenticateOptionalRequest(
   } catch {
     return { status: "unavailable" };
   }
+}
+
+/** Resolve an optional bearer for a public route. */
+export const authenticateOptionalRequest = resolveAuthentication;
+
+/**
+ * Backward-compatible user-id resolver.
+ *
+ * This helper cannot distinguish a rejected token from an Auth outage. Use
+ * `resolveAuthentication` on required routes so `unavailable` becomes a
+ * retryable 503 instead of a misleading 401.
+ *
+ * deno-lint-ignore no-explicit-any
+ */
+export async function authenticateRequest(
+  supabase: SupabaseClient<any, any, any>,
+): Promise<string | null> {
+  const result = await resolveAuthentication(supabase);
+  return result.status === "authenticated" ? result.userId : null;
 }
