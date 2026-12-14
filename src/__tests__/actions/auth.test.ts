@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 import type { Session } from "@supabase/supabase-js";
 
+import { SIGNUP_HONEYPOT_FIELD } from "@/lib/auth/signup-honeypot";
 import type { AuthUserProfile } from "@/types/auth.types";
 
 // Isolated local mock state to prevent race conditions with other test files
@@ -393,6 +394,47 @@ describe("Auth Server Actions", () => {
 
       expect(result.success).toBe(false);
       expect(result.error).toBe("emailExists");
+    });
+
+    it("rejects a honeypot-filled submission before any account is created", async () => {
+      // The trap field is invisible on the form; a value in it means a bot
+      // filled it. Rejection must happen before supabase.auth.signUp — the
+      // account creation is the thing being prevented.
+      const formData = new FormData();
+      formData.append("email", "bot@example.com");
+      formData.append("password", "password123");
+      formData.append(SIGNUP_HONEYPOT_FIELD, "http://spam.example");
+
+      const result = await signUp(formData);
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe("signUpFailed");
+      expect(mockState.lastSignUp).toBeNull();
+    });
+
+    it("rejects a whitespace-only honeypot value", async () => {
+      const formData = new FormData();
+      formData.append("email", "bot@example.com");
+      formData.append("password", "password123");
+      formData.append(SIGNUP_HONEYPOT_FIELD, "   ");
+
+      const result = await signUp(formData);
+
+      expect(result.success).toBe(false);
+      expect(mockState.lastSignUp).toBeNull();
+    });
+
+    it("accepts an empty honeypot value — the human path", async () => {
+      mockState.user = { id: "new-user-456", email: "human@example.com" };
+      const formData = new FormData();
+      formData.append("email", "human@example.com");
+      formData.append("password", "password123");
+      formData.append(SIGNUP_HONEYPOT_FIELD, "");
+
+      const result = await signUp(formData);
+
+      expect(result.success).toBe(true);
+      expect(mockState.lastSignUp).not.toBeNull();
     });
   });
 

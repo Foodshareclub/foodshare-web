@@ -7,6 +7,8 @@ import { beforeEach, describe, expect, it, mock } from "bun:test";
 import { act, renderHook } from "@testing-library/react";
 import type React from "react";
 
+import { SIGNUP_HONEYPOT_FIELD } from "@/lib/auth/signup-honeypot";
+
 // Create a shared mock state
 const mockAuthState = {
   session: null as unknown,
@@ -70,7 +72,7 @@ const mockAuthStoreState = {
 
 // Mock modules using bun:test mock.module
 const mockSignInWithPassword = mock(() => Promise.resolve({ success: true }));
-const mockSignUp = mock(() => Promise.resolve({ success: true }));
+const mockSignUp = mock((_formData: FormData) => Promise.resolve({ success: true }));
 
 mock.module("@/app/actions/auth", () => ({
   signInWithPassword: mockSignInWithPassword,
@@ -222,6 +224,23 @@ describe("Auth Flow Integration Tests", () => {
       });
 
       expect(mockSignUp).toHaveBeenCalled();
+    });
+
+    it("forwards the honeypot value to the server action", async () => {
+      const { result } = renderHook(() => useAuth(), { wrapper: TestWrapper });
+
+      await act(async () => {
+        await result.current.register({
+          email: "newuser@example.com",
+          password: "password123",
+          honeypot: "",
+        });
+      });
+
+      expect(mockSignUp).toHaveBeenCalled();
+      const sentForm = mockSignUp.mock.lastCall?.[0];
+      expect(sentForm).toBeInstanceOf(FormData);
+      expect(sentForm?.get(SIGNUP_HONEYPOT_FIELD)).toBe("");
     });
   });
 

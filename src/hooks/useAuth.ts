@@ -9,6 +9,7 @@
 "use client";
 
 import { resetPassword, signInWithPassword, signOut, signUp, updatePassword } from "@/app/actions/auth";
+import { SIGNUP_HONEYPOT_FIELD } from "@/lib/auth/signup-honeypot";
 import { type AuthErrorCode, getAuthErrorCode, sanitizeErrorMessage } from "@/lib/errors";
 import { pretty } from "@/lib/logger";
 import { createClient } from "@/lib/supabase/client";
@@ -85,7 +86,7 @@ export interface UseAuthReturn {
   loginWithOAuth: (provider: "google" | "github" | "facebook" | "apple") => Promise<AuthOutcome>;
   loginWithMagicLink: (email: string) => Promise<AuthOutcome>;
   register: (
-    data: { email: string; password: string; firstName?: string; lastName?: string } | string,
+    data: { email: string; password: string; firstName?: string; lastName?: string; honeypot?: string } | string,
     password?: string,
     name?: string,
   ) => Promise<AuthOutcome & { user?: AuthUser }>;
@@ -457,7 +458,8 @@ export function useAuth(): UseAuthReturn {
 
   const register = useCallback(
     async (
-      dataOrEmail: { email: string; password: string; firstName?: string; lastName?: string } | string,
+      dataOrEmail:
+        { email: string; password: string; firstName?: string; lastName?: string; honeypot?: string } | string,
       passwordArg?: string,
       nameArg?: string,
     ) => {
@@ -470,12 +472,14 @@ export function useAuth(): UseAuthReturn {
         let password: string;
         let firstName: string | undefined;
         let lastName: string | undefined;
+        let honeypot: string | undefined;
 
         if (typeof dataOrEmail === "object") {
           email = dataOrEmail.email;
           password = dataOrEmail.password;
           firstName = dataOrEmail.firstName;
           lastName = dataOrEmail.lastName;
+          honeypot = dataOrEmail.honeypot;
         } else {
           email = dataOrEmail;
           password = passwordArg!;
@@ -493,6 +497,13 @@ export function useAuth(): UseAuthReturn {
           formData.append("name", `${firstName} ${lastName}`);
         } else if (firstName) {
           formData.append("name", firstName);
+        }
+
+        // The honeypot rides the same FormData: empty for a human submission,
+        // filled only by a bot. The server rejects a filled value before
+        // creating any account.
+        if (honeypot !== undefined) {
+          formData.append(SIGNUP_HONEYPOT_FIELD, honeypot);
         }
 
         const result = await signUp(formData);

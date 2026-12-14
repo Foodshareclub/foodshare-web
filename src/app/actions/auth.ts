@@ -15,6 +15,7 @@ import {
 import { createActionLogger } from "@/lib/structured-logger";
 import { createClient } from "@/lib/supabase/server";
 import { buildSignupClientMetadata } from "@/lib/auth/signup-client";
+import { isSignupHoneypotFilled } from "@/lib/auth/signup-honeypot";
 import type { Session } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
@@ -251,6 +252,16 @@ export async function signInWithPassword(formData: FormData): Promise<AuthAction
  */
 export async function signUp(formData: FormData): Promise<AuthActionResult> {
   const logger = await createActionLogger("signUp");
+
+  // Bot trap (T&S playbook P0, OWASP OAT-019): the signup forms hide a field
+  // no human can fill. A value here means an automated filler, so the
+  // submission is rejected before any account is created. The generic
+  // `signUpFailed` code is deliberate — a dedicated "bot detected" code would
+  // tell the bot which field to avoid.
+  if (isSignupHoneypotFilled(formData)) {
+    logger.warn("Sign up rejected: honeypot filled");
+    return { ...serverActionError("signUpFailed", "VALIDATION_ERROR"), error: "signUpFailed" };
+  }
 
   // Validate input
   const rawData = {

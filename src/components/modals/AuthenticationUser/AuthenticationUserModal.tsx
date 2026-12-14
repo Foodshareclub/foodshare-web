@@ -8,7 +8,7 @@
 import { useAuth } from "@/hooks/useAuth";
 import { AlertCircle, AlertTriangle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import React, { useState, useEffect, useTransition } from "react";
+import React, { useState, useEffect, useRef, useTransition } from "react";
 import { InvitationStep } from "./InvitationStep";
 import { PasswordStrength } from "./PasswordStrength";
 import { SocialAuthButtons } from "./SocialAuthButtons";
@@ -16,6 +16,7 @@ import { SocialAuthButtons } from "./SocialAuthButtons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { SIGNUP_HONEYPOT_FIELD } from "@/lib/auth/signup-honeypot";
 import { type OAuthProvider, getEnabledProviders } from "@/lib/config/oauth";
 import { type StorageErrorInfo, clearSupabaseStorage, testStorageAvailability } from "@/lib/errors/storage-handler";
 import { createLogger } from "@/lib/logger";
@@ -88,6 +89,7 @@ const AuthenticationUserModal: React.FC<ModalType> = ({
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const honeypotRef = useRef<HTMLInputElement>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [storageError, setStorageError] = useState<StorageErrorInfo | null>(null);
@@ -210,6 +212,7 @@ const AuthenticationUserModal: React.FC<ModalType> = ({
             password,
             firstName,
             lastName,
+            honeypot: honeypotRef.current?.value ?? "",
           });
           logger.debug("Registration result", {
             success: result.success,
@@ -412,6 +415,22 @@ const AuthenticationUserModal: React.FC<ModalType> = ({
                 {/* Form */}
                 <form onSubmit={handleSubmit}>
                   <div className="flex flex-col gap-4 items-stretch">
+                    {/* Bot trap: a field no human can see, tab to, or autofill.
+                        A filled value means an automated filler; the server
+                        rejects the submission before creating an account. */}
+                    {activeMode === "signup" && (
+                      <input
+                        ref={honeypotRef}
+                        type="text"
+                        name={SIGNUP_HONEYPOT_FIELD}
+                        tabIndex={-1}
+                        autoComplete="off"
+                        aria-hidden="true"
+                        defaultValue=""
+                        className="absolute -left-[9999px] top-0 h-px w-px opacity-0 pointer-events-none"
+                      />
+                    )}
+
                     {/* Name Fields (Signup only) */}
                     {activeMode === "signup" && (
                       <div className="flex gap-3">

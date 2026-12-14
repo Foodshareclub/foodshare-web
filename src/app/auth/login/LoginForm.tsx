@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/hooks/useAuth";
+import { SIGNUP_HONEYPOT_FIELD } from "@/lib/auth/signup-honeypot";
 import { OAUTH_PROVIDERS, hasEnabledProviders } from "@/lib/config/oauth";
 import { safeInternalPath } from "@/lib/security/redirect";
 import { motion } from "framer-motion";
@@ -26,7 +27,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type React from "react";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 // Inline brand SVGs (avoids react-icons dependency)
 const GoogleIcon = () => (
@@ -88,6 +89,7 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const honeypotRef = useRef<HTMLInputElement>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [isHydrated, setIsHydrated] = useState(false);
@@ -151,6 +153,7 @@ export function LoginForm() {
           password,
           firstName,
           lastName,
+          honeypot: honeypotRef.current?.value ?? "",
         });
         if (result.success) {
           setSignupSuccessEmail(email);
@@ -284,6 +287,22 @@ export function LoginForm() {
             {/* Form */}
             <form onSubmit={handleSubmit} method="post">
               <div className="flex flex-col gap-5">
+                {/* Bot trap: a field no human can see, tab to, or autofill.
+                    A filled value means an automated filler; the server
+                    rejects the submission before creating an account. */}
+                {mode === "signup" && (
+                  <input
+                    ref={honeypotRef}
+                    type="text"
+                    name={SIGNUP_HONEYPOT_FIELD}
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    defaultValue=""
+                    className="absolute -left-[9999px] top-0 h-px w-px opacity-0 pointer-events-none"
+                  />
+                )}
+
                 {/* Name Fields (Signup only) */}
                 {mode === "signup" && (
                   <div className="flex gap-4">
