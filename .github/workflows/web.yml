@@ -768,24 +768,40 @@ jobs:
           trap 'rm -f "$key"' EXIT
           chmod 600 "$key"
           printf '%s\n' "$VPS_SSH_KEY" > "$key"
-          {
-            for name in DEPLOY_SHA DEPLOY_IMAGE GITHUB_ACTOR GITHUB_TOKEN GITHUB_REPO \
-                        NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY \
-                        SUPABASE_SERVICE_ROLE_KEY SITE_DOMAIN CLOUDFLARE_TUNNEL_TOKEN \
-                        UPSTASH_REDIS_REST_URL UPSTASH_REDIS_REST_TOKEN \
-                        NEXT_PUBLIC_APP_URL NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_SENTRY_DSN \
-                        SENTRY_ORG SENTRY_PROJECT SENTRY_RELEASE NEXT_PUBLIC_SENTRY_RELEASE \
-                        NEXT_PUBLIC_OAUTH_GOOGLE_ENABLED NEXT_PUBLIC_OAUTH_FACEBOOK_ENABLED \
-                        NEXT_PUBLIC_OAUTH_APPLE_ENABLED NEXT_PUBLIC_OAUTH_GITHUB_ENABLED \
-                        VPS_DEPLOY_PATH; do
-              printf 'export %s=%q\n' "$name" "${!name}"
-            done
-            printf '%s\n' \
-              'set -euo pipefail' \
-              'cd "$VPS_DEPLOY_PATH"' \
-              'git fetch "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPO}.git" "$DEPLOY_SHA"' \
-              'git reset --hard FETCH_HEAD' \
-              'git remote set-url origin "https://github.com/${GITHUB_REPO}.git"' \
-              'bash scripts/deploy-production.sh'
-          } | ssh -i "$key" -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
-                  -o ConnectTimeout=30 "organic@$VPS_DEPLOY_HOST" 'bash -s'
+          # The runner's egress to the VPS intermittently times out before
+          # the SSH handshake (2026-12-14: `ssh: connect to host ... port
+          # 22: Connection timed out` after a green validation run). Retry
+          # the connection; the remote deploy is idempotent for one SHA.
+          attempt=0
+          while true; do
+            attempt=$((attempt + 1))
+            if {
+              for name in DEPLOY_SHA DEPLOY_IMAGE GITHUB_ACTOR GITHUB_TOKEN GITHUB_REPO \
+                          NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY \
+                          SUPABASE_SERVICE_ROLE_KEY SITE_DOMAIN CLOUDFLARE_TUNNEL_TOKEN \
+                          UPSTASH_REDIS_REST_URL UPSTASH_REDIS_REST_TOKEN \
+                          NEXT_PUBLIC_APP_URL NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_SENTRY_DSN \
+                          SENTRY_ORG SENTRY_PROJECT SENTRY_RELEASE NEXT_PUBLIC_SENTRY_RELEASE \
+                          NEXT_PUBLIC_OAUTH_GOOGLE_ENABLED NEXT_PUBLIC_OAUTH_FACEBOOK_ENABLED \
+                          NEXT_PUBLIC_OAUTH_APPLE_ENABLED NEXT_PUBLIC_OAUTH_GITHUB_ENABLED \
+                          VPS_DEPLOY_PATH; do
+                printf 'export %s=%q\n' "$name" "${!name}"
+              done
+              printf '%s\n' \
+                'set -euo pipefail' \
+                'cd "$VPS_DEPLOY_PATH"' \
+                'git fetch "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPO}.git" "$DEPLOY_SHA"' \
+                'git reset --hard FETCH_HEAD' \
+                'git remote set-url origin "https://github.com/${GITHUB_REPO}.git"' \
+                'bash scripts/deploy-production.sh'
+            } | ssh -i "$key" -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+                    -o ConnectTimeout=30 "organic@$VPS_DEPLOY_HOST" 'bash -s'; then
+              break
+            fi
+            if [ "$attempt" -ge 3 ]; then
+              echo "SSH deploy failed after $attempt attempts" >&2
+              exit 1
+            fi
+            echo "SSH deploy attempt $attempt failed; retrying in 10s" >&2
+            sleep 10
+          done
