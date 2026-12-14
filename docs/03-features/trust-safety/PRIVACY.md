@@ -10,9 +10,10 @@ past.
 
 ## 1. What we collect
 
-**Account** — when you sign in (email magic link, Google, or Telegram): your email or
-provider identifier, display name/nickname, and optionally your Telegram username if
-you connect the bot. We do not collect passwords (we have none to steal).
+**Account** — when you sign in with email and password, or with a connected provider
+(Google, Apple, or Facebook): your email or provider identifier, display name/nickname,
+and the password you set at signup. We do collect passwords; they are protected by our
+authentication provider and are not stored in plaintext.
 
 **Listings you post** — title, description, category, images you upload, and the
 pickup location you choose. Locations are stored as coordinates and an approximate
@@ -75,4 +76,4 @@ Material changes to this policy are announced in-app before they take effect, wi
 previous version kept available. The "last updated" date below always reflects the
 current text.
 
-_Last updated: 2026-12-13 (draft — pending legal review)._
+_Last updated: 2026-12-14 (draft — pending legal review; §1 corrected against the live auth stack — see card t_cd3848cb)._
