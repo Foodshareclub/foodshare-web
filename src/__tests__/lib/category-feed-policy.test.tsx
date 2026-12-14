@@ -13,6 +13,7 @@ let serverLocation: {
   approximate: boolean;
 } | null = null;
 let dbRadiusMeters = 40000;
+let authSession: { user: { profile: { search_radius_km: number | null } } | null } = { user: null };
 
 mock.module("@/lib/location/server-location", () => ({
   resolveServerLocation: async () => serverLocation,
@@ -47,7 +48,7 @@ mock.module("@/lib/data/challenges", () => ({
 }));
 
 mock.module("@/lib/data/auth", () => ({
-  getAuthSession: async () => ({ user: null }),
+  getAuthSession: async () => authSession,
 }));
 
 const { default: CategoryPageContent } = await import("@/app/food/CategoryPageContent");
@@ -62,6 +63,7 @@ beforeEach(() => {
   paginatedCalls.length = 0;
   dbRadiusMeters = 40000;
   serverLocation = null;
+  authSession = { user: null };
 });
 
 describe("category feed policy", () => {
@@ -131,6 +133,55 @@ describe("category feed policy", () => {
     expect(props.initialHasMore).toBe(false);
     expect(props.radiusMeters).toBe(40000);
     expect(props.isLocationFiltered).toBeUndefined();
+  });
+
+  test("a saved profile radius scopes the food tab fetch when the URL carries no radius", async () => {
+    // Regression pin: the food tab must fetch locally per the radius setting.
+    // An empty URL radius used to silently widen the search to the 160 km cap
+    // (listings up to 160 km away under a 5 km setting); the saved profile
+    // radius must win over both the location radius and the regional default.
+    authSession = { user: { profile: { search_radius_km: 5 } } };
+    serverLocation = {
+      lat: 40.7128,
+      lng: -74.006,
+      radius: 25000,
+      country: "US",
+      source: "cookie",
+      approximate: false,
+    };
+
+    const result = await CategoryPageContent({
+      type: "food",
+      searchParams: Promise.resolve({ lat: "40.7128", lng: "-74.006" }),
+    });
+    const props = homeClientProps(result);
+
+    expect(nearbyCalls).toEqual([{ radiusMeters: 5000, postType: "food" }]);
+    expect(paginatedCalls).toHaveLength(0);
+    expect(props.radiusMeters).toBe(5000);
+    expect(props.radiusSource).toBe("profile");
+  });
+
+  test("an explicit URL radius still wins over the saved profile radius", async () => {
+    authSession = { user: { profile: { search_radius_km: 5 } } };
+    serverLocation = {
+      lat: 40.7128,
+      lng: -74.006,
+      radius: 25000,
+      country: "US",
+      source: "cookie",
+      approximate: false,
+    };
+
+    const result = await CategoryPageContent({
+      type: "food",
+      searchParams: Promise.resolve({ lat: "40.7128", lng: "-74.006", radius: "12000" }),
+    });
+    const props = homeClientProps(result);
+
+    expect(nearbyCalls).toEqual([{ radiusMeters: 12000, postType: "food" }]);
+    expect(props.radiusMeters).toBe(12000);
+    expect(props.radiusSource).toBe("explicit");
   });
 
   test("distance=any remains the explicit path to the global feed", async () => {
