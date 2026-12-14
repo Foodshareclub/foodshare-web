@@ -39,9 +39,9 @@ export async function handleStats(
   error?: string;
 }> {
   try {
-    const { data, error } = await context.supabase
+    const { count, error } = await context.supabase
       .from("notification_delivery_log")
-      .select("status", { count: "exact" })
+      .select("*", { count: "exact", head: true })
       .gte(
         "created_at",
         new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
@@ -55,7 +55,11 @@ export async function handleStats(
       success: true,
       data: {
         last24Hours: {
-          total: data?.length || 0,
+          // `head: true` counts in PostgreSQL and returns no rows. The old
+          // query pulled every delivery row in the window just to read
+          // `data.length`, so a public stats call could transfer thousands of
+          // rows.
+          total: count ?? 0,
         },
       },
     };
@@ -883,20 +887,33 @@ export async function handleDashboard(
     // Get last 24h statistics
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
-    const { data, error } = await context.supabase
-      .from("notification_delivery_log")
-      .select("status,channels")
-      .gte("created_at", since);
+    const countRows = (status?: "delivered" | "failed") => {
+      let query = context.supabase
+        .from("notification_delivery_log")
+        .select("*", { count: "exact", head: true })
+        .gte("created_at", since);
+      if (status) query = query.eq("status", status);
+      return query;
+    };
 
+    // Count in PostgreSQL, in parallel, without downloading the 24h log. The
+    // previous version selected every row and filtered it in JavaScript.
+    const [total, delivered, failed] = await Promise.all([
+      countRows(),
+      countRows("delivered"),
+      countRows("failed"),
+    ]);
+
+    const error = total.error ?? delivered.error ?? failed.error;
     if (error) {
       return { success: false, error: error.message };
     }
 
     const stats = {
       period: "24h",
-      total: data?.length || 0,
-      delivered: data?.filter((d: any) => d.status === "delivered").length || 0,
-      failed: data?.filter((d: any) => d.status === "failed").length || 0,
+      total: total.count ?? 0,
+      delivered: delivered.count ?? 0,
+      failed: failed.count ?? 0,
     };
 
     return { success: true, data: stats };

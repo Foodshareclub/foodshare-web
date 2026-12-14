@@ -25,6 +25,7 @@
 import { createAPIHandler, type HandlerContext } from "../_shared/api-handler.ts";
 import { logger } from "../_shared/logger.ts";
 import { AppError } from "../_shared/errors.ts";
+import { authorizeLocalizationPost } from "./lib/route-policy.ts";
 
 // Lazy-load handlers to reduce cold start time (~300-500ms savings)
 // Only the handler for the requested route is loaded per request
@@ -102,6 +103,13 @@ async function routeRequest(ctx: HandlerContext): Promise<Response> {
   const url = new URL(ctx.request.url);
   const subPath = getSubPath(url).replace(/\/$/, ""); // strip trailing slash
   const method = ctx.request.method;
+
+  // One policy for every POST route. Public reads/translations stay public;
+  // internal jobs need the service credential; sync-to-redis binds to the
+  // signed-in user unless the DB trigger presents the service key.
+  if (method === "POST" && subPath !== "") {
+    authorizeLocalizationPost(ctx, subPath);
+  }
 
   logger.debug("Localization routing", { subPath, method });
 

@@ -25,6 +25,7 @@
  */
 
 import { getSupabaseClient } from "../../_shared/supabase.ts";
+import { requireServiceAuth } from "../../_shared/service-auth.ts";
 import type { Json } from "../../_shared/database.types.ts";
 
 const VERSION = "2.0.0";
@@ -81,6 +82,10 @@ export default async function updateHandler(
       },
     );
   }
+
+  // This route rewrites the live UI strings for a locale. It is an internal
+  // operation, not a public write: require the cron or service credential.
+  requireServiceAuth(req);
 
   const supabase = getSupabaseClient();
 

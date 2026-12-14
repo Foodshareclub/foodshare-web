@@ -25,6 +25,7 @@
  */
 
 import { getSupabaseClient } from "../../_shared/supabase.ts";
+import { requireServiceAuth } from "../../_shared/service-auth.ts";
 import type { Json } from "../../_shared/database.types.ts";
 import { logger } from "../../_shared/logger.ts";
 import { llmTranslationService } from "../services/llm-translation.ts";
@@ -257,6 +258,11 @@ export default async function uiBatchTranslateHandler(
       },
     );
   }
+
+  // `apply: true` writes LLM output into the translations table and can spend
+  // provider budget for 50 keys per call. Keep this admin operation behind
+  // the service credential.
+  requireServiceAuth(req);
 
   const supabase = getSupabaseClient();
 

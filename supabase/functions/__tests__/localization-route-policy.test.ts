@@ -1,0 +1,72 @@
+/**
+ * Every localization POST has one authorization policy.
+ *
+ * Public: translate-content, get-translations.
+ * Service: queue drains, backfills, prewarm, batch translation, updates.
+ * User-bound: sync-to-redis (the DB trigger uses the service key).
+ */
+
+import { assertThrows } from "@std/assert";
+import { ForbiddenError } from "../_shared/errors.ts";
+import {
+  authorizeLocalizationPost,
+  SERVICE_POST_ROUTES,
+} from "../api-v1-localization/lib/route-policy.ts";
+import type { HandlerContext } from "../_shared/api-handler.ts";
+
+// The policy reads the secret at call time. Set it once for this test module
+// so the positive service cases do not depend on test ordering.
+Deno.env.set("INTERNAL_SERVICE_SECRET", "test-internal-secret");
+
+function context(
+  headers: Record<string, string> = {},
+  userId: string | null = null,
+  body: unknown = {},
+): Pick<HandlerContext, "request" | "userId" | "body"> {
+  return {
+    request: { headers: new Headers(headers) } as unknown as Request,
+    userId,
+    body,
+  };
+}
+
+Deno.test("localization policy: internal writes reject anonymous callers", () => {
+  for (const route of SERVICE_POST_ROUTES) {
+    assertThrows(
+      () => authorizeLocalizationPost(context(), route),
+      ForbiddenError,
+    );
+  }
+});
+
+Deno.test("localization policy: sync-to-redis requires an owner or service", () => {
+  assertThrows(
+    () => authorizeLocalizationPost(context({}, null, { userId: "user-a" }), "sync-to-redis"),
+    ForbiddenError,
+  );
+  assertThrows(
+    () => authorizeLocalizationPost(context({}, "user-b", { userId: "user-a" }), "sync-to-redis"),
+    ForbiddenError,
+  );
+
+  // A signed-in user may sync their own locale.
+  authorizeLocalizationPost(context({}, "user-a", { userId: "user-a" }), "sync-to-redis");
+
+  // The database trigger presents the service key and may address any user.
+  authorizeLocalizationPost(
+    context({ authorization: "Bearer test-internal-secret" }, null, { userId: "user-a" }),
+    "sync-to-redis",
+  );
+});
+
+Deno.test("localization policy: public POST routes stay public", () => {
+  authorizeLocalizationPost(context(), "translate-content");
+  authorizeLocalizationPost(context(), "get-translations");
+});
+
+Deno.test("localization policy: a service route accepts the service key", () => {
+  authorizeLocalizationPost(
+    context({ authorization: "Bearer test-internal-secret" }),
+    "process-queue",
+  );
+});

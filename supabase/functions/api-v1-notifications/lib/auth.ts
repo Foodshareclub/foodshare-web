@@ -133,24 +133,32 @@ async function authenticateService(req: Request): Promise<AuthResult> {
     return { authenticated: true };
   }
 
-  // ⚠️ REMOVED: anon key was previously accepted as service credential –\n  // this allowed unauthenticated callers to access service-mode routes.\n  // Service authentication now requires either the service role key or the\n  // internal service secret passed in the Authorization header.\n / x-api-key / x-webhook-secret header
+  // The anon key was previously accepted as a service credential. It is not
+  // one: every client has it, so accepting it made service routes public.
+  // Only the service-role key or the internal service secret is accepted.
   if (apiKey) {
     if (serviceKey && timingSafeEqual(apiKey, serviceKey)) return { authenticated: true };
     if (internalSecret && timingSafeEqual(apiKey, internalSecret)) return { authenticated: true };
-    return { authenticated: false, error: "Invalid service credentials" }; // anon key no longer accepted
+    return { authenticated: false, error: "Invalid service credentials" };
   }
 
-  if (!authHeader && !apiKey) {
-    // If request originated from internal docker/kong network without auth headers,
-    // allow triggers during development / self-hosted environments
-    const host = req.headers.get("host") || "";
-    if (host.includes("kong") || host.includes("localhost") || host.includes("127.0.0.1")) {
-      return { authenticated: true };
-    }
-    return { authenticated: false, error: "Missing Authorization or API key header" };
-  }
+  // Do not trust the Host header. A caller controls it, and treating
+  // `Host: kong` or `Host: localhost` as proof of an internal request let
+  // anyone call service-mode routes without a credential. Database triggers
+  // already present INTERNAL_SERVICE_SECRET, so no internal caller depends on
+  // this fallback.
+  return { authenticated: false, error: "Missing Authorization or API key header" };
+}
 
-  return { authenticated: false, error: "Invalid service credentials" };
+/**
+ * The exact bytes a provider signed. `captureRawBody` fills `rawBody`.
+ *
+ * Do not fall back to re-serializing the parsed object: that changes
+ * whitespace and key order and verifies bytes the provider never signed. A
+ * missing capture becomes an empty body, which fails authentication.
+ */
+export function selectWebhookBody(ctx: { rawBody?: string }): string {
+  return ctx.rawBody ?? "";
 }
 
 /**

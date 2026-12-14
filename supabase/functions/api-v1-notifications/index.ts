@@ -33,7 +33,7 @@ import { getCorsHeaders } from "../_shared/cors.ts";
 import { logger } from "../_shared/logger.ts";
 import { AppError } from "../_shared/errors.ts";
 import { parseRoute } from "../_shared/routing.ts";
-import { authenticate, getServiceClient } from "./lib/auth.ts";
+import { authenticate, getServiceClient, selectWebhookBody } from "./lib/auth.ts";
 import {
   handleAdminRoute,
   handleDashboard,
@@ -88,7 +88,10 @@ async function routeRequest(ctx: HandlerContext): Promise<Response> {
     authMode = "webhook";
     provider = segments[1];
     usePermissiveCors = true;
-    rawBody = JSON.stringify(ctx.body);
+    // Signature verification must run over the bytes on the wire, not over a
+    // re-serialized object. The API config captures `rawBody` for every
+    // request; fall back only when a caller did not supply it (tests).
+    rawBody = selectWebhookBody(ctx);
   } else if (isTrigger) {
     const triggerType = segments[1];
     if (triggerType === "new-listing") {
@@ -322,6 +325,7 @@ Deno.serve(createAPIHandler({
   version: VERSION,
   requireAuth: false, // Auth handled per-route
   csrf: false,
+  captureRawBody: true, // Webhook signatures cover the exact request bytes
   rateLimit: {
     limit: 60,
     windowMs: 60_000,

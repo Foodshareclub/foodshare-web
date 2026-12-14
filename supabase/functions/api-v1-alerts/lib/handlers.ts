@@ -7,6 +7,8 @@
 import { type HandlerContext, ok } from "../../_shared/api-handler.ts";
 import type { createHealthHandler } from "../../_shared/health-handler.ts";
 import { logger } from "../../_shared/logger.ts";
+import { requireServiceAuth } from "../../_shared/service-auth.ts";
+import { getSupabaseClient } from "../../_shared/supabase.ts";
 import {
   checkCircuitBreakers,
   checkConnectionPool,
@@ -25,7 +27,12 @@ import { handleXcodeCloudWebhook } from "./webhooks/xcode-cloud.ts";
 export async function handleCheckAlerts(
   ctx: HandlerContext<CheckAlertsRequest>,
 ): Promise<Response> {
-  const { supabase, body, ctx: requestCtx } = ctx;
+  const { body, ctx: requestCtx } = ctx;
+  // The checks read metrics under RLS. A cron that authenticates with
+  // X-Cron-Secret has no user JWT, so the request-scoped client would be
+  // anonymous and the reads could silently return null. Use the service
+  // client for the check runner itself.
+  const supabase = getSupabaseClient();
   const startTime = performance.now();
   const forceCheck = body?.force === true;
 
@@ -126,7 +133,7 @@ export async function handleCheckAlerts(
 export function createRouteHandlers(
   healthCheck: ReturnType<typeof createHealthHandler>,
 ) {
-  function handleGet(ctx: HandlerContext): Promise<Response> {
+  async function handleGet(ctx: HandlerContext): Promise<Response> {
     const url = new URL(ctx.request.url);
     const path = url.pathname;
 
@@ -134,11 +141,15 @@ export function createRouteHandlers(
       return healthCheck(ctx);
     }
 
-    // GET / — run alert checks (cron compat)
+    // GET / — run alert checks (cron compat). The checks read system
+    // metrics and can page Slack, so they are a service operation. Health
+    // stays public above; the external webhooks below keep their own
+    // signature checks.
+    requireServiceAuth(ctx.request);
     return handleCheckAlerts(ctx as HandlerContext<CheckAlertsRequest>);
   }
 
-  function handlePost(ctx: HandlerContext): Promise<Response> {
+  async function handlePost(ctx: HandlerContext): Promise<Response> {
     const url = new URL(ctx.request.url);
     const path = url.pathname;
 
@@ -150,7 +161,9 @@ export function createRouteHandlers(
       return handleSentryWebhook(ctx);
     }
 
-    // POST / — run alert checks
+    // POST / — run alert checks. `force: true` bypasses alert cooldowns, so
+    // an anonymous caller could otherwise trigger repeated pages.
+    requireServiceAuth(ctx.request);
     return handleCheckAlerts(ctx as HandlerContext<CheckAlertsRequest>);
   }
 

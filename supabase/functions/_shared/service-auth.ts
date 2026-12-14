@@ -1,9 +1,15 @@
 /**
  * Service-to-service authentication.
  *
- * Two credentials are accepted, and nothing else:
+ * Three credentials are accepted, and nothing else:
  *   * `CRON_SECRET`, as `X-Cron-Secret: <secret>` or `Authorization: Bearer <secret>`
  *   * `SUPABASE_SERVICE_ROLE_KEY`, as `Authorization: Bearer <key>`
+ *   * `INTERNAL_SERVICE_SECRET`, as `Authorization: Bearer <secret>`
+ *
+ * `INTERNAL_SERVICE_SECRET` is the credential database triggers already read
+ * from the Vault (for example `dispatch_notification_trigger`). Internal cron
+ * jobs use the same secret, so accepting it here keeps one service identity
+ * instead of adding another copy of the key to the database.
  *
  * The previous implementation also trusted `X-Supabase-Cron: true`. That header
  * is just a string the caller writes; it is not a credential, and it made every
@@ -36,6 +42,7 @@ function bearerToken(request: Request): string | null {
 export function verifyServiceAuth(request: Request): boolean {
   const cronSecret = readSecret("CRON_SECRET");
   const serviceRoleKey = readSecret("SUPABASE_SERVICE_ROLE_KEY");
+  const internalServiceSecret = readSecret("INTERNAL_SERVICE_SECRET");
 
   const presentedCron = request.headers.get("x-cron-secret")?.trim() ?? null;
   if (cronSecret && presentedCron && timingSafeEqual(presentedCron, cronSecret)) {
@@ -47,6 +54,7 @@ export function verifyServiceAuth(request: Request): boolean {
 
   if (cronSecret && timingSafeEqual(token, cronSecret)) return true;
   if (serviceRoleKey && timingSafeEqual(token, serviceRoleKey)) return true;
+  if (internalServiceSecret && timingSafeEqual(token, internalServiceSecret)) return true;
 
   return false;
 }
