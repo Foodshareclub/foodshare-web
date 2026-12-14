@@ -9111,6 +9111,10 @@ export type Database = {
       };
         Returns: boolean;
       },
+      block_disposable_signup_email: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
       block_user: {
         Args: {
         p_blocked_id: string | null;
@@ -9675,6 +9679,10 @@ export type Database = {
         Returns: string;
       },
       enforce_max_drafts: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
+      enforce_signup_velocity: {
         Args: Record<never, never>;
         Returns: unknown;
       },
@@ -11026,6 +11034,13 @@ export type Database = {
       invoke_upstash_health_check: {
         Args: Record<never, never>;
         Returns: undefined;
+      },
+      is_account_old_enough: {
+        Args: {
+        p_profile_id: string | null;
+        p_min_hours?: number | null;
+      };
+        Returns: boolean;
       },
       is_admin: {
         Args: Record<never, never> | {
