@@ -11,6 +11,7 @@
  * - Failed login spike (>10x normal)
  * - Vault access failures
  * - Database connection pool exhaustion (>80% utilization)
+ * - Enrich queue pending depth (>100; listing cover upgrade backlog)
  *
  * Notification Channels:
  * - Slack webhook

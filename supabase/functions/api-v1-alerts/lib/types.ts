@@ -12,7 +12,8 @@ export type AlertType =
   | "login_spike"
   | "vault_failures"
   | "connection_pool_exhaustion"
-  | "service_unhealthy";
+  | "service_unhealthy"
+  | "enrich_queue_pending_high";
 
 export type AlertSeverity = "critical" | "warning" | "info";
 
@@ -38,4 +39,5 @@ export interface AlertThresholds {
   failedLoginMultiplier: number;
   connectionPoolPercent: number;
   vaultFailuresPerHour: number;
+  enrichQueuePendingMax: number;
 }

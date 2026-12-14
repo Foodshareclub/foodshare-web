@@ -230,3 +230,38 @@ export async function checkConnectionPool(
     return null;
   }
 }
+
+export async function checkEnrichQueueDepth(
+  supabase: Supabase,
+  thresholds: AlertThresholds,
+): Promise<AlertCondition | null> {
+  try {
+    const { count: pending, error } = await supabase
+      .from("listing_enrich_queue")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "pending");
+    if (error || pending === null) return null;
+
+    if (pending > thresholds.enrichQueuePendingMax) {
+      // Triage detail: processing depth distinguishes a backed-up worker from
+      // a dead one (t_5e3e75a9 failure shape).
+      const { count: processing } = await supabase
+        .from("listing_enrich_queue")
+        .select("*", { count: "exact", head: true })
+        .eq("status", "processing");
+      return {
+        type: "enrich_queue_pending_high",
+        severity: pending > thresholds.enrichQueuePendingMax * 5 ? "critical" : "warning",
+        message: `listing_enrich_queue pending depth ${pending} exceeds ${thresholds.enrichQueuePendingMax} (processing: ${processing ?? "?"})`,
+        value: pending,
+        threshold: thresholds.enrichQueuePendingMax,
+        details: { processing: processing ?? 0 },
+      };
+    }
+    return null;
+  } catch (error) {
+    logger.error("Error checking enrich queue depth", { error });
+    return null;
+  }
+}
+

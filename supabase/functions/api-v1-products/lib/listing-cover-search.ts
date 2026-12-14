@@ -560,6 +560,31 @@ export function matchesLocationName(candidate: ReferenceCandidate, title: string
     (normalize(candidate.title).includes(name) || normalize(candidate.caption).includes(name));
 }
 
+/**
+ * Neutral category query pool per listing category (t_73e299f5).
+ *
+ * Category-only listings (no usable subject tokens, or the relevance model
+ * returned categoryOnly) historically shared one fixed two-query pair per
+ * category. The most-recent-200-post exclusion window drained those shared
+ * CC-Zero pools after the December burst, so every categoryOnly row failed
+ * identically with "No sufficiently relevant licensed cover found"
+ * (t_5e3e75a9 diagnosis, decision D). Widening the pool and rotating it
+ * across the two license passes lets distinct listings draw from distinct
+ * candidate sets. This widens the SEARCH SURFACE only: every candidate still
+ * passes the same license, host, neutral-category, supplies and exclusion
+ * gates. The historical pair stays first so existing tuned behavior is a
+ * prefix of the pool.
+ */
+export function categoryQueries(postType: string): string[] {
+  if (postType === "fridge") {
+    return ["community refrigerator", "food pantry", "community fridge"];
+  }
+  if (["food", "wanted", "foodbank", "vegan", "zerowaste", "volunteer", "organisation"].includes(postType)) {
+    return ["fresh produce", "food basket", "farm produce", "mixed vegetables", "grocery", "produce section"];
+  }
+  return ["household items", "community sharing", "donation supplies", "household goods"];
+}
+
 export function buildDeterministicQueries(
   input: CoverInput,
 ): { queries: string[]; categoryOnly: boolean } {
@@ -576,12 +601,7 @@ export function buildDeterministicQueries(
   ].includes(input.postType);
 
   if (titleTokens.length === 0 && descTokens.length === 0) {
-    const queries = input.postType === "fridge"
-      ? ["community refrigerator", "food pantry"]
-      : foodCategory
-      ? ["fresh produce", "food basket"]
-      : ["household items", "community sharing"];
-    return { queries, categoryOnly: true };
+    return { queries: categoryQueries(input.postType), categoryOnly: true };
   }
 
   const queries: string[] = [];
@@ -652,8 +672,14 @@ export async function searchListingReferenceDeterministic(
   signal?: AbortSignal,
 ): Promise<ReferenceMatch> {
   const { queries, categoryOnly } = buildDeterministicQueries(input);
-  const attempts = [false, true].flatMap((includePublicDomain) =>
-    queries.slice(0, 3).map((query) => ({ query, includePublicDomain }))
+  // Category-only rows rotate through the widened pool so the two license
+  // passes draw distinct queries; subject rows keep both passes on their
+  // listing-specific queries.
+  const passQueries = categoryOnly
+    ? [queries.slice(0, 3), queries.slice(3, 6)]
+    : [queries.slice(0, 3), queries.slice(0, 3)];
+  const attempts = [false, true].flatMap((includePublicDomain, pass) =>
+    passQueries[pass].map((query) => ({ query, includePublicDomain }))
   );
 
   for (const { query, includePublicDomain } of attempts) {
@@ -744,21 +770,9 @@ export async function searchListingReference(
         30_000,
       );
     }
-    const foodCategory = [
-      "food",
-      "wanted",
-      "foodbank",
-      "vegan",
-      "zerowaste",
-      "volunteer",
-      "organisation",
-    ].includes(input.postType);
+    const categoryPool = categoryQueries(input.postType);
     const queries = proposed.categoryOnly
-      ? input.postType === "fridge"
-        ? ["community refrigerator", "food pantry"]
-        : foodCategory
-        ? ["fresh produce", "food basket"]
-        : ["household items", "community sharing"]
+      ? categoryPool
       : [proposed.query.trim()];
     if (
       !proposed.categoryOnly && typeof proposed.fallbackQuery === "string" &&
@@ -768,8 +782,13 @@ export async function searchListingReference(
     ) queries.push(proposed.fallbackQuery.trim());
     // Preserve the fast CC0 path, then admit verified public-domain photos
     // when the narrow category search cannot supply a suitable subject.
-    const attempts = [false, true].flatMap((includePublicDomain) =>
-      queries.slice(0, 2).map((query) => ({ query, includePublicDomain }))
+    // Category-only rows rotate two pool queries per license pass; subject
+    // rows keep both passes on the model's query (+ fallback).
+    const attempts = [false, true].flatMap((includePublicDomain, pass) =>
+      (proposed.categoryOnly
+        ? categoryPool.slice(pass * 2, pass * 2 + 2)
+        : queries.slice(0, 2)
+      ).map((query) => ({ query, includePublicDomain }))
     );
     for (const { query, includePublicDomain } of attempts) {
       const found = await searchCommons(

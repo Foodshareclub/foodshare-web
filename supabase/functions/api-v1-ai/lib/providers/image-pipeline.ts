@@ -1276,6 +1276,7 @@ export async function enrichListing(
       null;
 
   let placeFallbackReason: string | undefined;
+  let coverFallbackError: string | undefined;
   authenticPlace: if (isLocation) {
     if (website) {
       try {
@@ -1546,9 +1547,14 @@ export async function enrichListing(
       };
     }
   } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    // Keep the failure reason for the queue's last_error: without it the
+    // row only says "no usable cover" and the failing sub-lane (reference
+    // search vs. generation provider) is indistinguishable in the data.
+    coverFallbackError = message.slice(0, 160);
     logger.warn("createListingCover fallback failed in enrichListing", {
       postId,
-      error: err instanceof Error ? err.message : String(err),
+      error: message,
     });
   }
 
@@ -1557,7 +1563,7 @@ export async function enrichListing(
     post_id: postId,
     error: `no usable reference/generated cover${
       placeFallbackReason ? `: ${placeFallbackReason}` : ""
-    }`,
+    }${coverFallbackError ? `; cover: ${coverFallbackError}` : ""}`,
     attempts: 1,
   };
 }

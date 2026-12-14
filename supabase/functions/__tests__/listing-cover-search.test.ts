@@ -1,5 +1,7 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import {
+  buildDeterministicQueries,
+  categoryQueries,
   commonsCandidates,
   matchedCandidate,
   neutralCategoryCandidates,
@@ -587,4 +589,148 @@ Deno.test("deduplication: candidate exclusions filter out already used covers an
   // Successfully selects the distinct, non-duplicate candidate 101!
   assertEquals(result.candidate.pageId, 101);
   assertEquals(result.candidate.title, "File:Red delicious apples.jpg");
+});
+
+Deno.test("category query pools widen the shared search surface without dropping the tuned prefix", () => {
+  const fridge = categoryQueries("fridge");
+  const food = categoryQueries("food");
+  const household = categoryQueries("household");
+  assertEquals(fridge.slice(0, 2), ["community refrigerator", "food pantry"]);
+  assertEquals(food.slice(0, 2), ["fresh produce", "food basket"]);
+  assertEquals(household.slice(0, 2), ["household items", "community sharing"]);
+  for (const pool of [fridge, food, household]) {
+    assertEquals(new Set(pool).size, pool.length, "duplicate query in pool");
+    assertEquals(pool.length >= 3, true, "pool must widen beyond the shared pair");
+  }
+  // Tokenless rows keep categoryOnly semantics and now draw from the pool.
+  const built = buildDeterministicQueries({
+    title: "Jo",
+    postType: "food",
+    images: [],
+  });
+  assertEquals(built.categoryOnly, true);
+  assertEquals(built.queries, food);
+});
+
+Deno.test("category-only search recovers when the historical shared queries are exhausted (t_73e299f5)", async () => {
+  // The December burst drained the fixed "fresh produce"/"food basket"
+  // candidate sets against the most-recent-200 exclusion window; a widened
+  // pool query must still supply a licensed neutral candidate.
+  const searches: string[] = [];
+  const document = (pageId: number, title: string, description: string) => ({
+    query: {
+      pages: {
+        [String(pageId)]: {
+          pageid: pageId,
+          title,
+          imageinfo: [{
+            url: `https://upload.wikimedia.org/wikipedia/commons/f/f1/Page${pageId}.jpg`,
+            mime: "image/jpeg",
+            width: 1024,
+            height: 768,
+            extmetadata: {
+              LicenseShortName: { value: "CC0" },
+              LicenseUrl: { value: "https://creativecommons.org/publicdomain/zero/1.0/" },
+              AttributionRequired: { value: "false" },
+              Copyrighted: { value: "True" },
+              Artist: { value: "Photographer" },
+              ImageDescription: { value: description },
+            },
+          }],
+        },
+      },
+    },
+  });
+  const send = ((input: string | URL | Request) => {
+    const query = new URL(String(input)).searchParams.get("gsrsearch") ?? "";
+    searches.push(query);
+    if (query.startsWith("fresh produce") || query.startsWith("food basket")) {
+      // Historical shared queries: every candidate sits inside the exclusion window.
+      return Promise.resolve(Response.json(document(900, "File:Fresh produce basket.jpg", "Fresh produce baskets")));
+    }
+    return Promise.resolve(Response.json(document(901, "File:Fresh farm produce stand.jpg", "Farm produce at a community market")));
+  }) as typeof fetch;
+  const match = await searchListingReference(
+    { title: "Jo", postType: "food", images: [], excludePageIds: [900] },
+    { fetch: send },
+  );
+  assertEquals(match.candidate.pageId, 901);
+  assertEquals(match.scope, "category");
+  assertEquals(match.model, "commons-search-v1");
+  // The CC0 pass walks the widened pool in order and stops at the fresh
+  // candidate; total Commons calls stay inside the pre-fix attempt budget.
+  assertEquals(searches.length, 3);
+});
+
+Deno.test("category-only public-domain pass rotates onto fresh pool queries (t_73e299f5)", async () => {
+  // Every CC0 candidate is excluded; the PD pass must draw the NEXT pool
+  // queries (not a repeat of the CC0 pass) and can still find a match.
+  const searches: string[] = [];
+  const send = ((input: string | URL | Request) => {
+    const url = new URL(String(input));
+    const query = url.searchParams.get("gsrsearch") ?? "";
+    searches.push(query);
+    const cc0Pass = query.includes("incategory:CC-Zero");
+    if (!cc0Pass && query.startsWith("mixed vegetables")) {
+      const document = {
+        query: {
+          pages: {
+            "902": {
+              pageid: 902,
+              title: "File:Mixed vegetables for sharing.jpg",
+              imageinfo: [{
+                url: "https://upload.wikimedia.org/wikipedia/commons/f/f1/Page902.jpg",
+                mime: "image/jpeg",
+                width: 1024,
+                height: 768,
+                extmetadata: {
+                  LicenseShortName: { value: "Public domain" },
+                  AttributionRequired: { value: "false" },
+                  Copyrighted: { value: "False" },
+                  Artist: { value: "Photographer" },
+                  ImageDescription: { value: "Mixed vegetables donated to a community pantry" },
+                },
+              }],
+            },
+          },
+        },
+      };
+      return Promise.resolve(Response.json(document));
+    }
+    // CC0 pass (and any other PD query): only the excluded historical candidate.
+    const document = {
+      query: {
+        pages: {
+          "900": {
+            pageid: 900,
+            title: "File:Fresh produce basket.jpg",
+            imageinfo: [{
+              url: "https://upload.wikimedia.org/wikipedia/commons/f/f1/Page900.jpg",
+              mime: "image/jpeg",
+              width: 1024,
+              height: 768,
+              extmetadata: {
+                LicenseShortName: { value: "CC0" },
+                LicenseUrl: { value: "https://creativecommons.org/publicdomain/zero/1.0/" },
+                AttributionRequired: { value: "false" },
+                Copyrighted: { value: "True" },
+                Artist: { value: "Photographer" },
+                ImageDescription: { value: "Fresh produce baskets" },
+              },
+            }],
+          },
+        },
+      },
+    };
+    return Promise.resolve(Response.json(document));
+  }) as typeof fetch;
+  const match = await searchListingReference(
+    { title: "Jo", postType: "food", images: [], excludePageIds: [900] },
+    { fetch: send },
+  );
+  assertEquals(match.candidate.pageId, 902);
+  assertEquals(match.candidate.license, "Public domain");
+  assertEquals(match.scope, "category");
+  // 3 CC0 attempts (all excluded) + the first PD rotation query hits.
+  assertEquals(searches.length, 4);
 });

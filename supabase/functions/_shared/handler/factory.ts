@@ -17,6 +17,7 @@ import { getSecret, loadAllSecrets } from "../vault.ts";
 import { clearContext, handleWithContext, setUserId } from "../context.ts";
 import { getCorsHeaders, handleCorsPreflight } from "../cors.ts";
 import { authenticateOptionalRequest, resolveAuthentication } from "./auth.ts";
+import { verifyServiceAuth } from "../service-auth.ts";
 import { checkIdempotencyKey, storeIdempotencyKey } from "./idempotency.ts";
 import { parseQueryParams, parseRequestBody } from "./body-parser.ts";
 import { validateWithSchema } from "./validation.ts";
@@ -240,21 +241,32 @@ export function createAPIHandler(config: APIHandlerConfig) {
         setUserId(userId);
       } else if (authHeader && !skipOptionalAuth) {
         // Optional auth - try to get user but don't require it.
-        const optionalAuth = await authenticateOptionalRequest(supabase);
-        if (optionalAuth.status === "authenticated") {
-          userId = optionalAuth.userId;
-          setUserId(userId);
-        } else if (optionalAuth.status === "invalid") {
-          // An expired or malformed bearer must not be forwarded to PostgREST
-          // on a public route: it would turn an anonymous read into a 401
-          // that the handler reports as a 500. Continue as the anon role.
-          supabase = createSupabaseClient(null);
+        //
+        // A valid service credential is not a user token: GoTrue rejects it,
+        // and the anon downgrade below would then strip the service role from
+        // every downstream query. Service-auth routes (queue drains, cron
+        // sweeps) share this factory, so that downgrade silently turned their
+        // RLS-bypassed reads into anon-scoped empties. Verify the credential
+        // first and keep the bearer client when it is a service identity.
+        if (verifyServiceAuth(request)) {
+          // Service identity: no user id, but the bearer must reach PostgREST.
         } else {
-          // Switching to the anon key would silently drop a valid user's
-          // RLS-scoped data, and continuing without a user id would drop the
-          // owner-specific fields the handlers derive from it. Fail closed
-          // with a retryable response instead of serving the wrong scope.
-          return authUnavailableResponse("Optional");
+          const optionalAuth = await authenticateOptionalRequest(supabase);
+          if (optionalAuth.status === "authenticated") {
+            userId = optionalAuth.userId;
+            setUserId(userId);
+          } else if (optionalAuth.status === "invalid") {
+            // An expired or malformed bearer must not be forwarded to PostgREST
+            // on a public route: it would turn an anonymous read into a 401
+            // that the handler reports as a 500. Continue as the anon role.
+            supabase = createSupabaseClient(null);
+          } else {
+            // Switching to the anon key would silently drop a valid user's
+            // RLS-scoped data, and continuing without a user id would drop the
+            // owner-specific fields the handlers derive from it. Fail closed
+            // with a retryable response instead of serving the wrong scope.
+            return authUnavailableResponse("Optional");
+          }
         }
       }
 

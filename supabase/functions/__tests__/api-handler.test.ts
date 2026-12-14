@@ -236,6 +236,70 @@ Deno.test("API Handler - required auth still returns 401 for a rejected bearer",
   }
 });
 
+Deno.test("API Handler - optional auth keeps the service-role bearer for a valid service credential", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const SERVICE_KEY = "test-ser" + "vice-key";
+  Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", SERVICE_KEY);
+  const restAuthHeaders: string[] = [];
+  let authCalls = 0;
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    const request = input instanceof Request ? input : new Request(input, init);
+    if (request.url.includes("/auth/v1/user")) {
+      authCalls++;
+      // GoTrue rejects service keys: it is not a user token. The handler
+      // must not consult it for a verified service credential.
+      return Promise.resolve(
+        new Response(JSON.stringify({ code: "bad_jwt", msg: "invalid JWT" }), {
+          status: 401,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    }
+    if (request.url.includes("/rest/v1/posts")) {
+      restAuthHeaders.push(request.headers.get("authorization") ?? "");
+      return Promise.resolve(
+        new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } }),
+      );
+    }
+    return Promise.resolve(
+      new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+  }) as typeof fetch;
+  try {
+    const handler = createAPIHandler({
+      service: "test-service",
+      requireAuth: false,
+      routes: {
+        GET: {
+          handler: async (ctx) => {
+            const { data, error } = await ctx.supabase.from("posts").select("id").limit(1);
+            if (error) throw error;
+            return ok({ rows: data, userId: ctx.userId }, ctx);
+          },
+        },
+      },
+    });
+    const response = await handler(
+      new Request("https://example.com/test", {
+        headers: { authorization: `Bearer ${SERVICE_KEY}` },
+      }),
+    );
+    assertEquals(response.status, 200);
+    // The service bearer must reach PostgREST untouched: downgrading to the
+    // anon client strips the service role and RLS hides privileged tables
+    // (the enrich-queue drain claimed zero rows while 20 were pending).
+    assertEquals(restAuthHeaders, [`Bearer ${SERVICE_KEY}`]);
+    assertEquals(authCalls, 0);
+    const body = await response.json();
+    assertEquals(body.data.userId, null);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) Deno.env.delete("SUPABASE_SERVICE_ROLE_KEY");
+    else Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", originalKey);
+  }
+});
+
 Deno.test("API Handler - optional auth falls back to anon only for a rejected bearer", async () => {
   const originalFetch = globalThis.fetch;
   const restAuthHeaders: string[] = [];

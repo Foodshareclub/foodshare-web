@@ -12,6 +12,7 @@ import { getSupabaseClient } from "../../_shared/supabase.ts";
 import {
   checkCircuitBreakers,
   checkConnectionPool,
+  checkEnrichQueueDepth,
   checkErrorRate,
   checkLatency,
   checkLoginSpike,
@@ -63,6 +64,10 @@ export async function handleCheckAlerts(
       Deno.env.get("ALERT_VAULT_FAILURES_HOUR") ||
         String(CONFIG.defaultThresholds.vaultFailuresPerHour),
     ),
+    enrichQueuePendingMax: parseInt(
+      Deno.env.get("ALERT_ENRICH_QUEUE_PENDING_MAX") ||
+        String(CONFIG.defaultThresholds.enrichQueuePendingMax),
+    ),
   };
 
   // Run all checks in parallel
@@ -73,6 +78,7 @@ export async function handleCheckAlerts(
     loginSpikeAlert,
     vaultFailuresAlert,
     connectionPoolAlert,
+    enrichQueueAlert,
   ] = await Promise.all([
     checkErrorRate(supabase, thresholds),
     checkLatency(supabase, thresholds),
@@ -80,6 +86,7 @@ export async function handleCheckAlerts(
     checkLoginSpike(supabase, thresholds),
     checkVaultFailures(supabase, thresholds),
     checkConnectionPool(supabase, thresholds),
+    checkEnrichQueueDepth(supabase, thresholds),
   ]);
 
   // Collect all triggered alerts
@@ -90,10 +97,11 @@ export async function handleCheckAlerts(
     loginSpikeAlert,
     vaultFailuresAlert,
     connectionPoolAlert,
+    enrichQueueAlert,
   ].filter((a): a is AlertCondition => a !== null);
 
   logger.info("Alert check complete", {
-    total: 6,
+    total: 7,
     triggered: alerts.length,
   });
 

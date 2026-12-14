@@ -92,6 +92,9 @@ Deno.test("enrichListing: city/state come from the host listing, not posts", asy
       assertEquals(cfSelect.includes(col), true, `community_fridges select must include ${col}`);
     }
     assertEquals(result.error?.includes("a2 gated"), true);
+    // The generation/search fallback failure must survive into last_error:
+    // without it the queue row cannot distinguish sub-lane failures.
+    assertEquals(result.error?.includes("reference provider unavailable"), true);
   });
 });
 
