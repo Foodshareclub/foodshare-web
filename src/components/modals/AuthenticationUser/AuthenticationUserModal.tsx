@@ -427,7 +427,7 @@ const AuthenticationUserModal: React.FC<ModalType> = ({
                         autoComplete="off"
                         aria-hidden="true"
                         defaultValue=""
-                        className="absolute -left-[9999px] top-0 h-px w-px opacity-0 pointer-events-none"
+                        className="absolute -start-[9999px] top-0 h-px w-px opacity-0 pointer-events-none"
                       />
                     )}
 
