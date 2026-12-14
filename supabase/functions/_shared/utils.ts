@@ -130,3 +130,44 @@ export function slugify(text: string): string {
   );
   return s || "item";
 }
+
+/**
+ * Escape a value for HTML text and quoted-attribute contexts.
+ *
+ * Email templates interpolate notification titles and bodies, which can carry
+ * user content. Escaping at the render point keeps that content text, so a
+ * title such as `<script>…</script>` cannot become live markup in a mail client
+ * or in an HTML-capable webmail preview.
+ */
+export function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+/**
+ * Make a value safe for a mail header (for example, a subject).
+ *
+ * CR/LF and other control characters are removed so a template variable cannot
+ * start a new header. Whitespace is collapsed and the result is capped at the
+ * RFC 5322 line limit.
+ */
+export function sanitizeHeaderValue(
+  value: unknown,
+  maxLength: number = 998,
+): string {
+  const withoutControls = Array.from(String(value ?? ""))
+    .map((char) => {
+      const code = char.charCodeAt(0);
+      return code < 0x20 || code === 0x7f ? " " : char;
+    })
+    .join("");
+
+  return withoutControls
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLength);
+}

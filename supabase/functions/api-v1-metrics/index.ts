@@ -35,7 +35,7 @@ const { handleGet, handlePost } = createRouteHandlers(healthCheck);
 Deno.serve(createAPIHandler({
   service: "api-v1-metrics",
   version: "2.0.0",
-  requireAuth: false, // Allow unauthenticated scraping, but check role if authenticated
+  requireAuth: false, // Admin JWT or a service credential; anonymous reads are rejected
   rateLimit: {
     limit: 100,
     windowMs: 60000,

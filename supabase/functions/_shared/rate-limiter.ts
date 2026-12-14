@@ -58,6 +58,9 @@ interface MemoryEntry {
 }
 
 const memoryStore = new Map<string, MemoryEntry>();
+// A cap keeps a burst of unique keys (for example, spoofed client addresses)
+// from growing the process map without bound between cleanup passes.
+const MAX_MEMORY_ENTRIES = 10_000;
 
 // Expired entries are removed lazily at most once a minute. A module-level
 // interval would outlive the request and leak into test isolates.
@@ -90,6 +93,10 @@ export function checkMemoryRateLimit(
   // Window expired or first request
   if (!existing || existing.resetAt < now) {
     const resetAt = now + config.windowMs;
+    if (memoryStore.size >= MAX_MEMORY_ENTRIES) {
+      const oldestKey = memoryStore.keys().next().value;
+      if (oldestKey) memoryStore.delete(oldestKey);
+    }
     memoryStore.set(fullKey, { count: 1, resetAt });
     return {
       allowed: true,

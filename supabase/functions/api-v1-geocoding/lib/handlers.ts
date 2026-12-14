@@ -16,6 +16,7 @@ import { getSupabaseClient } from "../../_shared/supabase.ts";
 import { type HandlerContext, ok } from "../../_shared/api-handler.ts";
 import { parseRoute } from "../../_shared/routing.ts";
 import { AppError } from "../../_shared/errors.ts";
+import { requireServiceAuth } from "../../_shared/service-auth.ts";
 
 import {
   type AddressUpdateResult,
@@ -410,42 +411,58 @@ async function handlePostStats(
   corsHeaders: Record<string, string>,
 ): Promise<Response> {
   const supabase = getSupabaseClient();
-
-  const { data, error } = await supabase
-    .from("location_update_queue")
-    .select("status,retry_count,max_retries,completed_at");
-
-  if (error) {
-    return errorResponse(error.message, corsHeaders, 500);
-  }
-
-  const stats: QueueStats = {
-    pending: 0,
-    processing: 0,
-    failed_retryable: 0,
-    failed_permanent: 0,
-    completed_today: 0,
-  };
-
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  for (const item of data || []) {
-    if (item.status === "pending") stats.pending++;
-    else if (item.status === "processing") stats.processing++;
-    else if (item.status === "failed") {
-      // Both columns are nullable in the generated row type: a failed row
-      // with no retry accounting yet is retryable, one that reached its
-      // ceiling (or has no ceiling on record) is permanent.
-      if ((item.retry_count ?? 0) < (item.max_retries ?? 0)) {
-        stats.failed_retryable++;
-      } else {
-        stats.failed_permanent++;
-      }
-    } else if (item.status === "completed" && item.completed_at) {
-      if (new Date(item.completed_at) >= today) stats.completed_today++;
+  // Counting in PostgreSQL transfers one number per status instead of every
+  // row in the queue. The failed rows are the only ones whose retry accounting
+  // has to be compared in JS, and only their two integer columns are read.
+  const countByStatus = (status: string) =>
+    supabase
+      .from("location_update_queue")
+      .select("id", { count: "exact", head: true })
+      .eq("status", status);
+
+  const [pending, processing, failed, completedToday] = await Promise.all([
+    countByStatus("pending"),
+    countByStatus("processing"),
+    supabase
+      .from("location_update_queue")
+      .select("retry_count,max_retries")
+      .eq("status", "failed"),
+    supabase
+      .from("location_update_queue")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "completed")
+      .gte("completed_at", today.toISOString()),
+  ]);
+
+  const firstError = pending.error ?? processing.error ?? failed.error ??
+    completedToday.error;
+  if (firstError) {
+    return errorResponse(firstError.message, corsHeaders, 500);
+  }
+
+  let failedRetryable = 0;
+  let failedPermanent = 0;
+  for (const item of failed.data || []) {
+    // Both columns are nullable in the generated row type: a failed row with
+    // no retry accounting yet is retryable, one that reached its ceiling (or
+    // has no ceiling on record) is permanent.
+    if ((item.retry_count ?? 0) < (item.max_retries ?? 0)) {
+      failedRetryable++;
+    } else {
+      failedPermanent++;
     }
   }
+
+  const stats: QueueStats = {
+    pending: pending.count ?? 0,
+    processing: processing.count ?? 0,
+    failed_retryable: failedRetryable,
+    failed_permanent: failedPermanent,
+    completed_today: completedToday.count ?? 0,
+  };
 
   return jsonResponse({ message: "Queue statistics", stats }, corsHeaders);
 }
@@ -544,8 +561,9 @@ export async function handleGet(ctx: HandlerContext): Promise<Response> {
     return handleSignupLocation(ctx.request, corsHeaders, requestId);
   }
 
-  // Post stats (GET)
+  // Post stats (GET) -- internal queue operations data.
   if (route.resource === "post" && route.subPath === "stats") {
+    requireServiceAuth(ctx.request);
     return handlePostStats(corsHeaders);
   }
 
@@ -570,13 +588,20 @@ export async function handlePost(ctx: HandlerContext): Promise<Response> {
   // Parse body for remaining POST routes (body already parsed by createAPIHandler)
   const body = ctx.body;
 
+  // The mutating routes are service operations: a cron job or an internal
+  // worker calls them with CRON_SECRET or the service-role key. The gate sits
+  // on each route below, not before dispatch, so an unknown path keeps its 404
+  // and a future public route cannot become service-only by accident.
+
   // Address geocoding (profile)
   if (route.resource === "address") {
+    requireServiceAuth(ctx.request);
     return handleAddressUpdate(body, corsHeaders, requestId);
   }
 
   // Post geocoding routes
   if (route.resource === "post") {
+    requireServiceAuth(ctx.request);
     if (route.subPath === "batch") {
       return handlePostBatch(body, corsHeaders, requestId);
     }
@@ -588,8 +613,9 @@ export async function handlePost(ctx: HandlerContext): Promise<Response> {
     }
   }
 
-  // Geocode only (no DB update)
+  // Geocode only (no DB update, but it spends a provider request)
   if (route.resource === "geocode") {
+    requireServiceAuth(ctx.request);
     return handleGeocodeOnly(body, corsHeaders, requestId);
   }
 

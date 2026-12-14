@@ -28,6 +28,7 @@ import {
 import { logger } from "../../_shared/logger.ts";
 import { getUserEmail, isEmailSuppressed } from "./channels/email.ts";
 import { getUserPhoneNumber } from "./channels/sms.ts";
+import { escapeHtml, sanitizeHeaderValue } from "../../_shared/utils.ts";
 
 // =============================================================================
 // Template Rendering Utilities
@@ -68,6 +69,20 @@ function renderTemplateString(
   });
 
   return result;
+}
+
+/**
+ * Only absolute http(s) URLs belong in an email href or src. Anything else,
+ * including `javascript:` and `data:` URLs, is dropped instead of rendered.
+ */
+function safeHttpUrl(value: unknown): string | null {
+  if (typeof value !== "string" || value.trim() === "") return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 // =============================================================================
@@ -412,7 +427,7 @@ async function buildChannelPayload(
       // Check suppression
       const suppressed = await isEmailSuppressed(context, email);
       if (suppressed) {
-        logger.info("Email suppressed", { email, userId: request.userId });
+        logger.info("Email suppressed", { userId: request.userId });
         return null;
       }
 
@@ -423,9 +438,11 @@ async function buildChannelPayload(
         body: request.body,
       };
 
-      // Render subject through template engine
+      // Render subject through template engine, then make it header-safe.
+      // A CR/LF in user content must not start a new mail header.
       const renderedSubject = renderTemplateString(request.title, variables);
       const renderedBody = renderTemplateString(request.body, variables);
+      const subject = sanitizeHeaderValue(renderedSubject);
 
       // Check for custom HTML content from admin email compose
       const useCustomHtml = request.data?.useHtml === "true" &&
@@ -436,7 +453,7 @@ async function buildChannelPayload(
 
       return {
         to: email,
-        subject: renderedSubject,
+        subject,
         html: htmlContent,
         text: renderedBody,
       };
@@ -499,7 +516,7 @@ async function buildChannelPayload(
   }
 }
 
-function formatEmailHtml(request: SendRequest): string {
+export function formatEmailHtml(request: SendRequest): string {
   // Build template variables from request.data
   const variables: Record<string, unknown> = {
     ...request.data,
@@ -508,9 +525,16 @@ function formatEmailHtml(request: SendRequest): string {
     imageUrl: request.imageUrl,
   };
 
-  // Render title and body through template engine
-  const renderedTitle = renderTemplateString(request.title, variables);
-  const renderedBody = renderTemplateString(request.body, variables);
+  // Render title and body through the template engine, then escape them:
+  // notification content can carry user text, and an email is an HTML sink.
+  const renderedTitle = escapeHtml(
+    renderTemplateString(request.title, variables),
+  );
+  const renderedBody = escapeHtml(
+    renderTemplateString(request.body, variables),
+  );
+  const imageUrl = safeHttpUrl(request.imageUrl);
+  const unsubscribeUrl = safeHttpUrl(variables.unsubscribe_url) ?? "#";
 
   // Basic HTML email formatting with rendered content
   return `
@@ -524,14 +548,16 @@ function formatEmailHtml(request: SendRequest): string {
   <h2 style="color: #1a1a1a; margin-bottom: 20px;">${renderedTitle}</h2>
   <p style="margin-bottom: 20px;">${renderedBody}</p>
   ${
-    request.imageUrl
-      ? `<img src="${request.imageUrl}" alt="" style="max-width: 100%; height: auto; border-radius: 8px; margin-bottom: 20px;">`
+    imageUrl
+      ? `<img src="${
+        escapeHtml(imageUrl)
+      }" alt="" style="max-width: 100%; height: auto; border-radius: 8px; margin-bottom: 20px;">`
       : ""
   }
   <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
   <p style="font-size: 12px; color: #666;">
     You received this notification because you are subscribed to FoodShare updates.
-    <a href="${variables.unsubscribe_url || "#"}" style="color: #666;">Unsubscribe</a>
+    <a href="${escapeHtml(unsubscribeUrl)}" style="color: #666;">Unsubscribe</a>
   </p>
 </body>
 </html>
@@ -693,9 +719,8 @@ async function handleFallbacks(
             body: request.body,
           };
 
-          const renderedSubject = renderTemplateString(
-            request.title,
-            variables,
+          const renderedSubject = sanitizeHeaderValue(
+            renderTemplateString(request.title, variables),
           );
           const renderedBody = renderTemplateString(request.body, variables);
 

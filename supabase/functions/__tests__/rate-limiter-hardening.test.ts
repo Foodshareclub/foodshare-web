@@ -13,6 +13,7 @@
 import { assertEquals } from "@std/assert";
 import {
   checkDistributedRateLimit,
+  checkMemoryRateLimit,
   keyByIp,
   type RateLimitConfig,
   type RateLimitRpc,
@@ -96,6 +97,22 @@ Deno.test("distributed limiter: an RPC error falls back to the local window", as
   assertEquals((await checkDistributedRateLimit(key, CONFIG, rpc)).allowed, true);
   assertEquals((await checkDistributedRateLimit(key, CONFIG, rpc)).allowed, true);
   assertEquals((await checkDistributedRateLimit(key, CONFIG, rpc)).allowed, false);
+});
+
+Deno.test("in-memory limiter: a burst of unique keys stays bounded", () => {
+  const config = {
+    limit: 5,
+    windowMs: 60_000,
+    keyPrefix: `cap-${crypto.randomUUID()}`,
+  };
+
+  for (let i = 0; i < 10_100; i++) {
+    checkMemoryRateLimit(`key-${i}`, config);
+  }
+
+  // The oldest key was evicted, so this starts a fresh window rather than
+  // counting a second request against a map that grew without a limit.
+  assertEquals(checkMemoryRateLimit("key-0", config).remaining, 4);
 });
 
 Deno.test("distributed limiter: a blocked verdict is still enforced", async () => {

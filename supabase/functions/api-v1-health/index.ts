@@ -24,6 +24,8 @@ import { handleGet, handlePost } from "./lib/handlers.ts";
 Deno.serve(createAPIHandler({
   service: SERVICE,
   version: "1",
+  // Liveness and readiness stay public. The full snapshot, metrics and fleet
+  // checks require a cron or service credential inside the handler.
   requireAuth: false,
   csrf: false,
   rateLimit: {

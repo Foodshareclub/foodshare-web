@@ -33,6 +33,8 @@ import { SERVICE, VERSION } from "./lib/geocoding.ts";
 Deno.serve(createAPIHandler({
   service: SERVICE,
   version: VERSION,
+  // Public health and the signed signup hook stay open; every mutation route
+  // requires a cron or service credential inside the handler.
   requireAuth: false,
   csrf: false,
   rateLimit: {

@@ -445,19 +445,19 @@ export async function resolveAndValidateUrl(
     return { valid: true, hostname, resolvedIps: [normalized] };
   }
 
-  // Resolve A + AAAA records
+  // Resolve A + AAAA records concurrently. The two lookups are independent,
+  // and an image fetch that validates a hostname should not pay their
+  // latencies one after the other.
   const resolvedIps: string[] = [];
-  try {
-    const aRecords = await Deno.resolveDns(hostname, "A");
-    resolvedIps.push(...aRecords);
-  } catch {
-    // A record failed; try AAAA only
+  const [aResult, aaaaResult] = await Promise.allSettled([
+    Deno.resolveDns(hostname, "A"),
+    Deno.resolveDns(hostname, "AAAA"),
+  ]);
+  if (aResult.status === "fulfilled") {
+    resolvedIps.push(...aResult.value);
   }
-  try {
-    const aaaaRecords = await Deno.resolveDns(hostname, "AAAA");
-    resolvedIps.push(...aaaaRecords);
-  } catch {
-    // AAAA failed
+  if (aaaaResult.status === "fulfilled") {
+    resolvedIps.push(...aaaaResult.value);
   }
 
   if (resolvedIps.length === 0) {

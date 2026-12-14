@@ -101,10 +101,12 @@ export * from "./context.ts";
 export * from "./timeout.ts";
 export {
   deduplicate,
+  escapeHtml,
   generateRequestId,
   isDevelopment,
   processInParallel,
   retryWithJitter,
+  sanitizeHeaderValue,
   slugify,
   timingSafeEqual,
 } from "./utils.ts";

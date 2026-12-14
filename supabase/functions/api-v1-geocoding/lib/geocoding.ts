@@ -35,6 +35,26 @@ export const CONFIG = {
 // Signup Location Configuration (Before User Created webhook)
 // =============================================================================
 
+const DEFAULT_GEO_IP_BASE_URL = "https://ipwho.is";
+
+/**
+ * The provider must be HTTPS: the signup IP and the returned location are
+ * personal data, and the previous free ip-api.com endpoint was HTTP only. A
+ * deployment may point this at another HTTPS provider; an insecure override is
+ * ignored rather than silently downgrading the connection.
+ */
+function resolveGeoIpBaseUrl(): string {
+  const configured = Deno.env.get("SIGNUP_GEOLOCATION_BASE_URL")?.trim();
+  if (!configured) return DEFAULT_GEO_IP_BASE_URL;
+  try {
+    const url = new URL(configured);
+    if (url.protocol !== "https:") return DEFAULT_GEO_IP_BASE_URL;
+    return url.toString().replace(/\/$/, "");
+  } catch {
+    return DEFAULT_GEO_IP_BASE_URL;
+  }
+}
+
 export const SIGNUP_LOCATION_CONFIG = {
   hookSecret: Deno.env.get("BEFORE_USER_CREATED_HOOK_SECRET")?.replace("v1,whsec_", "") ||
     null,
@@ -43,7 +63,7 @@ export const SIGNUP_LOCATION_CONFIG = {
     const ms = parseInt(Deno.env.get("GEOLOCATE_TIMEOUT_MS") || "3000", 10);
     return isNaN(ms) ? 3000 : ms;
   })(),
-  ipApiBaseUrl: "http://ip-api.com/json",
+  geoIpBaseUrl: resolveGeoIpBaseUrl(),
 };
 
 // =============================================================================
@@ -59,14 +79,22 @@ export interface GeoLocation {
   countryCode?: string;
 }
 
-interface IpApiResponse {
-  status: string;
+interface GeoIpResponse {
+  // ipwho.is
+  success?: boolean;
+  latitude?: number;
+  longitude?: number;
+  region?: string;
+  country_code?: string;
+  // ip-api.com (a compatible HTTPS endpoint may still return this shape)
+  status?: string;
   lat?: number;
   lon?: number;
-  city?: string;
   regionName?: string;
-  country?: string;
   countryCode?: string;
+  // Shared
+  city?: string;
+  country?: string;
   message?: string;
 }
 
@@ -94,7 +122,7 @@ export interface WebhookVerificationResult {
 }
 
 // =============================================================================
-// Signup Location Circuit Breaker (ip-api.com)
+// Signup Location Circuit Breaker (geolocation provider)
 // =============================================================================
 
 interface IpApiCircuitBreakerState {
@@ -206,7 +234,7 @@ export async function getLocationFromIP(
   }
 
   if (isIpApiCircuitOpen()) {
-    logger.warn("ip-api circuit breaker open, skipping geolocation", {
+    logger.warn("Geolocation circuit breaker open, skipping lookup", {
       requestId,
     });
     return null;
@@ -222,7 +250,7 @@ export async function getLocationFromIP(
     );
 
     const response = await fetch(
-      `${SIGNUP_LOCATION_CONFIG.ipApiBaseUrl}/${ipAddress}?fields=status,lat,lon,city,regionName,country,countryCode`,
+      `${SIGNUP_LOCATION_CONFIG.geoIpBaseUrl}/${ipAddress}`,
       {
         method: "GET",
         headers: { Accept: "application/json" },
@@ -234,7 +262,7 @@ export async function getLocationFromIP(
 
     if (!response.ok) {
       recordIpApiFailure();
-      logger.warn("ip-api HTTP error", {
+      logger.warn("Geolocation provider HTTP error", {
         requestId,
         status: response.status,
         durationMs: Date.now() - startTime,
@@ -242,12 +270,23 @@ export async function getLocationFromIP(
       return null;
     }
 
-    const data: IpApiResponse = await response.json();
+    const data: GeoIpResponse = await response.json();
+    const latitude = typeof data.latitude === "number" ? data.latitude : data.lat;
+    const longitude = typeof data.longitude === "number" ? data.longitude : data.lon;
+    const succeeded = data.success === true || data.status === "success";
 
-    if (data.status !== "success" || !data.lat || !data.lon) {
-      logger.info("ip-api: location not found", {
+    // Zero is a valid coordinate (the equator and the prime meridian), so the
+    // check is for a finite number, not for a truthy one.
+    if (
+      !succeeded ||
+      typeof latitude !== "number" ||
+      typeof longitude !== "number" ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude)
+    ) {
+      logger.info("Geolocation: location not found", {
         requestId,
-        apiStatus: data.status,
+        providerStatus: data.status ?? data.success,
         message: data.message,
         durationMs: Date.now() - startTime,
       });
@@ -257,12 +296,12 @@ export async function getLocationFromIP(
     recordIpApiSuccess();
 
     const location: GeoLocation = {
-      latitude: data.lat,
-      longitude: data.lon,
+      latitude,
+      longitude,
       city: data.city,
-      region: data.regionName,
+      region: data.region ?? data.regionName,
       country: data.country,
-      countryCode: data.countryCode,
+      countryCode: data.country_code ?? data.countryCode,
     };
 
     logger.info("Geolocation success", {

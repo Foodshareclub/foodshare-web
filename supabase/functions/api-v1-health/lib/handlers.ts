@@ -15,18 +15,30 @@ import {
 } from "../../_shared/health/index.ts";
 import { getHealthMetrics } from "../../_shared/performance.ts";
 import { parseRoute } from "../../_shared/routing.ts";
+import { requireServiceAuth } from "../../_shared/service-auth.ts";
 import { SERVICE } from "./config.ts";
 import { handleMetrics } from "./metrics.ts";
 
 export async function handleGet(ctx: HandlerContext): Promise<Response> {
   const url = new URL(ctx.request.url);
   const route = parseRoute(url, ctx.request.method, SERVICE);
-  const service = getHealthService();
 
-  // GET /metrics -- observability data (from health-advanced)
+  // GET /metrics -- observability data (from health-advanced). Memory,
+  // error text and circuit-breaker state are internal, so require a service
+  // credential. The liveness and readiness probes stay public.
   if (route.resource === "metrics") {
+    requireServiceAuth(ctx.request);
     return await handleMetrics(ctx);
   }
+
+  // The deep snapshot carries the same internal state as /metrics. `?full=true`
+  // belongs to the root probe only: `/ready?full=true` is still a readiness
+  // probe and must not turn into a protected deep read.
+  const isFull = route.resource === "full" ||
+    (route.resource === "" && url.searchParams.get("full") === "true");
+  if (isFull) requireServiceAuth(ctx.request);
+
+  const service = getHealthService();
 
   // GET /ready -- readiness probe. Liveness at `/` stays 200 while the
   // process can answer; readiness is 503 until PostgreSQL is reachable, so a
@@ -48,9 +60,6 @@ export async function handleGet(ctx: HandlerContext): Promise<Response> {
   }
 
   // GET /full or GET /?full=true -- full health + observability merged
-  const isFull = route.resource === "full" ||
-    url.searchParams.get("full") === "true";
-
   if (isFull) {
     const [fullHealth, metricsResponse] = await Promise.all([
       service.checkFullHealth(),
@@ -104,6 +113,10 @@ export async function handleGet(ctx: HandlerContext): Promise<Response> {
 }
 
 export async function handlePost(ctx: HandlerContext): Promise<Response> {
+  // Fleet checks call every function; a public caller could use this as a
+  // request amplifier. Only a cron or service credential may start one.
+  requireServiceAuth(ctx.request);
+
   const url = new URL(ctx.request.url);
   const route = parseRoute(url, ctx.request.method, SERVICE);
   const service = getHealthService();

@@ -25,16 +25,16 @@ if (import.meta.main) {
       : input instanceof URL
       ? input.href
       : input.url;
-    if (urlStr.includes("ip-api.com")) {
+    if (urlStr.includes("ipwho.is")) {
       return new Response(
         JSON.stringify({
-          status: "success",
-          lat: 34.0522,
-          lon: -118.2437,
+          success: true,
+          latitude: 34.0522,
+          longitude: -118.2437,
           city: "Los Angeles",
-          regionName: "California",
+          region: "California",
           country: "United States",
-          countryCode: "US",
+          country_code: "US",
         }),
         { status: 200, headers: { "content-type": "application/json" } },
       );

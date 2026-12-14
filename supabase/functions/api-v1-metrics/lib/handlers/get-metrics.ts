@@ -8,6 +8,7 @@
 import { type HandlerContext, ok } from "../../../_shared/api-handler.ts";
 import { ForbiddenError } from "../../../_shared/errors.ts";
 import type { createHealthHandler } from "../../../_shared/health-handler.ts";
+import { requireServiceAuth } from "../../../_shared/service-auth.ts";
 import { logger } from "../../../_shared/logger.ts";
 import { getActiveUsers, getErrorRate, getRequestCount } from "../queries.ts";
 import { generatePrometheusMetrics } from "../prometheus.ts";
@@ -25,6 +26,13 @@ export async function handleGetMetrics(
   }
 
   const { supabase, userId, query, ctx: requestCtx } = ctx;
+
+  // Platform activity counts are not public. An admin JWT keeps the dashboard
+  // working; a cron or service credential covers a metrics scraper. An
+  // anonymous caller is rejected before any query runs.
+  if (!userId) {
+    requireServiceAuth(ctx.request);
+  }
 
   // Check admin role if authenticated
   if (userId) {
