@@ -8,6 +8,7 @@ import { useLocationResolver } from "@/hooks/useLocationResolver";
 import { encodeNearbyCursor } from "@/lib/api/listing-cursor";
 import type { NearbyCursor, NearbyPost } from "@/lib/data/nearby-posts";
 import { isLegacyHardcodedCoordinates } from "@/lib/location/approximate-location";
+import { readNearbyFeedSnapshot, saveNearbyFeedSnapshot } from "@/lib/location/nearby-feed-cache";
 import { FALLBACK_RADIUS_METERS, type RadiusSource, resolveClientRadiusMeters } from "@/lib/location/search-radius";
 import { type Coordinates, useUIStore } from "@/store/zustand/useUIStore";
 import type { InitialProductStateType } from "@/types/product.types";
@@ -54,11 +55,23 @@ async function requestNearbyListings(params: {
   try {
     const response = await fetch(`/api/listings/nearby?${query.toString()}`);
     if (!response.ok) {
-      return { success: false, data: [], hasMore: false, nextCursor: null, radius: params.radius };
+      return {
+        success: false,
+        data: [],
+        hasMore: false,
+        nextCursor: null,
+        radius: params.radius,
+      };
     }
     return (await response.json()) as NearbyListingsResponse;
   } catch {
-    return { success: false, data: [], hasMore: false, nextCursor: null, radius: params.radius };
+    return {
+      success: false,
+      data: [],
+      hasMore: false,
+      nextCursor: null,
+      radius: params.radius,
+    };
   }
 }
 
@@ -152,7 +165,10 @@ export function HomeClient({
   // The radius and country shown in the "Nothing shared within X" empty
   // message, written together so the value and its unit always come from the
   // same fetch. The radius never grows behind the user's back.
-  const [displayedSearch, setDisplayedSearch] = useState<{ radiusMeters: number; country: string | null }>({
+  const [displayedSearch, setDisplayedSearch] = useState<{
+    radiusMeters: number;
+    country: string | null;
+  }>({
     radiusMeters,
     country: initialLocation?.country ?? null,
   });
@@ -195,7 +211,11 @@ export function HomeClient({
   // radius for the life of the tab; keeping it in a ref avoids stale closures
   // inside handleLoadMore without adding it to the dependency array on every
   // render.
-  const locationRef = useRef<{ lat: number; lng: number; queryRadius: number } | null>(
+  const locationRef = useRef<{
+    lat: number;
+    lng: number;
+    queryRadius: number;
+  } | null>(
     isLocationFiltered && searchParams.has("lat") && searchParams.has("lng")
       ? {
           lat: Number.parseFloat(searchParams.get("lat") as string),
@@ -210,6 +230,16 @@ export function HomeClient({
           }
         : null,
   );
+  // Whether a location-filtered feed is confirmed on screen (even an empty
+  // one), tracked in a ref so the offline-hydration branch inside
+  // `fetchNearby` reads the live value without capturing a stale one: a failed
+  // refetch must never swap a confirmed feed for an older cache — it only
+  // fills a tab that has none.
+  const visibleFeedRef = useRef(false);
+  // The SSR feed seeds the offline snapshot exactly once, so the common
+  // cookie-location visitor (who never runs a client fetch) still has a
+  // last-known page and radius to fall back to.
+  const feedSeededRef = useRef(false);
 
   // Prefer client-fetched nearby posts when GPS or IP resolution upgrades the location
   const effectiveNearbyPosts = isClientLocationFiltered ? clientNearbyPosts : nearbyPosts;
@@ -237,7 +267,13 @@ export function HomeClient({
         // radius: an empty nearby result renders the empty state instead of
         // silently widening the search or replacing the tab with the global
         // feed. The response's radius is the server's actual radius.
-        const result = await requestNearbyListings({ lat, lng, radius, postType, cursor: null });
+        const result = await requestNearbyListings({
+          lat,
+          lng,
+          radius,
+          postType,
+          cursor: null,
+        });
         if (result.success) {
           setClientNearbyPosts(result.data);
           setIsClientLocationFiltered(true);
@@ -245,12 +281,47 @@ export function HomeClient({
           // GPS coordinates can arrive without a country. If the radius came
           // from the SSR location, keep that location's country for the unit
           // instead of losing it on the upgrade.
-          setDisplayedSearch({ radiusMeters: appliedRadius, country: country ?? initialLocation?.country ?? null });
+          setDisplayedSearch({
+            radiusMeters: appliedRadius,
+            country: country ?? initialLocation?.country ?? null,
+          });
           setHasMore(result.hasMore);
           setNearbyCursor(result.nextCursor);
           setProductsCursor(null);
           setExtraProducts([]);
           locationRef.current = { lat, lng, queryRadius: appliedRadius };
+          saveNearbyFeedSnapshot({
+            productType: postType,
+            lat,
+            lng,
+            radiusMeters: appliedRadius,
+            country: country ?? initialLocation?.country ?? null,
+            posts: result.data,
+            hasMore: result.hasMore,
+            nextCursor: result.nextCursor,
+          });
+        } else if (typeof navigator !== "undefined" && !navigator.onLine && !visibleFeedRef.current) {
+          // Offline: the live geofence read never landed. Restore the last
+          // confirmed page — items plus the radius it was searched at —
+          // instead of leaving the tab on a false empty state.
+          const snapshot = readNearbyFeedSnapshot(postType);
+          if (snapshot) {
+            setClientNearbyPosts(snapshot.posts);
+            setIsClientLocationFiltered(true);
+            setDisplayedSearch({
+              radiusMeters: snapshot.radiusMeters,
+              country: snapshot.country,
+            });
+            setHasMore(snapshot.hasMore);
+            setNearbyCursor(snapshot.nextCursor);
+            setProductsCursor(null);
+            setExtraProducts([]);
+            locationRef.current = {
+              lat: snapshot.lat,
+              lng: snapshot.lng,
+              queryRadius: snapshot.radiusMeters,
+            };
+          }
         }
       } finally {
         setIsFetchingNearby(false);
@@ -268,6 +339,46 @@ export function HomeClient({
     setTabSearch?.(displayedSearch);
     return () => setTabSearch?.(null);
   }, [effectiveIsLocationFiltered, displayedSearch, setTabSearch]);
+
+  // Mirror "a confirmed feed is on screen" for the offline-hydration branch.
+  // A failed SSR shell is not a confirmed feed: an offline client fetch should
+  // still be allowed to fill it from the cache.
+  useEffect(() => {
+    visibleFeedRef.current = effectiveIsLocationFiltered && !initialFetchFailed;
+  }, [effectiveIsLocationFiltered, initialFetchFailed]);
+
+  // Seed the offline snapshot from the server-rendered geofence feed: with a
+  // cookie location the tab never runs a client fetch, so without this the
+  // cache would only ever hold pages fetched after a GPS upgrade.
+  useEffect(() => {
+    if (feedSeededRef.current) return;
+    if (!isLocationFiltered || !nearbyPosts) return;
+    // A failed SSR read confirms nothing; seeding from it would claim an
+    // empty last-known feed the server never actually confirmed.
+    if (initialLoadFailed) return;
+    const seed = locationRef.current;
+    if (!seed) return;
+    feedSeededRef.current = true;
+    saveNearbyFeedSnapshot({
+      productType,
+      lat: seed.lat,
+      lng: seed.lng,
+      radiusMeters,
+      country: initialLocation?.country ?? null,
+      posts: nearbyPosts,
+      hasMore: initialHasMore ?? false,
+      nextCursor: encodeNearbyCursor(typeof initialNextCursor === "object" ? initialNextCursor : null),
+    });
+  }, [
+    isLocationFiltered,
+    nearbyPosts,
+    productType,
+    radiusMeters,
+    initialLocation?.country,
+    initialHasMore,
+    initialNextCursor,
+    initialLoadFailed,
+  ]);
 
   const effectiveHasMore = hasMore && !paginationFailed && !initialFetchFailed;
 
