@@ -312,6 +312,22 @@ Deno.test("oracle: every pinned unapplied migration carries a reason and an erro
   }
 });
 
+Deno.test("oracle: migration versions are unique", () => {
+  const versions = migrationFiles().map((file) => file.split("_")[0]);
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const version of versions) {
+    if (seen.has(version)) duplicates.add(version);
+    seen.add(version);
+  }
+  assertEquals(
+    [...duplicates].sort(),
+    [],
+    "two migrations share a version. deploy.sh refuses duplicate versions, so the push never reaches production. " +
+      "Rename one migration to a free version and regenerate the catalog.",
+  );
+});
+
 // =============================================================================
 // 4. Coverage
 // =============================================================================
