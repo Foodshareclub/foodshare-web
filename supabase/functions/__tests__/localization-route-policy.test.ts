@@ -14,6 +14,7 @@ import {
   SERVICE_POST_ROUTES,
 } from "../api-v1-localization/lib/route-policy.ts";
 import type { HandlerContext } from "../_shared/api-handler.ts";
+import { applyPublishedFilter } from "../api-v1-localization/handlers/get-translations.ts";
 
 // The policy reads the secret at call time. Set it once for this test module
 // so the positive service cases do not depend on test ordering.
@@ -70,6 +71,26 @@ Deno.test("localization policy: a service route accepts the service key", () => 
     context({ authorization: "Bearer test-internal-secret" }),
     "process-queue",
   );
+});
+
+Deno.test("localization public lookup filters unpublished content", () => {
+  const seen: Array<[string, boolean]> = [];
+  const query = {
+    eq(column: string, value: boolean) {
+      seen.push([column, value]);
+      return this;
+    },
+  };
+
+  applyPublishedFilter(query, "post");
+  applyPublishedFilter(query, "challenge");
+  applyPublishedFilter(query, "forum_post");
+
+  assertEquals(seen, [
+    ["is_active", true],
+    ["challenge_published", true],
+    ["forum_published", true],
+  ]);
 });
 
 Deno.test("localization handler request carries the parsed body without the consumed stream", async () => {

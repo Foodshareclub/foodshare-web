@@ -66,6 +66,24 @@ const CONTENT_TABLES = {
   forum_post: "forum",
 } as const;
 
+/** Public reads must never surface a row that is not published. */
+const CONTENT_PUBLISHED_COLUMNS = {
+  post: "is_active",
+  challenge: "challenge_published",
+  forum_post: "forum_published",
+} as const;
+
+type PublishedFilterQuery<Q> = {
+  eq(column: string, value: boolean): Q;
+};
+
+export function applyPublishedFilter<Q extends PublishedFilterQuery<Q>>(
+  query: Q,
+  contentType: GetTranslationsRequest["contentType"],
+): Q {
+  return query.eq(CONTENT_PUBLISHED_COLUMNS[contentType], true);
+}
+
 /**
  * Create SHA-256 hash of text (for DB lookup)
  */
@@ -190,11 +208,16 @@ export default async function getTranslationsHandler(
     // Build select columns
     const selectColumns = ["id", ...Object.values(fieldMapping)].join(", ");
 
-    // Fetch source content from database
-    const { data: sourceContent, error: sourceError } = await supabase
-      .from(tableName)
-      .select(selectColumns)
-      .in("id", limitedIds.map((id) => parseInt(id, 10)));
+    // Fetch source content from database. The service-role client bypasses
+    // RLS, so apply the publication rule here or a caller can read an
+    // unpublished post, challenge or forum post by guessing its ID.
+    const { data: sourceContent, error: sourceError } = await applyPublishedFilter(
+      supabase
+        .from(tableName)
+        .select(selectColumns)
+        .in("id", limitedIds.map((id) => parseInt(id, 10))),
+      contentType,
+    );
 
     if (sourceError) {
       logger.error("Failed to fetch source content", sourceError);
@@ -211,7 +234,9 @@ export default async function getTranslationsHandler(
     }
 
     if (sourceContent && sourceContent.length > 0) {
-      // For each content item, look up translations by content hash
+      const hashesByField = new Map<string, string>();
+      const uniqueHashes = new Set<string>();
+
       for (const item of sourceContent) {
         const contentId = String((item as any).id);
         translations[contentId] = {};
@@ -225,23 +250,51 @@ export default async function getTranslationsHandler(
             continue;
           }
 
-          // Generate hash for lookup
           const contentHash = await hashText(sourceText);
+          hashesByField.set(`${contentId}\u0000${field}`, contentHash);
+          uniqueHashes.add(contentHash);
+        }
+      }
 
-          // Look up in dynamic_content_translations by hash
-          const { data: dbTrans, error: dbError } = await supabase
-            .from("dynamic_content_translations")
-            .select("translated_text")
-            .eq("content_hash", contentHash)
-            .eq("target_locale", locale)
-            .gt("expires_at", new Date().toISOString())
-            .single();
+      // One batched lookup replaces one query per item and field. A 50-item
+      // request with two fields used up to 100 sequential round trips.
+      const translatedByHash = new Map<string, string>();
+      if (uniqueHashes.size > 0) {
+        const { data: dbTranslations, error: dbError } = await supabase
+          .from("dynamic_content_translations")
+          .select("content_hash, translated_text")
+          .in("content_hash", [...uniqueHashes])
+          .eq("target_locale", locale)
+          .gt("expires_at", new Date().toISOString());
 
-          if (!dbError && dbTrans?.translated_text) {
-            translations[contentId][field] = dbTrans.translated_text;
+        if (dbError) {
+          logger.warn("Failed to batch-load translations", dbError);
+        } else {
+          for (const row of dbTranslations ?? []) {
+            const record = row as {
+              content_hash: string;
+              translated_text: string | null;
+            };
+            if (record.translated_text) {
+              translatedByHash.set(
+                record.content_hash,
+                record.translated_text,
+              );
+            }
+          }
+        }
+      }
+
+      for (const item of sourceContent) {
+        const contentId = String((item as any).id);
+        for (const field of fields) {
+          const contentHash = hashesByField.get(`${contentId}\u0000${field}`);
+          const translated = contentHash ? translatedByHash.get(contentHash) : undefined;
+          if (translated) {
+            translations[contentId][field] = translated;
             fromDatabase++;
           } else {
-            // No translation found - return null (backend will translate via background job)
+            // No translation found — the backend will translate it later.
             translations[contentId][field] = null;
           }
         }

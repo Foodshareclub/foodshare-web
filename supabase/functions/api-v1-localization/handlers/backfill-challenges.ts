@@ -207,6 +207,7 @@ export default async function backfillChallengesHandler(
         .select("id, challenge_title, challenge_description", {
           count: "exact",
         })
+        .eq("challenge_published", true)
         .not("challenge_title", "is", null);
 
       if (mode === "incremental") {
