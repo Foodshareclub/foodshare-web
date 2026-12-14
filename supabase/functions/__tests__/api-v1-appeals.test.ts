@@ -99,7 +99,10 @@ Deno.test("appeals handler: a filled honeypot is refused even past the schema", 
 });
 
 Deno.test("appeals handler: files a pending appeal and returns its id", async () => {
-  const { client, calls } = mockClient({ data: { id: "11111111-1111-4111-8111-111111111111" }, error: null });
+  const { client, calls } = mockClient({
+    data: { id: "11111111-1111-4111-8111-111111111111" },
+    error: null,
+  });
   const res = await handlePost(context(validBody, client));
   assertEquals(res.status, 201);
   const json = await res.json();
@@ -116,7 +119,11 @@ Deno.test("appeals handler: a signed-in appellant needs no contact email", async
   const { client } = mockClient({ data: { id: "x" }, error: null });
   const res = await handlePost(
     context(
-      { action_type: "suspension", message: "I believe this suspension was a mistake.", appellant_user_id: "22222222-2222-4222-8222-222222222222" },
+      {
+        action_type: "suspension",
+        message: "I believe this suspension was a mistake.",
+        appellant_user_id: "22222222-2222-4222-8222-222222222222",
+      },
       client,
     ),
   );
@@ -126,7 +133,11 @@ Deno.test("appeals handler: a signed-in appellant needs no contact email", async
 Deno.test("appeals handler: driver errors surface as ServerError without internals", async () => {
   const { client } = mockClient({
     data: null,
-    error: { code: "23505", message: "duplicate key value violates unique constraint \"appeals_pkey\" at column contact_email" },
+    error: {
+      code: "23505",
+      message:
+        'duplicate key value violates unique constraint "appeals_pkey" at column contact_email',
+    },
   });
   await assertRejects(() => handlePost(context(validBody, client)), ServerError);
 });

@@ -72,6 +72,6 @@ CREATE POLICY "Admins can update appeals" ON public.appeals FOR UPDATE TO authen
 -- Defense in depth under RLS: client roles hold no write grants at all
 -- except the admin-gated UPDATE the decision workflow needs. The service-role
 -- handler (BYPASSRLS) is the only INSERT path.
-REVOKE INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.appeals FROM PUBLIC, anon, authenticated;
+REVOKE INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.appeals FROM PUBLIC, anon, authenticated;
 GRANT SELECT, UPDATE ON public.appeals TO authenticated;
 GRANT ALL ON public.appeals TO service_role;
