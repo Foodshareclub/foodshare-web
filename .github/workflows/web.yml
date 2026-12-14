@@ -714,6 +714,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash scripts/assert-beta-first.sh "$DEPLOY_IMAGE"
 
+      - name: Join Tailscale
+        if: ${{ secrets.TAILSCALE_AUTH_KEY != '' }}
+        continue-on-error: true
+        uses: tailscale/github-action@v2
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
+          tags: tag:ci
+
       # The SSH action is a container action: it builds the image that
       # carries its client, and the runner builds that image when it
       # prepares the job — before the first step runs. That build needs a
@@ -771,10 +779,18 @@ jobs:
           # The runner's egress to the VPS intermittently times out before
           # the SSH handshake (2026-12-14: `ssh: connect to host ... port
           # 22: Connection timed out` after a green validation run). Retry
-          # the connection; the remote deploy is idempotent for one SHA.
+          # with exponential backoff, and use the frontend VPS's Tailscale
+          # address as a fallback when the tailnet is available. The remote
+          # deploy is idempotent for one SHA.
+          max_attempts=6
+          hosts=("$VPS_DEPLOY_HOST")
+          if command -v tailscale >/dev/null 2>&1; then
+            hosts+=("100.100.2.1")
+          fi
           attempt=0
           while true; do
             attempt=$((attempt + 1))
+            host="${hosts[$(( (attempt - 1) % ${#hosts[@]} ))]}"
             if {
               for name in DEPLOY_SHA DEPLOY_IMAGE GITHUB_ACTOR GITHUB_TOKEN GITHUB_REPO \
                           NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY \
@@ -795,13 +811,17 @@ jobs:
                 'git remote set-url origin "https://github.com/${GITHUB_REPO}.git"' \
                 'bash scripts/deploy-production.sh'
             } | ssh -i "$key" -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
-                    -o ConnectTimeout=30 "organic@$VPS_DEPLOY_HOST" 'bash -s'; then
+                    -o ConnectTimeout=20 -o ServerAliveInterval=15 \
+                    -o ServerAliveCountMax=4 -o TCPKeepAlive=yes \
+                    "organic@$host" 'bash -s'; then
               break
             fi
-            if [ "$attempt" -ge 3 ]; then
+            if [ "$attempt" -ge "$max_attempts" ]; then
               echo "SSH deploy failed after $attempt attempts" >&2
               exit 1
             fi
-            echo "SSH deploy attempt $attempt failed; retrying in 10s" >&2
-            sleep 10
+            delay=$((10 * 2 ** (attempt - 1)))
+            if [ "$delay" -gt 60 ]; then delay=60; fi
+            echo "SSH deploy attempt $attempt failed; retrying in ${delay}s" >&2
+            sleep "$delay"
           done
