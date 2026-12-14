@@ -1,7 +1,7 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
-import { CONFIGURED_IMAGE_PATTERNS } from "./src/lib/image";
+import { CONFIGURED_IMAGE_PATTERNS, IMAGE_DEVICE_SIZES } from "./src/lib/image";
 import { buildContentSecurityPolicy } from "./src/lib/security/csp";
 
 const withNextIntl = createNextIntlPlugin();
@@ -38,6 +38,9 @@ const nextConfig: NextConfig = {
 
   // Match URL validation, including the legacy Firebase photos still in listings.
   images: {
+    // Width ceiling for every optimizer delivery (t_f3c8fd6f): originals stay
+    // in storage; renders cap at 2048px instead of Next's 3840 default tail.
+    deviceSizes: [...IMAGE_DEVICE_SIZES],
     remotePatterns: CONFIGURED_IMAGE_PATTERNS,
   },
 

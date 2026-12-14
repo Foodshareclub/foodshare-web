@@ -21,6 +21,20 @@ export const CONFIGURED_IMAGE_PATTERNS = CONFIGURED_IMAGE_HOSTS.flatMap((host) =
 ]);
 
 /**
+ * Upper bound on the widths the image optimizer may deliver (t_f3c8fd6f).
+ *
+ * The widest listing-cover layout in the estate is the 720px detail hero
+ * (`PostGallery` sizes caps at 720px); feed cards cap at 330px. Next's
+ * default device ladder tops out at 3840, so any `fill` image missing
+ * `sizes` (treated as 100vw) could request a 3840px-wide variant — megabytes
+ * for a ~300px slot, and the 3840 SSR fallback src on every cover img tag.
+ * Dropping 3840 caps the worst case at 2048, still ~2.8x the widest cover
+ * layout, without changing any surface that actually renders. Storage keeps
+ * the originals; the cap applies at render time only.
+ */
+export const IMAGE_DEVICE_SIZES = [640, 750, 828, 1080, 1200, 1920, 2048] as const;
+
+/**
  * Check if an image URL is valid and from a configured host
  * @param url - The image URL to validate
  * @returns true if the URL is valid and from a configured host

@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { isGeneratedImageUrl, isReferenceImageUrl, isValidImageUrl, normalizeImageUrl } from "@/lib/image";
+import {
+  IMAGE_DEVICE_SIZES,
+  isGeneratedImageUrl,
+  isReferenceImageUrl,
+  isValidImageUrl,
+  normalizeImageUrl,
+} from "@/lib/image";
 
 describe("listing image URLs", () => {
   test.each([
@@ -55,6 +61,20 @@ describe("reference photo provenance namespaces", () => {
     `https://user:password@api.foodshare.club/storage/v1/object/public/assets/listing-reference/${hash}/fridge.jpg`,
   ])("does not mislabel ordinary or foreign photos: %s", (url) => {
     expect(isReferenceImageUrl(url)).toBe(false);
+  });
+});
+
+describe("optimizer width ceiling", () => {
+  test("caps delivered widths at 2048: the 3840 tail is gone (t_f3c8fd6f)", () => {
+    expect(Math.max(...IMAGE_DEVICE_SIZES)).toBe(2048);
+    expect(IMAGE_DEVICE_SIZES).not.toContain(3840);
+  });
+
+  test("next.config wires the ceiling into the optimizer", async () => {
+    // The config is the only consumer; assert the wiring exists so the
+    // constant cannot drift back to Next's default ladder unnoticed.
+    const config = await Bun.file(new URL("../../../next.config.ts", import.meta.url)).text();
+    expect(config).toContain("deviceSizes: [...IMAGE_DEVICE_SIZES]");
   });
 });
 

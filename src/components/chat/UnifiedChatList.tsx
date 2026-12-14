@@ -320,7 +320,7 @@ const ChatListItem = memo(
         <div className="relative flex-shrink-0">
           {chat.postImage ? (
             <div className="relative h-12 w-12 rounded-xl overflow-hidden ring-2 ring-green-500/20 shadow-sm">
-              <Image src={chat.postImage} alt={chat.postName || ""} fill className="object-cover" />
+              <Image src={chat.postImage} alt={chat.postName || ""} fill sizes="48px" className="object-cover" />
             </div>
           ) : (
             <Avatar className="h-12 w-12 ring-2 ring-border">

@@ -300,7 +300,7 @@ export function UnifiedChatContainer({
         {/* Food sharing chat avatar */}
         {chatRoom.postImage && (
           <div className="relative h-11 w-11 rounded-xl overflow-hidden flex-shrink-0 ring-2 ring-green-500/30 shadow-md">
-            <Image src={chatRoom.postImage} alt={chatRoom.postName || ""} fill className="object-cover" />
+            <Image src={chatRoom.postImage} alt={chatRoom.postName || ""} fill sizes="44px" className="object-cover" />
           </div>
         )}
 
