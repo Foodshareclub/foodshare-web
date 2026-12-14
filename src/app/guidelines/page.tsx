@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: t("meta_title"),
     description: t("meta_description"),
     keywords: ["community guidelines", "rules", "moderation", "safety"],
-    path: "/community",
+    path: "/guidelines",
     locale,
   });
 }

@@ -61,7 +61,7 @@ creation risk OAT-019), and GDPR Article 25 (privacy by design and by default):
 
 **P0 — before the wave peaks (policy + signup hygiene):**
 
-- Serve the three policy documents (§ companion files) as public pages (`/community`,
+- Serve the policy documents (§ companion files) as public pages (`/guidelines`,
   `/privacy`, `/report`); link them in signup, OAuth consent, and listing/post forms
   (in-flow policy guidance — the Upwork pattern). Privacy policy needs legal review
   before publication.

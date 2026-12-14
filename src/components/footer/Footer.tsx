@@ -126,7 +126,7 @@ export default async function Footer() {
                 <span>{"Terms"}</span>
               </a>
               <span aria-hidden="true">{"·"}</span>
-              <a href="/community" className="hover:underline hover:text-foreground transition-colors">
+              <a href="/guidelines" className="hover:underline hover:text-foreground transition-colors">
                 <span>{"Community"}</span>
               </a>
               <span aria-hidden="true">{"·"}</span>
