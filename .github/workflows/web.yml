@@ -715,7 +715,6 @@ jobs:
         run: bash scripts/assert-beta-first.sh "$DEPLOY_IMAGE"
 
       - name: Join Tailscale
-        if: ${{ secrets.TAILSCALE_AUTH_KEY != '' }}
         continue-on-error: true
         uses: tailscale/github-action@v2
         with:
