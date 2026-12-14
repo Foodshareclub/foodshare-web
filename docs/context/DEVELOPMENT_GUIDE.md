@@ -849,22 +849,13 @@ bun run build
 
 Outputs to `.next/` folder.
 
-### Deploy to Vercel
+### Deploy to Production
 
-1. **Connect GitHub repository to Vercel**
-
-2. **Configure Environment Variables** in Vercel Dashboard
-
-3. **Deploy automatically on push** to main branch
-
-### Manual Deploy
+The estate runs `foodshare-web` as a podman container on a self-hosted VPS
+(ADR-015: self-hosted VPS supersedes Vercel — Vercel is retired). Deploy via:
 
 ```bash
-# Install Vercel CLI
-bun add -g 
-
-# Deploy
- --prod
+./scripts/deploy-production.sh
 ```
 
 ---

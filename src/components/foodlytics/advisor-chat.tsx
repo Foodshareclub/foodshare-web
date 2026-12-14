@@ -281,7 +281,7 @@ export function AdvisorChat({
               <div>
                 <span className="font-extrabold text-white">Advisor Query Issue:</span> {apiWarning}
                 <p className="mt-1 font-medium text-stone-400">
-                  Make sure that the Vercel or cloud secrets correctly contain your authorized Gemini key.
+                  Make sure that the cloud secrets correctly contain your authorized Gemini key.
                 </p>
               </div>
             </div>

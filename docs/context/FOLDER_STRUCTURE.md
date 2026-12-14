@@ -562,7 +562,7 @@ useFilterStore.ts
 | **Add a new language**   | Add JSON file to `messages/` → Update i18n config           |
 | **Add shadcn component** | `bunx shadcn@latest add [component-name]`                   |
 | **Change env vars**      | Update `.env.local` → Restart dev server                    |
-| **Deploy to production** | `bun run build` → Deploy `.next/` to Vercel                 |
+| **Deploy to production** | `bun run build` → `scripts/deploy-production.sh` (estate VPS) |
 | **Debug client state**   | Install React Query DevTools / use Zustand devtools         |
 
 ---

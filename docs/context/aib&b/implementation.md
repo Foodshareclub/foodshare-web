@@ -1548,21 +1548,12 @@ export function useInfiniteProperties(filters: any = {}) {
 
 ## Deployment
 
-### Vercel Deployment
+### Production Deployment
 
-```bash
-# Install Vercel CLI
-bun add -g vercel
-
-# Deploy
-
-
-# Set environment variables in Vercel dashboard
-# or use CLI:
- env add NEXT_PUBLIC_SUPABASE_URL
- env add NEXT_PUBLIC_SUPABASE_ANON_KEY
- env add SUPABASE_SERVICE_ROLE_KEY
-```
+The estate runs `foodshare-web` as a podman container on a self-hosted VPS
+(ADR-015: self-hosted VPS supersedes Vercel — Vercel is retired). Deploy via
+`scripts/deploy-production.sh`; environment variables live in the host
+environment file, not a Vercel dashboard.
 
 ### Production Checklist
 
