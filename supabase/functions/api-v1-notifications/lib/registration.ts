@@ -30,11 +30,12 @@
  * }
  * ```
  *
- * The Kong gateway fills `signup_client` from the signup request when the
- * client did not send one, and marks it with `"source": "gateway"`. The
- * notifier labels that device as inferred. The gateway captures the raw
- * request user agent and nearest proxy IP; the notifier geolocates the IP
- * once and removes the raw values after the message is sent.
+ * The Kong gateway fills missing `signup_client` fields from the signup
+ * request, including for native clients that send a model but no user agent
+ * or IP. It marks a captured device with `"source": "gateway"`; the notifier
+ * labels that device as inferred. The gateway captures the raw request user
+ * agent and nearest proxy IP; the notifier geolocates the IP once and removes
+ * the raw values after the message is sent.
  *
  * `signup_location` is optional client metadata. No location is invented when
  * neither a stored location nor an IP is available.
@@ -373,8 +374,9 @@ async function lookupRegistrationLocation(
  * Web signups send the browser IP; native signups get the request IP from
  * the Kong gateway. A stored `signup_location` is used when no IP lookup is
  * possible. Coordinates are rounded to ~1 km so the notification never
- * implies street-level accuracy it does not have. The lookup is bounded so a
- * slow geolocation provider cannot hold the notification open indefinitely.
+ * implies street-level accuracy it does not have. The lookup is bounded and
+ * attempted at most once so a slow or failing provider cannot hold the
+ * notification open, or turn one registration into two lookups.
  */
 export async function resolveRegistrationLocation(
   metadata: RegistrationMetadata,
@@ -389,8 +391,11 @@ export async function resolveRegistrationLocation(
   const platform = stringValue(client.platform)?.toLowerCase() ?? null;
   const stored = extractSignupLocation(metadata);
   const formatted = stored ? formatStoredLocation(stored) : null;
+  const web = platform === "web";
 
-  if (ipAddress && platform === "web") {
+  // The browser IP is the closest signal for a web signup, so try it before
+  // a stored region. A failed web lookup must not run a second time below.
+  if (ipAddress && web) {
     const lookedUp = await lookupRegistrationLocation(ipAddress, options);
     if (lookedUp) return lookedUp;
   }
@@ -399,7 +404,7 @@ export async function resolveRegistrationLocation(
     return { ...formatted, source: "signup_metadata" };
   }
 
-  if (ipAddress) return await lookupRegistrationLocation(ipAddress, options);
+  if (ipAddress && !web) return await lookupRegistrationLocation(ipAddress, options);
   return null;
 }
 

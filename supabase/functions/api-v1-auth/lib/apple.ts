@@ -8,6 +8,7 @@
 import { logger } from "../../_shared/logger.ts";
 import { getSecret } from "../../_shared/vault.ts";
 import { AppError } from "../../_shared/errors.ts";
+import { isDisposableEmailDomain } from "../../_shared/disposable-email.ts";
 import { AuthContext } from "./types.ts";
 import { appleSignInSchema } from "./schemas.ts";
 import * as jose from "jose";
@@ -106,7 +107,26 @@ export async function handleAppleSignIn(
         );
       }
 
+      // T&S playbook P0 (OWASP OAT-019): disposable inboxes let one actor run
+      // a registration wave. The auth.users trigger rejects these too; check
+      // here so the caller gets a clear error instead of a database exception
+      // surfacing as a 500. Only NEW accounts are blocked — an existing
+      // account matching the address still signs in.
+      if (isDisposableEmailDomain(appleEmail)) {
+        throw new AppError(
+          "Disposable email domains are not allowed",
+          "DISPOSABLE_EMAIL_DOMAIN",
+          400,
+        );
+      }
+
       logger.info("Creating new user for Apple Sign-In", { email: appleEmail });
+      // T&S playbook P0 (velocity): the auth.users velocity trigger keys
+      // per-IP and per-device limits on signup_client — the identity every
+      // other creation path gets from the Kong gateway. This path creates the
+      // account through admin.createUser, so it carries the same metadata: the
+      // connection IP and the request's user agent, both captured server-side.
+      const appleUserAgent = ctx.request.headers.get("user-agent");
       const { data: newUser, error: createError } = await supabase.auth.admin
         .createUser({
           email: appleEmail,
@@ -116,10 +136,26 @@ export async function handleAppleSignIn(
             full_name: firstName && lastName ? `${firstName} ${lastName}` : firstName || "",
             provider: "apple",
             providers: ["apple"],
+            signup_client: {
+              platform: "app",
+              source: "gateway",
+              ...(ctx.clientIp ? { ip: ctx.clientIp } : {}),
+              ...(appleUserAgent ? { user_agent: appleUserAgent.slice(0, 400) } : {}),
+            },
           },
         });
 
       if (createError) {
+        // The velocity trigger's rejection text is the contract between the
+        // migration and this handler (signup-velocity parity test pins both
+        // sides). Anything else is a real failure and stays a 500.
+        if (createError.message?.includes("velocity limit exceeded")) {
+          throw new AppError(
+            "Too many new accounts from this network or device. Try again later.",
+            "SIGNUP_VELOCITY_LIMIT",
+            429,
+          );
+        }
         throw new AppError(
           `Failed to create user: ${createError.message}`,
           "AUTH_CREATE_FAILED",

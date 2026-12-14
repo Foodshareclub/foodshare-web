@@ -33,20 +33,19 @@ client and merges it with the profile:
 | Location      | `signup_client.ip` (client or gateway)                   | `signup_location` (`city`, `region`, `country`), then rounded coordinates    |
 
 The web email/password action sends `signup_client` from the incoming browser
-request. Native app signups send no such metadata, so the Kong `pre-function`
-plugin on `/auth/v1/signup` fills a missing `signup_client` from the request
-User-Agent and nearest proxy IP and marks it `"source": "gateway"`. The
-notifier labels that device as inferred from the signup request. Client-supplied
-metadata always wins, and Telegram bot signups are left alone and keep the
-explicit bot marker.
+request. Native app signups send a device model and app version but no IP or
+User-Agent. The Kong `pre-function` plugin on `/auth/v1/signup` fills only the
+missing `user_agent` and `ip` from the request and marks a captured device
+`"source": "gateway"`. The notifier labels that device as inferred from the
+signup request. Client-supplied fields always win, and Telegram bot signups are
+left alone and keep the explicit bot marker.
 
 `signup_location` is optional client metadata. When it is absent, the captured
 IP is looked up once. Web signups send the browser IP; native signups get the
 gateway's nearest proxy IP. Coordinates are rounded to two decimals (~1 km). When no
 device or IP is available, the message says `Unknown device (not reported)`
-and `approximate location unavailable` rather than omitting the fields. The
-geolocation lookup is bounded at 2.5 seconds so a slow provider cannot hold the
-notification open.
+and `approximate location unavailable` rather than omitting the fields. The geolocation lookup is bounded at 2.5 seconds and attempted at most once, so
+a slow or failing provider cannot hold the notification open.
 
 ```json
 {

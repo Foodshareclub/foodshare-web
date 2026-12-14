@@ -10,6 +10,7 @@ import {
   handleTriggerUserVerified,
   renderNewUserTelegramMessage,
 } from "../api-v1-notifications/lib/handlers/triggers.ts";
+import { getLocationFromIP } from "../api-v1-geocoding/lib/geocoding.ts";
 import {
   fetchRegistrationMetadata,
   modelFromUserAgent,
@@ -176,6 +177,31 @@ Deno.test("registration device: client metadata, model and Telegram bot", () => 
     }),
     { label: "Android · v2.0" },
   );
+  // Native clients send the model and app version, but no IP or User-Agent;
+  // the Kong gateway adds those missing fields before this resolver runs.
+  assertEquals(
+    resolveRegistrationDevice({ id: "1" }, {
+      signup_client: {
+        platform: "ios",
+        app_version: "2.0",
+        device_model: "iPhone 15 Pro",
+      },
+    }),
+    { label: "iPhone 15 Pro · v2.0" },
+  );
+  assertEquals(
+    resolveRegistrationDevice({ id: "1" }, {
+      signup_client: {
+        platform: "ios",
+        app_version: "9.9.9",
+        device_model: "iPhone 15 Pro",
+        user_agent: "FoodShare/9.9.9 (iPhone; iOS 17.5; Scale/3.00)",
+        ip: "8.8.8.8",
+        source: "gateway",
+      },
+    }),
+    { label: "iPhone 15 Pro · FoodShare 9.9.9", inferred: true },
+  );
   assertEquals(
     resolveRegistrationDevice({ id: "1" }, {
       signup_client: {
@@ -302,6 +328,47 @@ Deno.test("registration location: stored metadata, coordinates and IP fallback",
     }),
     null,
   );
+});
+
+Deno.test("registration location: private IPs are rejected before any provider call", async () => {
+  assertEquals(await getLocationFromIP("10.0.0.1", "private-1"), null);
+  assertEquals(await getLocationFromIP("127.0.0.1", "private-2"), null);
+  assertEquals(await getLocationFromIP("::1", "private-3"), null);
+});
+
+Deno.test("registration location: a failed web lookup runs once and degrades to unknown", async () => {
+  let calls = 0;
+  const unknown = await resolveRegistrationLocation(
+    { signup_client: { platform: "web", ip: "8.8.8.8" } },
+    {
+      lookup: () => {
+        calls += 1;
+        return Promise.reject(new Error("geolocation provider unavailable"));
+      },
+    },
+  );
+  assertEquals(unknown, null);
+  assertEquals(calls, 1);
+
+  calls = 0;
+  const stored = await resolveRegistrationLocation(
+    {
+      signup_client: { platform: "web", ip: "8.8.8.8" },
+      signup_location: { city: "Berlin", country: "Germany" },
+    },
+    {
+      lookup: () => {
+        calls += 1;
+        return Promise.resolve(null);
+      },
+    },
+  );
+  assertEquals(stored, {
+    label: "Berlin, Germany",
+    kind: "region",
+    source: "signup_metadata",
+  });
+  assertEquals(calls, 1);
 });
 
 Deno.test("registration location: a hung lookup is bounded", async () => {
@@ -610,6 +677,11 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
       "Location:</b> Berlin, Germany (approx.)",
     );
     assertStringIncludes(result.enrichment?.text ?? "", "Joined:</b>");
+    // Raw network identifiers stay out of the notification text.
+    assert(!sentText.includes("8.8.8.8"));
+    assert(!sentText.includes(IPHONE_UA));
+    assert(!(result.enrichment?.text ?? "").includes("8.8.8.8"));
+    assert(!(result.enrichment?.text ?? "").includes(IPHONE_UA));
 
     const scrubbed = scrubbedMetadata as unknown as
       | Record<string, unknown>

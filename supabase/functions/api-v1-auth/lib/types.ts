@@ -9,4 +9,7 @@ export interface AuthContext {
   requestId: string;
   corsHeaders: Record<string, string>;
   clientIp: string | null;
+  /** The originating request — for headers the connection identity cannot
+   *  carry (e.g. user-agent for the signup velocity device dimension). */
+  request: Request;
 }

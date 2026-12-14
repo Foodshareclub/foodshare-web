@@ -86,6 +86,7 @@ async function handlePost(ctx: HandlerContext): Promise<Response> {
     requestId,
     corsHeaders: ctx.corsHeaders,
     clientIp,
+    request: ctx.request,
   };
 
   logger.info("Auth request", {
