@@ -11,7 +11,7 @@
     "action_closure": "खाता बंद",
     "action_other": "अन्य",
     "field_reference": "संदर्भ (वैकल्पिक)",
-    "reference_hint": "यदि हो, तो निर्णय की सूचना या संदेश ID।",
+    "reference_hint": "यदि हो, तो निर्णय की सूचना या संदेश की संख्या।",
     "field_email": "संपर्क ईमेल",
     "email_hint": "हम निर्णय कहां भेजेंगे। साइन इन न होने पर आवश्यक।",
     "field_message": "आपकी अपील",

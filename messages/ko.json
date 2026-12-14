@@ -11,7 +11,7 @@
     "action_closure": "계정 폐쇄",
     "action_other": "기타",
     "field_reference": "참조 (선택)",
-    "reference_hint": "있는 경우 결정의 알림 또는 메시지 ID.",
+    "reference_hint": "있는 경우 결정의 알림 또는 메시지 번호.",
     "field_email": "연락처 이메일",
     "email_hint": "결정을 받을 이메일. 로그인하지 않은 경우 필수.",
     "field_message": "이의제기 내용",

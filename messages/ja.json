@@ -11,7 +11,7 @@
     "action_closure": "アカウント閉鎖",
     "action_other": "その他",
     "field_reference": "参照（任意）",
-    "reference_hint": "お持ちの場合は、決定の通知またはメッセージ ID。",
+    "reference_hint": "お持ちの場合は、決定の通知またはメッセージの番号。",
     "field_email": "連絡先メール",
     "email_hint": "決定の送信先。サインインしていない場合は必須です。",
     "field_message": "不服申し立ての内容",
