@@ -126,6 +126,14 @@ export default async function Footer() {
                 <span>{"Terms"}</span>
               </a>
               <span aria-hidden="true">{"·"}</span>
+              <a href="/community" className="hover:underline hover:text-foreground transition-colors">
+                <span>{"Community"}</span>
+              </a>
+              <span aria-hidden="true">{"·"}</span>
+              <a href="/report" className="hover:underline hover:text-foreground transition-colors">
+                <span>{"Reporting"}</span>
+              </a>
+              <span aria-hidden="true">{"·"}</span>
               <div className="flex items-center gap-1">
                 <span>{t("footer_made_with")}</span>
                 <Heart className="size-3 text-primary fill-primary" />
