@@ -6,10 +6,11 @@
  * User-bound: sync-to-redis (the DB trigger uses the service key).
  */
 
-import { assertThrows } from "@std/assert";
+import { assertEquals, assertThrows } from "@std/assert";
 import { ForbiddenError } from "../_shared/errors.ts";
 import {
   authorizeLocalizationPost,
+  rebuildHandlerRequest,
   SERVICE_POST_ROUTES,
 } from "../api-v1-localization/lib/route-policy.ts";
 import type { HandlerContext } from "../_shared/api-handler.ts";
@@ -69,4 +70,31 @@ Deno.test("localization policy: a service route accepts the service key", () => 
     context({ authorization: "Bearer test-internal-secret" }),
     "process-queue",
   );
+});
+
+Deno.test("localization handler request carries the parsed body without the consumed stream", async () => {
+  const original = new Request(
+    "https://local.test/api-v1-localization/translate-content",
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "content-length": "16",
+        authorization: "Bearer test-internal-secret",
+      },
+      body: '{"text":"hello"}',
+    },
+  );
+  // Consume the original exactly as the shared factory does before routing.
+  const parsed = await original.json();
+  const rebuilt = rebuildHandlerRequest(original, parsed);
+
+  assertEquals(rebuilt.method, "POST");
+  assertEquals(rebuilt.url, original.url);
+  assertEquals(
+    rebuilt.headers.get("authorization"),
+    "Bearer test-internal-secret",
+  );
+  assertEquals(rebuilt.headers.get("content-length"), null);
+  assertEquals(await rebuilt.json(), { text: "hello" });
 });

@@ -25,7 +25,7 @@
 import { createAPIHandler, type HandlerContext } from "../_shared/api-handler.ts";
 import { logger } from "../_shared/logger.ts";
 import { AppError } from "../_shared/errors.ts";
-import { authorizeLocalizationPost } from "./lib/route-policy.ts";
+import { authorizeLocalizationPost, rebuildHandlerRequest } from "./lib/route-policy.ts";
 
 // Lazy-load handlers to reduce cold start time (~300-500ms savings)
 // Only the handler for the requested route is loaded per request
@@ -131,7 +131,11 @@ async function routeRequest(ctx: HandlerContext): Promise<Response> {
   // POST routes
   if (method === "POST") {
     const handler = await resolveHandler(postHandlerLoaders, subPath);
-    if (handler) return handler(ctx.request, ctx.corsHeaders);
+    if (handler) {
+      // The shared factory already parsed and validated `ctx.body`, so the
+      // handler cannot read the original request stream a second time.
+      return handler(rebuildHandlerRequest(ctx.request, ctx.body), ctx.corsHeaders);
+    }
   }
 
   // Root info for non-GET methods on /

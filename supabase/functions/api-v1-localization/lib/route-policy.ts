@@ -15,6 +15,30 @@ import type { HandlerContext } from "../../_shared/api-handler.ts";
 import { ForbiddenError } from "../../_shared/errors.ts";
 import { requireServiceAuth, verifyServiceAuth } from "../../_shared/service-auth.ts";
 
+/**
+ * Rebuild the request the localized handlers expect from the body the shared
+ * factory already parsed. The factory consumes the original stream for
+ * validation, and every localization POST handler reads `req.json()` again;
+ * without this the handler fails with "Body already consumed". The body is
+ * re-serialized only for the handler, never for signature verification.
+ */
+export function rebuildHandlerRequest(
+  request: Request,
+  body: unknown,
+): Request {
+  const headers = new Headers(request.headers);
+  headers.delete("content-length");
+  headers.delete("content-encoding");
+  if (!headers.has("content-type")) {
+    headers.set("content-type", "application/json");
+  }
+  return new Request(request.url, {
+    method: request.method,
+    headers,
+    body: JSON.stringify(body ?? {}),
+  });
+}
+
 /** Safe for anonymous clients: read cached translations and translate text. */
 export const PUBLIC_POST_ROUTES: ReadonlySet<string> = new Set([
   "translate-content",
