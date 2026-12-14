@@ -12,8 +12,13 @@
 -- bearer token. If it is missing the Authorization header is empty and the
 -- edge function fails closed instead of running unauthenticated.
 
-SELECT cron.unschedule('backfill-untranslated-challenges')
-WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'backfill-untranslated-challenges');
+DO $$
+DECLARE jid bigint;
+BEGIN
+  FOR jid IN SELECT jobid FROM cron.job WHERE jobname = 'backfill-untranslated-challenges' LOOP
+    PERFORM cron.unschedule(jid);
+  END LOOP;
+END $$;
 SELECT cron.schedule('backfill-untranslated-challenges', '0 */6 * * *', $$
   SELECT net.http_post(
     url := 'http://kong:8000/functions/v1/api-v1-localization/backfill-challenges',
@@ -29,8 +34,13 @@ SELECT cron.schedule('backfill-untranslated-challenges', '0 */6 * * *', $$
   ) AS request_id;
 $$);
 
-SELECT cron.unschedule('backfill-untranslated-forum-posts')
-WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'backfill-untranslated-forum-posts');
+DO $$
+DECLARE jid bigint;
+BEGIN
+  FOR jid IN SELECT jobid FROM cron.job WHERE jobname = 'backfill-untranslated-forum-posts' LOOP
+    PERFORM cron.unschedule(jid);
+  END LOOP;
+END $$;
 SELECT cron.schedule('backfill-untranslated-forum-posts', '30 */6 * * *', $$
   SELECT net.http_post(
     url := 'http://kong:8000/functions/v1/api-v1-localization/backfill-forum-posts',
@@ -46,8 +56,13 @@ SELECT cron.schedule('backfill-untranslated-forum-posts', '30 */6 * * *', $$
   ) AS request_id;
 $$);
 
-SELECT cron.unschedule('backfill-untranslated-posts')
-WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'backfill-untranslated-posts');
+DO $$
+DECLARE jid bigint;
+BEGIN
+  FOR jid IN SELECT jobid FROM cron.job WHERE jobname = 'backfill-untranslated-posts' LOOP
+    PERFORM cron.unschedule(jid);
+  END LOOP;
+END $$;
 SELECT cron.schedule('backfill-untranslated-posts', '30 */2 * * *', $$
   SELECT net.http_post(
     url := 'http://kong:8000/functions/v1/api-v1-localization/backfill-posts',
@@ -63,8 +78,13 @@ SELECT cron.schedule('backfill-untranslated-posts', '30 */2 * * *', $$
   ) AS request_id;
 $$);
 
-SELECT cron.unschedule('process-translation-queue')
-WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'process-translation-queue');
+DO $$
+DECLARE jid bigint;
+BEGIN
+  FOR jid IN SELECT jobid FROM cron.job WHERE jobname = 'process-translation-queue' LOOP
+    PERFORM cron.unschedule(jid);
+  END LOOP;
+END $$;
 SELECT cron.schedule('process-translation-queue', '* * * * *', $$
   SELECT net.http_post(
     url := 'http://kong:8000/functions/v1/api-v1-localization/process-queue',
