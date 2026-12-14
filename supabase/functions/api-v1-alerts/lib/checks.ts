@@ -252,7 +252,10 @@ export async function checkEnrichQueueDepth(
       return {
         type: "enrich_queue_pending_high",
         severity: pending > thresholds.enrichQueuePendingMax * 5 ? "critical" : "warning",
-        message: `listing_enrich_queue pending depth ${pending} exceeds ${thresholds.enrichQueuePendingMax} (processing: ${processing ?? "?"})`,
+        message:
+          `listing_enrich_queue pending depth ${pending} exceeds ${thresholds.enrichQueuePendingMax} (processing: ${
+            processing ?? "?"
+          })`,
         value: pending,
         threshold: thresholds.enrichQueuePendingMax,
         details: { processing: processing ?? 0 },
@@ -264,4 +267,3 @@ export async function checkEnrichQueueDepth(
     return null;
   }
 }
-

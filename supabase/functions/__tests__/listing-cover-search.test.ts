@@ -646,9 +646,15 @@ Deno.test("category-only search recovers when the historical shared queries are 
     searches.push(query);
     if (query.startsWith("fresh produce") || query.startsWith("food basket")) {
       // Historical shared queries: every candidate sits inside the exclusion window.
-      return Promise.resolve(Response.json(document(900, "File:Fresh produce basket.jpg", "Fresh produce baskets")));
+      return Promise.resolve(
+        Response.json(document(900, "File:Fresh produce basket.jpg", "Fresh produce baskets")),
+      );
     }
-    return Promise.resolve(Response.json(document(901, "File:Fresh farm produce stand.jpg", "Farm produce at a community market")));
+    return Promise.resolve(
+      Response.json(
+        document(901, "File:Fresh farm produce stand.jpg", "Farm produce at a community market"),
+      ),
+    );
   }) as typeof fetch;
   const match = await searchListingReference(
     { title: "Jo", postType: "food", images: [], excludePageIds: [900] },

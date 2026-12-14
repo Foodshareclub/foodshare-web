@@ -579,8 +579,19 @@ export function categoryQueries(postType: string): string[] {
   if (postType === "fridge") {
     return ["community refrigerator", "food pantry", "community fridge"];
   }
-  if (["food", "wanted", "foodbank", "vegan", "zerowaste", "volunteer", "organisation"].includes(postType)) {
-    return ["fresh produce", "food basket", "farm produce", "mixed vegetables", "grocery", "produce section"];
+  if (
+    ["food", "wanted", "foodbank", "vegan", "zerowaste", "volunteer", "organisation"].includes(
+      postType,
+    )
+  ) {
+    return [
+      "fresh produce",
+      "food basket",
+      "farm produce",
+      "mixed vegetables",
+      "grocery",
+      "produce section",
+    ];
   }
   return ["household items", "community sharing", "donation supplies", "household goods"];
 }
@@ -771,9 +782,7 @@ export async function searchListingReference(
       );
     }
     const categoryPool = categoryQueries(input.postType);
-    const queries = proposed.categoryOnly
-      ? categoryPool
-      : [proposed.query.trim()];
+    const queries = proposed.categoryOnly ? categoryPool : [proposed.query.trim()];
     if (
       !proposed.categoryOnly && typeof proposed.fallbackQuery === "string" &&
       proposed.fallbackQuery.trim().length >= 2 &&
@@ -785,10 +794,8 @@ export async function searchListingReference(
     // Category-only rows rotate two pool queries per license pass; subject
     // rows keep both passes on the model's query (+ fallback).
     const attempts = [false, true].flatMap((includePublicDomain, pass) =>
-      (proposed.categoryOnly
-        ? categoryPool.slice(pass * 2, pass * 2 + 2)
-        : queries.slice(0, 2)
-      ).map((query) => ({ query, includePublicDomain }))
+      (proposed.categoryOnly ? categoryPool.slice(pass * 2, pass * 2 + 2) : queries.slice(0, 2))
+        .map((query) => ({ query, includePublicDomain }))
     );
     for (const { query, includePublicDomain } of attempts) {
       const found = await searchCommons(
