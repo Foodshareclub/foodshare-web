@@ -2,7 +2,6 @@
  * Route handler functions for the Geocoding API.
  *
  * Contains handlers for:
- * - Signup location (IP geolocation webhook)
  * - Address geocoding (profile coordinate update)
  * - Post geocoding (single, batch, stats, cleanup)
  * - Geocode-only (no DB update)
@@ -26,163 +25,16 @@ import {
   delay,
   errorResponse,
   geocodeOnlySchema,
-  getLocationFromIP,
-  ipApiCircuitBreaker,
   jsonResponse,
   processQueueItem,
   type ProcessResult,
   type QueueItem,
   type QueueStats,
   SERVICE,
-  SIGNUP_LOCATION_CONFIG,
   singlePostSchema,
   updateAddressSchema,
-  verifySignupWebhook,
   VERSION,
 } from "./geocoding.ts";
-
-// =============================================================================
-// Signup Location: Handler
-// =============================================================================
-
-async function handleSignupLocation(
-  req: Request,
-  corsHeaders: Record<string, string>,
-  requestId: string,
-): Promise<Response> {
-  const startTime = Date.now();
-
-  // Health sub-check for GET
-  if (req.method === "GET") {
-    return new Response(
-      JSON.stringify({
-        status: "healthy",
-        feature: "signup-location",
-        enabled: SIGNUP_LOCATION_CONFIG.enabled,
-        hookSecretConfigured: !!SIGNUP_LOCATION_CONFIG.hookSecret,
-        circuitBreaker: ipApiCircuitBreaker.state,
-      }),
-      {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      },
-    );
-  }
-
-  logger.info("Signup location hook invoked", { requestId });
-
-  if (!SIGNUP_LOCATION_CONFIG.enabled) {
-    logger.info("Signup location hook disabled", { requestId });
-    return new Response(JSON.stringify({}), {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-
-  try {
-    const rawPayload = await req.text();
-    const headers = Object.fromEntries(req.headers);
-
-    const verification = verifySignupWebhook(rawPayload, headers, requestId);
-
-    if (!verification.success) {
-      if (!verification.shouldAllowSignup) {
-        logger.error("Signup blocked by webhook verification", {
-          requestId,
-          error: verification.error,
-          durationMs: Date.now() - startTime,
-        });
-        return new Response(
-          JSON.stringify(
-            {
-              error: { message: "Webhook verification failed", http_code: 401 },
-            },
-          ),
-          {
-            status: 401,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          },
-        );
-      }
-
-      logger.info(
-        "Signup allowed despite verification failure (graceful degradation)",
-        {
-          requestId,
-          durationMs: Date.now() - startTime,
-        },
-      );
-      return new Response(JSON.stringify({}), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const event = verification.payload!;
-    const ipAddress = event.metadata?.ip_address;
-
-    if (!ipAddress) {
-      logger.info("Signup location: no IP address in hook payload", {
-        requestId,
-        durationMs: Date.now() - startTime,
-      });
-      return new Response(JSON.stringify({}), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const location = await getLocationFromIP(ipAddress, requestId);
-
-    if (location) {
-      const responseData = {
-        user_metadata: {
-          signup_location: {
-            latitude: location.latitude,
-            longitude: location.longitude,
-            city: location.city,
-            region: location.region,
-            country: location.country,
-            country_code: location.countryCode,
-            source: "ip_geolocation",
-            captured_at: new Date().toISOString(),
-          },
-        },
-      };
-
-      logger.info("Signup location captured", {
-        requestId,
-        country: location.countryCode,
-        durationMs: Date.now() - startTime,
-      });
-
-      return new Response(JSON.stringify(responseData), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    logger.info("Signup location: no location found, allowing signup", {
-      requestId,
-      durationMs: Date.now() - startTime,
-    });
-    return new Response(JSON.stringify({}), {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  } catch (error) {
-    // CRITICAL: Never block signup on unexpected errors
-    logger.error("Signup location hook error — allowing signup", {
-      requestId,
-      error: String(error),
-      durationMs: Date.now() - startTime,
-    });
-    return new Response(JSON.stringify({}), {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-}
 
 // =============================================================================
 // Address Handler (Profile Geocoding)
@@ -529,7 +381,6 @@ export async function handleGet(ctx: HandlerContext): Promise<Response> {
     SERVICE,
   );
   const corsHeaders = ctx.corsHeaders;
-  const requestId = ctx.ctx.requestId;
 
   // Health check
   if (route.resource === "health" || route.resource === "") {
@@ -545,20 +396,9 @@ export async function handleGet(ctx: HandlerContext): Promise<Response> {
         "post/stats",
         "post/cleanup",
         "geocode",
-        "signup-location",
       ],
       cacheStats: getCacheStats(),
-      signupLocation: {
-        enabled: SIGNUP_LOCATION_CONFIG.enabled,
-        hookSecretConfigured: !!SIGNUP_LOCATION_CONFIG.hookSecret,
-        circuitBreaker: ipApiCircuitBreaker.state,
-      },
     }, ctx);
-  }
-
-  // Signup location health sub-check (GET)
-  if (route.resource === "signup-location") {
-    return handleSignupLocation(ctx.request, corsHeaders, requestId);
   }
 
   // Post stats (GET) -- internal queue operations data.
@@ -579,13 +419,7 @@ export async function handlePost(ctx: HandlerContext): Promise<Response> {
   const corsHeaders = ctx.corsHeaders;
   const requestId = ctx.ctx.requestId;
 
-  // Signup location webhook (Before User Created hook)
-  // Must be before body parsing since the webhook reads raw text
-  if (route.resource === "signup-location") {
-    return handleSignupLocation(ctx.request, corsHeaders, requestId);
-  }
-
-  // Parse body for remaining POST routes (body already parsed by createAPIHandler)
+  // Parse body for POST routes (body already parsed by createAPIHandler)
   const body = ctx.body;
 
   // The mutating routes are service operations: a cron job or an internal

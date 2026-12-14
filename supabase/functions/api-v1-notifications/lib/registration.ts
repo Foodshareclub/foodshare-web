@@ -36,8 +36,7 @@
  * request user agent and nearest proxy IP; the notifier geolocates the IP
  * once and removes the raw values after the message is sent.
  *
- * `signup_location` is optional client metadata. The Before User Created
- * auth hook cannot write user metadata, so no location is invented when
+ * `signup_location` is optional client metadata. No location is invented when
  * neither a stored location nor an IP is available.
  *
  * @module api-v1-notifications/lib/registration

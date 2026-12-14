@@ -3,8 +3,8 @@
  *
  * Contains:
  * - Configuration constants
- * - Type definitions (signup location, queue, schemas)
- * - Signup location: circuit breaker, IP validation, geolocation service, webhook verification
+ * - Type definitions (geolocation, queue, schemas)
+ * - IP geolocation: circuit breaker, IP validation, service
  * - Queue processing logic
  * - Response helpers
  *
@@ -12,7 +12,6 @@
  */
 
 import { z } from "../../_shared/schemas/common.ts";
-import { Webhook } from "standardwebhooks";
 import { logger } from "../../_shared/logger.ts";
 import { type Coordinates, geocodeAddress } from "../../_shared/geocoding.ts";
 // Type-only: `processQueueItem` annotates its client parameter with the
@@ -23,7 +22,7 @@ import { type getSupabaseClient } from "../../_shared/supabase.ts";
 // Configuration
 // =============================================================================
 
-export const VERSION = "1.3.0";
+export const VERSION = "1.3.1";
 export const SERVICE = "api-v1-geocoding";
 
 export const CONFIG = {
@@ -32,7 +31,7 @@ export const CONFIG = {
 };
 
 // =============================================================================
-// Signup Location Configuration (Before User Created webhook)
+// IP Geolocation Configuration (registration notifications)
 // =============================================================================
 
 const DEFAULT_GEO_IP_BASE_URL = "https://ipwho.is";
@@ -55,10 +54,7 @@ function resolveGeoIpBaseUrl(): string {
   }
 }
 
-export const SIGNUP_LOCATION_CONFIG = {
-  hookSecret: Deno.env.get("BEFORE_USER_CREATED_HOOK_SECRET")?.replace("v1,whsec_", "") ||
-    null,
-  enabled: Deno.env.get("GEOLOCATE_USER_ENABLED") !== "false",
+const GEO_IP_CONFIG = {
   timeoutMs: (() => {
     const ms = parseInt(Deno.env.get("GEOLOCATE_TIMEOUT_MS") || "3000", 10);
     return isNaN(ms) ? 3000 : ms;
@@ -67,7 +63,7 @@ export const SIGNUP_LOCATION_CONFIG = {
 };
 
 // =============================================================================
-// Signup Location Types
+// IP Geolocation Types
 // =============================================================================
 
 export interface GeoLocation {
@@ -98,31 +94,8 @@ interface GeoIpResponse {
   message?: string;
 }
 
-export interface HookPayload {
-  metadata: {
-    uuid: string;
-    time: string;
-    name: string;
-    ip_address: string;
-  };
-  user: {
-    id: string;
-    email?: string;
-    phone?: string;
-    app_metadata: Record<string, unknown>;
-    user_metadata: Record<string, unknown>;
-  };
-}
-
-export interface WebhookVerificationResult {
-  success: boolean;
-  payload?: HookPayload;
-  error?: string;
-  shouldAllowSignup: boolean;
-}
-
 // =============================================================================
-// Signup Location Circuit Breaker (geolocation provider)
+// IP Geolocation Circuit Breaker
 // =============================================================================
 
 interface IpApiCircuitBreakerState {
@@ -170,12 +143,12 @@ function recordIpApiFailure(): void {
 }
 
 // =============================================================================
-// Signup Location: IP Validation
+// IP Geolocation: IP Validation
 // =============================================================================
 
 function isPrivateIP(ipAddress: string): boolean {
   // Only accept literal IPv4/IPv6 address forms — reject anything else
-  // (hostnames, path fragments, URL parts) so untrusted webhook metadata
+  // (hostnames, path fragments, URL parts) so untrusted notification metadata
   // can never be interpolated into the outbound request path.
   const isIPv4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(ipAddress);
   const isIPv6 = /^[\da-fA-F:]+$/.test(ipAddress) && ipAddress.includes(":");
@@ -218,7 +191,7 @@ function isPrivateIP(ipAddress: string): boolean {
 }
 
 // =============================================================================
-// Signup Location: Geolocation Service
+// IP Geolocation: Service
 // =============================================================================
 
 export async function getLocationFromIP(
@@ -246,11 +219,11 @@ export async function getLocationFromIP(
     const controller = new AbortController();
     const timeoutId = setTimeout(
       () => controller.abort(),
-      SIGNUP_LOCATION_CONFIG.timeoutMs,
+      GEO_IP_CONFIG.timeoutMs,
     );
 
     const response = await fetch(
-      `${SIGNUP_LOCATION_CONFIG.geoIpBaseUrl}/${ipAddress}`,
+      `${GEO_IP_CONFIG.geoIpBaseUrl}/${ipAddress}`,
       {
         method: "GET",
         headers: { Accept: "application/json" },
@@ -323,56 +296,6 @@ export async function getLocationFromIP(
     });
 
     return null;
-  }
-}
-
-// =============================================================================
-// Signup Location: Webhook Verification
-// =============================================================================
-
-export function verifySignupWebhook(
-  rawPayload: string,
-  headers: Record<string, string>,
-  requestId: string,
-): WebhookVerificationResult {
-  if (!SIGNUP_LOCATION_CONFIG.hookSecret) {
-    logger.warn(
-      "Running without webhook verification — configure BEFORE_USER_CREATED_HOOK_SECRET for production",
-      {
-        requestId,
-      },
-    );
-
-    try {
-      const payload = JSON.parse(rawPayload) as HookPayload;
-      return { success: true, payload, shouldAllowSignup: true };
-    } catch {
-      logger.warn("Signup webhook payload parse error (no secret configured)", {
-        requestId,
-      });
-      return {
-        success: false,
-        error: "Invalid payload format",
-        shouldAllowSignup: true,
-      };
-    }
-  }
-
-  try {
-    const wh = new Webhook(SIGNUP_LOCATION_CONFIG.hookSecret);
-    const payload = wh.verify(rawPayload, headers) as HookPayload;
-    logger.info("Signup webhook verified", { requestId });
-    return { success: true, payload, shouldAllowSignup: true };
-  } catch (error) {
-    const errorMessage = String(error);
-    logger.warn(
-      "Signup webhook verification failed — allowing signup (graceful degradation)",
-      {
-        requestId,
-        error: errorMessage,
-      },
-    );
-    return { success: false, error: errorMessage, shouldAllowSignup: true };
   }
 }
 

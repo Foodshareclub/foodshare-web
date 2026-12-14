@@ -3,11 +3,9 @@
  *
  * These tests pin the gate: an anonymous request must not reach a handler that
  * can move a listing, rewrite a profile's address, or drain the geocode queue.
- * `signup-location` is the one POST route that authenticates differently (a
- * signed webhook), and it is covered by its own tests.
  */
 
-import { assert, assertEquals, assertRejects } from "@std/assert";
+import { assertEquals, assertRejects } from "@std/assert";
 import { AppError, ForbiddenError } from "../_shared/errors.ts";
 import { handleGet, handlePost } from "../api-v1-geocoding/lib/handlers.ts";
 import type { HandlerContext } from "../_shared/api-handler.ts";
@@ -39,9 +37,21 @@ Deno.test("geocoding: an unknown write route keeps its 404", async () => {
   assertEquals((error as AppError).statusCode, 404);
 });
 
-Deno.test("geocoding: the signup hook does not ask for a service credential", async () => {
-  // The hook authenticates with its signed webhook instead. An empty body is
-  // enough here: the point is that the route is not behind the service gate.
-  const response = await handlePost(context("/signup-location", "POST"));
-  assert(response.status !== 403);
+Deno.test("geocoding: the retired signup hook route is gone", async () => {
+  for (const method of ["POST", "GET"] as const) {
+    const call = method === "POST"
+      ? () => handlePost(context("/signup-location", "POST"))
+      : () => handleGet(context("/signup-location", "GET"));
+    const error = await assertRejects(call, AppError);
+    assertEquals((error as AppError).statusCode, 404);
+  }
+});
+
+Deno.test("geocoding: health no longer advertises the retired signup hook", async () => {
+  const response = await handleGet(context("/health", "GET"));
+  assertEquals(response.status, 200);
+  const body = await response.json();
+  assertEquals(body.success, true);
+  assertEquals(body.data.signupLocation, undefined);
+  assertEquals(body.data.endpoints.includes("signup-location"), false);
 });

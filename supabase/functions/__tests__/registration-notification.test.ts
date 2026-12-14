@@ -255,8 +255,8 @@ Deno.test("registration location: stored metadata, coordinates and IP fallback",
     source: "ip_lookup",
   });
 
-  // Web signups run on the Next server, so the hook would record the server
-  // IP. The browser IP captured by the signup action wins there.
+  // Web signups run on the Next server, so the browser IP captured by the
+  // signup action is more accurate than the server IP.
   const webPrecedence = await resolveRegistrationLocation({
     signup_client: { platform: "web", ip: "8.8.8.8" },
     signup_location: { city: "Ashburn", country: "United States" },
@@ -274,8 +274,8 @@ Deno.test("registration location: stored metadata, coordinates and IP fallback",
   assertEquals(webPrecedence?.label, "Mountain View, California, United States");
   assertEquals(webPrecedence?.source, "ip_lookup");
 
-  // Native clients call Supabase directly, so the hook's resolved location is
-  // already the right one and is used without another lookup.
+  // Native clients can send their own signup_location; it is used without
+  // another lookup.
   const nativePrecedence = await resolveRegistrationLocation({
     signup_client: { platform: "ios", ip: "8.8.8.8" },
     signup_location: { city: "Berlin", country: "Germany" },

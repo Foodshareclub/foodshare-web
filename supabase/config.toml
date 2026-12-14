@@ -190,8 +190,6 @@ verify_jwt = false
 # - GET /post/stats - Queue statistics
 # - POST /post/cleanup - Cleanup old queue entries
 # - POST /geocode - Geocode address (no DB update)
-# - POST /signup-location - Before User Created webhook (IP geolocation)
-# - GET /signup-location - Signup location health sub-check
 # - GET/POST /map/preferences - Map preferences per user/platform
 # - POST /map/analytics - Track map interactions
 # - GET /map/analytics - Detect map hotspots

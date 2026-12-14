@@ -40,10 +40,9 @@ notifier labels that device as inferred from the signup request. Client-supplied
 metadata always wins, and Telegram bot signups are left alone and keep the
 explicit bot marker.
 
-The Before User Created auth hook cannot write user metadata. `signup_location`
-is optional client metadata only; when it is absent, the captured IP is looked
-up once. Web signups send the browser IP; native signups get the gateway's
-nearest proxy IP. Coordinates are rounded to two decimals (~1 km). When no
+`signup_location` is optional client metadata. When it is absent, the captured
+IP is looked up once. Web signups send the browser IP; native signups get the
+gateway's nearest proxy IP. Coordinates are rounded to two decimals (~1 km). When no
 device or IP is available, the message says `Unknown device (not reported)`
 and `approximate location unavailable` rather than omitting the fields. The
 geolocation lookup is bounded at 2.5 seconds so a slow provider cannot hold the
