@@ -1,4 +1,27 @@
 {
+  "Appeals":   {
+    "meta_title": "Appeal a moderation decision",
+    "meta_description": "Every FoodShare enforcement decision can be challenged — file an appeal and a moderator who did not make the original decision reviews it.",
+    "title": "Appeal a decision",
+    "intro": "Every moderation action — content removal, suspension, account closure — can be appealed. A moderator who did not make the original decision reviews your appeal, and you get a written answer, target within 7 days.",
+    "field_action": "What are you appealing?",
+    "action_removal": "Content was removed",
+    "action_hidden": "Content was hidden",
+    "action_suspension": "Account suspension",
+    "action_closure": "Account closure",
+    "action_other": "Other",
+    "field_reference": "Reference (optional)",
+    "reference_hint": "The notification or message ID of the decision, if you have one.",
+    "field_email": "Contact email",
+    "email_hint": "Where we will send the decision. Required if you are not signed in.",
+    "field_message": "Your appeal",
+    "message_hint": "What happened, which rule you think was misapplied, and what you would like to happen. At least 10 characters.",
+    "submit": "Submit appeal",
+    "submitting": "Submitting…",
+    "success_title": "Appeal received",
+    "success_body": "A moderator will review your appeal and reply to your contact email with the decision. Keep the reference below for follow-up.",
+    "privacy_note": "Your appeal is reviewed privately by moderators and is not published. We keep it only as long as the decision record requires."
+  },
   "reference_photo_disclaimer": "Reference photo — not the actual item",
   "cover_source_wikimedia": "Source: Wikimedia Commons",
   "search_filters": {
@@ -1032,8 +1055,8 @@
     "s6_title": "For moderators",
     "s6_body": "Decide against the published guidelines, not against the person. Record the rule cited and the evidence category for every action — decisions you can't explain in one sentence don't ship. Escalate ambiguity upward rather than improvising precedent, and remember your own decisions are appealable too.",
     "s7_title": "Transparency",
-    "s7_body": "Periodically (target: quarterly), we publish a short summary: reports received, actions taken by type, appeals filed and overturned, and data requests handled."
-  },
+    "s7_body": "Periodically (target: quarterly), we publish a short summary: reports received, actions taken by type, appeals filed and overturned, and data requests handled.",
+    "s5_appeal_link": "File an appeal if you think a decision was wrong."},
   "Home": {
     "meta_title": "FoodShare — Community Food Sharing",
     "meta_description": "Join our mission to reduce food waste and fight hunger. Share food with your community.",

@@ -1,4 +1,27 @@
 {
+  "Appeals":   {
+    "meta_title": "Ricorrere a una decisione di moderazione",
+    "meta_description": "Ogni decisione FoodShare può essere contestata — presenta un ricorso, esaminato da un moderatore che non ha preso la decisione originale.",
+    "title": "Contestare una decisione",
+    "intro": "Ogni azione di moderazione — rimozione dei contenuti, sospensione, chiusura dell'account — può essere contestata. Un moderatore che non ha preso la decisione originale esamina il tuo ricorso e risponde per iscritto; obiettivo: 7 giorni.",
+    "field_action": "Cosa contesti?",
+    "action_removal": "Il contenuto è stato rimosso",
+    "action_hidden": "Il contenuto è stato nascosto",
+    "action_suspension": "Sospensione dell'account",
+    "action_closure": "Chiusura dell'account",
+    "action_other": "Altro",
+    "field_reference": "Riferimento (facoltativo)",
+    "reference_hint": "L'ID della notifica o del messaggio della decisione, se lo hai.",
+    "field_email": "E-mail di contatto",
+    "email_hint": "Dove invieremo la decisione. Obbligatorio se non hai eseguito l'accesso.",
+    "field_message": "Il tuo ricorso",
+    "message_hint": "Cos'è successo, quale regola secondo te è stata applicata male e cosa vorresti. Almeno 10 caratteri.",
+    "submit": "Invia ricorso",
+    "submitting": "Invio…",
+    "success_title": "Ricorso ricevuto",
+    "success_body": "Un moderatore esaminerà il tuo ricorso e risponderà via e-mail con la decisione. Conserva il riferimento qui sotto per il follow-up.",
+    "privacy_note": "Il tuo ricorso è esaminato privatamente dai moderatori e non viene pubblicato. Lo conserviamo solo per il tempo necessario al registro della decisione."
+  },
   "reference_photo_disclaimer": "Foto di riferimento — non dell’articolo reale",
   "search_filters": {
     "any_distance": "Qualsiasi distanza",
@@ -872,6 +895,6 @@
     "s6_title": "Per i moderatori",
     "s6_body": "Decidi in base alle linee guida pubblicate, non contro la persona. Registra la regola citata e la categoria di prova per ogni azione: le decisioni che non riesci a spiegare in una frase non si applicano. Escala le ambiguità invece di improvvisare precedenti, e ricorda che anche le tue decisioni sono contestabili.",
     "s7_title": "Trasparenza",
-    "s7_body": "Periodicamente (obiettivo: trimestrale), pubblichiamo un breve riepilogo: segnalazioni ricevute, azioni intraprese per tipo, ricorsi presentati e ribaltati, e richieste di dati gestite."
-  }
+    "s7_body": "Periodicamente (obiettivo: trimestrale), pubblichiamo un breve riepilogo: segnalazioni ricevute, azioni intraprese per tipo, ricorsi presentati e ribaltati, e richieste di dati gestite.",
+    "s5_appeal_link": "Invia un ricorso se ritieni che una decisione sia errata."}
 }

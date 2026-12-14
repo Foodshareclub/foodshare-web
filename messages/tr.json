@@ -1,4 +1,27 @@
 {
+  "Appeals":   {
+    "meta_title": "Bir moderasyon kararına itiraz",
+    "meta_description": "Her FoodShare uygulaması itiraz edilebilir — bir itiraz gönderin, asıl kararı vermeyen bir moderatör incelesin.",
+    "title": "Bir karara itiraz et",
+    "intro": "Her moderasyon işlemi — içerik kaldırma, askıya alma, hesap kapatma — itiraz edilebilir. Asıl kararı vermeyen bir moderatör itirazınızı inceler ve yazılı yanıt verir; hedef: 7 gün.",
+    "field_action": "Neye itiraz ediyorsunuz?",
+    "action_removal": "İçerik kaldırıldı",
+    "action_hidden": "İçerik gizlendi",
+    "action_suspension": "Hesap askıya alma",
+    "action_closure": "Hesap kapatma",
+    "action_other": "Diğer",
+    "field_reference": "Referans (isteğe bağlı)",
+    "reference_hint": "Varsa, kararın bildirim veya mesaj kimliği.",
+    "field_email": "İletişim e-postası",
+    "email_hint": "Kararı göndereceğimiz adres. Oturum açmadıysanız zorunludur.",
+    "field_message": "İtirazınız",
+    "message_hint": "Ne olduğunu, hangi kuralın yanlış uygulandığını ve ne istediğinizi anlatın. En az 10 karakter.",
+    "submit": "İtirazı gönder",
+    "submitting": "Gönderiliyor…",
+    "success_title": "İtiraz alındı",
+    "success_body": "Bir moderatör itirazınızı inceleyecek ve kararı e-posta ile yanıtlayacak. Takip için aşağıdaki referansı saklayın.",
+    "privacy_note": "İtirazınız moderatörler tarafından gizli incelenir ve yayınlanmaz. Yalnızca karar kaydı gerektiği kadar saklanır."
+  },
   "reference_photo_disclaimer": "Temsili fotoğraf — gerçek ürünün fotoğrafı değildir",
   "search_filters": {
     "any_distance": "Her mesafe",
@@ -872,6 +895,6 @@
     "s6_title": "Moderatörler İçin",
     "s6_body": "Kişiye değil, yayımlanmış kurallara göre karar verin. Her işlem için atıf yapılan kuralı ve kanıt kategorisini kaydedin — tek cümleyle açıklayamadığınız kararlar uygulanmaz. Belirsizliği yukarı taşıyın, özgün emsaller uydurmak yerine, ve kendi kararlarınızın da itiraz edilebilir olduğunu hatırlayın.",
     "s7_title": "Şeffaflık",
-    "s7_body": "Periyodik olarak (hedef: üç aylık) kısa bir özet yayımlarız: alınan şikâyetler, türlerine göre uygulanan işlemler, yapılan itirazlar ve geri çevrilenler, işlenen veri talepleri."
-  }
+    "s7_body": "Periyodik olarak (hedef: üç aylık) kısa bir özet yayımlarız: alınan şikâyetler, türlerine göre uygulanan işlemler, yapılan itirazlar ve geri çevrilenler, işlenen veri talepleri.",
+    "s5_appeal_link": "Bir kararın yanlış olduğunu düşünüyorsanız itiraz edin."}
 }

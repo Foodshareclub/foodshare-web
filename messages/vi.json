@@ -1,4 +1,27 @@
 {
+  "Appeals":   {
+    "meta_title": "Khiếu nại quyết định kiểm duyệt",
+    "meta_description": "Mọi quyết định thực thi của FoodShare đều có thể phản đối — gửi khiếu nại, một điều phối viên không ra quyết định gốc sẽ xem xét.",
+    "title": "Phản đối một quyết định",
+    "intro": "Mọi hành động kiểm duyệt — xóa nội dung, tạm khóa, đóng tài khoản — đều có thể phản đối. Một điều phối viên không ra quyết định gốc sẽ xem xét khiếu nại của bạn và trả lời bằng văn bản; mục tiêu: 7 ngày.",
+    "field_action": "Bạn phản đối điều gì?",
+    "action_removal": "Nội dung đã bị xóa",
+    "action_hidden": "Nội dung đã bị ẩn",
+    "action_suspension": "Tạm khóa tài khoản",
+    "action_closure": "Đóng tài khoản",
+    "action_other": "Khác",
+    "field_reference": "Tham chiếu (tùy chọn)",
+    "reference_hint": "ID thông báo hoặc tin nhắn của quyết định, nếu bạn có.",
+    "field_email": "Email liên hệ",
+    "email_hint": "Nơi chúng tôi gửi quyết định. Bắt buộc nếu bạn chưa đăng nhập.",
+    "field_message": "Khiếu nại của bạn",
+    "message_hint": "Chuyện gì đã xảy ra, quy tắc nào bạn cho là bị áp dụng sai, và bạn muốn gì. Ít nhất 10 ký tự.",
+    "submit": "Gửi khiếu nại",
+    "submitting": "Đang gửi…",
+    "success_title": "Đã nhận khiếu nại",
+    "success_body": "Một điều phối viên sẽ xem xét khiếu nại của bạn và trả lời qua email với quyết định. Giữ tham chiếu bên dưới để theo dõi.",
+    "privacy_note": "Khiếu nại của bạn được điều phối viên xem xét riêng tư và không công khai. Chúng tôi chỉ lưu trong thời gian hồ sơ quyết định yêu cầu."
+  },
   "reference_photo_disclaimer": "Ảnh minh họa — không phải vật phẩm thực tế",
   "search_filters": {
     "any_distance": "Mọi khoảng cách",
@@ -970,6 +993,6 @@
     "s6_title": "Dành cho người kiểm duyệt",
     "s6_body": "Hãy quyết định dựa trên các quy tắc đã công bố, không dựa trên con người. Hãy ghi lại quy tắc được trích dẫn và loại bằng chứng cho mọi hành động — quyết định mà bạn không thể giải thích trong một câu thì không được áp dụng. Hãy chuyển vấn đề mơ hồ lên cấp trên thay vì tự tạo tiền lệ, và nhớ rằng quyết định của chính bạn cũng có thể bị khiếu nại.",
     "s7_title": "Minh bạch",
-    "s7_body": "Định kỳ (mục tiêu: hàng quý), chúng tôi công bố một bản tóm tắt ngắn: số báo cáo nhận được, các hành động đã thực hiện theo loại, số khiếu nại đã nộp và bị đảo ngược, cùng các yêu cầu dữ liệu đã xử lý."
-  }
+    "s7_body": "Định kỳ (mục tiêu: hàng quý), chúng tôi công bố một bản tóm tắt ngắn: số báo cáo nhận được, các hành động đã thực hiện theo loại, số khiếu nại đã nộp và bị đảo ngược, cùng các yêu cầu dữ liệu đã xử lý.",
+    "s5_appeal_link": "Gửi khiếu nại nếu bạn cho rằng một quyết định đã sai."}
 }

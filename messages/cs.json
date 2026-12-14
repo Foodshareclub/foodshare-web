@@ -1,4 +1,27 @@
 {
+  "Appeals":   {
+    "meta_title": "Odvolání proti rozhodnutí moderace",
+    "meta_description": "Každé rozhodnutí FoodShare lze zpochybnit — odešlete odvolání, které posoudí moderátor, který nevydal původní rozhodnutí.",
+    "title": "Odvolat rozhodnutí",
+    "intro": "Každá akce moderace — odstranění obsahu, pozastavení, uzavření účtu — lze napadnout. Odvolání posoudí moderátor, který nevydal původní rozhodnutí, a odpoví písemně; cíl: 7 dní.",
+    "field_action": "Co napadáte?",
+    "action_removal": "Obsah byl odstraněn",
+    "action_hidden": "Obsah byl skryt",
+    "action_suspension": "Pozastavení účtu",
+    "action_closure": "Uzavření účtu",
+    "action_other": "Jiné",
+    "field_reference": "Reference (volitelné)",
+    "reference_hint": "ID oznámení nebo zprávy s rozhodnutím, pokud je máte.",
+    "field_email": "Kontaktní e-mail",
+    "email_hint": "Kam pošleme rozhodnutí. Povinné, pokud nejste přihlášeni.",
+    "field_message": "Vaše odvolání",
+    "message_hint": "Co se stalo, které pravidlo podle vás bylo špatně použito a co chcete. Aspoň 10 znaků.",
+    "submit": "Odeslat odvolání",
+    "submitting": "Odesílání…",
+    "success_title": "Odvolání přijato",
+    "success_body": "Moderátor posoudí vaše odvolání a odpoví e-mailem s rozhodnutím. Uschovejte níže uvedenou referenci pro navazování.",
+    "privacy_note": "Vaše odvolání posuzují moderátoři důvěrně a nezveřejňuje se. Uchováváme jej pouze po dobu, kterou vyžaduje záznam o rozhodnutí."
+  },
   "reference_photo_disclaimer": "Ilustrační fotografie — nikoli skutečný předmět",
   "search_filters": {
     "any_distance": "Libovolná vzdálenost",
@@ -1074,6 +1097,6 @@
     "s6_title": "Pro moderátory",
     "s6_body": "Rozhodujte podle zveřejněných pravidel, ne proti osobě. Zaznamenávejte citované pravidlo a kategorii důkazů u každého kroku — rozhodnutí, které nedokážete vysvětlit jednou větou, se neprovedou. V případě nejednoznačnosti eskalujte vyšším úrovním namísto improvizování precedensů a pamatujte, že vaše vlastní rozhodnutí lze také napadnout.",
     "s7_title": "Transparentnost",
-    "s7_body": "Pravidelně (cíl: čtvrtletně) zveřejňujeme krátké shrnutí: obdržená nahlášení, přijaté kroky podle typu, podaná odvolání a zrušená rozhodnutí a vyřízené žádosti o data."
-  }
+    "s7_body": "Pravidelně (cíl: čtvrtletně) zveřejňujeme krátké shrnutí: obdržená nahlášení, přijaté kroky podle typu, podaná odvolání a zrušená rozhodnutí a vyřízené žádosti o data.",
+    "s5_appeal_link": "Podějte odvolání, pokud si myslíte, že rozhodnutí bylo nesprávné."}
 }

@@ -1,4 +1,27 @@
 {
+  "Appeals":   {
+    "meta_title": "Contester une décision de modération",
+    "meta_description": "Chaque décision FoodShare peut être contestée — déposez un recours, examiné par un modérateur qui n'a pas pris la décision initiale.",
+    "title": "Contester une décision",
+    "intro": "Toute action de modération — retrait de contenu, suspension, fermeture de compte — peut être contestée. Un modérateur qui n'a pas pris la décision initiale examine votre recours, avec une réponse écrite ; objectif : 7 jours.",
+    "field_action": "Que contestez-vous ?",
+    "action_removal": "Le contenu a été supprimé",
+    "action_hidden": "Le contenu a été masqué",
+    "action_suspension": "Suspension du compte",
+    "action_closure": "Fermeture du compte",
+    "action_other": "Autre",
+    "field_reference": "Référence (facultatif)",
+    "reference_hint": "L'identifiant de la notification ou du message de la décision, si vous en avez un.",
+    "field_email": "E-mail de contact",
+    "email_hint": "Où envoyer la décision. Requis si vous n'êtes pas connecté.",
+    "field_message": "Votre recours",
+    "message_hint": "Ce qui s'est passé, la règle qui aurait été mal appliquée, et ce que vous souhaitez. Au moins 10 caractères.",
+    "submit": "Envoyer le recours",
+    "submitting": "Envoi…",
+    "success_title": "Recours reçu",
+    "success_body": "Un modérateur examinera votre recours et répondra à votre adresse e-mail avec la décision. Conservez la référence ci-dessous pour le suivi.",
+    "privacy_note": "Votre recours est examiné en privé par les modérateurs et n'est pas publié. Nous le conservons uniquement le temps nécessaire au registre de la décision."
+  },
   "reference_photo_disclaimer": "Photo illustrative — pas celle de l’article proposé",
   "search_filters": {
     "any_distance": "Toute distance",
@@ -1074,6 +1097,6 @@
     "s6_title": "Pour les modérateurs",
     "s6_body": "Décidez au regard des règles publiées, pas contre la personne. Enregistrez la règle citée et la catégorie de preuve pour chaque action : les décisions que vous ne pouvez pas expliquer en une phrase ne s'appliquent pas. Remontez les ambiguïtés plutôt que d'inventer des précédents, et rappelez-vous que vos propres décisions sont également contestables.",
     "s7_title": "Transparence",
-    "s7_body": "Périodiquement (objectif : trimestriel), nous publions un bref résumé : signalements reçus, actions menées par type, recours déposés et décisions infirmées, et demandes de données traitées."
-  }
+    "s7_body": "Périodiquement (objectif : trimestriel), nous publions un bref résumé : signalements reçus, actions menées par type, recours déposés et décisions infirmées, et demandes de données traitées.",
+    "s5_appeal_link": "Déposez un recours si vous pensez qu'une décision est erronée."}
 }

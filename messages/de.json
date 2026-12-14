@@ -1,4 +1,27 @@
 {
+  "Appeals":   {
+    "meta_title": "Einspruch gegen eine Moderationsentscheidung",
+    "meta_description": "Jede FoodShare-Maßnahme lässt sich anfechten — reichen Sie einen Einspruch ein; ihn prüft eine Moderatorin oder ein Moderator, der nicht über die ursprüngliche Entscheidung befunden hat.",
+    "title": "Gegen eine Entscheidung Einspruch einlegen",
+    "intro": "Jede Moderationsmaßnahme — Inhaltslöschung, Sperrung, Kontolöschung — kann angefochten werden. Eine Moderatorin oder ein Moderator, der nicht über die ursprüngliche Entscheidung befunden hat, prüft Ihren Einspruch; Sie erhalten eine schriftliche Antwort, Ziel: innerhalb von 7 Tagen.",
+    "field_action": "Wogegen legen Sie Einspruch ein?",
+    "action_removal": "Inhalt wurde entfernt",
+    "action_hidden": "Inhalt wurde ausgeblendet",
+    "action_suspension": "Kontosperrung",
+    "action_closure": "Kontolöschung",
+    "action_other": "Sonstiges",
+    "field_reference": "Referenz (optional)",
+    "reference_hint": "Die Mitteilungs- oder Nachrichten-ID der Entscheidung, falls vorhanden.",
+    "field_email": "Kontakt-E-Mail",
+    "email_hint": "Wohin wir die Entscheidung senden. Erforderlich, wenn Sie nicht angemeldet sind.",
+    "field_message": "Ihr Einspruch",
+    "message_hint": "Was passiert ist, welche Regel Sie für falsch angewandt halten, und was Sie sich wünschen. Mindestens 10 Zeichen.",
+    "submit": "Einspruch einreichen",
+    "submitting": "Wird eingereicht…",
+    "success_title": "Einspruch eingegangen",
+    "success_body": "Eine Moderatorin oder ein Moderator prüft Ihren Einspruch und antwortet per E-Mail. Bewahren Sie die Referenz unten für Rückfragen auf.",
+    "privacy_note": "Ihr Einspruch wird vertraulich geprüft und nicht veröffentlicht. Wir bewahren ihn nur so lange auf, wie es der Entscheidungsdatensatz erfordert."
+  },
   "reference_photo_disclaimer": "Beispielfoto — nicht der tatsächliche Artikel",
   "search_filters": {
     "any_distance": "Beliebige Entfernung",
@@ -896,6 +919,6 @@
     "s6_title": "Für Moderator:innen",
     "s6_body": "Entscheiden Sie anhand der veröffentlichten Richtlinien, nicht gegen die Person. Halten Sie die zitierte Regel und die Beweiskategorie für jede Maßnahme fest — Entscheidungen, die Sie in einem Satz nicht erklären können, werden nicht umgesetzt. Eskalieren Sie Ungewissheit nach oben, statt Präzedenzfälle zu improvisieren, und denken Sie daran, dass auch Ihre eigenen Entscheidungen anfechtbar sind.",
     "s7_title": "Transparenz",
-    "s7_body": "In regelmäßigen Abständen (Ziel: vierteljährlich) veröffentlichen wir eine kurze Zusammenfassung: eingegangene Meldungen, ergriffene Maßnahmen nach Art, eingereichte Einsprüche und aufgehobene Entscheidungen sowie bearbeitete Datenanfragen."
-  }
+    "s7_body": "In regelmäßigen Abständen (Ziel: vierteljährlich) veröffentlichen wir eine kurze Zusammenfassung: eingegangene Meldungen, ergriffene Maßnahmen nach Art, eingereichte Einsprüche und aufgehobene Entscheidungen sowie bearbeitete Datenanfragen.",
+    "s5_appeal_link": "Einreichen Sie einen Einspruch, wenn Sie eine Entscheidung für falsch halten."}
 }

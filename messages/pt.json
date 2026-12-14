@@ -1,4 +1,27 @@
 {
+  "Appeals":   {
+    "meta_title": "Recorrer de uma decisão de moderação",
+    "meta_description": "Toda decisão da FoodShare pode ser contestada — envie um recurso, analisado por um moderador que não tomou a decisão original.",
+    "title": "Contestar uma decisão",
+    "intro": "Toda ação de moderação — remoção de conteúdo, suspensão, encerramento de conta — pode ser contestada. Um moderador que não tomou a decisão original analisa seu recurso e responde por escrito; meta: 7 dias.",
+    "field_action": "O que você contesta?",
+    "action_removal": "O conteúdo foi removido",
+    "action_hidden": "O conteúdo foi ocultado",
+    "action_suspension": "Suspensão da conta",
+    "action_closure": "Encerramento da conta",
+    "action_other": "Outro",
+    "field_reference": "Referência (opcional)",
+    "reference_hint": "O ID da notificação ou mensagem da decisão, se você tiver.",
+    "field_email": "E-mail de contato",
+    "email_hint": "Para onde enviaremos a decisão. Obrigatório se você não estiver conectado.",
+    "field_message": "Seu recurso",
+    "message_hint": "O que aconteceu, qual regra foi aplicada incorretamente e o que você gostaria. Pelo menos 10 caracteres.",
+    "submit": "Enviar recurso",
+    "submitting": "Enviando…",
+    "success_title": "Recurso recebido",
+    "success_body": "Um moderador analisará seu recurso e responderá ao seu e-mail com a decisão. Guarde a referência abaixo para acompanhamento.",
+    "privacy_note": "Seu recurso é analisado em sigilo pelos moderadores e não é publicado. Conservamos apenas pelo tempo necessário ao registro da decisão."
+  },
   "reference_photo_disclaimer": "Foto de referência — não é o artigo real",
   "search_filters": {
     "any_distance": "Qualquer distância",
@@ -871,6 +894,6 @@
     "s6_title": "Para os moderadores",
     "s6_body": "Decida com base nas diretrizes publicadas, não contra a pessoa. Registre a regra citada e a categoria de evidência de cada ação: decisões que você não consegue explicar em uma frase não valem. Escale ambiguidades em vez de improvisar precedentes, e lembre que suas próprias decisões também podem ser contestadas.",
     "s7_title": "Transparência",
-    "s7_body": "Periodicamente (meta: trimestral), publicamos um breve resumo: denúncias recebidas, ações realizadas por tipo, recursos apresentados e revertidos, e solicitações de dados atendidas."
-  }
+    "s7_body": "Periodicamente (meta: trimestral), publicamos um breve resumo: denúncias recebidas, ações realizadas por tipo, recursos apresentados e revertidos, e solicitações de dados atendidas.",
+    "s5_appeal_link": "Envie um recurso se você acha que uma decisão foi incorreta."}
 }

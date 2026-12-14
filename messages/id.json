@@ -1,4 +1,27 @@
 {
+  "Appeals":   {
+    "meta_title": "Memohon keputusan moderasi",
+    "meta_description": "Setiap tindakan FoodShare dapat ditantang — ajukan banding, ditinjau moderator yang tidak membuat keputusan awal.",
+    "title": "Menantang keputusan",
+    "intro": "Setiap tindakan moderasi — penghapusan konten, penangguhan, penutupan akun — dapat ditantang. Moderator yang tidak membuat keputusan awal meninjau banding Anda dan menjawab tertulis; target: 7 hari.",
+    "field_action": "Apa yang Anda tantang?",
+    "action_removal": "Konten dihapus",
+    "action_hidden": "Konten disembunyikan",
+    "action_suspension": "Akun ditangguhkan",
+    "action_closure": "Akun ditutup",
+    "action_other": "Lainnya",
+    "field_reference": "Referensi (opsional)",
+    "reference_hint": "ID pemberitahuan atau pesan keputusan, jika ada.",
+    "field_email": "Email kontak",
+    "email_hint": "Tempat kami mengirim keputusan. Wajib jika Anda tidak masuk.",
+    "field_message": "Banding Anda",
+    "message_hint": "Apa yang terjadi, aturan mana menurut Anda salah diterapkan, dan apa yang Anda harapkan. Minimal 10 karakter.",
+    "submit": "Kirim banding",
+    "submitting": "Mengirim…",
+    "success_title": "Banding diterima",
+    "success_body": "Moderator akan meninjau banding Anda dan membalas email dengan keputusan. Simpan referensi di bawah untuk tindak lanjut.",
+    "privacy_note": "Banding Anda ditinjau secara pribadi oleh moderator dan tidak dipublikasikan. Kami menyimpannya hanya selama catatan keputusan memerlukan."
+  },
   "reference_photo_disclaimer": "Foto referensi — bukan barang sebenarnya",
   "search_filters": {
     "any_distance": "Jarak berapa pun",
@@ -970,6 +993,6 @@
     "s6_title": "Untuk moderator",
     "s6_body": "Putuskan berdasarkan pedoman yang dipublikasikan, bukan terhadap orangnya. Catat aturan yang dikutip dan kategori bukti untuk setiap tindakan: keputusan yang tidak bisa Anda jelaskan dalam satu kalimat tidak berlaku. Eskalasi ketidakjelasan ke atas, jangan improvisasi preseden, dan ingat bahwa keputusan Anda sendiri juga dapat digugat.",
     "s7_title": "Transparansi",
-    "s7_body": "Secara berkala (target: triwulanan), kami mempublikasikan ringkasan singkat: laporan yang diterima, tindakan yang diambil per jenis, banding yang diajukan dan dikabulkan, serta permintaan data yang ditangani."
-  }
+    "s7_body": "Secara berkala (target: triwulanan), kami mempublikasikan ringkasan singkat: laporan yang diterima, tindakan yang diambil per jenis, banding yang diajukan dan dikabulkan, serta permintaan data yang ditangani.",
+    "s5_appeal_link": "Ajukan banding jika Anda menganggap sebuah keputusan keliru."}
 }

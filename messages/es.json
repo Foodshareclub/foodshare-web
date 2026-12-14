@@ -1,4 +1,27 @@
 {
+  "Appeals":   {
+    "meta_title": "Apelar una decisión de moderación",
+    "meta_description": "Toda decisión de FoodShare puede impugnarse — presenta una apelación que revisará un moderador que no tomó la decisión original.",
+    "title": "Apelar una decisión",
+    "intro": "Toda acción de moderación — eliminación de contenido, suspensión, cierre de cuenta — puede apelarse. Un moderador que no tomó la decisión original revisa tu apelación y responde por escrito; objetivo: 7 días.",
+    "field_action": "¿Qué apelas?",
+    "action_removal": "Se eliminó el contenido",
+    "action_hidden": "Se ocultó el contenido",
+    "action_suspension": "Suspensión de la cuenta",
+    "action_closure": "Cierre de la cuenta",
+    "action_other": "Otro",
+    "field_reference": "Referencia (opcional)",
+    "reference_hint": "El ID de la notificación o mensaje de la decisión, si lo tienes.",
+    "field_email": "Correo de contacto",
+    "email_hint": "Dónde enviaremos la decisión. Obligatorio si no has iniciado sesión.",
+    "field_message": "Tu apelación",
+    "message_hint": "Qué pasó, qué regla crees que se aplicó mal y qué te gustaría que pasara. Al menos 10 caracteres.",
+    "submit": "Enviar apelación",
+    "submitting": "Enviando…",
+    "success_title": "Apelación recibida",
+    "success_body": "Un moderador revisará tu apelación y responderá a tu correo con la decisión. Guarda la referencia de abajo para el seguimiento.",
+    "privacy_note": "Tu apelación la revisan moderadores en privado y no se publica. La conservamos solo el tiempo necesario para el registro de la decisión."
+  },
   "reference_photo_disclaimer": "Foto de referencia — no es el artículo real",
   "search_filters": {
     "any_distance": "Cualquier distancia",
@@ -896,6 +919,6 @@
     "s6_title": "Para los moderadores",
     "s6_body": "Decide según las normas publicadas, no contra la persona. Registra la regla citada y la categoría de evidencia de cada acción: las decisiones que no puedes explicar en una frase no se aplican. Escala las ambigüedades en lugar de improvisar precedentes, y recuerda que tus propias decisiones también se pueden apelar.",
     "s7_title": "Transparencia",
-    "s7_body": "Periódicamente (objetivo: trimestral), publicamos un breve resumen: reportes recibidos, acciones realizadas por tipo, apelaciones presentadas y revocadas, y solicitudes de datos atendidas."
-  }
+    "s7_body": "Periódicamente (objetivo: trimestral), publicamos un breve resumen: reportes recibidos, acciones realizadas por tipo, apelaciones presentadas y revocadas, y solicitudes de datos atendidas.",
+    "s5_appeal_link": "Presenta una apelación si crees que una decisión fue errónea."}
 }

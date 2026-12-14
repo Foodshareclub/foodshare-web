@@ -1,4 +1,27 @@
 {
+  "Appeals":   {
+    "meta_title": "Een moderatiebeslissing aanvechten",
+    "meta_description": "Elke FoodShare-maatregel kan worden aangevochten — dien een beroep in, beoordeeld door een moderator die de oorspronkelijke beslissing niet nam.",
+    "title": "Een beslissing aanvechten",
+    "intro": "Elke moderatieactie — contentverwijdering, opschorting, accountsluiting — kan worden aangevochten. Een moderator die de oorspronkelijke beslissing niet nam, beoordeelt je beroep en geeft een schriftelijk antwoord; streeftermijn: 7 dagen.",
+    "field_action": "Wat vecht je aan?",
+    "action_removal": "Content is verwijderd",
+    "action_hidden": "Content is verborgen",
+    "action_suspension": "Account opgeschort",
+    "action_closure": "Account gesloten",
+    "action_other": "Overig",
+    "field_reference": "Referentie (optioneel)",
+    "reference_hint": "De meldings- of bericht-ID van de beslissing, als je die hebt.",
+    "field_email": "Contact-e-mail",
+    "email_hint": "Waar we de beslissing naartoe sturen. Vereist als je niet bent ingelogd.",
+    "field_message": "Je beroep",
+    "message_hint": "Wat er is gebeurd, welke regel jij denkt dat verkeerd is toegepast, en wat je wilt. Minstens 10 tekens.",
+    "submit": "Beroep indienen",
+    "submitting": "Versturen…",
+    "success_title": "Beroep ontvangen",
+    "success_body": "Een moderator beoordeelt je beroep en antwoordt per e-mail met de beslissing. Bewaar de onderstaande referentie voor vragen.",
+    "privacy_note": "Je beroep wordt vertrouwelijk beoordeeld door moderators en niet gepubliceerd. We bewaren het alleen zolang het beslisregister dat vereist."
+  },
   "reference_photo_disclaimer": "Voorbeeldfoto — niet het werkelijke artikel",
   "search_filters": {
     "any_distance": "Elke afstand",
@@ -872,6 +895,6 @@
     "s6_title": "Voor moderators",
     "s6_body": "Beslis aan de hand van de gepubliceerde richtlijnen, niet tegen de persoon. Leg de aangehaalde regel en de bewijscategorie vast voor elke actie — beslissingen die je in één zin niet kunt uitleggen, ga niet door. Escaleer twijfel omhoog in plaats van precedenten te improviseren, en onthoud dat je eigen beslissingen ook in bezwaar te nemen zijn.",
     "s7_title": "Transparantie",
-    "s7_body": "Periodiek (streefcriterium: per kwartaal) publiceren we een korte samenvatting: ontvangen meldingen, ondernomen acties per type, ingediende bezwaren en herroepen beslissingen, en afgehandelde dataverzoeken."
-  }
+    "s7_body": "Periodiek (streefcriterium: per kwartaal) publiceren we een korte samenvatting: ontvangen meldingen, ondernomen acties per type, ingediende bezwaren en herroepen beslissingen, en afgehandelde dataverzoeken.",
+    "s5_appeal_link": "Dien een beroep in als je vindt dat een beslissing fout was."}
 }

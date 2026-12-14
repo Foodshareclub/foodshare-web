@@ -1,4 +1,27 @@
 {
+  "Appeals":   {
+    "meta_title": "Odwołanie od decyzji moderacyjnej",
+    "meta_description": "Każda decyzja FoodShare może być zakwestionowana — złóż odwołanie, sprawdzi je moderator, który nie podjął oryginalnej decyzji.",
+    "title": "Zakwestionuj decyzję",
+    "intro": "Każde działanie moderacyjne — usunięcie treści, zawieszenie, zamknięcie konta — można zakwestionować. Moderator, który nie podjął oryginalnej decyzji, rozpatruje Twoje odwołanie i odpowiada na piśmie; cel: 7 dni.",
+    "field_action": "Co zakwestionujesz?",
+    "action_removal": "Treść została usunięta",
+    "action_hidden": "Treść została ukryta",
+    "action_suspension": "Zawieszenie konta",
+    "action_closure": "Zamknięcie konta",
+    "action_other": "Inne",
+    "field_reference": "Referencja (opcjonalnie)",
+    "reference_hint": "ID powiadomienia lub wiadomości z decyzją, jeśli je masz.",
+    "field_email": "E-mail kontaktowy",
+    "email_hint": "Gdzie wyślemy decyzję. Wymagane, jeśli nie jesteś zalogowany.",
+    "field_message": "Twoje odwołanie",
+    "message_hint": "Co się stało, która reguła Twoim zdaniem została zastosowana błędnie i czego oczekujesz. Co najmniej 10 znaków.",
+    "submit": "Wyślij odwołanie",
+    "submitting": "Wysyłanie…",
+    "success_title": "Odwołanie otrzymane",
+    "success_body": "Moderator rozpatrzy Twoje odwołanie i odpowie e-mailem z decyzją. Zachowaj poniższą referencję na wypadek pytań.",
+    "privacy_note": "Twoje odwołanie jest rozpatrywane poufnie przez moderatorów i nie jest publikowane. Przechowujemy je tylko tak długo, jak wymaga tego rejestr decyzji."
+  },
   "reference_photo_disclaimer": "Zdjęcie poglądowe — nie przedstawia oferowanego przedmiotu",
   "search_filters": {
     "any_distance": "Dowolna odległość",
@@ -872,6 +895,6 @@
     "s6_title": "Dla moderatorów",
     "s6_body": "Decyduj na podstawie opublikowanych zasad, nie wobec osoby. Odnotuj cytowaną zasadę i kategorię dowodów przy każdym działaniu — decyzji, których nie potrafisz wyjaśnić w jednym zdaniu, nie wdrażamy. W razie wątpliwości eskaluj wyżej zamiast improwizować precedensy i pamiętaj, że twoje własne decyzje też podlegają odwołaniom.",
     "s7_title": "Przejrzystość",
-    "s7_body": "Regularnie (cel: kwartalnie) publikujemy krótkie podsumowanie: liczbę otrzymanych zgłoszeń, podjęte działania według typu, złożone odwołania i unieważnione decyzje oraz obsłużone żądania danych."
-  }
+    "s7_body": "Regularnie (cel: kwartalnie) publikujemy krótkie podsumowanie: liczbę otrzymanych zgłoszeń, podjęte działania według typu, złożone odwołania i unieważnione decyzje oraz obsłużone żądania danych.",
+    "s5_appeal_link": "Złóż odwołanie, jeśli uważasz, że decyzja była błędna."}
 }

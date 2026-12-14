@@ -1,4 +1,27 @@
 {
+  "Appeals":   {
+    "meta_title": "Överklaga ett moderationsbeslut",
+    "meta_description": "Varje FoodShare-åtgärd kan överklagas — skicka ett överklagande som granskas av en moderator som inte fattade det ursprungliga beslutet.",
+    "title": "Överklaga ett beslut",
+    "intro": "Varje moderationsåtgärd — borttagande av innehåll, avstängning, stängning av konto — kan överklagas. En moderator som inte fattade det ursprungliga beslutet granskar ditt överklagande och svarar skriftligt; mål: 7 dagar.",
+    "field_action": "Vad överklagar du?",
+    "action_removal": "Innehållet togs bort",
+    "action_hidden": "Innehållet doldes",
+    "action_suspension": "Kontot avstängdes",
+    "action_closure": "Kontot stängdes",
+    "action_other": "Annat",
+    "field_reference": "Referens (valfritt)",
+    "reference_hint": "ID för aviseringen eller meddelandet om beslutet, om du har det.",
+    "field_email": "Kontakt-e-post",
+    "email_hint": "Var vi skickar beslutet. Obligatoriskt om du inte är inloggad.",
+    "field_message": "Ditt överklagande",
+    "message_hint": "Vad som hände, vilken regel du anser att fel tillämpades, och vad du vill. Minst 10 tecken.",
+    "submit": "Skicka överklagande",
+    "submitting": "Skickar…",
+    "success_title": "Överklagande mottaget",
+    "success_body": "En moderator granskar ditt överklagande och svarar via e-post med beslutet. Spara referensen nedan för uppföljning.",
+    "privacy_note": "Ditt överklagande granskas konfidentiellt av moderatorer och publiceras inte. Vi sparar det endast så länge beslutregister kräver."
+  },
   "reference_photo_disclaimer": "Referensbild — inte det faktiska föremålet",
   "search_filters": {
     "any_distance": "Alla avstånd",
@@ -970,6 +993,6 @@
     "s6_title": "Till moderatörer",
     "s6_body": "Beslut utifrån de publicerade riktlinjerna, inte mot personen. Dokumentera den citerade regeln och beviskategorin för varje åtgärd — beslut du inte kan förklara på en mening genomförs inte. I stället för att improvisera precedens, eskalera osäkerhet uppåt, och kom ihåg att även dina egna beslut kan överklagas.",
     "s7_title": "Transparens",
-    "s7_body": "Regelbundet (mål: varje kvartal) publicerar vi en kort sammanfattning: mottagna anmälningar, åtgärder per typ, överklaganden som lagts fram och bifallits, samt bearbetade förfrågningar om data."
-  }
+    "s7_body": "Regelbundet (mål: varje kvartal) publicerar vi en kort sammanfattning: mottagna anmälningar, åtgärder per typ, överklaganden som lagts fram och bifallits, samt bearbetade förfrågningar om data.",
+    "s5_appeal_link": "Skicka ett överklagande om du anser att ett beslut var felaktigt."}
 }
