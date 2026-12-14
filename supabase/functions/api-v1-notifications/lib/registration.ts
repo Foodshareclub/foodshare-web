@@ -34,8 +34,11 @@
  * request, including for native clients that send a model but no user agent
  * or IP. It marks a captured device with `"source": "gateway"`; the notifier
  * labels that device as inferred. The gateway captures the raw request user
- * agent and nearest proxy IP; the notifier geolocates the IP once and removes
- * the raw values after the message is sent.
+ * agent and nearest proxy IP; the notifier parses the agent into browser or
+ * client, OS and device type, renders the raw agent and the structured
+ * location (city, region, country, coordinates, source) in the admin message,
+ * and removes the raw agent and IP from auth metadata after sending. The raw
+ * IP is never rendered.
  *
  * `signup_location` is optional client metadata. No location is invented when
  * neither a stored location nor an IP is available.
@@ -48,22 +51,50 @@ import { getLocationFromIP } from "../../api-v1-geocoding/lib/geocoding.ts";
 
 export type RegistrationMetadata = Record<string, unknown>;
 
+export type RegistrationDeviceType =
+  | "Mobile"
+  | "Tablet"
+  | "Desktop"
+  | "Bot"
+  | "Unknown";
+
 export interface UserAgentInfo {
   os: string | null;
   browser: string | null;
   app: string | null;
+  deviceType: RegistrationDeviceType;
 }
 
 export interface RegistrationDevice {
   label: string;
   /** True when the gateway derived the device from the signup request. */
   inferred?: boolean;
+  /** Browser or native app name; null when not reported. */
+  client: string | null;
+  /** Operating system; null when not reported. */
+  os: string | null;
+  /** Device form factor derived from metadata and User-Agent. */
+  deviceType: RegistrationDeviceType;
+  /** Raw User-Agent string from the signup request; null when not reported. */
+  userAgent: string | null;
+}
+
+export interface RegistrationCoordinates {
+  latitude: number;
+  longitude: number;
 }
 
 export interface RegistrationLocation {
   label: string;
   kind: "region" | "coordinates";
   source: "signup_metadata" | "ip_lookup";
+  city: string | null;
+  region: string | null;
+  country: string | null;
+  countryCode: string | null;
+  coordinates: RegistrationCoordinates | null;
+  /** Client-reported origin from signup_location.source, when present. */
+  sourceDetail: string | null;
 }
 
 export interface RegistrationEnrichment {
@@ -88,11 +119,22 @@ export type LocationLookup = (
 
 const MAX_NAME_LENGTH = 160;
 const MAX_LABEL_LENGTH = 120;
+const MAX_MODEL_LENGTH = 40;
+const MAX_OS_LENGTH = 40;
+const MAX_CLIENT_LENGTH = 80;
 const MAX_USER_AGENT_LENGTH = 500;
+const MAX_LOCATION_SOURCE_LENGTH = 40;
 
 function stringValue(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim().replace(/\s+/g, " ");
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+/** Trim only the ends: the notification shows the raw User-Agent string. */
+function rawStringValue(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
 }
 
@@ -133,6 +175,26 @@ export function resolveRegistrationName(
   return name.slice(0, MAX_NAME_LENGTH);
 }
 
+const BOT_UA =
+  /bot(?:[\/\s;)]|$)|crawler|spider|slurp|facebookexternalhit|headlesschrome|curl\/|wget\/|python-requests|okhttp\//i;
+
+function classifyDeviceType(
+  ua: string,
+  nativeApp: boolean,
+): RegistrationDeviceType {
+  if (BOT_UA.test(ua)) return "Bot";
+  if (/iPad|Tablet|PlayBook/i.test(ua)) return "Tablet";
+  if (/iPhone|iPod|Windows Phone|IEMobile|Opera Mini/i.test(ua)) {
+    return "Mobile";
+  }
+  if (/\bMobile\b/i.test(ua)) return "Mobile";
+  // Android browser UAs omit "Mobile" on tablets; the native app UA can
+  // omit it on phones too, so only browser UAs use that convention.
+  if (/Android/i.test(ua)) return nativeApp ? "Mobile" : "Tablet";
+  if (/Windows NT|Macintosh|Mac OS X|CrOS|Linux/i.test(ua)) return "Desktop";
+  return "Unknown";
+}
+
 /**
  * Lightweight User-Agent parser. It only reports what the string actually
  * says — no inference from locale, and no external device database.
@@ -162,7 +224,12 @@ export function parseUserAgent(userAgent: string): UserAgentInfo {
     ? `FoodShare ${appMatch[1]}`
     : (/FoodShare/i.test(ua) ? "FoodShare app" : null);
 
-  return { os, browser: app ? null : browser, app };
+  return {
+    os,
+    browser: app ? null : browser,
+    app,
+    deviceType: classifyDeviceType(ua, app !== null),
+  };
 }
 
 function normalizePlatform(platform: string | null): string | null {
@@ -198,33 +265,79 @@ function cleanVersion(version: string | null): string | null {
   return cleaned.length > 0 ? cleaned.slice(0, 20) : null;
 }
 
+function platformOs(platform: string | null): string | null {
+  if (platform === "iOS" || platform === "iPadOS" || platform === "Android") {
+    return platform;
+  }
+  return null;
+}
+
+function deviceTypeFromMetadata(
+  platform: string | null,
+  model: string | null,
+): RegistrationDeviceType {
+  if (platform === "iPadOS" || (model !== null && /iPad/i.test(model))) {
+    return "Tablet";
+  }
+  if (
+    platform === "iOS" || platform === "Android" ||
+    (model !== null && /iPhone|iPod/i.test(model))
+  ) {
+    return "Mobile";
+  }
+  return "Unknown";
+}
+
 /**
- * Human-readable device line from client metadata, with the Telegram bot as
- * an explicit source. Returns null when nothing was captured.
+ * Device identity from client metadata plus the request User-Agent. Always
+ * returns a device object: missing fields are null and render as explicit
+ * "unavailable" markers, never silently omitted.
  */
 export function resolveRegistrationDevice(
   record: NewUserWebhookRecord,
   metadata: RegistrationMetadata = {},
-): RegistrationDevice | null {
+): RegistrationDevice {
   const telegramId = record.telegram_id;
   if (telegramId !== undefined && telegramId !== null && String(telegramId)) {
-    return { label: "Telegram bot" };
+    return {
+      label: "Telegram bot",
+      client: "Telegram bot",
+      os: null,
+      deviceType: "Bot",
+      userAgent: null,
+    };
   }
 
   const client = objectValue(metadata.signup_client);
-  const userAgent = stringValue(client.user_agent);
+  const userAgent = rawStringValue(client.user_agent)
+    ?.slice(0, MAX_USER_AGENT_LENGTH) ?? null;
   const platform = normalizePlatform(stringValue(client.platform));
   const appVersion = cleanVersion(stringValue(client.app_version));
-  const model = stringValue(client.device_model) ??
-    (userAgent ? modelFromUserAgent(userAgent) : null);
+  const model = (stringValue(client.device_model) ??
+    (userAgent ? modelFromUserAgent(userAgent) : null))
+    ?.slice(0, MAX_MODEL_LENGTH) ?? null;
   const inferred = stringValue(client.source)?.toLowerCase() === "gateway";
 
   if (!userAgent && !platform && !model && !appVersion) {
-    return { label: "Unknown device (not reported)" };
+    return {
+      label: "Unknown device (not reported)",
+      client: null,
+      os: null,
+      deviceType: "Unknown",
+      userAgent: null,
+    };
   }
 
   const parsed = userAgent ? parseUserAgent(userAgent) : null;
   const appLabel = parsed?.app ? (appVersion ? `FoodShare ${appVersion}` : parsed.app) : null;
+  const os = (parsed?.os ?? platformOs(platform))?.slice(0, MAX_OS_LENGTH) ??
+    null;
+  let deviceType: RegistrationDeviceType = parsed?.deviceType ?? "Unknown";
+  if (deviceType === "Unknown") {
+    deviceType = deviceTypeFromMetadata(platform, model);
+  }
+  const clientName = (appLabel ?? parsed?.browser)?.slice(0, MAX_CLIENT_LENGTH) ??
+    null;
 
   const parts: string[] = [];
   if (model) parts.push(model);
@@ -234,9 +347,16 @@ export function resolveRegistrationDevice(
   else if (parsed?.browser) parts.push(parsed.browser);
   if (appVersion && !appLabel) parts.push(`v${appVersion}`);
 
-  const label = (parts.join(" · ") || "Unknown device (not reported)")
-    .slice(0, MAX_LABEL_LENGTH);
-  return inferred ? { label, inferred: true } : { label };
+  const fallback = deviceType === "Bot" ? "Bot" : "Unknown device (not reported)";
+  const label = (parts.join(" · ") || fallback).slice(0, MAX_LABEL_LENGTH);
+  return {
+    label,
+    ...(inferred ? { inferred: true } : {}),
+    client: clientName,
+    os,
+    deviceType,
+    userAgent,
+  };
 }
 
 interface StoredSignupLocation {
@@ -246,6 +366,7 @@ interface StoredSignupLocation {
   region: string | null;
   country: string | null;
   countryCode: string | null;
+  source: string | null;
 }
 
 function extractSignupLocation(
@@ -262,6 +383,10 @@ function extractSignupLocation(
   const country = stringValue(location.country);
   const countryCode = stringValue(location.country_code) ??
     stringValue(location.countryCode);
+  const source = stringValue(location.source)?.slice(
+    0,
+    MAX_LOCATION_SOURCE_LENGTH,
+  ) ?? null;
 
   if (
     latitude === null && longitude === null && !city && !region && !country &&
@@ -270,7 +395,7 @@ function extractSignupLocation(
     return null;
   }
 
-  return { latitude, longitude, city, region, country, countryCode };
+  return { latitude, longitude, city, region, country, countryCode, source };
 }
 
 function extractSignupIp(metadata: RegistrationMetadata): string | null {
@@ -300,30 +425,75 @@ function formatRegion(
   return parts.length > 0 ? parts.join(", ").slice(0, MAX_REGION_LABEL) : null;
 }
 
-function formatStoredLocation(
-  location: StoredSignupLocation,
-): { label: string; kind: "region" | "coordinates" } | null {
-  const region = formatRegion(
-    location.city,
-    location.region,
-    location.country,
-    location.countryCode,
-  );
-  if (region) return { label: region, kind: "region" };
+interface LocationInput {
+  latitude: number | null;
+  longitude: number | null;
+  city: string | null;
+  region: string | null;
+  country: string | null;
+  countryCode: string | null;
+}
 
-  const latitude = location.latitude;
-  const longitude = location.longitude;
+function validCoordinates(
+  latitude: number | null,
+  longitude: number | null,
+): RegistrationCoordinates | null {
+  if (latitude === null || longitude === null) return null;
   if (
-    latitude !== null && longitude !== null &&
-    latitude >= -90 && latitude <= 90 &&
-    longitude >= -180 && longitude <= 180
+    !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+    latitude < -90 || latitude > 90 ||
+    longitude < -180 || longitude > 180
   ) {
+    return null;
+  }
+  return {
+    latitude: Number(latitude.toFixed(2)),
+    longitude: Number(longitude.toFixed(2)),
+  };
+}
+
+function formatCoordinates(coordinates: RegistrationCoordinates): string {
+  return `${coordinates.latitude.toFixed(2)}, ${coordinates.longitude.toFixed(2)}`;
+}
+
+function buildRegistrationLocation(
+  input: LocationInput,
+  locationSource: RegistrationLocation["source"],
+  sourceDetail: string | null,
+): RegistrationLocation | null {
+  const city = input.city?.slice(0, MAX_REGION_PART) ?? null;
+  const region = input.region?.slice(0, MAX_REGION_PART) ?? null;
+  const country = input.country?.slice(0, MAX_REGION_PART) ?? null;
+  const countryCode = input.countryCode?.slice(0, 8).toUpperCase() ?? null;
+  const coordinates = validCoordinates(input.latitude, input.longitude);
+  const label = formatRegion(city, region, country, countryCode);
+
+  if (label) {
     return {
-      label: `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`,
-      kind: "coordinates",
+      label,
+      kind: "region",
+      source: locationSource,
+      city,
+      region,
+      country,
+      countryCode,
+      coordinates,
+      sourceDetail,
     };
   }
-
+  if (coordinates) {
+    return {
+      label: formatCoordinates(coordinates),
+      kind: "coordinates",
+      source: locationSource,
+      city,
+      region,
+      country,
+      countryCode,
+      coordinates,
+      sourceDetail,
+    };
+  }
   return null;
 }
 
@@ -341,28 +511,18 @@ async function lookupRegistrationLocation(
     );
     if (!geo) return null;
 
-    const region = formatRegion(
-      geo.city ?? null,
-      geo.region ?? null,
-      geo.country ?? null,
-      geo.countryCode ?? null,
+    return buildRegistrationLocation(
+      {
+        latitude: typeof geo.latitude === "number" ? geo.latitude : null,
+        longitude: typeof geo.longitude === "number" ? geo.longitude : null,
+        city: geo.city ?? null,
+        region: geo.region ?? null,
+        country: geo.country ?? null,
+        countryCode: geo.countryCode ?? null,
+      },
+      "ip_lookup",
+      null,
     );
-    if (region) {
-      return { label: region, kind: "region", source: "ip_lookup" };
-    }
-
-    if (
-      Number.isFinite(geo.latitude) && Number.isFinite(geo.longitude) &&
-      geo.latitude >= -90 && geo.latitude <= 90 &&
-      geo.longitude >= -180 && geo.longitude <= 180
-    ) {
-      return {
-        label: `${geo.latitude.toFixed(2)}, ${geo.longitude.toFixed(2)}`,
-        kind: "coordinates",
-        source: "ip_lookup",
-      };
-    }
-    return null;
   } catch {
     return null;
   }
@@ -390,7 +550,9 @@ export async function resolveRegistrationLocation(
   const ipAddress = extractSignupIp(metadata);
   const platform = stringValue(client.platform)?.toLowerCase() ?? null;
   const stored = extractSignupLocation(metadata);
-  const formatted = stored ? formatStoredLocation(stored) : null;
+  const formatted = stored
+    ? buildRegistrationLocation(stored, "signup_metadata", stored.source)
+    : null;
   const web = platform === "web";
 
   // The browser IP is the closest signal for a web signup, so try it before
@@ -401,7 +563,7 @@ export async function resolveRegistrationLocation(
   }
 
   if (formatted) {
-    return { ...formatted, source: "signup_metadata" };
+    return formatted;
   }
 
   if (ipAddress && !web) return await lookupRegistrationLocation(ipAddress, options);
@@ -451,11 +613,12 @@ export async function fetchRegistrationMetadata(
 }
 
 /**
- * Removes the raw IP and user agent after the notification has been built.
- * The notification only needs the derived device label and city/country, and
- * auth metadata is carried in the user's access token on every request, so
- * keeping the raw network identifiers there would outlive their purpose.
- * Best effort: a failed scrub must not affect the delivered notification.
+ * Removes the raw IP and user agent from auth metadata after the admin
+ * message has been sent. The message carries the raw User-Agent by
+ * requirement (the raw IP is never rendered); auth metadata is carried in the
+ * user's access token on every request, so keeping the raw network
+ * identifiers there would outlive their purpose. Best effort: a failed scrub
+ * must not affect the delivered notification.
  */
 export async function scrubRegistrationSecrets(
   context: Pick<NotificationContext, "supabase">,

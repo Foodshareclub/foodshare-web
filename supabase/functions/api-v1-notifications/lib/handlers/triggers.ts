@@ -229,10 +229,17 @@ export function renderNewUserTelegramMessage(
     64,
   );
 
-  const deviceLabel = enrichment?.device?.label ||
-    "Unknown device (not reported)";
-  const deviceSuffix = enrichment?.device?.inferred ? " (inferred from signup request)" : "";
+  const deviceInfo = enrichment?.device;
+  const deviceLabel = deviceInfo?.label || "Unknown device (not reported)";
+  const deviceSuffix = deviceInfo?.inferred ? " (inferred from signup request)" : "";
   const device = truncate(`${deviceLabel}${deviceSuffix}`, 180);
+  const deviceOs = truncate(deviceInfo?.os || "unavailable", 60);
+  const deviceClient = truncate(deviceInfo?.client || "unavailable", 80);
+  const deviceType = truncate(deviceInfo?.deviceType || "Unknown", 24);
+  const userAgent = deviceInfo?.userAgent
+    ? `<code>${escapeHtml(truncate(deviceInfo.userAgent, 500))}</code>`
+    : "unavailable";
+
   const location = enrichment?.location;
   const locationLabel = truncate(
     location
@@ -246,6 +253,29 @@ export function renderNewUserTelegramMessage(
       : "approximate location unavailable",
     180,
   );
+  const locationCity = truncate(location?.city || "unavailable", 60);
+  const locationRegion = truncate(location?.region || "unavailable", 60);
+  const locationCountry = location
+    ? truncate(
+      location.country
+        ? `${location.country}${location.countryCode ? ` (${location.countryCode})` : ""}`
+        : location.countryCode || "unavailable",
+      80,
+    )
+    : "unavailable";
+  const locationCoordinates = location?.coordinates
+    ? `${location.coordinates.latitude.toFixed(2)}, ${
+      location.coordinates.longitude.toFixed(2)
+    } (approx.)`
+    : "unavailable";
+  const locationSource = truncate(
+    location
+      ? location.source === "ip_lookup"
+        ? "IP lookup"
+        : `signup metadata${location.sourceDetail ? ` (${location.sourceDetail})` : ""}`
+      : "unavailable",
+    80,
+  );
 
   let message = `🎉 <b>New Registration on FoodShare!</b>\n━━━━━━━━━━━━━━━━━━━━\n\n`;
   message += `👤 <b>Name:</b> ${escapeHtml(truncate(name, 160))}\n`;
@@ -254,7 +284,16 @@ export function renderNewUserTelegramMessage(
   }</code>\n`;
   message += `📱 <b>Source:</b> ${source}\n`;
   message += `🖥️ <b>Device:</b> ${escapeHtml(device)}\n`;
+  message += `⚙️ <b>OS:</b> ${escapeHtml(deviceOs)}\n`;
+  message += `🧭 <b>Client:</b> ${escapeHtml(deviceClient)}\n`;
+  message += `📐 <b>Device type:</b> ${escapeHtml(deviceType)}\n`;
+  message += `🧾 <b>User-Agent:</b> ${userAgent}\n`;
   message += `🌍 <b>Location:</b> ${escapeHtml(locationLabel)}\n`;
+  message += `🏙️ <b>City:</b> ${escapeHtml(locationCity)}\n`;
+  message += `🗺️ <b>Region:</b> ${escapeHtml(locationRegion)}\n`;
+  message += `🏳️ <b>Country:</b> ${escapeHtml(locationCountry)}\n`;
+  message += `📍 <b>Coordinates:</b> ${escapeHtml(locationCoordinates)}\n`;
+  message += `🔎 <b>Location source:</b> ${escapeHtml(locationSource)}\n`;
   message += `🛡️ <b>Status:</b> ${statusBadge}\n`;
   message += `📅 <b>Joined:</b> ${escapeHtml(createdDate)}\n`;
 
@@ -343,8 +382,9 @@ export async function handleTriggerNewUser(
   });
   const sent = !!sentId;
 
-  // The raw IP/UA exist only to build this notification. Remove them from the
-  // auth record now that the derived device and city/country have been used.
+  // The raw IP and user agent exist to build this notification. The admin
+  // message carries the raw user agent and the resolved location, but never
+  // the raw IP. Remove both raw values from the auth record after sending.
   await scrubRegistrationSecrets(context, record.id, metadata);
 
   if (!sent) {

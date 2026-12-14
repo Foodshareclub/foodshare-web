@@ -21,16 +21,23 @@ into a single, cohesive API.
 ## New Registration Enrichment
 
 `POST /trigger/new-user` (the `public.profiles` insert trigger) renders the
-admin Telegram message with the best available full name, device and
+admin Telegram message with the best available full name, device identity and
 approximate location. The trigger payload only carries the profile row, so
 the handler reads `auth.users.raw_user_meta_data` with the service-role
 client and merges it with the profile:
 
-| Message field | Primary source                                           | Fallbacks                                                                    |
-| ------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Name          | `profiles.first_name` + `second_name`                    | auth `last_name`, `name`, `full_name`, `nickname`                            |
-| Device        | `signup_client.user_agent` / `platform` / `device_model` | Kong gateway capture from the signup request User-Agent; Telegram bot marker |
-| Location      | `signup_client.ip` (client or gateway)                   | `signup_location` (`city`, `region`, `country`), then rounded coordinates    |
+| Message field           | Primary source                                                | Fallbacks                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Name                    | `profiles.first_name` + `second_name`                         | auth `last_name`, `name`, `full_name`, `nickname`                                                                              |
+| Device                  | `signup_client.user_agent` parsed model and OS                | `signup_client.device_model`, `platform`, `app_version`; Kong gateway capture from the request User-Agent; Telegram bot marker |
+| OS                      | User-Agent OS                                                 | `signup_client.platform` for iOS/iPadOS/Android; `unavailable`                                                                 |
+| Client                  | User-Agent app name or browser                                | `FoodShare <app_version>`; `unavailable`                                                                                       |
+| Device type             | User-Agent form factor (`Mobile`, `Tablet`, `Desktop`, `Bot`) | `signup_client.platform` / model hints; `Unknown`                                                                              |
+| User-Agent              | raw `signup_client.user_agent` from the signup request        | `unavailable`                                                                                                                  |
+| Location                | `signup_client.ip` lookup or `signup_location`                | `approximate location unavailable`                                                                                             |
+| City / Region / Country | lookup or `signup_location` fields                            | per-field `unavailable`                                                                                                        |
+| Coordinates             | lookup or `signup_location`, rounded to 2 decimals (~1 km)    | `unavailable`                                                                                                                  |
+| Location source         | `IP lookup`, or `signup metadata (<signup_location.source>)`  | `unavailable`                                                                                                                  |
 
 The web email/password action sends `signup_client` from the incoming browser
 request. Native app signups send a device model and app version but no IP or
@@ -38,14 +45,16 @@ User-Agent. The Kong `pre-function` plugin on `/auth/v1/signup` fills only the
 missing `user_agent` and `ip` from the request and marks a captured device
 `"source": "gateway"`. The notifier labels that device as inferred from the
 signup request. Client-supplied fields always win, and Telegram bot signups are
-left alone and keep the explicit bot marker.
+left alone and keep the explicit bot marker (device `Telegram bot`, device
+type `Bot`).
 
 `signup_location` is optional client metadata. When it is absent, the captured
 IP is looked up once. Web signups send the browser IP; native signups get the
-gateway's nearest proxy IP. Coordinates are rounded to two decimals (~1 km). When no
-device or IP is available, the message says `Unknown device (not reported)`
-and `approximate location unavailable` rather than omitting the fields. The geolocation lookup is bounded at 2.5 seconds and attempted at most once, so
-a slow or failing provider cannot hold the notification open.
+gateway's nearest proxy IP. Every missing device or location field is rendered
+with an explicit `unavailable` marker (or `Unknown` for an unknown device
+type); no field is silently omitted. The geolocation lookup is bounded at 2.5
+seconds and attempted at most once, so a slow or failing provider cannot hold
+the notification open.
 
 ```json
 {
@@ -66,13 +75,18 @@ a slow or failing provider cannot hold the notification open.
 }
 ```
 
-Every location is labelled approximate, coordinates are rounded to two
-decimals (~1 km), and the notification never renders the raw IP. When no
-location was captured it says `approximate location unavailable`; when no
-device was captured it says `Unknown device (not reported)`. It never guesses.
+The admin message includes the raw User-Agent string from the signup request
+(HTML-escaped, capped at 500 characters) and never renders the raw IP. Every
+location is labelled approximate, coordinates are rounded to two decimals
+(~1 km), and the location source is noted as `IP lookup` or
+`signup metadata (<source>)`. When no location was captured the message says
+`approximate location unavailable` and each structured location field says
+`unavailable`; when no device was captured it says
+`Unknown device (not reported)` with `unavailable` OS, client and User-Agent.
+It never guesses.
 
-After the notification is built, the handler replaces `signup_client` with a
-copy without `ip` and `user_agent` (top-level merge, best effort, 2 s
+After the notification is built and sent, the handler replaces `signup_client`
+with a copy without `ip` and `user_agent` (top-level merge, best effort, 2 s
 deadline). Device label, app version, `platform`, `source` and the resolved
 `signup_location` remain. If email auto-confirm issues a session at signup,
 that first session can carry the raw values until the scrub completes; with
@@ -84,11 +98,12 @@ The new-user trigger response records the `profileId`, resolved `device`,
 that stored answer from `net._http_response`, so it can show which signup the
 message belonged to and what device/location the message carried.
 
-A signup can ask for the exact rendered message in that response with
+A signup can ask for the rendered message in that response with
 `delivery_proof: true` in its metadata. The deploy probe does this, so its
-stored answer carries the full message text (name, email, source, device,
-location, join time). Other signups never include the text: their names,
-emails and locations stay out of the pg_net response table.
+stored answer carries the message text (name, email, source, device label, OS,
+client, device type, raw User-Agent, structured location with source, join
+time; truncated to 1,500 characters). Other signups never include the text:
+their names, emails and locations stay out of the pg_net response table.
 
 ## Architecture
 

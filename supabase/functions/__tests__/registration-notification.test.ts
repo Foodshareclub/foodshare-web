@@ -141,16 +141,34 @@ Deno.test("user agent parser: mobile, tablet, desktop and bot", () => {
     os: "iOS",
     browser: "Safari",
     app: null,
+    deviceType: "Mobile",
   });
   assertEquals(parseUserAgent(ANDROID_UA), {
     os: "Android",
     browser: "Chrome",
     app: null,
+    deviceType: "Mobile",
   });
-  assertEquals(parseUserAgent(IPAD_UA).os, "iPadOS");
-  assertEquals(parseUserAgent(MAC_UA).browser, "Safari");
+  assertEquals(parseUserAgent(IPAD_UA), {
+    os: "iPadOS",
+    browser: "Safari",
+    app: null,
+    deviceType: "Tablet",
+  });
+  assertEquals(parseUserAgent(MAC_UA), {
+    os: "macOS",
+    browser: "Safari",
+    app: null,
+    deviceType: "Desktop",
+  });
   const nativeApp = parseUserAgent("FoodShare/1.4.0 (Android 14; Pixel 8)");
   assertEquals(nativeApp.app, "FoodShare 1.4.0");
+  assertEquals(nativeApp.deviceType, "Mobile");
+  const androidTablet = parseUserAgent(
+    "Mozilla/5.0 (Linux; Android 13; SM-X700) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+  );
+  assertEquals(androidTablet.deviceType, "Tablet");
+  assertEquals(parseUserAgent("TelegramBot (like TwitterBot)").deviceType, "Bot");
 });
 
 Deno.test("registration device: client metadata, model and Telegram bot", () => {
@@ -163,19 +181,37 @@ Deno.test("registration device: client metadata, model and Telegram bot", () => 
     resolveRegistrationDevice({ id: "1" }, {
       signup_client: { platform: "web", user_agent: IPHONE_UA },
     }),
-    { label: "iPhone · Safari" },
+    {
+      label: "iPhone · Safari",
+      client: "Safari",
+      os: "iOS",
+      deviceType: "Mobile",
+      userAgent: IPHONE_UA,
+    },
   );
   assertEquals(
     resolveRegistrationDevice({ id: "1" }, {
       signup_client: { device_model: "Pixel 8", user_agent: ANDROID_UA },
     }),
-    { label: "Pixel 8 · Chrome" },
+    {
+      label: "Pixel 8 · Chrome",
+      client: "Chrome",
+      os: "Android",
+      deviceType: "Mobile",
+      userAgent: ANDROID_UA,
+    },
   );
   assertEquals(
     resolveRegistrationDevice({ id: "1" }, {
       signup_client: { platform: "android", app_version: "2.0" },
     }),
-    { label: "Android · v2.0" },
+    {
+      label: "Android · v2.0",
+      client: null,
+      os: "Android",
+      deviceType: "Mobile",
+      userAgent: null,
+    },
   );
   // Native clients send the model and app version, but no IP or User-Agent;
   // the Kong gateway adds those missing fields before this resolver runs.
@@ -187,38 +223,69 @@ Deno.test("registration device: client metadata, model and Telegram bot", () => 
         device_model: "iPhone 15 Pro",
       },
     }),
-    { label: "iPhone 15 Pro · v2.0" },
+    {
+      label: "iPhone 15 Pro · v2.0",
+      client: null,
+      os: "iOS",
+      deviceType: "Mobile",
+      userAgent: null,
+    },
   );
+  const gatewayUa = "FoodShare/9.9.9 (iPhone; iOS 17.5; Scale/3.00)";
   assertEquals(
     resolveRegistrationDevice({ id: "1" }, {
       signup_client: {
         platform: "ios",
         app_version: "9.9.9",
         device_model: "iPhone 15 Pro",
-        user_agent: "FoodShare/9.9.9 (iPhone; iOS 17.5; Scale/3.00)",
+        user_agent: gatewayUa,
         ip: "8.8.8.8",
         source: "gateway",
       },
     }),
-    { label: "iPhone 15 Pro · FoodShare 9.9.9", inferred: true },
+    {
+      label: "iPhone 15 Pro · FoodShare 9.9.9",
+      inferred: true,
+      client: "FoodShare 9.9.9",
+      os: "iOS",
+      deviceType: "Mobile",
+      userAgent: gatewayUa,
+    },
   );
   assertEquals(
     resolveRegistrationDevice({ id: "1" }, {
       signup_client: {
         platform: "app",
         source: "gateway",
-        user_agent: "FoodShare/9.9.9 (iPhone; iOS 17.5; Scale/3.00)",
+        user_agent: gatewayUa,
         ip: "8.8.8.8",
       },
     }),
-    { label: "iPhone · FoodShare 9.9.9", inferred: true },
+    {
+      label: "iPhone · FoodShare 9.9.9",
+      inferred: true,
+      client: "FoodShare 9.9.9",
+      os: "iOS",
+      deviceType: "Mobile",
+      userAgent: gatewayUa,
+    },
   );
   assertEquals(
     resolveRegistrationDevice({ id: "1", telegram_id: 987654321 }),
-    { label: "Telegram bot" },
+    {
+      label: "Telegram bot",
+      client: "Telegram bot",
+      os: null,
+      deviceType: "Bot",
+      userAgent: null,
+    },
   );
   assertEquals(resolveRegistrationDevice({ id: "1" }), {
     label: "Unknown device (not reported)",
+    client: null,
+    os: null,
+    deviceType: "Unknown",
+    userAgent: null,
   });
 });
 
@@ -241,6 +308,12 @@ Deno.test("registration location: stored metadata, coordinates and IP fallback",
     label: "Berlin, Germany",
     kind: "region",
     source: "signup_metadata",
+    city: "Berlin",
+    region: null,
+    country: "Germany",
+    countryCode: "DE",
+    coordinates: { latitude: 52.52, longitude: 13.4 },
+    sourceDetail: "ip_geolocation",
   });
 
   const countryOnly = await resolveRegistrationLocation({
@@ -250,13 +323,28 @@ Deno.test("registration location: stored metadata, coordinates and IP fallback",
     label: "DE",
     kind: "region",
     source: "signup_metadata",
+    city: null,
+    region: null,
+    country: null,
+    countryCode: "DE",
+    coordinates: null,
+    sourceDetail: null,
   });
 
   const coordinates = await resolveRegistrationLocation({
     signup_location: { latitude: 34.0522, longitude: -118.2437 },
   });
-  assertEquals(coordinates?.label, "34.05, -118.24");
-  assertEquals(coordinates?.kind, "coordinates");
+  assertEquals(coordinates, {
+    label: "34.05, -118.24",
+    kind: "coordinates",
+    source: "signup_metadata",
+    city: null,
+    region: null,
+    country: null,
+    countryCode: null,
+    coordinates: { latitude: 34.05, longitude: -118.24 },
+    sourceDetail: null,
+  });
 
   const lookedUp = await resolveRegistrationLocation({
     signup_client: { ip: "8.8.8.8" },
@@ -279,6 +367,31 @@ Deno.test("registration location: stored metadata, coordinates and IP fallback",
     label: "Mountain View, California, United States",
     kind: "region",
     source: "ip_lookup",
+    city: "Mountain View",
+    region: "California",
+    country: "United States",
+    countryCode: "US",
+    coordinates: { latitude: 37.39, longitude: -122.08 },
+    sourceDetail: null,
+  });
+
+  // Zero is a valid coordinate pair; a coordinates-only lookup still carries
+  // explicit unavailable markers for the missing place fields.
+  const zeroCoordinates = await resolveRegistrationLocation({
+    signup_client: { ip: "8.8.8.8" },
+  }, {
+    lookup: () => Promise.resolve({ latitude: 0, longitude: 0 }),
+  });
+  assertEquals(zeroCoordinates, {
+    label: "0.00, 0.00",
+    kind: "coordinates",
+    source: "ip_lookup",
+    city: null,
+    region: null,
+    country: null,
+    countryCode: null,
+    coordinates: { latitude: 0, longitude: 0 },
+    sourceDetail: null,
   });
 
   // Web signups run on the Next server, so the browser IP captured by the
@@ -314,6 +427,12 @@ Deno.test("registration location: stored metadata, coordinates and IP fallback",
     label: "Berlin, Germany",
     kind: "region",
     source: "signup_metadata",
+    city: "Berlin",
+    region: null,
+    country: "Germany",
+    countryCode: null,
+    coordinates: null,
+    sourceDetail: null,
   });
 
   assertEquals(
@@ -367,6 +486,12 @@ Deno.test("registration location: a failed web lookup runs once and degrades to 
     label: "Berlin, Germany",
     kind: "region",
     source: "signup_metadata",
+    city: "Berlin",
+    region: null,
+    country: "Germany",
+    countryCode: null,
+    coordinates: null,
+    sourceDetail: null,
   });
   assertEquals(calls, 1);
 });
@@ -384,7 +509,7 @@ Deno.test("registration location: a hung lookup is bounded", async () => {
   assert(Date.now() - started < 1000);
 });
 
-Deno.test("new user message: includes name, device and approximate location", () => {
+Deno.test("new user message: includes name, device details and approximate location", () => {
   const message = renderNewUserTelegramMessage({
     id: "user-1",
     email: "ada@example.com",
@@ -392,17 +517,38 @@ Deno.test("new user message: includes name, device and approximate location", ()
     second_name: "Lovelace",
   }, {
     fullName: "Ada Lovelace",
-    device: { label: "iOS · Safari" },
+    device: {
+      label: "iOS · Safari",
+      client: "Safari",
+      os: "iOS",
+      deviceType: "Mobile",
+      userAgent: IPHONE_UA,
+    },
     location: {
       label: "Berlin, Germany",
       kind: "region",
       source: "ip_lookup",
+      city: "Berlin",
+      region: null,
+      country: "Germany",
+      countryCode: "DE",
+      coordinates: { latitude: 52.52, longitude: 13.41 },
+      sourceDetail: null,
     },
   });
 
   assertStringIncludes(message, "Name:</b> Ada Lovelace");
   assertStringIncludes(message, "Device:</b> iOS · Safari");
+  assertStringIncludes(message, "OS:</b> iOS");
+  assertStringIncludes(message, "Client:</b> Safari");
+  assertStringIncludes(message, "Device type:</b> Mobile");
+  assertStringIncludes(message, `User-Agent:</b> <code>${IPHONE_UA}</code>`);
   assertStringIncludes(message, "Location:</b> Berlin, Germany (approx. from IP)");
+  assertStringIncludes(message, "City:</b> Berlin");
+  assertStringIncludes(message, "Region:</b> unavailable");
+  assertStringIncludes(message, "Country:</b> Germany (DE)");
+  assertStringIncludes(message, "Coordinates:</b> 52.52, 13.41 (approx.)");
+  assertStringIncludes(message, "Location source:</b> IP lookup");
 });
 
 Deno.test("new user message: gateway capture covers a signup with no client metadata", async () => {
@@ -426,6 +572,10 @@ Deno.test("new user message: gateway capture covers a signup with no client meta
   assertEquals(device, {
     label: "iPhone · FoodShare 9.9.9",
     inferred: true,
+    client: "FoodShare 9.9.9",
+    os: "iOS",
+    deviceType: "Mobile",
+    userAgent: "FoodShare/9.9.9 (iPhone; iOS 17.5; Scale/3.00)",
   });
   const location = await resolveRegistrationLocation(metadata, {
     lookup: () =>
@@ -455,10 +605,23 @@ Deno.test("new user message: gateway capture covers a signup with no client meta
     message,
     "Device:</b> iPhone · FoodShare 9.9.9 (inferred from signup request)",
   );
+  assertStringIncludes(message, "OS:</b> iOS");
+  assertStringIncludes(message, "Client:</b> FoodShare 9.9.9");
+  assertStringIncludes(message, "Device type:</b> Mobile");
+  assertStringIncludes(
+    message,
+    "User-Agent:</b> <code>FoodShare/9.9.9 (iPhone; iOS 17.5; Scale/3.00)</code>",
+  );
   assertStringIncludes(
     message,
     "Location:</b> Mountain View, California, United States (approx. from IP)",
   );
+  assertStringIncludes(message, "City:</b> Mountain View");
+  assertStringIncludes(message, "Region:</b> California");
+  assertStringIncludes(message, "Country:</b> United States (US)");
+  assertStringIncludes(message, "Coordinates:</b> 37.39, -122.08 (approx.)");
+  assertStringIncludes(message, "Location source:</b> IP lookup");
+  assert(!message.includes("8.8.8.8"));
 });
 
 Deno.test("new user message: no metadata still names the fallback device and location", () => {
@@ -475,10 +638,52 @@ Deno.test("new user message: no metadata still names the fallback device and loc
   assertStringIncludes(message, "Web / App");
   assertStringIncludes(message, "Joined:</b> 2026-12-13T18:00:00Z");
   assertStringIncludes(message, "Device:</b> Unknown device (not reported)");
+  assertStringIncludes(message, "OS:</b> unavailable");
+  assertStringIncludes(message, "Client:</b> unavailable");
+  assertStringIncludes(message, "Device type:</b> Unknown");
+  assertStringIncludes(message, "User-Agent:</b> unavailable");
   assertStringIncludes(
     message,
     "Location:</b> approximate location unavailable",
   );
+  assertStringIncludes(message, "City:</b> unavailable");
+  assertStringIncludes(message, "Region:</b> unavailable");
+  assertStringIncludes(message, "Country:</b> unavailable");
+  assertStringIncludes(message, "Coordinates:</b> unavailable");
+  assertStringIncludes(message, "Location source:</b> unavailable");
+});
+
+Deno.test("new user message: stored region without coordinates marks coordinates unavailable", () => {
+  const message = renderNewUserTelegramMessage({
+    id: "user-1",
+    email: "ada@example.com",
+  }, {
+    fullName: "Ada",
+    device: {
+      label: "macOS · Chrome",
+      client: "Chrome",
+      os: "macOS",
+      deviceType: "Desktop",
+      userAgent: MAC_UA,
+    },
+    location: {
+      label: "Berlin, Germany",
+      kind: "region",
+      source: "signup_metadata",
+      city: "Berlin",
+      region: null,
+      country: "Germany",
+      countryCode: "DE",
+      coordinates: null,
+      sourceDetail: "ip_geolocation",
+    },
+  });
+  assertStringIncludes(
+    message,
+    "Location source:</b> signup metadata (ip_geolocation)",
+  );
+  assertStringIncludes(message, "Region:</b> unavailable");
+  assertStringIncludes(message, "Coordinates:</b> unavailable");
 });
 
 Deno.test("new user message: reports missing enrichment and escapes values", () => {
@@ -488,17 +693,33 @@ Deno.test("new user message: reports missing enrichment and escapes values", () 
     first_name: "Ada",
   });
   assertStringIncludes(missing, "Device:</b> Unknown device (not reported)");
+  assertStringIncludes(missing, "OS:</b> unavailable");
+  assertStringIncludes(missing, "Client:</b> unavailable");
+  assertStringIncludes(missing, "Device type:</b> Unknown");
+  assertStringIncludes(missing, "User-Agent:</b> unavailable");
   assertStringIncludes(
     missing,
     "Location:</b> approximate location unavailable",
   );
+  assertStringIncludes(missing, "City:</b> unavailable");
+  assertStringIncludes(missing, "Region:</b> unavailable");
+  assertStringIncludes(missing, "Country:</b> unavailable");
+  assertStringIncludes(missing, "Coordinates:</b> unavailable");
+  assertStringIncludes(missing, "Location source:</b> unavailable");
 
   const inferred = renderNewUserTelegramMessage({
     id: "user-1",
     email: "ada@example.com",
   }, {
     fullName: "Ada",
-    device: { label: "iPhone · FoodShare 9.9.9", inferred: true },
+    device: {
+      label: "iPhone · FoodShare 9.9.9",
+      inferred: true,
+      client: "FoodShare 9.9.9",
+      os: "iOS",
+      deviceType: "Mobile",
+      userAgent: "FoodShare/9.9.9 (iPhone; iOS 17.5; Scale/3.00)",
+    },
     location: null,
   });
   assertStringIncludes(
@@ -507,21 +728,52 @@ Deno.test("new user message: reports missing enrichment and escapes values", () 
   );
   assertStringIncludes(
     inferred,
+    "User-Agent:</b> <code>FoodShare/9.9.9 (iPhone; iOS 17.5; Scale/3.00)</code>",
+  );
+  assertStringIncludes(
+    inferred,
     "Location:</b> approximate location unavailable",
   );
+  assertStringIncludes(inferred, "Location source:</b> unavailable");
 
   const escaped = renderNewUserTelegramMessage({ id: "user-1" }, {
     fullName: "<b>Ada</b>",
-    device: { label: "<script>" },
+    device: {
+      label: "<script>",
+      client: "<img src=x>",
+      os: "<i>iOS</i>",
+      deviceType: "Mobile",
+      userAgent: "<b>ua</b>",
+    },
     location: {
       label: "<i>Berlin</i>",
       kind: "region",
       source: "signup_metadata",
+      city: "<b>Berlin</b>",
+      region: "<u>State</u>",
+      country: "<em>Germany</em>",
+      countryCode: "DE",
+      coordinates: null,
+      sourceDetail: "<b>source</b>",
     },
   });
   assertStringIncludes(escaped, "&lt;b&gt;Ada&lt;/b&gt;");
   assertStringIncludes(escaped, "&lt;script&gt;");
+  assertStringIncludes(escaped, "&lt;img src=x&gt;");
+  assertStringIncludes(escaped, "&lt;i&gt;iOS&lt;/i&gt;");
+  assertStringIncludes(escaped, "&lt;b&gt;ua&lt;/b&gt;");
   assertStringIncludes(escaped, "&lt;i&gt;Berlin&lt;/i&gt;");
+  assertStringIncludes(escaped, "City:</b> &lt;b&gt;Berlin&lt;/b&gt;");
+  assertStringIncludes(escaped, "Region:</b> &lt;u&gt;State&lt;/u&gt;");
+  assertStringIncludes(
+    escaped,
+    "Country:</b> &lt;em&gt;Germany&lt;/em&gt; (DE)",
+  );
+  assertStringIncludes(escaped, "Coordinates:</b> unavailable");
+  assertStringIncludes(
+    escaped,
+    "Location source:</b> signup metadata (&lt;b&gt;source&lt;/b&gt;)",
+  );
 
   const sourceEscaped = renderNewUserTelegramMessage({
     id: "user-1",
@@ -543,11 +795,23 @@ Deno.test("new user message: caps hostile field lengths below Telegram's limit",
     created_time: long,
   }, {
     fullName: long,
-    device: { label: long },
+    device: {
+      label: long,
+      client: long,
+      os: long,
+      deviceType: "Mobile",
+      userAgent: long,
+    },
     location: {
       label: long,
       kind: "region",
       source: "signup_metadata",
+      city: long,
+      region: long,
+      country: long,
+      countryCode: long,
+      coordinates: { latitude: 1, longitude: 2 },
+      sourceDetail: long,
     },
   });
 
@@ -662,7 +926,25 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
     assertEquals(result.success, true);
     assertStringIncludes(sentText, "Name:</b> Ada Lovelace");
     assertStringIncludes(sentText, "Device:</b> iPhone · Safari");
+    assertStringIncludes(sentText, "OS:</b> iOS");
+    assertStringIncludes(sentText, "Client:</b> Safari");
+    assertStringIncludes(sentText, "Device type:</b> Mobile");
+    assertStringIncludes(
+      sentText,
+      `User-Agent:</b> <code>${IPHONE_UA}</code>`,
+    );
     assertStringIncludes(sentText, "Location:</b> Berlin, Germany (approx.)");
+    assertStringIncludes(sentText, "City:</b> Berlin");
+    assertStringIncludes(sentText, "Region:</b> unavailable");
+    assertStringIncludes(sentText, "Country:</b> Germany");
+    assertStringIncludes(
+      sentText,
+      "Coordinates:</b> 52.52, 13.40 (approx.)",
+    );
+    assertStringIncludes(
+      sentText,
+      "Location source:</b> signup metadata (ip_geolocation)",
+    );
     assertEquals(result.enrichment?.profileId, "user-1");
     assertEquals(result.enrichment?.deviceInferred, false);
     assertEquals(result.enrichment?.locationAvailable, true);
@@ -672,16 +954,26 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
       "Email:</b> <code>ada@example.com</code>",
     );
     assertStringIncludes(result.enrichment?.text ?? "", "Device:</b> iPhone · Safari");
+    assertStringIncludes(result.enrichment?.text ?? "", "OS:</b> iOS");
+    assertStringIncludes(
+      result.enrichment?.text ?? "",
+      `User-Agent:</b> <code>${IPHONE_UA}</code>`,
+    );
     assertStringIncludes(
       result.enrichment?.text ?? "",
       "Location:</b> Berlin, Germany (approx.)",
     );
+    assertStringIncludes(
+      result.enrichment?.text ?? "",
+      "Location source:</b> signup metadata (ip_geolocation)",
+    );
     assertStringIncludes(result.enrichment?.text ?? "", "Joined:</b>");
-    // Raw network identifiers stay out of the notification text.
+    // The raw UA is delivered in the admin message per requirement; the raw
+    // IP stays out of the notification and delivery proof.
+    assert(sentText.includes(IPHONE_UA));
+    assert((result.enrichment?.text ?? "").includes(IPHONE_UA));
     assert(!sentText.includes("8.8.8.8"));
-    assert(!sentText.includes(IPHONE_UA));
     assert(!(result.enrichment?.text ?? "").includes("8.8.8.8"));
-    assert(!(result.enrichment?.text ?? "").includes(IPHONE_UA));
 
     const scrubbed = scrubbedMetadata as unknown as
       | Record<string, unknown>
