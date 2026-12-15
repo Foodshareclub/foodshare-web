@@ -87,11 +87,17 @@ It never guesses.
 
 After the notification is built and sent, the handler replaces `signup_client`
 with a copy without `ip` and `user_agent` (top-level merge, best effort, 2 s
-deadline). Device label, app version, `platform`, `source` and the resolved
+deadline). Device label, app version, `platform`, `source`, Kong's
+`gateway_ip` (kept for the signup velocity trigger) and the resolved
 `signup_location` remain. If email auto-confirm issues a session at signup,
 that first session can carry the raw values until the scrub completes; with
 confirmation required no session exists yet. No new tables or columns are
 introduced.
+
+Signup paths that do not capture `signup_client` (Telegram bot signups, or
+OAuth, magic-link and Apple flows that bypass the signup action) still render
+the explicit device and location markers (`Unknown device (not reported)`,
+`Bot`, or `unavailable`) rather than omitting fields.
 
 The new-user trigger response records the `profileId`, resolved `device`,
 `deviceInferred`, `location` and `locationAvailable`. The deploy proof reads

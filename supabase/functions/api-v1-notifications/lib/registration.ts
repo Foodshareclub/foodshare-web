@@ -37,8 +37,9 @@
  * agent and nearest proxy IP; the notifier parses the agent into browser or
  * client, OS and device type, renders the raw agent and the structured
  * location (city, region, country, coordinates, source) in the admin message,
- * and removes the raw agent and IP from auth metadata after sending. The raw
- * IP is never rendered.
+ * and removes the raw agent and `ip` from `signup_client` in auth metadata
+ * after sending (Kong's `gateway_ip` stays for the signup velocity trigger).
+ * The raw IP is never rendered.
  *
  * `signup_location` is optional client metadata. No location is invented when
  * neither a stored location nor an IP is available.
@@ -177,13 +178,14 @@ export function resolveRegistrationName(
 
 const BOT_UA =
   /bot(?:[\/\s;)]|$)|crawler|spider|slurp|facebookexternalhit|headlesschrome|curl\/|wget\/|python-requests|okhttp\//i;
+const TABLET_HINT = /iPad|Tablet|PlayBook|\bTab\b|SM-[TX]\d|Pixel Tablet|Nexus (?:7|9|10)\b/i;
 
 function classifyDeviceType(
   ua: string,
   nativeApp: boolean,
 ): RegistrationDeviceType {
   if (BOT_UA.test(ua)) return "Bot";
-  if (/iPad|Tablet|PlayBook/i.test(ua)) return "Tablet";
+  if (TABLET_HINT.test(ua)) return "Tablet";
   if (/iPhone|iPod|Windows Phone|IEMobile|Opera Mini/i.test(ua)) {
     return "Mobile";
   }
@@ -205,6 +207,9 @@ export function parseUserAgent(userAgent: string): UserAgentInfo {
   let os: string | null = null;
   if (/iPhone|iPod/i.test(ua)) os = "iOS";
   else if (/iPad/i.test(ua)) os = "iPadOS";
+  // Windows Phone UAs carry an Android compatibility token; check the real
+  // platform before Android.
+  else if (/Windows Phone|IEMobile/i.test(ua)) os = "Windows Phone";
   else if (/Android/i.test(ua)) os = "Android";
   else if (/Windows NT/i.test(ua)) os = "Windows";
   else if (/CrOS/i.test(ua)) os = "ChromeOS";
@@ -276,7 +281,10 @@ function deviceTypeFromMetadata(
   platform: string | null,
   model: string | null,
 ): RegistrationDeviceType {
-  if (platform === "iPadOS" || (model !== null && /iPad/i.test(model))) {
+  if (
+    platform === "iPadOS" ||
+    (model !== null && TABLET_HINT.test(model))
+  ) {
     return "Tablet";
   }
   if (
@@ -333,8 +341,12 @@ export function resolveRegistrationDevice(
   const os = (parsed?.os ?? platformOs(platform))?.slice(0, MAX_OS_LENGTH) ??
     null;
   let deviceType: RegistrationDeviceType = parsed?.deviceType ?? "Unknown";
+  const metadataType = deviceTypeFromMetadata(platform, model);
   if (deviceType === "Unknown") {
-    deviceType = deviceTypeFromMetadata(platform, model);
+    deviceType = metadataType;
+  } else if (deviceType === "Mobile" && metadataType === "Tablet") {
+    // A tablet model in the metadata overrides the native app UA convention.
+    deviceType = "Tablet";
   }
   const clientName = (appLabel ?? parsed?.browser)?.slice(0, MAX_CLIENT_LENGTH) ??
     null;
@@ -613,12 +625,14 @@ export async function fetchRegistrationMetadata(
 }
 
 /**
- * Removes the raw IP and user agent from auth metadata after the admin
- * message has been sent. The message carries the raw User-Agent by
- * requirement (the raw IP is never rendered); auth metadata is carried in the
- * user's access token on every request, so keeping the raw network
- * identifiers there would outlive their purpose. Best effort: a failed scrub
- * must not affect the delivered notification.
+ * Removes the raw request `ip` and user agent from `signup_client` in auth
+ * metadata after the admin message has been sent. The message carries the raw
+ * User-Agent by requirement (the raw IP is never rendered); auth metadata is
+ * carried in the user's access token on every request, so keeping the raw
+ * request fields there would outlive their purpose. Kong's separately
+ * stamped `gateway_ip` stays because the auth.users signup velocity trigger
+ * and the deploy probe's cleanup read it. Best effort: a failed scrub must
+ * not affect the delivered notification.
  */
 export async function scrubRegistrationSecrets(
   context: Pick<NotificationContext, "supabase">,

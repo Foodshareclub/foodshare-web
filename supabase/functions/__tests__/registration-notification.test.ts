@@ -168,6 +168,14 @@ Deno.test("user agent parser: mobile, tablet, desktop and bot", () => {
     "Mozilla/5.0 (Linux; Android 13; SM-X700) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
   );
   assertEquals(androidTablet.deviceType, "Tablet");
+  const nativeTablet = parseUserAgent("FoodShare/9.9.9 (Android 14; SM-X710)");
+  assertEquals(nativeTablet.app, "FoodShare 9.9.9");
+  assertEquals(nativeTablet.deviceType, "Tablet");
+  const windowsPhone = parseUserAgent(
+    "Mozilla/5.0 (Windows Phone 10.0; Android 6.0; Microsoft; Lumia 950 XL Dual SIM) AppleWebKit/537.36 (KHTML, like Gecko) Edge/15.15063 Mobile Safari/537.36",
+  );
+  assertEquals(windowsPhone.os, "Windows Phone");
+  assertEquals(windowsPhone.deviceType, "Mobile");
   assertEquals(parseUserAgent("TelegramBot (like TwitterBot)").deviceType, "Bot");
 });
 
@@ -268,6 +276,24 @@ Deno.test("registration device: client metadata, model and Telegram bot", () => 
       os: "iOS",
       deviceType: "Mobile",
       userAgent: gatewayUa,
+    },
+  );
+  const tabletUa = "FoodShare/9.9.9 (Android 14; SM-X710)";
+  assertEquals(
+    resolveRegistrationDevice({ id: "1" }, {
+      signup_client: {
+        platform: "android",
+        app_version: "9.9.9",
+        device_model: "SM-X710",
+        user_agent: tabletUa,
+      },
+    }),
+    {
+      label: "SM-X710 · FoodShare 9.9.9",
+      client: "FoodShare 9.9.9",
+      os: "Android",
+      deviceType: "Tablet",
+      userAgent: tabletUa,
     },
   );
   assertEquals(

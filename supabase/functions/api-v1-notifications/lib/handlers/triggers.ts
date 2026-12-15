@@ -316,9 +316,10 @@ export interface NewUserDeliveryProof {
   location: string | null;
   locationAvailable: boolean;
   /**
-   * The exact rendered Telegram message. Present only when the signup asked
-   * for it with `delivery_proof: true`; the deploy probe does. Ordinary
-   * signups do not set the flag, so their message stays out of the response.
+   * The rendered Telegram message text (truncated to 1,500 characters).
+   * Present only when the signup asked for it with `delivery_proof: true`;
+   * the deploy probe does. Ordinary signups do not set the flag, so their
+   * message stays out of the response.
    */
   text?: string;
 }
