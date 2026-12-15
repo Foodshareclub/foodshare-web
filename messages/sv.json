@@ -815,6 +815,7 @@
     "haveAccountPrompt": "Har du redan ett konto?",
     "signUp": "Registrera dig",
     "logIn": "Logga in",
+    "passkeyButton": "Använd en passkey",
     "loggingIn": "Loggar in…",
     "creatingAccount": "Skapar kontot…",
     "createAccount": "Skapa konto",

@@ -717,6 +717,7 @@
     "haveAccountPrompt": "لديك حساب بالفعل؟",
     "signUp": "إنشاء حساب",
     "logIn": "تسجيل الدخول",
+    "passkeyButton": "استخدم مفتاح المرور",
     "loggingIn": "جارٍ تسجيل الدخول…",
     "creatingAccount": "جارٍ إنشاء الحساب…",
     "createAccount": "إنشاء الحساب",

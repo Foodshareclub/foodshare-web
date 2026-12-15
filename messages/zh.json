@@ -815,6 +815,7 @@
     "haveAccountPrompt": "已经有账户了？",
     "signUp": "注册",
     "logIn": "登录",
+    "passkeyButton": "使用通行密钥",
     "loggingIn": "正在登录…",
     "creatingAccount": "正在创建账户…",
     "createAccount": "创建账户",

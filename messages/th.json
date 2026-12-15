@@ -815,6 +815,7 @@
     "haveAccountPrompt": "มีบัญชีอยู่แล้วใช่ไหม",
     "signUp": "สมัครสมาชิก",
     "logIn": "เข้าสู่ระบบ",
+    "passkeyButton": "ใช้พาสคี",
     "loggingIn": "กำลังเข้าสู่ระบบ…",
     "creatingAccount": "กำลังสร้างบัญชี…",
     "createAccount": "สร้างบัญชี",

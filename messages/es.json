@@ -741,6 +741,7 @@
     "haveAccountPrompt": "¿Ya tienes cuenta?",
     "signUp": "Crear cuenta",
     "logIn": "Iniciar sesión",
+    "passkeyButton": "Usar una passkey",
     "loggingIn": "Iniciando sesión…",
     "creatingAccount": "Creando la cuenta…",
     "createAccount": "Crear cuenta",

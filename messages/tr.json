@@ -717,6 +717,7 @@
     "haveAccountPrompt": "Zaten hesabınız var mı?",
     "signUp": "Kayıt ol",
     "logIn": "Giriş yap",
+    "passkeyButton": "Passkey kullan",
     "loggingIn": "Giriş yapılıyor…",
     "creatingAccount": "Hesap oluşturuluyor…",
     "createAccount": "Hesap oluştur",

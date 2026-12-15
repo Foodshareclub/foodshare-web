@@ -919,6 +919,7 @@
     "haveAccountPrompt": "Vous avez déjà un compte ?",
     "signUp": "S'inscrire",
     "logIn": "Se connecter",
+    "passkeyButton": "Utiliser une clé d'accès",
     "loggingIn": "Connexion en cours…",
     "creatingAccount": "Création du compte…",
     "createAccount": "Créer un compte",

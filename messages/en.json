@@ -1133,6 +1133,7 @@
     "haveAccountPrompt": "Already have an account?",
     "signUp": "Sign up",
     "logIn": "Log in",
+    "passkeyButton": "Use a passkey",
     "loggingIn": "Logging in…",
     "creatingAccount": "Creating account…",
     "createAccount": "Create account",

@@ -717,6 +717,7 @@
     "haveAccountPrompt": "이미 계정이 있으신가요?",
     "signUp": "회원가입",
     "logIn": "로그인",
+    "passkeyButton": "패スキー 사용",
     "loggingIn": "로그인하는 중…",
     "creatingAccount": "계정을 만드는 중…",
     "createAccount": "계정 만들기",

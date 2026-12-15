@@ -37,6 +37,12 @@ function getSupabaseClient(): SupabaseClient {
         flowType: "pkce",
         debug: process.env.NODE_ENV === "development",
         // Note: Using default storageKey to match server-side cookie handling
+        // Passkey (WebAuthn) login API. Experimental in auth-js, off by
+        // default; the login form drives the two-step ceremony for
+        // conditional UI. The server half requires GoTrue >= 2.189.0 with
+        // GOTRUE_PASSKEY_ENABLED — on older servers the capability probe in
+        // lib/auth/passkey.ts fails and no passkey affordance renders.
+        experimental: { passkey: true },
       },
       global: {
         headers: {

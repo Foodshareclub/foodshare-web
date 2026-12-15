@@ -18,11 +18,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/hooks/useAuth";
+import {
+  browserSupportsWebAuthn,
+  probePasskeyLoginAvailable,
+  runPasskeyLogin,
+  supportsConditionalMediation,
+} from "@/lib/auth/passkey";
 import { SIGNUP_HONEYPOT_FIELD } from "@/lib/auth/signup-honeypot";
 import { OAUTH_PROVIDERS, hasEnabledProviders } from "@/lib/config/oauth";
 import { safeInternalPath } from "@/lib/security/redirect";
 import { motion } from "framer-motion";
-import { CheckCircle2, Eye, EyeOff } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, KeyRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -93,6 +99,69 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [isHydrated, setIsHydrated] = useState(false);
+
+  // --- Passkey (WebAuthn) login -------------------------------------------
+  // Capability-gated: the affordances render only after the server confirms
+  // it can run a ceremony (GoTrue >= 2.189.0 with passkeys enabled). On an
+  // older server the probe fails silently and the password form stays the
+  // only path — no dead button, no 404 spam in the reader's face.
+  const [passkeyAvailable, setPasskeyAvailable] = useState(false);
+  const [passkeyPending, setPasskeyPending] = useState(false);
+  const [passkeyError, setPasskeyError] = useState<string | null>(null);
+  const passkeyProbeDone = useRef(false);
+  const passkeyAbort = useRef<AbortController | null>(null);
+
+  // Immediate mediation: where the platform supports conditional UI, the OS
+  // passkey prompt appears on page load — no username entry, no click. A
+  // dismissed prompt is silent; the password form remains. Runs once per
+  // mount, login mode only, so toggling to signup and back never re-prompts.
+  useEffect(() => {
+    if (!isHydrated || mode !== "login" || passkeyProbeDone.current) return;
+    passkeyProbeDone.current = true;
+    let active = true;
+    const controller = new AbortController();
+    passkeyAbort.current = controller;
+    void (async () => {
+      if (!browserSupportsWebAuthn()) return;
+      const available = await probePasskeyLoginAvailable();
+      if (!active || !available) return;
+      setPasskeyAvailable(true);
+      if (!(await supportsConditionalMediation()) || !active) return;
+      await runPasskeyLogin({
+        mediation: "conditional",
+        signal: controller.signal,
+      });
+      // Dismissal, cancellation and server errors are all silent here — the
+      // explicit button below is the surfaced path.
+    })();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [isHydrated, mode]);
+
+  const handlePasskeyLogin = async () => {
+    clearError();
+    setPasskeyError(null);
+    passkeyAbort.current?.abort();
+    const controller = new AbortController();
+    passkeyAbort.current = controller;
+    setPasskeyPending(true);
+    const outcome = await runPasskeyLogin({
+      mediation: "required",
+      signal: controller.signal,
+    });
+    setPasskeyPending(false);
+    if (outcome.success) {
+      router.replace(from);
+      return;
+    }
+    // Dismissed/cancelled stay silent; only a server-side failure is shown,
+    // as a resolved error code like every other failure on this form.
+    if (outcome.reason === "server-error") {
+      setPasskeyError("signInFailed");
+    }
+  };
 
   // The server-rendered form has no submit handler yet. Without this gate, an
   // early click or Enter performs the browser's native submission and puts the
@@ -256,7 +325,7 @@ export function LoginForm() {
                   </div>
                 </motion.div>
               )}
-              {(callbackError || authError) && (
+              {(callbackError || authError || passkeyError) && (
                 <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
                   <div className="rounded-xl bg-red-50 border border-red-200 p-4">
                     <div className="flex items-center gap-3">
@@ -276,7 +345,7 @@ export function LoginForm() {
                       </div>
                       <p className="text-sm text-red-800">
                         {/* The code, resolved. Never the raw message. */}
-                        {callbackError ?? t(`errors.${authError ?? "unknown"}`)}
+                        {callbackError ?? t(`errors.${passkeyError ?? authError ?? "unknown"}`)}
                       </p>
                     </div>
                   </div>
@@ -427,6 +496,25 @@ export function LoginForm() {
                       ? t("logIn")
                       : t("createAccount")}
                 </Button>
+
+                {/* Passkey fallback button. Rendered only after the server
+                    confirms it can run a ceremony; on browsers without
+                    conditional mediation (Safari, Firefox) this is the only
+                    passkey path. A real <button type="button">: keyboard- and
+                    screen-reader-reachable without extra wiring. */}
+                {mode === "login" && passkeyAvailable && (
+                  <Button
+                    type="button"
+                    onClick={handlePasskeyLogin}
+                    disabled={passkeyPending}
+                    aria-busy={passkeyPending}
+                    variant="outline"
+                    className="w-full h-12 rounded-xl border-border font-semibold text-base bg-background hover:border-foreground hover:bg-muted/50 transition-all cursor-pointer"
+                  >
+                    <KeyRound className="me-2 h-5 w-5" aria-hidden="true" />
+                    {passkeyPending ? t("loggingIn") : t("passkeyButton")}
+                  </Button>
+                )}
               </div>
             </form>
 

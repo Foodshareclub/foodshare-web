@@ -716,6 +716,7 @@
     "haveAccountPrompt": "Уже есть учётная запись?",
     "signUp": "Регистрация",
     "logIn": "Войти",
+    "passkeyButton": "Использовать ключ доступа",
     "loggingIn": "Выполняется вход…",
     "creatingAccount": "Создаётся учётная запись…",
     "createAccount": "Создать учётную запись",

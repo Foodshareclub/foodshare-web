@@ -815,6 +815,7 @@
     "haveAccountPrompt": "Bạn đã có tài khoản?",
     "signUp": "Đăng ký",
     "logIn": "Đăng nhập",
+    "passkeyButton": "Dùng passkey",
     "loggingIn": "Đang đăng nhập…",
     "creatingAccount": "Đang tạo tài khoản…",
     "createAccount": "Tạo tài khoản",

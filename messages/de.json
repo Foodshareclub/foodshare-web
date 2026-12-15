@@ -741,6 +741,7 @@
     "haveAccountPrompt": "Sie haben bereits ein Konto?",
     "signUp": "Registrieren",
     "logIn": "Anmelden",
+    "passkeyButton": "Mit Passkey anmelden",
     "loggingIn": "Anmeldung läuft…",
     "creatingAccount": "Konto wird erstellt…",
     "createAccount": "Konto erstellen",
