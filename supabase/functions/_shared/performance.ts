@@ -7,6 +7,7 @@
 
 import { logger } from "./logger.ts";
 import { getContext, type RequestContext } from "./context.ts";
+import { recordApiRequest } from "./metrics.ts";
 
 // =============================================================================
 // Types
@@ -421,11 +422,19 @@ export function clearMetrics(): void {
 // Request Performance Tracking
 // =============================================================================
 
+/** Optional per-request metadata for metrics.api_requests persistence. */
+export interface RequestMeta {
+  /** Route path that served the request (e.g. url.pathname). */
+  endpoint?: string;
+  /** HTTP method. */
+  method?: string;
+}
+
 /**
  * Track overall request performance
  */
 export function trackRequest(handler: string): {
-  end: (statusCode: number) => void;
+  end: (statusCode: number, meta?: RequestMeta) => void;
 } {
   const ctx = getContext();
   const timer = new PerformanceTimer("http_request", {
@@ -435,7 +444,7 @@ export function trackRequest(handler: string): {
   });
 
   return {
-    end: (statusCode: number) => {
+    end: (statusCode: number, meta?: RequestMeta) => {
       const durationMs = timer.end({
         statusCode,
         success: statusCode < 400,
@@ -443,6 +452,16 @@ export function trackRequest(handler: string): {
 
       // Record SLI counters
       recordSLI(handler, durationMs, statusCode >= 400);
+
+      // Persist to metrics.api_requests (best-effort, fire-and-forget) so the
+      // error-rate/p95 watchdogs measure real edge traffic. Without this the
+      // table stays empty and every rate check reads a silent zero.
+      void recordApiRequest({
+        endpoint: meta?.endpoint ?? handler,
+        method: meta?.method ?? "GET",
+        statusCode,
+        responseTimeMs: durationMs,
+      });
 
       // Log request completion
       logger.info("Request completed", {

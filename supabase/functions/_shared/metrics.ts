@@ -21,12 +21,13 @@ export interface MetricsWindowSummary {
 /**
  * Summarize one aggregate window, or return null when it has no rows.
  *
- * The only writer of `metrics.api_requests` is `public.record_request`, which
- * client apps are intended to call; the edge layer never records its own
- * traffic there. An empty window therefore does not mean "the API served no
- * requests" — it means there is no client-reported telemetry to summarize.
- * Returning zeroes would make /full publish a measured-looking zero that the
- * Prometheus request counters contradict in the same minute.
+ * `metrics.api_requests` is fed through `public.record_request`. The edge
+ * layer self-reports via `recordApiRequest` below: the client-reported path
+ * was never implemented by any client, and the table stood empty (verified
+ * 2026-12-15: zero rows, no writer) while the error-rate/p95 watchdogs read
+ * it. An empty window therefore means the edge served no requests in it --
+ * returning zeroes would publish a measured-looking zero for a window with
+ * no data.
  */
 export function summarizeMetricsWindow(
   row: { total_requests: number; error_rate: number } | undefined,
@@ -79,6 +80,46 @@ export async function getMetricsSummary(
   } catch (error) {
     logger.error("Failed to get metrics summary:", { error });
     return null;
+  }
+}
+
+export interface ApiRequestRecord {
+  endpoint: string;
+  method: string;
+  statusCode: number | null;
+  responseTimeMs: number;
+  errorType?: string | null;
+  appPlatform?: string | null;
+  appVersion?: string | null;
+}
+
+/**
+ * Record one API request through `public.record_request` (best-effort).
+ *
+ * Fire-and-forget: failures are logged and swallowed, never propagated --
+ * observability must not break responses. Called from `trackRequest().end()`
+ * so every request served through the shared handler factory lands in
+ * `metrics.api_requests`, the source `get_error_rate`/`get_p95_latency` (and
+ * the api-v1-alerts cron watchdogs) read.
+ */
+export async function recordApiRequest(rec: ApiRequestRecord): Promise<void> {
+  try {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.rpc("record_request", {
+      p_endpoint: rec.endpoint,
+      p_method: rec.method,
+      p_response_time_ms: Math.max(0, Math.round(rec.responseTimeMs)),
+      p_app_platform: rec.appPlatform ?? null,
+      p_app_version: rec.appVersion ?? null,
+      p_status_code: rec.statusCode,
+      p_error_type: rec.errorType ??
+        (rec.statusCode !== null && rec.statusCode >= 400 ? `http_${rec.statusCode}` : null),
+      p_request_size: null,
+      p_response_size: null,
+    });
+    if (error) logger.error("Failed to record api request:", { error });
+  } catch (error) {
+    logger.error("Failed to record api request:", { error });
   }
 }
 

@@ -8461,6 +8461,48 @@ export type Database = {
         };
         Relationships: [];
       },
+      webhook_delivery_log: {
+        Row: {
+        attempts: number;
+        created_at: string;
+        id: string;
+        last_error: string | null;
+        max_attempts: number;
+        next_attempt_at: string;
+        payload: Json;
+        request_id: number | null;
+        status: string;
+        trigger_path: string;
+        updated_at: string;
+        };
+        Insert: {
+        attempts?: number;
+        created_at?: string;
+        id?: string;
+        last_error?: string;
+        max_attempts?: number;
+        next_attempt_at?: string;
+        payload?: Json;
+        request_id?: number;
+        status?: string;
+        trigger_path: string;
+        updated_at?: string;
+        };
+        Update: {
+        attempts?: number;
+        created_at?: string;
+        id?: string;
+        last_error?: string | null;
+        max_attempts?: number;
+        next_attempt_at?: string;
+        payload?: Json;
+        request_id?: number | null;
+        status?: string;
+        trigger_path?: string;
+        updated_at?: string;
+        };
+        Relationships: [];
+      },
       whatsapp_rate_limits: {
         Row: {
         phone_number: string;
@@ -11189,6 +11231,12 @@ export type Database = {
       };
         Returns: string;
       },
+      list_dead_letter_webhooks: {
+        Args: {
+        p_limit?: number | null;
+      };
+        Returns: Array<unknown>;
+      },
       list_email_templates: {
         Args: {
         p_category?: string | null;
@@ -11494,6 +11542,15 @@ export type Database = {
         Args: Record<never, never>;
         Returns: unknown;
       },
+      post_webhook_payload: {
+        Args: {
+        p_base_url: string | null;
+        p_trigger_path: string | null;
+        p_payload: Json | null;
+        p_secret: string | null;
+      };
+        Returns: number;
+      },
       postgres_fdw_disconnect: {
         Args: {
         arg1: string | null;
@@ -11654,6 +11711,13 @@ export type Database = {
         p_payload?: Json | null;
         p_priority?: number | null;
         p_consolidation_key?: string | null;
+      };
+        Returns: Json;
+      },
+      reconcile_webhook_deliveries: {
+        Args: {
+        p_batch_limit?: number | null;
+        p_retention_days?: number | null;
       };
         Returns: Json;
       },
@@ -11818,6 +11882,14 @@ export type Database = {
       };
         Returns: undefined;
       },
+      record_webhook_dispatch: {
+        Args: {
+        p_request_id: number | null;
+        p_trigger_path: string | null;
+        p_payload: Json | null;
+      };
+        Returns: string;
+      },
       refresh_analytics_staging: {
         Args: Record<never, never>;
         Returns: undefined;
@@ -11849,6 +11921,12 @@ export type Database = {
         p_post_orders: Json | null;
       };
         Returns: boolean;
+      },
+      replay_dead_letter_webhooks: {
+        Args: {
+        p_ids?: Array<string> | null;
+      };
+        Returns: number;
       },
       request_item: {
         Args: {

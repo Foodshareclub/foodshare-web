@@ -449,7 +449,7 @@ export function createAPIHandler(config: APIHandlerConfig) {
         });
       }
 
-      perfTracker.end(response.status);
+      perfTracker.end(response.status, { endpoint: url.pathname, method });
       logger.info("HTTP request completed", {
         event: "http.request.completed",
         http: {
