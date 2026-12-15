@@ -390,3 +390,30 @@ spec violation: file a card and remove that lane before paying.
 - State: CF KV namespace `watchdog-state` (keys `chk:<name>`, `quota`,
   `devapi`, `self`, `counters`, `simulate:<name>`). State is data, not
   code: it survives token churn and worker redeploys.
+
+
+## SQL-access lane (in-host probe, added 2026-12-15, t_a58b9a9f)
+
+Direct SQL access to production Supabase runs through Supavisor on the host
+loopback -- invisible to the HTTP watchdog. An in-host probe covers it:
+
+- **Probe:** `foodshare-sql-access-probe.timer` (backend host, every 5 min) ->
+  `/usr/local/libexec/foodshare-sql-access-probe.sh`; source of truth:
+  `Foodshareclub/foodshare-backend scripts/monitoring/`. Walks the operator
+  path: host loopback -> Supavisor session port (127.0.0.1:5432) ->
+  `pgbouncer.get_auth` -> `select 1`. Username shape:
+  `postgres.<POOLER_TENANT_ID>` (tenant `foodshare`).
+- **Credentials:** `/etc/foodshare-sql-probe.env` (root:root 600):
+  `PROBE_DB_PASSWORD` (POSTGRES_PASSWORD shape) + `HC_SQL_ACCESS_PING_URL`.
+- **Dead-man wiring (operator, one-time):** create a Healthchecks check
+  `sql-access-backend-host` with grace >= 15 min, then set
+  `HC_SQL_ACCESS_PING_URL=<ping url>` in the env file. The probe pings on
+  SUCCESS ONLY -- silence means stale, which is the alert.
+- **Forced-failure test:** set `PROBE_DB_PASSWORD=*** ->
+  `systemctl start foodshare-sql-access-probe.service` -> expect exit 1 +
+  `PROBE FAILURE` in the journal and NO ping -> HC flips stale after grace.
+  Restore the password afterwards. While the Supavisor path itself is
+  degraded, a wrong-password rejection is indistinguishable from the outage
+  (same queue-drop signature) -- rerun this test once it is healthy.
+- **Scope:** this lane reports; it does NOT fix. Restarting/repairing
+  supavisor is the operator's action (t_d83f4277).
