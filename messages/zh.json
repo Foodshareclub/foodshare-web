@@ -996,5 +996,21 @@
     "s7_title": "透明度",
     "s7_body": "我们定期（目标：每季度）发布简短摘要：收到的举报、按类型采取的行动、提出的申诉及获准改判的数量，以及处理的数据请求。",
     "s5_appeal_link": "如果您认为某项决定有误，请提出申诉。"
+  },
+  "Contact": {
+    "meta_title": "联系我们",
+    "meta_description": "面向用户和监管机构的单点联系渠道——举报内容、申诉处理决定，或直接通过电子邮件联系 FoodShare。",
+    "title": "联系我们",
+    "intro": "对于使用本平台的所有用户和监督本平台的监管机构，FoodShare 都是单点联系渠道。请直接来信——每封邮件都由专人阅读。",
+    "channel_label": "电子邮件",
+    "response_time": "我们力争在五个工作日内回复。",
+    "users_title": "用户",
+    "users_body": "举报不安全或违法内容、申诉审核决定，或发送一般反馈：",
+    "report_link": "举报内容",
+    "appeal_link": "申诉一项决定",
+    "feedback_link": "发送反馈",
+    "authorities_title": "监管机构",
+    "authorities_body": "数字服务协调员、执法部门及其他主管机构可通过上述地址以电子方式联系我们，使用英语或 FoodShare 提供的任何语言。本页面会保持更新。",
+    "last_updated": "最后更新：2026 年 12 月"
   }
 }

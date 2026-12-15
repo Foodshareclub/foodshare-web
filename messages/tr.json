@@ -898,5 +898,21 @@
     "s7_title": "Şeffaflık",
     "s7_body": "Periyodik olarak (hedef: üç aylık) kısa bir özet yayımlarız: alınan şikâyetler, türlerine göre uygulanan işlemler, yapılan itirazlar ve geri çevrilenler, işlenen veri talepleri.",
     "s5_appeal_link": "Bir kararın yanlış olduğunu düşünüyorsanız itiraz edin."
+  },
+  "Contact": {
+    "meta_title": "İletişim",
+    "meta_description": "Kullanıcılar ve makamlar için tek iletişim noktası — içerik bildirin, bir karara itiraz edin veya FoodShare'a doğrudan e-posta ile ulaşın.",
+    "title": "İletişim",
+    "intro": "FoodShare, platformu kullanan herkes ve onu denetleyen makamlar için tek bir iletişim noktasıdır. Doğrudan bize yazın — her mesajı bir insan okur.",
+    "channel_label": "E-posta",
+    "response_time": "Beş iş günü içinde yanıtlamayı hedefliyoruz.",
+    "users_title": "Kullanıcılar",
+    "users_body": "Güvenli olmayan veya yasa dışı içerik bildirin, bir moderasyon kararına itiraz edin veya genel geri bildirim gönderin:",
+    "report_link": "İçerik bildir",
+    "appeal_link": "Bir karara itiraz et",
+    "feedback_link": "Geri bildirim gönder",
+    "authorities_title": "Makamlar ve düzenleyiciler",
+    "authorities_body": "Dijital Hizmetler Koordinatörleri, kolluk kuvvetleri ve diğer yetkili makamlar yukarıdaki adrese elektronik olarak, İngilizce veya FoodShare'ın sunulduğu herhangi bir dilde ulaşabilir. Bu sayfa güncel tutulur.",
+    "last_updated": "Son güncelleme: Aralık 2026"
   }
 }

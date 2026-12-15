@@ -1100,5 +1100,21 @@
     "s7_title": "Transparentnost",
     "s7_body": "Pravidelně (cíl: čtvrtletně) zveřejňujeme krátké shrnutí: obdržená nahlášení, přijaté kroky podle typu, podaná odvolání a zrušená rozhodnutí a vyřízené žádosti o data.",
     "s5_appeal_link": "Podějte odvolání, pokud si myslíte, že rozhodnutí bylo nesprávné."
+  },
+  "Contact": {
+    "meta_title": "Kontakt",
+    "meta_description": "Jediný kontaktní bod pro uživatele i orgány — nahlaste obsah, odvolejte rozhodnutí nebo napište FoodShare přímo e-mailem.",
+    "title": "Kontakt",
+    "intro": "FoodShare je jediným kontaktním bodem pro všechny, kdo platformu používají, i pro orgány, které ji regulují. Napište nám přímo — každou zprávu čte člověk.",
+    "channel_label": "E-mail",
+    "response_time": "Naši odpověď si klademe za cíl do pěti pracovních dnů.",
+    "users_title": "Uživatelé",
+    "users_body": "Nahlaste nebezpečný nebo protiprávní obsah, odvolejte rozhodnutí moderace nebo pošlete všeobecnou zpětnou vazbu:",
+    "report_link": "Nahlásit obsah",
+    "appeal_link": "Odvolat rozhodnutí",
+    "feedback_link": "Poslat zpětnou vazbu",
+    "authorities_title": "Orgány a regulátoři",
+    "authorities_body": "Digital Services Coordinatoři, orgány činné v trestním řízení a další příslušné orgány nás mohou kontaktovat elektronicky na výše uvedené adrese, anglicky nebo jakýmkoli jazykem, kterým je FoodShare nabízen. Tato stránka je průběžně aktualizována.",
+    "last_updated": "Naposledy aktualizováno: prosinec 2026"
   }
 }

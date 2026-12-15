@@ -922,5 +922,21 @@
     "s7_title": "Transparenz",
     "s7_body": "In regelmäßigen Abständen (Ziel: vierteljährlich) veröffentlichen wir eine kurze Zusammenfassung: eingegangene Meldungen, ergriffene Maßnahmen nach Art, eingereichte Einsprüche und aufgehobene Entscheidungen sowie bearbeitete Datenanfragen.",
     "s5_appeal_link": "Einreichen Sie einen Einspruch, wenn Sie eine Entscheidung für falsch halten."
+  },
+  "Contact": {
+    "meta_title": "Kontakt",
+    "meta_description": "Ein einziger Ansprechpunkt für Nutzer und Behörden — Inhalte melden, gegen eine Entscheidung Einspruch einlegen oder FoodShare direkt per E-Mail erreichen.",
+    "title": "Kontakt",
+    "intro": "FoodShare ist ein einziger Ansprechpunkt für alle, die die Plattform nutzen, und für die Behörden, die sie beaufsichtigen. Schreiben Sie uns direkt — jede Nachricht wird von einem Menschen gelesen.",
+    "channel_label": "E-Mail",
+    "response_time": "Wir antworten innerhalb von fünf Werktagen.",
+    "users_title": "Nutzer",
+    "users_body": "Melden Sie unsichere oder rechtswidrige Inhalte, legen Sie gegen eine Moderationsentscheidung Einspruch ein oder senden Sie allgemeines Feedback:",
+    "report_link": "Inhalt melden",
+    "appeal_link": "Gegen Entscheidung Einspruch einlegen",
+    "feedback_link": "Feedback senden",
+    "authorities_title": "Behörden und Regulierungsbehörden",
+    "authorities_body": "Digital-Services-Koordinatoren, Strafverfolgungsbehörden und andere zuständige Behörden können uns elektronisch unter der oben genannten Adresse erreichen — auf Englisch oder in jeder Sprache, in der FoodShare angeboten wird. Diese Seite wird aktuell gehalten.",
+    "last_updated": "Zuletzt aktualisiert: Dezember 2026"
   }
 }

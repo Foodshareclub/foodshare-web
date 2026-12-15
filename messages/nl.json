@@ -898,5 +898,21 @@
     "s7_title": "Transparantie",
     "s7_body": "Periodiek (streefcriterium: per kwartaal) publiceren we een korte samenvatting: ontvangen meldingen, ondernomen acties per type, ingediende bezwaren en herroepen beslissingen, en afgehandelde dataverzoeken.",
     "s5_appeal_link": "Dien een beroep in als je vindt dat een beslissing fout was."
+  },
+  "Contact": {
+    "meta_title": "Contact",
+    "meta_description": "Eén contactpunt voor gebruikers en autoriteiten — meld inhoud, dien beroep in tegen een beslissing of bereik FoodShare direct per e-mail.",
+    "title": "Contact",
+    "intro": "FoodShare is één contactpunt voor iedereen die het platform gebruikt en voor de autoriteiten die erop toezien. Schrijf ons direct — elk bericht wordt door een mens gelezen.",
+    "channel_label": "E-mail",
+    "response_time": "We streven naar antwoord binnen vijf werkdagen.",
+    "users_title": "Gebruikers",
+    "users_body": "Meld onveilige of onwettige inhoud, dien beroep in tegen een moderatiebeslissing of stuur algemene feedback:",
+    "report_link": "Inhoud melden",
+    "appeal_link": "Beroep indienen tegen een beslissing",
+    "feedback_link": "Feedback sturen",
+    "authorities_title": "Autoriteiten en toezichthouders",
+    "authorities_body": "Digital services-coordinatoren, justitiële autoriteiten en andere bevoegde autoriteiten kunnen ons elektronisch bereiken op het bovenstaande adres, in het Engels of in elke taal waarin FoodShare wordt aangeboden. Deze pagina wordt actueel gehouden.",
+    "last_updated": "Laatst bijgewerkt: december 2026"
   }
 }

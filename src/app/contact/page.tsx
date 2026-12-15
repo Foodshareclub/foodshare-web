@@ -1,0 +1,120 @@
+import { PageHeader } from "@/components/navigation/PageHeader";
+import { generatePageMetadata } from "@/lib/metadata";
+import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
+import Link from "next/link";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const [t, locale] = await Promise.all([
+    getTranslations("Contact"),
+    getLocale(),
+  ]);
+
+  return generatePageMetadata({
+    title: t("meta_title"),
+    description: t("meta_description"),
+    keywords: [
+      "contact",
+      "point of contact",
+      "authorities",
+      "regulators",
+      "support",
+    ],
+    path: "/contact",
+    locale,
+  });
+}
+
+/**
+ * The single public point of contact (t_ee39c631).
+ *
+ * One page, one electronic channel, for users and authorities alike — the
+ * shape the Digital Services Act asks of intermediary services (points of
+ * contact for recipients and for Member States' authorities) and the shape
+ * the footer's legal links already set. Static by design: the structured
+ * paths (report, appeal, feedback) carry the writes, so this surface adds no
+ * form, no PII intake and no new abuse surface. The legal name lives in the
+ * component, not the catalog — the same way the footer prints it.
+ */
+export default async function ContactPage() {
+  const t = await getTranslations("Contact");
+
+  return (
+    <div className="min-h-screen bg-muted/30 dark:bg-background">
+      <PageHeader title={t("title")} />
+
+      <div className="container mx-auto max-w-4xl py-8 px-4">
+        <div className="bg-card rounded-2xl shadow-sm p-8 md:p-12">
+          <p className="text-muted-foreground text-sm mb-6">
+            {t("last_updated")}
+          </p>
+
+          <p className="text-foreground/80 mb-8 leading-relaxed">
+            {t("intro")}
+          </p>
+
+          <section className="mb-8">
+            <p className="text-xs uppercase tracking-wide text-muted-foreground mb-2">
+              {t("channel_label")}
+            </p>
+            <a
+              href="mailto:contact@foodshare.club"
+              className="text-lg font-medium text-primary underline underline-offset-4 break-all"
+            >
+              contact@foodshare.club
+            </a>
+            <p className="text-sm text-muted-foreground mt-2">
+              {t("response_time")}
+            </p>
+          </section>
+
+          <section className="mb-8">
+            <h2 className="text-xl font-semibold text-foreground mb-3">
+              {t("users_title")}
+            </h2>
+            <p className="text-foreground/80 mb-3">{t("users_body")}</p>
+            <ul className="list-disc list-inside text-foreground/80 space-y-2 ms-4">
+              <li>
+                <Link
+                  href="/report"
+                  className="text-primary underline underline-offset-4"
+                >
+                  {t("report_link")}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/appeal"
+                  className="text-primary underline underline-offset-4"
+                >
+                  {t("appeal_link")}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/feedback"
+                  className="text-primary underline underline-offset-4"
+                >
+                  {t("feedback_link")}
+                </Link>
+              </li>
+            </ul>
+          </section>
+
+          <section className="mb-8">
+            <h2 className="text-xl font-semibold text-foreground mb-3">
+              {t("authorities_title")}
+            </h2>
+            <p className="text-foreground/80 leading-relaxed">
+              {t("authorities_body")}
+            </p>
+          </section>
+
+          <p className="text-sm text-muted-foreground">
+            FoodShare Club Ltd · UK company number 14023669
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

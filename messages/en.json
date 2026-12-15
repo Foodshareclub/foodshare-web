@@ -1258,5 +1258,21 @@
   "opens_at": "Opens at {time}",
   "hours_unavailable": "Hours unavailable",
   "hours_status": "Hours",
-  "checking_hours": "Checking hours"
+  "checking_hours": "Checking hours",
+  "Contact": {
+    "meta_title": "Contact",
+    "meta_description": "Single point of contact for users and authorities — report content, appeal a decision, or reach FoodShare directly by email.",
+    "title": "Contact",
+    "intro": "FoodShare is one point of contact for everyone who uses the platform and for the authorities that oversee it. Write to us directly — a person reads every message.",
+    "channel_label": "Email",
+    "response_time": "We aim to reply within five business days.",
+    "users_title": "Users",
+    "users_body": "Report unsafe or unlawful content, appeal a moderation decision, or send general feedback:",
+    "report_link": "Report content",
+    "appeal_link": "Appeal a decision",
+    "feedback_link": "Send feedback",
+    "authorities_title": "Authorities and regulators",
+    "authorities_body": "Digital Services Coordinators, law enforcement and other competent authorities may contact us electronically at the address above, in English or in any language FoodShare is offered in. This page is kept up to date.",
+    "last_updated": "Last updated: December 2026"
+  }
 }

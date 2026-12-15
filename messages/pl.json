@@ -898,5 +898,21 @@
     "s7_title": "Przejrzystość",
     "s7_body": "Regularnie (cel: kwartalnie) publikujemy krótkie podsumowanie: liczbę otrzymanych zgłoszeń, podjęte działania według typu, złożone odwołania i unieważnione decyzje oraz obsłużone żądania danych.",
     "s5_appeal_link": "Złóż odwołanie, jeśli uważasz, że decyzja była błędna."
+  },
+  "Contact": {
+    "meta_title": "Kontakt",
+    "meta_description": "Pojedynczy punkt kontaktowy dla użytkowników i organów — zgłoś treść, odwołaj się od decyzji lub napisz do FoodShare bezpośrednio e-mailem.",
+    "title": "Kontakt",
+    "intro": "FoodShare to pojedynczy punkt kontaktowy dla wszystkich, którzy korzystają z platformy, i dla organów, które ją nadzorują. Napisz do nas bezpośrednio — każdą wiadomość czyta człowiek.",
+    "channel_label": "E-mail",
+    "response_time": "Odpowiadamy w ciągu pięciu dni roboczych.",
+    "users_title": "Użytkownicy",
+    "users_body": "Zgłoś niebezpieczne lub niezgodne z prawem treści, odwołaj się od decyzji moderacyjnej lub wyślij ogólną informację zwrotną:",
+    "report_link": "Zgłoś treść",
+    "appeal_link": "Odwołaj się od decyzji",
+    "feedback_link": "Wyślij informację zwrotną",
+    "authorities_title": "Organy i regulatorzy",
+    "authorities_body": "Koordynatorzy ds. usług cyfrowych, organy ścigania i inne właściwe organy mogą kontaktować się z nami elektronicznie pod powyższym adresem, w języku angielskim lub w każdym języku, w którym FoodShare jest dostępny. Ta strona jest aktualizowana na bieżąco.",
+    "last_updated": "Ostatnia aktualizacja: grudzień 2026"
   }
 }

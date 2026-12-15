@@ -996,5 +996,21 @@
     "s7_title": "Transparansi",
     "s7_body": "Secara berkala (target: triwulanan), kami mempublikasikan ringkasan singkat: laporan yang diterima, tindakan yang diambil per jenis, banding yang diajukan dan dikabulkan, serta permintaan data yang ditangani.",
     "s5_appeal_link": "Ajukan banding jika Anda menganggap sebuah keputusan keliru."
+  },
+  "Contact": {
+    "meta_title": "Kontak",
+    "meta_description": "Satu titik kontak untuk pengguna dan pihak berwenang — laporkan konten, ajukan banding, atau hubungi FoodShare langsung lewat email.",
+    "title": "Kontak",
+    "intro": "FoodShare adalah satu titik kontak bagi semua yang memakai platform dan bagi pihak berwenang yang mengawasinya. Tulis langsung kepada kami — setiap pesan dibaca oleh manusia.",
+    "channel_label": "Email",
+    "response_time": "Kami menargetkan balasan dalam lima hari kerja.",
+    "users_title": "Pengguna",
+    "users_body": "Laporkan konten yang tidak aman atau melanggar hukum, ajukan banding atas keputusan moderasi, atau kirim masukan umum:",
+    "report_link": "Laporkan konten",
+    "appeal_link": "Ajukan banding",
+    "feedback_link": "Kirim masukan",
+    "authorities_title": "Pihak berwenang dan regulator",
+    "authorities_body": "Koordinator layanan digital, penegak hukum, dan otoritas berwenang lainnya dapat menghubungi kami secara elektronik di alamat di atas, dalam bahasa Inggris atau bahasa apa pun yang tersedia bagi FoodShare. Halaman ini selalu diperbarui.",
+    "last_updated": "Terakhir diperbarui: Desember 2026"
   }
 }

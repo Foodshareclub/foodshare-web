@@ -1100,5 +1100,21 @@
     "s7_title": "Transparence",
     "s7_body": "Périodiquement (objectif : trimestriel), nous publions un bref résumé : signalements reçus, actions menées par type, recours déposés et décisions infirmées, et demandes de données traitées.",
     "s5_appeal_link": "Déposez un recours si vous pensez qu'une décision est erronée."
+  },
+  "Contact": {
+    "meta_title": "Contact",
+    "meta_description": "Point de contact unique pour les utilisateurs et les autorités — signaler un contenu, contester une décision ou joindre FoodShare directement par e-mail.",
+    "title": "Contact",
+    "intro": "FoodShare est un point de contact unique pour toutes les personnes qui utilisent la plateforme et pour les autorités qui la supervisent. Écrivez-nous directement — chaque message est lu par une personne.",
+    "channel_label": "E-mail",
+    "response_time": "Nous visons une réponse sous cinq jours ouvrés.",
+    "users_title": "Utilisateurs",
+    "users_body": "Signalez un contenu dangereux ou illicite, contestez une décision de modération ou envoyez un commentaire général :",
+    "report_link": "Signaler un contenu",
+    "appeal_link": "Contester une décision",
+    "feedback_link": "Envoyer un commentaire",
+    "authorities_title": "Autorités et régulateurs",
+    "authorities_body": "Les coordonnateurs des services numériques, les forces de l'ordre et autres autorités compétentes peuvent nous contacter par voie électronique à l'adresse ci-dessus, en anglais ou dans toute langue dans laquelle FoodShare est proposée. Cette page est tenue à jour.",
+    "last_updated": "Dernière mise à jour : décembre 2026"
   }
 }

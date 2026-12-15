@@ -996,5 +996,21 @@
     "s7_title": "Minh bạch",
     "s7_body": "Định kỳ (mục tiêu: hàng quý), chúng tôi công bố một bản tóm tắt ngắn: số báo cáo nhận được, các hành động đã thực hiện theo loại, số khiếu nại đã nộp và bị đảo ngược, cùng các yêu cầu dữ liệu đã xử lý.",
     "s5_appeal_link": "Gửi khiếu nại nếu bạn cho rằng một quyết định đã sai."
+  },
+  "Contact": {
+    "meta_title": "Liên hệ",
+    "meta_description": "Đầu mối liên hệ duy nhất cho người dùng và cơ quan chức năng — báo cáo nội dung, khiếu nại một quyết định, hoặc liên hệ FoodShare trực tiếp qua email.",
+    "title": "Liên hệ",
+    "intro": "FoodShare là đầu mối liên hệ duy nhất cho tất cả những người sử dụng nền tảng và cho các cơ quan giám sát nền tảng. Hãy viết trực tiếp cho chúng tôi — mỗi tin nhắn đều do một con người đọc.",
+    "channel_label": "Email",
+    "response_time": "Chúng tôi đặt mục tiêu trả lời trong vòng năm ngày làm việc.",
+    "users_title": "Người dùng",
+    "users_body": "Báo cáo nội dung không an toàn hoặc trái pháp luật, khiếu nại một quyết định kiểm duyệt, hoặc gửi phản hồi chung:",
+    "report_link": "Báo cáo nội dung",
+    "appeal_link": "Khiếu nại một quyết định",
+    "feedback_link": "Gửi phản hồi",
+    "authorities_title": "Cơ quan chức năng và nhà quản lý",
+    "authorities_body": "Điều phối viên dịch vụ số, cơ quan thực thi pháp luật và các cơ quan có thẩm quyền khác có thể liên hệ với chúng tôi bằng điện tử tại địa chỉ trên, bằng tiếng Anh hoặc bất kỳ ngôn ngữ nào FoodShare được cung cấp. Trang này được cập nhật thường xuyên.",
+    "last_updated": "Cập nhật lần cuối: tháng 12 năm 2026"
   }
 }

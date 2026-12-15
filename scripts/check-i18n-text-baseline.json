@@ -69,6 +69,7 @@
   "src/app/challenge/[id]/not-found.tsx": 3,
   "src/app/challenge/ChallengesClient.tsx": 5,
   "src/app/chat/ChatPageClient.tsx": 1,
+  "src/app/contact/page.tsx": 1,
   "src/app/feedback/FeedbackForm.tsx": 9,
   "src/app/feedback/page.tsx": 3,
   "src/app/food/[id]/not-found.tsx": 3,

@@ -996,5 +996,21 @@
     "s7_title": "Transparens",
     "s7_body": "Regelbundet (mål: varje kvartal) publicerar vi en kort sammanfattning: mottagna anmälningar, åtgärder per typ, överklaganden som lagts fram och bifallits, samt bearbetade förfrågningar om data.",
     "s5_appeal_link": "Skicka ett överklagande om du anser att ett beslut var felaktigt."
+  },
+  "Contact": {
+    "meta_title": "Kontakt",
+    "meta_description": "En enda kontaktpunkt för användare och myndigheter — anmäl innehåll, överklaga ett beslut eller nå FoodShare direkt via e-post.",
+    "title": "Kontakt",
+    "intro": "FoodShare är en enda kontaktpunkt för alla som använder plattformen och för myndigheterna som tillsynar den. Skriv direkt till oss — varje meddelande läses av en människa.",
+    "channel_label": "E-post",
+    "response_time": "Vi strävar efter att svara inom fem arbetsdagar.",
+    "users_title": "Användare",
+    "users_body": "Anmäl osäkert eller olagligt innehåll, överklaga ett moderationsbeslut eller skicka allmän feedback:",
+    "report_link": "Anmäl innehåll",
+    "appeal_link": "Överklaga ett beslut",
+    "feedback_link": "Skicka feedback",
+    "authorities_title": "Myndigheter och tillsynsmyndigheter",
+    "authorities_body": "Digitala servicekoordinatorer, polismyndigheter och andra behöriga myndigheter kan kontakta oss elektroniskt på ovanstående adress, på engelska eller på vilket språk som helst där FoodShare finns. Den här sidan hålls uppdaterad.",
+    "last_updated": "Senast uppdaterad: december 2026"
   }
 }

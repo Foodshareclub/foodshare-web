@@ -34,6 +34,7 @@
 - [Community Guidelines](./03-features/trust-safety/COMMUNITY_GUIDELINES.md) - The public rule set (listings, blog, volunteering, conduct)
 - [Privacy](./03-features/trust-safety/PRIVACY.md) - What we collect, why, retention, rights (draft — legal review pending)
 - [Reporting & Appeals](./03-features/trust-safety/REPORTING_AND_APPEALS.md) - Harm-fixing and remedy paths
+- [DSA Point of Contact](./03-features/trust-safety/DSA_POINT_OF_CONTACT.md) - Single public contact page, DSA scope analysis, coordinator-registration gate
 
 ## Deployment
 
