@@ -22,7 +22,6 @@ export type ChatRoom = {
   last_message_seen_by: string;
   last_message_time: string;
   post_arranged_to: string | null;
-  email_to: string;
   // Relations
   posts?: {
     id: number;
@@ -80,7 +79,9 @@ export async function getUserChatRooms(userId: string): Promise<ChatRoom[]> {
     .from("rooms")
     .select(
       `
-      *,
+      id, post_id, sharer, requester,
+      last_message, last_message_time, last_message_sent_by, last_message_seen_by,
+      post_arranged_to,
       posts:post_id (id, post_name, images, post_type),
       sharer_profile:sharer (id, first_name, second_name, avatar_url),
       requester_profile:requester (id, first_name, second_name, avatar_url)
@@ -107,7 +108,9 @@ export async function getChatRoom(roomId: string): Promise<ChatRoom | null> {
     .from("rooms")
     .select(
       `
-      *,
+      id, post_id, sharer, requester,
+      last_message, last_message_time, last_message_sent_by, last_message_seen_by,
+      post_arranged_to,
       posts:post_id (id, post_name, images, post_type),
       sharer_profile:sharer (id, first_name, second_name, avatar_url),
       requester_profile:requester (id, first_name, second_name, avatar_url)
@@ -139,7 +142,9 @@ export async function getOrCreateChatRoom(
     .from("rooms")
     .select(
       `
-      *,
+      id, post_id, sharer, requester,
+      last_message, last_message_time, last_message_sent_by, last_message_seen_by,
+      post_arranged_to,
       posts:post_id (id, post_name, images, post_type),
       sharer_profile:sharer (id, first_name, second_name, avatar_url),
       requester_profile:requester (id, first_name, second_name, avatar_url)
@@ -167,7 +172,9 @@ export async function getOrCreateChatRoom(
     })
     .select(
       `
-      *,
+      id, post_id, sharer, requester,
+      last_message, last_message_time, last_message_sent_by, last_message_seen_by,
+      post_arranged_to,
       posts:post_id (id, post_name, images, post_type),
       sharer_profile:sharer (id, first_name, second_name, avatar_url),
       requester_profile:requester (id, first_name, second_name, avatar_url)
