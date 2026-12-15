@@ -7,6 +7,11 @@
 
 import type { ActionResult, ErrorCode } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
+import {
+  createTraceContext,
+  getTraceContext,
+  toTraceparent,
+} from "@/lib/observability/tracing";
 import type { APIErrorResponse } from "./types";
 
 const APP_VERSION = "3.0.2";
@@ -70,7 +75,12 @@ function mapErrorCode(code: string): ErrorCode {
 }
 
 function isErrorResponse(value: unknown): value is APIErrorResponse {
-  if (!value || typeof value !== "object" || !("success" in value) || value.success !== false) {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    !("success" in value) ||
+    value.success !== false
+  ) {
     return false;
   }
   return (
@@ -99,7 +109,10 @@ function httpError(status: number): ActionResult<never> {
     503: ["SERVICE_UNAVAILABLE", "Service temporarily unavailable"],
     504: ["TIMEOUT", "Request timed out"],
   };
-  const [code, message] = errors[status] ?? ["INTERNAL_ERROR", "Server returned an invalid response"];
+  const [code, message] = errors[status] ?? [
+    "INTERNAL_ERROR",
+    "Server returned an invalid response",
+  ];
   return { success: false, error: { code, message } };
 }
 
@@ -127,8 +140,20 @@ export async function apiCall<TResponse, TBody = unknown>(
   endpoint: string,
   options: APICallOptions<TBody>,
 ): Promise<ActionResult<TResponse>> {
-  const { method, body, query, idempotencyKey, timeout = 30000, skipAuth = false } = options;
+  const {
+    method,
+    body,
+    query,
+    idempotencyKey,
+    timeout = 30000,
+    skipAuth = false,
+  } = options;
   const correlationId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  // W3C trace propagation (t_63ce75a7): edge functions parse `traceparent`
+  // natively (_shared/context.ts). Fall back to a per-request context when
+  // none is set — tracing.ts module state is not request-scoped on the
+  // server path, so we read it but never mutate the global here.
+  const traceparent = toTraceparent(getTraceContext() ?? createTraceContext());
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   let timedOut = false;
 
@@ -170,9 +195,12 @@ export async function apiCall<TResponse, TBody = unknown>(
       "X-Client-Platform": "web",
       "X-Correlation-Id": correlationId,
       "X-App-Version": APP_VERSION,
+      ...(traceparent ? { traceparent } : {}),
     };
 
-    const apiKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const apiKey =
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (apiKey) {
       headers.apikey = apiKey;
     }
@@ -231,7 +259,13 @@ export async function apiCall<TResponse, TBody = unknown>(
     if (!response.ok) return httpError(response.status);
 
     // Convert to ActionResult
-    if (result && typeof result === "object" && "success" in result && result.success === true && "data" in result) {
+    if (
+      result &&
+      typeof result === "object" &&
+      "success" in result &&
+      result.success === true &&
+      "data" in result
+    ) {
       return {
         success: true,
         data: result.data as TResponse,
@@ -241,7 +275,10 @@ export async function apiCall<TResponse, TBody = unknown>(
     return httpError(response.status);
   } catch (error) {
     if (timedOut) {
-      return { success: false, error: { code: "TIMEOUT", message: "Request timed out" } };
+      return {
+        success: false,
+        error: { code: "TIMEOUT", message: "Request timed out" },
+      };
     }
     // Handle network/timeout errors
     if (error instanceof Error) {
@@ -255,7 +292,10 @@ export async function apiCall<TResponse, TBody = unknown>(
         };
       }
 
-      if (error.message.includes("fetch") || error.message.includes("network")) {
+      if (
+        error.message.includes("fetch") ||
+        error.message.includes("network")
+      ) {
         return {
           success: false,
           error: {
@@ -266,7 +306,10 @@ export async function apiCall<TResponse, TBody = unknown>(
       }
     }
 
-    console.error(`[apiCall] Unexpected error (correlation: ${correlationId}):`, error);
+    console.error(
+      `[apiCall] Unexpected error (correlation: ${correlationId}):`,
+      error,
+    );
     return {
       success: false,
       error: {

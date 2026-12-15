@@ -24,6 +24,10 @@ export interface TraceContext {
   startTime: number;
   /** Additional baggage items */
   baggage: Record<string, string>;
+  /** W3C trace id (32 lowercase hex) — feeds the `traceparent` header (t_63ce75a7). */
+  w3cTraceId?: string;
+  /** W3C span id (16 lowercase hex). */
+  w3cSpanId?: string;
 }
 
 export interface Span {
@@ -82,6 +86,35 @@ export function generateSpanId(): string {
   return Math.random().toString(36).substring(2, 11);
 }
 
+/**
+ * W3C trace id: 32 lowercase hex characters (t_63ce75a7). Feeds the
+ * `traceparent` header that edge functions parse natively
+ * (_shared/context.ts parseTraceparent).
+ */
+export function generateW3CTraceId(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** W3C span id: 16 lowercase hex characters. */
+export function generateW3CSpanId(): string {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * W3C `traceparent` projection for outbound propagation (t_63ce75a7):
+ * `00-<32hex>-<16hex>-<flags>`, flags = sampled. Returns null for legacy
+ * contexts without W3C ids so callers can skip the header rather than send
+ * a malformed one.
+ */
+export function toTraceparent(ctx: TraceContext): string | null {
+  if (!ctx.w3cTraceId || !ctx.w3cSpanId) return null;
+  return `00-${ctx.w3cTraceId}-${ctx.w3cSpanId}-${ctx.sampled ? "01" : "00"}`;
+}
+
 // =============================================================================
 // Trace Context
 // =============================================================================
@@ -100,6 +133,8 @@ export function createTraceContext(sampled?: boolean): TraceContext {
     sampled: sampled ?? Math.random() < samplingRate,
     startTime: performance.now(),
     baggage: {},
+    w3cTraceId: generateW3CTraceId(),
+    w3cSpanId: generateW3CSpanId(),
   };
 }
 
@@ -120,7 +155,10 @@ export function setTraceContext(context: TraceContext | null): void {
 /**
  * Run a function with a trace context
  */
-export async function withTraceContext<T>(context: TraceContext, fn: () => Promise<T>): Promise<T> {
+export async function withTraceContext<T>(
+  context: TraceContext,
+  fn: () => Promise<T>,
+): Promise<T> {
   const previousContext = currentContext;
   currentContext = context;
 
@@ -171,7 +209,9 @@ export function getTraceHeaders(): Record<string, string> {
 /**
  * Parse trace context from headers
  */
-export function parseTraceHeaders(headers: Headers | Record<string, string>): TraceContext | null {
+export function parseTraceHeaders(
+  headers: Headers | Record<string, string>,
+): TraceContext | null {
   const get = (key: string): string | null => {
     if (headers instanceof Headers) {
       return headers.get(key);
@@ -227,7 +267,10 @@ export function configureTracing(newConfig: TracingConfig): void {
 /**
  * Start a new span
  */
-export function startSpan(name: string, attributes: Record<string, string | number | boolean> = {}): Span {
+export function startSpan(
+  name: string,
+  attributes: Record<string, string | number | boolean> = {},
+): Span {
   const ctx = currentContext || createTraceContext();
 
   const span: Span = {
@@ -259,7 +302,11 @@ export function startSpan(name: string, attributes: Record<string, string | numb
 /**
  * End a span
  */
-export function endSpan(span: Span, status: "ok" | "error" = "ok", error?: string): void {
+export function endSpan(
+  span: Span,
+  status: "ok" | "error" = "ok",
+  error?: string,
+): void {
   span.endTime = performance.now();
   span.durationMs = span.endTime - span.startTime;
   span.status = status;
@@ -276,7 +323,10 @@ export function endSpan(span: Span, status: "ok" | "error" = "ok", error?: strin
   // Log if enabled
   if (config.enableConsoleLogging) {
     const statusIcon = status === "ok" ? "✓" : "✗";
-    console.log(`[Trace] ${statusIcon} ${span.name} (${span.durationMs.toFixed(1)}ms)`, span.attributes);
+    console.log(
+      `[Trace] ${statusIcon} ${span.name} (${span.durationMs.toFixed(1)}ms)`,
+      span.attributes,
+    );
   }
 
   // Callback
@@ -296,7 +346,10 @@ export function endSpan(span: Span, status: "ok" | "error" = "ok", error?: strin
 /**
  * Add attributes to a span
  */
-export function addSpanAttributes(span: Span, attributes: Record<string, string | number | boolean>): void {
+export function addSpanAttributes(
+  span: Span,
+  attributes: Record<string, string | number | boolean>,
+): void {
   Object.assign(span.attributes, attributes);
 }
 
@@ -315,7 +368,11 @@ export async function trace<T>(
     endSpan(span, "ok");
     return result;
   } catch (error) {
-    endSpan(span, "error", error instanceof Error ? error.message : String(error));
+    endSpan(
+      span,
+      "error",
+      error instanceof Error ? error.message : String(error),
+    );
     throw error;
   }
 }
@@ -348,9 +405,19 @@ export function clearCompletedSpans(): void {
 /**
  * Create a traced fetch function
  */
-export function createTracedFetch(baseFetch: typeof fetch = fetch): typeof fetch {
-  return (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+export function createTracedFetch(
+  baseFetch: typeof fetch = fetch,
+): typeof fetch {
+  return (async (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ): Promise<Response> => {
+    const url =
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url;
     const method = init?.method || "GET";
 
     const span = startSpan(`HTTP ${method}`, {
@@ -378,7 +445,11 @@ export function createTracedFetch(baseFetch: typeof fetch = fetch): typeof fetch
       endSpan(span, response.ok ? "ok" : "error");
       return response;
     } catch (error) {
-      endSpan(span, "error", error instanceof Error ? error.message : String(error));
+      endSpan(
+        span,
+        "error",
+        error instanceof Error ? error.message : String(error),
+      );
       throw error;
     }
   }) as typeof fetch;
