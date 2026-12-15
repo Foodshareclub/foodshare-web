@@ -67,6 +67,13 @@ import { a1Scrape } from "../../api-v1-ai/lib/providers/image-pipeline.ts";
 import { rasterType } from "../../api-v1-products/lib/listing-cover.ts";
 import { getSecret } from "../../_shared/vault.ts";
 import {
+  type ImageSourceKind,
+  imageSourceKind,
+  mergeImageSources,
+  placedImageSources,
+  preservedImageSources,
+} from "../../_shared/image-sources.ts";
+import {
   type CoverEnsureInput,
   type CoverEnsureProvenance,
   type CoverEnsureResult,
@@ -336,10 +343,30 @@ async function persistCover(
 ): Promise<void> {
   const metadata = { ...metadataObject(listing.metadata) };
   delete metadata.cover;
+  // Per-image source recording. The placed URL is the first entry; the kept
+  // gallery URLs behind it retain whatever an earlier writer recorded.
+  //   placed       -> a crawled candidate, i.e. `fetched`
+  //   fell-through -> the ladder's own tier (generated / title-card)
+  const placedKind: ImageSourceKind | null = provenance.status === "placed"
+    ? "fetched"
+    : imageSourceKind(provenance.cover);
+  const imageSources = placedKind
+    ? mergeImageSources(
+      metadata.image_sources,
+      placedImageSources({
+        images: [images[0]].filter((url): url is string => typeof url === "string"),
+        kind: placedKind,
+        cover: provenance.status === "placed" ? null : provenance.cover,
+        recordedAt: provenance.status === "placed" ? provenance.placed_at : provenance.attempted_at,
+      }),
+      images,
+    )
+    : preservedImageSources(metadata.image_sources, images);
   await deps.updateCover(listing.id, images, {
     ...metadata,
     ...(provenance.status === "fell-through" ? { cover: provenance.cover } : {}),
     image_provenance: provenance,
+    image_sources: imageSources,
   });
 }
 

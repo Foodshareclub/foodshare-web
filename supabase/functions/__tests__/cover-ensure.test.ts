@@ -3,7 +3,7 @@
  * authorization, deterministic title card, and loud-failure semantics.
  */
 
-import { assertEquals, assertRejects } from "@std/assert";
+import { assert, assertEquals, assertRejects } from "@std/assert";
 import type { HandlerContext } from "../_shared/api-handler.ts";
 import {
   AuthorizationError,
@@ -237,6 +237,7 @@ interface ListingRow {
   post_description: string;
   post_type: string;
   images: string[] | null;
+  metadata?: Record<string, unknown> | null;
 }
 
 function mockContext(options: {
@@ -362,7 +363,17 @@ Deno.test("cover ensure: 0-image listing persists a live images[0] at tier 3 min
     assertEquals(payload.data.images.length, 1);
     assertEquals(payload.data.images[0], payload.data.url);
     assertEquals(updates.length, 1);
-    assertEquals(updates[0], { images: [payload.data.url] });
+    // The write carries the per-image source map alongside the images: the
+    // ladder placed this URL, so its kind is recorded (generated or title-card).
+    const update = updates[0] as {
+      images: string[];
+      metadata: { image_sources: Record<string, { kind: string }> };
+    };
+    assertEquals(update.images, [payload.data.url]);
+    assertEquals(Object.keys(update.metadata.image_sources), [payload.data.url]);
+    assert(
+      ["generated", "title-card"].includes(update.metadata.image_sources[payload.data.url].kind),
+    );
   });
 });
 
@@ -385,7 +396,15 @@ Deno.test("cover ensure: all-dead listing images are replaced", async () => {
     const payload = await response.json();
     assertEquals(payload.data.changed, true);
     assertEquals(payload.data.images, [payload.data.url]);
-    assertEquals(updates[0], { images: [payload.data.url] });
+    const update = updates[0] as {
+      images: string[];
+      metadata: { image_sources: Record<string, { kind: string }> };
+    };
+    assertEquals(update.images, [payload.data.url]);
+    assertEquals(Object.keys(update.metadata.image_sources), [payload.data.url]);
+    assert(
+      ["generated", "title-card"].includes(update.metadata.image_sources[payload.data.url].kind),
+    );
   });
 });
 
@@ -472,7 +491,13 @@ Deno.test("cover ensure: later live image is persisted first without generation 
     assertEquals(payload.data.changed, true);
     assertEquals(payload.data.url, live);
     assertEquals(payload.data.images, [live, dead, extra]);
-    assertEquals(updates, [{ images: [live, dead, extra] }]);
+    // Tier 0 reorders images this route did not place: the source map is
+    // preserved (empty here — the listing carried no prior entries) and no
+    // kind is invented for URLs the ladder never touched.
+    assertEquals(updates, [{
+      images: [live, dead, extra],
+      metadata: { image_sources: {} },
+    }]);
     assertEquals(updateFilters, [["id", 7], ["version", 12]]);
     assertEquals(calls.generate, 0);
     assertEquals(calls.render, 0);

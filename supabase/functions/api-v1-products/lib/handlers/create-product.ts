@@ -19,6 +19,12 @@ import {
   defaultCoverEnsureDependencies,
   ensureCoverLadder,
 } from "../../../api-v1-images/lib/cover-ensure.ts";
+import {
+  imageSourceKind,
+  type ImageSources,
+  mergeImageSources,
+  placedImageSources,
+} from "../../../_shared/image-sources.ts";
 
 /** Narrow seams for tests; production always uses the real implementations. */
 export interface CreateProductDependencies {
@@ -104,6 +110,21 @@ export async function createProduct(
   const coverResult = await ensureCoverLadder(coverInput, userId, coverDeps);
   const storedPath = coverResult.storedPath;
   const provenance = coverResult.provenance;
+  // Per-image source recording. Tier 0 keeps the owner's own photographs;
+  // tiers 2/3 place a derived cover whose kind the ladder already names.
+  // A null provenance at tier 0 is the owner-upload case, not an unknown.
+  const placedKind = coverResult.tier === 0
+    ? "owned" as const
+    : imageSourceKind(provenance) ?? "owned" as const;
+  const imageSources: ImageSources = mergeImageSources(
+    {},
+    placedImageSources({
+      images: coverResult.images,
+      kind: placedKind,
+      cover: provenance,
+    }),
+    coverResult.images,
+  );
 
   let data;
   try {
@@ -183,6 +204,7 @@ export async function createProduct(
         metadata: {
           classification: { ...classification, decidedAt: new Date().toISOString() },
           ...(provenance ? { cover: provenance } : {}),
+          image_sources: imageSources,
         },
       })
       .select()

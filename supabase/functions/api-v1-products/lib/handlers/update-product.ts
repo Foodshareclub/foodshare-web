@@ -20,6 +20,12 @@ import { transformProduct } from "../transformers.ts";
 import { cache, invalidateListingCache } from "../../../_shared/cache.ts";
 import { manualClassification } from "../classification.ts";
 import { createListingCover } from "../listing-cover.ts";
+import {
+  imageSourceKind,
+  type ImageSources,
+  mergeImageSources,
+  placedImageSources,
+} from "../../../_shared/image-sources.ts";
 
 export interface UpdateProductDependencies {
   createCover?: typeof createListingCover;
@@ -97,6 +103,19 @@ export async function updateProduct(
   if (body.images !== undefined) {
     if (body.images.length > 0) {
       updates.images = body.images;
+      // Owner-uploaded photographs: the owner supplied every URL, so every
+      // entry is `owned`. Prior entries for URLs that survive are preserved;
+      // removed URLs are pruned by the merge.
+      const ownedSources: ImageSources = placedImageSources({
+        images: body.images,
+        kind: "owned",
+      });
+      mergedMetadata.image_sources = mergeImageSources(
+        existingMeta.image_sources,
+        ownedSources,
+        body.images,
+      );
+      metadataUpdated = true;
     } else {
       const generateCover = deps.createCover ?? createListingCover;
       const coverResult = await generateCover(
@@ -124,6 +143,20 @@ export async function updateProduct(
       }
       if (coverResult.cover) {
         mergedMetadata.cover = coverResult.cover;
+      }
+      // The ladder placed every URL in this branch (the input image list was
+      // empty), so the cover's provenance names the kind for all of them.
+      const derivedKind = imageSourceKind(coverResult.cover);
+      if (derivedKind) {
+        mergedMetadata.image_sources = mergeImageSources(
+          existingMeta.image_sources,
+          placedImageSources({
+            images: coverResult.images,
+            kind: derivedKind,
+            cover: coverResult.cover,
+          }),
+          coverResult.images,
+        );
       }
       metadataUpdated = true;
     }

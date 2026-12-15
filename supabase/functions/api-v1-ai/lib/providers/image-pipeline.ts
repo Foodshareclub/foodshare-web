@@ -24,6 +24,12 @@ import { createListingCover, rasterType } from "../../../api-v1-products/lib/lis
 import { generateListingCover } from "../../../api-v1-products/lib/listing-cover-generation.ts";
 import { isOwnStorageUrl } from "../../../_shared/storage-urls.ts";
 import { downloadImage } from "../../../_shared/image-utils.ts";
+import {
+  type ImageSourceKind,
+  imageSourceKind,
+  mergeImageSources,
+  placedImageSources,
+} from "../../../_shared/image-sources.ts";
 
 // =============================================================================
 // Types
@@ -1233,6 +1239,12 @@ export async function enrichListing(
             status: "placed",
             query_type: postType,
           },
+          // The owner's own photograph, re-hosted: recorded as `owned`.
+          image_sources: mergeImageSources(
+            post.metadata?.image_sources,
+            placedImageSources({ images: [uploadedUrl], kind: "owned" }),
+            [uploadedUrl],
+          ),
         };
         const { error: updateErr } = await supabase
           .from("posts")
@@ -1418,6 +1430,17 @@ export async function enrichListing(
           status: "placed",
           query_type: postType,
         },
+        // The scraped candidate is a fetched image; the gallery URLs kept
+        // alongside it retain whatever an earlier writer recorded.
+        image_sources: mergeImageSources(
+          post.metadata?.image_sources,
+          placedImageSources({
+            images: [imageUrl],
+            kind: "fetched",
+            recordedAt: now,
+          }),
+          newImages,
+        ),
       };
 
       const { error: updateErr } = await supabase
@@ -1511,6 +1534,26 @@ export async function enrichListing(
           status: "placed",
           query_type: post.post_type || "food",
         },
+        // The ladder named the cover's tier; the gallery URLs carried along
+        // from the previous row keep whatever an earlier writer recorded. An
+        // unrecognised tier records nothing rather than guessing a kind.
+        image_sources: mergeImageSources(
+          post.metadata?.image_sources,
+          imageSourceKind(cover)
+            ? placedImageSources({
+              images: [imageUrl],
+              kind: imageSourceKind(cover) as ImageSourceKind,
+              cover,
+              recordedAt: now,
+            })
+            : {},
+          [
+            imageUrl,
+            ...rawImages.filter((url: unknown) =>
+              typeof url === "string" && /^https?:\/\//.test(url) && url !== imageUrl
+            ),
+          ].slice(0, 3),
+        ),
       };
 
       const { error: updateErr } = await supabase
