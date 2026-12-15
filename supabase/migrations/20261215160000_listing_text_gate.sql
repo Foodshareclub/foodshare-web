@@ -76,6 +76,10 @@ BEGIN
 END;
 $function$;
 
+-- Production already carries this trigger from the out-of-band application
+-- of the gate, so drop it first to make the migration safe on both states.
+DROP TRIGGER IF EXISTS listing_text_gate ON public.posts;
+
 CREATE TRIGGER listing_text_gate
     BEFORE INSERT OR UPDATE OF post_name, post_description
     ON public.posts

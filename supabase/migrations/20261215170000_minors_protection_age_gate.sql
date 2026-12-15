@@ -278,7 +278,7 @@ BEGIN
   IF meta_first_name IS NULL AND meta_name IS NOT NULL THEN
     IF position(' ' in meta_name) > 0 THEN
       meta_first_name := split_part(meta_name, ' ', 1);
-      meta_last_name := right(meta_name, length(meta_name) - length(meta_first_name));
+      meta_last_name := right(meta_name, length(meta_name) - length(meta_first_name) - 1);
     ELSE
       meta_first_name := meta_name;
       meta_last_name := NULL;
@@ -322,10 +322,13 @@ BEGIN
     new.id,
     new.email,
     user_location,
-    meta_first_name,
-    meta_last_name,
-    COALESCE(meta_name, new.raw_user_meta_data->>'full_name'),
-    meta_avatar,
+    COALESCE(meta_first_name, ''),
+    COALESCE(meta_last_name, ''),
+    COALESCE(meta_name, new.raw_user_meta_data->>'full_name', ''),
+    COALESCE(
+      meta_avatar,
+      'https://api.foodshare.club/storage/v1/object/public/profiles/avatar.png'
+    ),
     true,
     false,
     NOW(),

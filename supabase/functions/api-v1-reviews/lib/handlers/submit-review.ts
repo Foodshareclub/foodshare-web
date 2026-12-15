@@ -1,18 +1,25 @@
 /**
  * Reviews Write Handler (POST)
  *
- * Submit with self-review guard, duplicate detection, rating rollup,
- * and cache invalidation.
- * Extracted from `api-v1-reviews/index.ts` — no logic changes.
+ * Two modes:
+ *  - post mode (legacy): self-review guard, duplicate detection, rating
+ *    rollup note, cache invalidation — unchanged.
+ *  - exchange mode (roomId set, t_a34aa808): blind-reveal pairwise review.
+ *    The reviewee is DERIVED from the room's participants (never trusted
+ *    from the client). Blindness is enforced below RLS: the row is private
+ *    until both sides submit or the 72h window expires
+ *    (exchange_review_is_revealed), and no notification fires here — a
+ *    "you got a review" ping would leak the existence of a blind review.
+ * Extracted from `api-v1-reviews/index.ts` — post mode has no logic changes.
  */
 
 import { created, type HandlerContext } from "../../../_shared/api-handler.ts";
-import { ConflictError, ValidationError } from "../../../_shared/errors.ts";
+import { ConflictError, NotFoundError, ValidationError } from "../../../_shared/errors.ts";
 import { logger } from "../../../_shared/logger.ts";
 import { ERROR_MESSAGES } from "../../../_shared/validation-rules.ts";
 import { cache, CACHE_KEYS } from "../../../_shared/cache.ts";
 import type { SubmitReviewBody } from "../schemas.ts";
-import { transformReview } from "../transformers.ts";
+import { transformExchangeReview, transformReview } from "../transformers.ts";
 
 /**
  * Submit a review
@@ -26,8 +33,16 @@ export async function submitReview(
     throw new ValidationError("Authentication required");
   }
 
+  if (body.roomId) {
+    return submitExchangeReview(ctx, body, body.roomId);
+  }
+
+  // Post mode: the schema guarantees revieweeId + postId are present.
+  const revieweeId = body.revieweeId as string;
+  const postId = body.postId as number;
+
   // Prevent self-review
-  if (body.revieweeId === userId) {
+  if (revieweeId === userId) {
     throw new ValidationError(ERROR_MESSAGES.cannotReviewSelf);
   }
 
@@ -36,7 +51,7 @@ export async function submitReview(
     .from("reviews")
     .select("id")
     .eq("profile_id", userId)
-    .eq("post_id", body.postId)
+    .eq("post_id", postId)
     .single();
 
   if (existing) {
@@ -48,7 +63,7 @@ export async function submitReview(
     .from("reviews")
     .insert({
       profile_id: userId,
-      post_id: body.postId,
+      post_id: postId,
       reviewed_rating: body.rating,
       feedback: body.feedback || "",
     })
@@ -90,10 +105,94 @@ export async function submitReview(
   logger.info("Review submitted", {
     reviewId: data.id,
     reviewerId: userId,
-    revieweeId: body.revieweeId,
-    postId: body.postId,
+    revieweeId,
+    postId,
     rating: body.rating,
   });
 
   return created(transformReview(data), ctx);
+}
+
+/**
+ * Exchange mode (blind reveal, t_a34aa808).
+ *
+ * The reviewee is derived from the room row — the client never names the
+ * target, so a compromised client cannot aim a review at a stranger. RLS
+ * (migration 20261215220000) enforces the same pair invariant plus
+ * reviewer = auth.uid(); the duplicate guard below mirrors the
+ * (room_id, reviewer_id) unique constraint for a clean 409 instead of a
+ * raw 23505.
+ *
+ * No cache invalidation: exchange reviews are never cached (the GET
+ * roomId branch reads through), and no notification: see the file header.
+ */
+async function submitExchangeReview(
+  ctx: HandlerContext<SubmitReviewBody>,
+  body: SubmitReviewBody,
+  roomId: string,
+): Promise<Response> {
+  const { supabase, userId } = ctx;
+
+  // Read the room as the caller (RLS: participants only). If the caller is
+  // not a participant this returns no row -> 404, which also avoids leaking
+  // whether a given room id exists.
+  const { data: room, error: roomError } = await supabase
+    .from("rooms")
+    .select("sharer, requester")
+    .eq("id", roomId)
+    .single();
+
+  if (roomError || !room) {
+    throw new NotFoundError("Room", roomId);
+  }
+
+  const revieweeId = room.sharer === userId ? room.requester : room.sharer;
+
+  // Duplicate guard (unique constraint: room + reviewer).
+  const { data: existing } = await supabase
+    .from("exchange_reviews")
+    .select("id")
+    .eq("room_id", roomId)
+    .eq("reviewer_id", userId)
+    .maybeSingle();
+
+  if (existing) {
+    throw new ConflictError("You have already reviewed this exchange");
+  }
+
+  const { data, error } = await supabase
+    .from("exchange_reviews")
+    .insert({
+      room_id: roomId,
+      reviewer_id: userId,
+      reviewee_id: revieweeId,
+      rating: body.rating,
+      feedback: body.feedback || "",
+    })
+    .select()
+    .single();
+
+  if (error) {
+    if (error.code === "23505") {
+      throw new ConflictError("You have already reviewed this exchange");
+    }
+    // RLS pair violation (e.g. a race where the room changed participants)
+    // surfaces as 42501 — map it to a clean 403 rather than a 500.
+    if (error.code === "42501") {
+      throw new ValidationError("You cannot review this exchange");
+    }
+    logger.error("Failed to submit exchange review", { error: error.message });
+    throw new Error(error.message);
+  }
+
+  logger.info("Exchange review submitted (blind)", {
+    reviewId: data.id,
+    roomId,
+    reviewerId: userId,
+    rating: body.rating,
+  });
+
+  // The response tells the AUTHOR only. Whether the counterpart has also
+  // submitted is deliberately not revealed here — that is the blind part.
+  return created(transformExchangeReview(data), ctx);
 }

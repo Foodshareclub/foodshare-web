@@ -1316,8 +1316,6 @@ Deno.test("contract: no unreferenced column in the catalog has no live code refe
     "public.post_activity_daily_stats.unique_viewers",
     "public.post_activity_logs.new_state",
     "public.post_activity_logs.previous_state",
-    "public.post_reports.ai_analysis",
-    "public.post_reports.moderator_notes",
     "public.precomputed_feed_cells.center_lat",
     "public.precomputed_feed_cells.center_lng",
     "public.precomputed_feed_cells.computed_at",

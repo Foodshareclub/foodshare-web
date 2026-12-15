@@ -2,22 +2,30 @@
  * Reviews Read Handler (GET)
  *
  * Cached user/post review listing with cursor pagination.
- * Extracted from `api-v1-reviews/index.ts` — no logic changes.
+ * Exchange mode (roomId set, t_a34aa808): blind-reveal pairwise listing —
+ * uncached, auth-required, RLS-filtered (author's own row + counterpart's
+ * row only once revealed).
+ * Extracted from `api-v1-reviews/index.ts`.
  */
 
 import { type HandlerContext, ok, paginated } from "../../../_shared/api-handler.ts";
 import { logger } from "../../../_shared/logger.ts";
+import { ValidationError } from "../../../_shared/errors.ts";
 import { cache, CACHE_KEYS, CACHE_TTLS } from "../../../_shared/cache.ts";
 import type { QueryParams } from "../schemas.ts";
-import { transformReview } from "../transformers.ts";
+import { transformExchangeReview, transformReview } from "../transformers.ts";
 
 /**
- * Get reviews for a user or post
+ * Get reviews for a user, post, or exchange room
  */
 export async function getReviews(
   ctx: HandlerContext<unknown, QueryParams>,
 ): Promise<Response> {
   const { supabase, userId: authUserId, query } = ctx;
+
+  if (query.roomId) {
+    return getExchangeReviews(ctx, query.roomId);
+  }
 
   // When userId is supplied from query, only use it if the authenticated
   // user is authorized to view another user's reviews. If no user is
@@ -98,4 +106,51 @@ export async function getReviews(
       total: count || resultItems.length,
     },
   );
+}
+
+/**
+ * Exchange mode (blind reveal, t_a34aa808).
+ *
+ * RLS is the blindness enforcement: the SELECT policy returns the caller's
+ * own row always and the counterpart's row only once revealed, so this
+ * branch needs no visibility filter of its own. Uncached on purpose — a
+ * cached blind state would outlive the reveal (or the window expiry) and
+ * the room has at most two rows anyway.
+ *
+ * The route is requireAuth:false (public listing endpoint), so auth is
+ * enforced here: exchange reviews are pairwise-private and meaningless
+ * without auth.uid().
+ */
+async function getExchangeReviews(
+  ctx: HandlerContext<unknown, QueryParams>,
+  roomId: string,
+): Promise<Response> {
+  const { supabase, userId: authUserId } = ctx;
+
+  if (!authUserId) {
+    throw new ValidationError("Authentication required");
+  }
+
+  const { data, error } = await supabase
+    .from("exchange_reviews")
+    .select("id, room_id, reviewer_id, reviewee_id, rating, feedback, created_at")
+    .eq("room_id", roomId)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    logger.error("Failed to get exchange reviews", { error: error.message });
+    throw new Error(error.message);
+  }
+
+  // Reveal state for the UI ("waiting for counterpart" vs "revealed").
+  // SECURITY DEFINER helper; anon-safe, participant-scoped by policy.
+  const { data: revealedData } = await supabase.rpc("exchange_review_is_revealed", {
+    p_room_id: roomId,
+  });
+
+  const items = (data || []).map((row) =>
+    transformExchangeReview(row as Record<string, unknown>, revealedData === true)
+  );
+
+  return ok({ items, revealed: revealedData === true }, ctx);
 }

@@ -2992,6 +2992,54 @@ export type Database = {
         };
         Relationships: [];
       },
+      exchange_review_notifications: {
+        Row: {
+        created_at: string;
+        recipient_id: string;
+        room_id: string;
+        };
+        Insert: {
+        created_at?: string;
+        recipient_id: string;
+        room_id: string;
+        };
+        Update: {
+        created_at?: string;
+        recipient_id?: string;
+        room_id?: string;
+        };
+        Relationships: [];
+      },
+      exchange_reviews: {
+        Row: {
+        created_at: string;
+        feedback: string;
+        id: string;
+        rating: number;
+        reviewee_id: string;
+        reviewer_id: string;
+        room_id: string;
+        };
+        Insert: {
+        created_at?: string;
+        feedback?: string;
+        id?: string;
+        rating: number;
+        reviewee_id: string;
+        reviewer_id: string;
+        room_id: string;
+        };
+        Update: {
+        created_at?: string;
+        feedback?: string;
+        id?: string;
+        rating?: number;
+        reviewee_id?: string;
+        reviewer_id?: string;
+        room_id?: string;
+        };
+        Relationships: [];
+      },
       experiment_assignments: {
         Row: {
         experiment_key: string;
@@ -9156,6 +9204,13 @@ export type Database = {
         Args: Record<never, never>;
         Returns: undefined;
       },
+      ai_moderation_tier: {
+        Args: {
+        p_confidence: number | null;
+        p_recommended_action: string | null;
+      };
+        Returns: string;
+      },
       appeal_settlement_route_text: {
         Args: Record<never, never>;
         Returns: string;
@@ -9409,6 +9464,19 @@ export type Database = {
         p_option_ids: Array<string> | null;
       };
         Returns: Json;
+      },
+      chat_contact_trust_met: {
+        Args: {
+        p_user_a: string | null;
+        p_user_b: string | null;
+      };
+        Returns: boolean;
+      },
+      chat_contact_violation: {
+        Args: {
+        p_text: string | null;
+      };
+        Returns: string;
       },
       check_and_award_badges: {
         Args: {
@@ -9921,6 +9989,10 @@ export type Database = {
       };
         Returns: string;
       },
+      enforce_chat_contact_gate: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
       enforce_image_blocklist: {
         Args: Record<never, never>;
         Returns: unknown;
@@ -9949,6 +10021,30 @@ export type Database = {
         p_profile_id: string | null;
       };
         Returns: undefined;
+      },
+      exchange_review_is_revealed: {
+        Args: {
+        p_room_id: string | null;
+      };
+        Returns: boolean;
+      },
+      exchange_review_notify_reveal_pair: {
+        Args: {
+        p_room_id: string | null;
+      };
+        Returns: number;
+      },
+      exchange_reviews_notify_reveal: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
+      exchange_reviews_reveal_sweep: {
+        Args: Record<never, never>;
+        Returns: Json;
+      },
+      exchange_reviews_validate_pair: {
+        Args: Record<never, never>;
+        Returns: unknown;
       },
       execute_readonly_query: {
         Args: {
@@ -10780,6 +10876,14 @@ export type Database = {
       };
         Returns: Json;
       },
+      get_risk_scored_review_queue: {
+        Args: {
+        p_limit?: number | null;
+        p_offset?: number | null;
+        p_new_account_hours?: number | null;
+      };
+        Returns: Array<Record<string, unknown>>;
+      },
       get_search_screen_data: {
         Args: {
         p_user_id?: string | null;
@@ -11421,6 +11525,13 @@ export type Database = {
       list_required_secrets: {
         Args: Record<never, never>;
         Returns: Array<Record<string, unknown>>;
+      },
+      listing_risk_score: {
+        Args: {
+        p_post_id: number | null;
+        p_new_account_hours?: number | null;
+      };
+        Returns: number;
       },
       listing_text_violation: {
         Args: {
@@ -12217,6 +12328,10 @@ export type Database = {
       rollup_hourly_stats: {
         Args: Record<never, never>;
         Returns: undefined;
+      },
+      route_ai_moderation_verdict: {
+        Args: Record<never, never>;
+        Returns: unknown;
       },
       save_forum_draft: {
         Args: {
