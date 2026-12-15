@@ -43,6 +43,7 @@ import { LocationPickupStep } from "./publish-listing/steps/LocationPickupStep";
 import { MediaUploadStep } from "./publish-listing/steps/MediaUploadStep";
 import { PublishListingFooter } from "./publish-listing/steps/PublishListingFooter";
 import type { PublishListingModalType } from "./publish-listing/types";
+import { buildFinalImageUrls } from "./publish-listing/utils";
 
 /**
  * PublishListingModal Component
@@ -53,7 +54,6 @@ function PublishListingModal({ product, isOpen, onClose, setOpenEdit, value }: P
   const _t = useTranslations();
   const router = useRouter();
   const formRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { user, isLoading: isAuthLoading } = useAuth();
   const id = user?.id;
@@ -68,7 +68,9 @@ function PublishListingModal({ product, isOpen, onClose, setOpenEdit, value }: P
     isCompressing,
     isDragOver,
     draggedImageId,
+    inputFileRef,
     removeImage,
+    replaceCover,
     handleChangeFile,
     handleDrop,
     handleDragOver,
@@ -243,7 +245,7 @@ function PublishListingModal({ product, isOpen, onClose, setOpenEdit, value }: P
 
     try {
       const imagesToUpload = images.filter((image) => image.file && image.filePath);
-      const finalImageUrls: string[] = [...existingImageUrls];
+      const uploadedUrls: string[] = [];
 
       if (imagesToUpload.length > 0) {
         setUploadProgress(`Uploading ${imagesToUpload.length} image(s)...`);
@@ -271,11 +273,13 @@ function PublishListingModal({ product, isOpen, onClose, setOpenEdit, value }: P
         }
 
         for (const result of results) {
-          finalImageUrls.push(result.data.url);
+          uploadedUrls.push(result.data.url);
         }
       }
 
-      productObj.images = finalImageUrls;
+      // Persist in on-screen order: slot 0 is the cover, so a replaced or
+      // dragged-to-front image must keep its position through the save.
+      productObj.images = buildFinalImageUrls(images, uploadedUrls);
       setUploadProgress("Saving listing...");
 
       const formData = new FormData();
@@ -552,8 +556,9 @@ function PublishListingModal({ product, isOpen, onClose, setOpenEdit, value }: P
                   isCompressing={isCompressing}
                   isDragOver={isDragOver}
                   draggedImageId={draggedImageId}
-                  fileInputRef={fileInputRef}
+                  fileInputRef={inputFileRef}
                   removeImage={removeImage}
+                  onReplaceCover={replaceCover}
                   handleChangeFile={handleChangeFile}
                   handleDrop={handleDrop}
                   handleDragOver={handleDragOver}

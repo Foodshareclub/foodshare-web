@@ -1,4 +1,4 @@
-import type { HistoryAction, HistoryReducerState } from "./types";
+import type { HistoryAction, HistoryReducerState, ImageItem } from "./types";
 
 /**
  * History reducer for undo/redo functionality
@@ -106,4 +106,29 @@ export const calculateQualityScore = (
   }
 
   return { score, suggestions };
+};
+
+/**
+ * Assemble the persisted image URL list in the order the user sees them.
+ *
+ * Existing images contribute their stored URL; newly added images consume
+ * upload results in the same order they appear in `images` (the batch upload
+ * endpoint returns results in input order). Without this walk, every new
+ * upload would be appended after all existing images, so a cover swapped to
+ * slot 0 or dragged to the front would never persist as the cover.
+ */
+export const buildFinalImageUrls = (images: ImageItem[], uploadedUrls: string[]): string[] => {
+  const finalImageUrls: string[] = [];
+  let nextUpload = 0;
+
+  for (const image of images) {
+    if (image.file && image.filePath) {
+      finalImageUrls.push(uploadedUrls[nextUpload]);
+      nextUpload += 1;
+    } else {
+      finalImageUrls.push(image.url);
+    }
+  }
+
+  return finalImageUrls;
 };

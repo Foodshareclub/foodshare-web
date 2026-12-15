@@ -22,6 +22,7 @@ interface UseImageUploadReturn {
   // Handlers
   addImage: (file: File) => Promise<void>;
   removeImage: (imageId: string) => void;
+  replaceCover: (file: File) => Promise<void>;
   handleChangeFile: (event: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
   handleDrop: (e: React.DragEvent<HTMLDivElement>) => Promise<void>;
   handleDragOver: (e: React.DragEvent<HTMLDivElement>) => void;
@@ -139,6 +140,38 @@ export function useImageUpload(options: UseImageUploadOptions = {}): UseImageUpl
     setImageError("");
   }, []);
 
+  /**
+   * Replace the cover in place: the new image takes slot 0 (the persisted
+   * cover position) and the previous cover is dropped from the list. Its
+   * storage object is left untouched, matching removeImage semantics.
+   */
+  const replaceCover = useCallback(
+    async (file: File) => {
+      const processed = await processImage(file);
+      if (!processed) return;
+
+      const url = URL.createObjectURL(processed);
+      const newImage: ImageItem = {
+        id: `img-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        url,
+        file: processed,
+        filePath: `${Date.now()}-${file.name}`,
+      };
+
+      setImages((prev) => {
+        if (prev.length === 0) return [newImage];
+        const [oldCover, ...rest] = prev;
+        if (!oldCover.isExisting) {
+          URL.revokeObjectURL(oldCover.url);
+        }
+        return [newImage, ...rest];
+      });
+      setImageError("");
+      onImageAdded?.();
+    },
+    [processImage, onImageAdded],
+  );
+
   const rotateImage = useCallback((imageId: string) => {
     setImages((prev) =>
       prev.map((img) => (img.id === imageId ? { ...img, rotation: ((img.rotation || 0) + 90) % 360 } : img)),
@@ -221,6 +254,7 @@ export function useImageUpload(options: UseImageUploadOptions = {}): UseImageUpl
     inputFileRef,
     addImage,
     removeImage,
+    replaceCover,
     handleChangeFile,
     handleDrop,
     handleDragOver,

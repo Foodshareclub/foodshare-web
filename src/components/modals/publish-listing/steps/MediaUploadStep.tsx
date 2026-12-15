@@ -3,9 +3,10 @@
 import { RequiredStar } from "@/components/requiredStar/RequiredStar";
 import { Label } from "@/components/ui/label";
 import { ALLOWED_MIME_TYPES } from "@/constants/mime-types";
-import { AlertCircle, GripVertical, Loader2, Plus, X, ZoomIn } from "lucide-react";
+import { AlertCircle, GripVertical, ImagePlus, Loader2, Plus, X, ZoomIn } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type React from "react";
+import { useRef } from "react";
 import type { RefObject } from "react";
 import { MAX_IMAGES } from "../constants";
 import type { ImageItem } from "../types";
@@ -19,6 +20,7 @@ interface MediaUploadStepProps {
   draggedImageId: string | null;
   fileInputRef: RefObject<HTMLInputElement | null>;
   removeImage: (id: string) => void;
+  onReplaceCover: (file: File) => void;
   handleChangeFile: (e: React.ChangeEvent<HTMLInputElement>) => void;
   handleDrop: (e: React.DragEvent<HTMLDivElement>) => void;
   handleDragOver: (e: React.DragEvent<HTMLDivElement>) => void;
@@ -39,6 +41,7 @@ export function MediaUploadStep({
   draggedImageId,
   fileInputRef,
   removeImage,
+  onReplaceCover,
   handleChangeFile,
   handleDrop,
   handleDragOver,
@@ -50,6 +53,14 @@ export function MediaUploadStep({
   onOpenLightbox,
 }: MediaUploadStepProps) {
   const t = useTranslations();
+  const replaceInputRef = useRef<HTMLInputElement>(null);
+
+  const handleReplaceFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) onReplaceCover(file);
+    event.target.value = "";
+  };
+
   return (
     <div className="space-y-2">
       <Label className="flex items-center gap-1">
@@ -99,6 +110,16 @@ export function MediaUploadStep({
             >
               <X className="h-3 w-3" />
             </button>
+            {index === 0 && (
+              <button
+                type="button"
+                onClick={() => replaceInputRef.current?.click()}
+                className="absolute bottom-1 end-1 p-1 bg-black/50 hover:bg-black/70 text-white rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+                aria-label={t("replace_cover")}
+              >
+                <ImagePlus className="h-3 w-3" />
+              </button>
+            )}
           </div>
         ))}
 
@@ -144,6 +165,14 @@ export function MediaUploadStep({
         type="file"
         multiple
         onChange={handleChangeFile}
+      />
+
+      <input
+        className="hidden"
+        accept={ALLOWED_MIME_TYPES.POSTS.join(",")}
+        ref={replaceInputRef}
+        type="file"
+        onChange={handleReplaceFile}
       />
 
       {imageError && (
