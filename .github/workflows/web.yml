@@ -308,6 +308,48 @@ jobs:
       - name: Check Bundle Size Budget
         run: bun scripts/check-bundle-size.ts
 
+  # The render-cost counterpart of the bundle budget above: the bundle check
+  # holds down what the first load downloads, this holds down what it costs —
+  # Lighthouse (mobile, default throttling) against the production build of
+  # the key routes, budgeted per route by scripts/lighthouse-budget-baseline.json.
+  # It gates deploy through the deploy job's needs list.
+  lighthouse-budget:
+    name: Lighthouse performance budget
+    runs-on: ubuntu-24.04
+    needs: build
+    timeout-minutes: 25
+    env:
+      # The same runtime env the e2e job gives the app: pages fetch from
+      # Supabase at request time, and a page that errors is not a measurement.
+      NEXT_PUBLIC_SUPABASE_URL: https://api.${{ secrets.SITE_DOMAIN }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_SENTRY_DSN: ${{ secrets.NEXT_PUBLIC_SENTRY_DSN || 'https://e52cb069f4c7e57f1284abc69548b5a4@o4512048058859520.ingest.us.sentry.io/4512048227876864' }}
+      SENTRY_ORG: ${{ secrets.SENTRY_ORG || 'organicnz-7v' }}
+      SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT || 'foodshare-web' }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "${{ env.BUN_VERSION }}"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
+      - run: bun install --frozen-lockfile
+      - name: Download Build Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: build-output
+      - name: Extract Build Artifact
+        run: tar -xf build-output.tar
+      # Chrome comes from the runner image (google-chrome is preinstalled on
+      # ubuntu-24.04); the script resolves it through Lighthouse's own
+      # discovery and passes --no-sandbox for the runner's container.
+      - name: Check Lighthouse Performance Budget
+        run: bun scripts/check-lighthouse-budget.ts
+
   e2e:
     name: E2E (${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
     runs-on: ubuntu-24.04
@@ -680,7 +722,7 @@ jobs:
     # addresses would take the queue out of the path; that is a change to
     # a production host's firewall, and it is a decision for a person.
     runs-on: [self-hosted, Linux]
-    needs: [build-and-publish, e2e]
+    needs: [build-and-publish, e2e, lighthouse-budget]
     strategy:
       # The web serving role is consolidated on the backend host. The
       # separate frontend host was decommissioned -- its OCI instance and
