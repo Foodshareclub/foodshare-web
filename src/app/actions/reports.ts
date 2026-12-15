@@ -3,11 +3,7 @@
 import { invalidateTag } from "@/lib/data/cache-invalidation";
 import { checkUserIsAdmin } from "@/lib/data/admin-check";
 import { CACHE_TAGS } from "@/lib/data/cache-keys";
-import {
-  type ActionResult,
-  validateWithSchema,
-  withErrorHandling,
-} from "@/lib/errors";
+import { type ActionResult, validateWithSchema, withErrorHandling } from "@/lib/errors";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { z } from "zod";
@@ -35,13 +31,7 @@ const createReportSchema = z.object({
 
 const resolveReportSchema = z.object({
   report_id: z.string().uuid("Invalid report ID"),
-  action: z.enum([
-    "dismissed",
-    "warning_sent",
-    "post_hidden",
-    "post_removed",
-    "user_banned",
-  ]),
+  action: z.enum(["dismissed", "warning_sent", "post_hidden", "post_removed", "user_banned"]),
   notes: z.string().max(500).optional(),
 });
 
@@ -174,9 +164,7 @@ export async function createPostReport(
 /**
  * Resolve a report (admin only)
  */
-export async function resolvePostReport(
-  input: z.infer<typeof resolveReportSchema>,
-): Promise<ActionResult<undefined>> {
+export async function resolvePostReport(input: z.infer<typeof resolveReportSchema>): Promise<ActionResult<undefined>> {
   const validation = validateWithSchema(resolveReportSchema, input);
   if (!validation.success) {
     return validation;
@@ -204,8 +192,7 @@ export async function resolvePostReport(
       .single();
 
     if (!report) throw new Error("Report not found");
-    if (report.status === "resolved")
-      throw new Error("Report already resolved");
+    if (report.status === "resolved") throw new Error("Report already resolved");
 
     // Update report
     const { error: updateError } = await supabase
@@ -222,14 +209,8 @@ export async function resolvePostReport(
     if (updateError) throw new Error(updateError.message);
 
     // Apply action to post if needed
-    if (
-      validation.data.action === "post_hidden" ||
-      validation.data.action === "post_removed"
-    ) {
-      await supabase
-        .from("posts")
-        .update({ is_active: false })
-        .eq("id", report.post_id);
+    if (validation.data.action === "post_hidden" || validation.data.action === "post_removed") {
+      await supabase.from("posts").update({ is_active: false }).eq("id", report.post_id);
 
       invalidateTag(CACHE_TAGS.PRODUCTS);
       invalidateTag(CACHE_TAGS.PRODUCT(report.post_id));
@@ -260,9 +241,7 @@ interface AIAnalysisResult {
   confidence: number;
 }
 
-async function analyzeReportWithAI(
-  input: AIAnalysisInput,
-): Promise<AIAnalysisResult | null> {
+async function analyzeReportWithAI(input: AIAnalysisInput): Promise<AIAnalysisResult | null> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3030";
 
   try {
