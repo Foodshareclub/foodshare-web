@@ -134,7 +134,10 @@ export function ExchangeReviewCard({ roomId, userId, otherParticipantFirstName, 
 
   if (phase === "revealed") {
     return (
-      <section aria-label={t("exchangeReviewRevealed")} className="mx-4 mt-3 space-y-2 rounded-lg border bg-muted/20 p-3">
+      <section
+        aria-label={t("exchangeReviewRevealed")}
+        className="mx-4 mt-3 space-y-2 rounded-lg border bg-muted/20 p-3"
+      >
         <h3 className="text-sm font-semibold">{t("exchangeReviewRevealed")}</h3>
         <div className="space-y-2">{items.map(renderReview)}</div>
       </section>

@@ -288,8 +288,7 @@ export function UnifiedChatContainer({
   // that survives reloads (rooms carries no completion timestamp — see
   // EXCHANGE_COMPLETION_MARKER). The server re-checks completion authoritatively
   // before rendering anything.
-  const exchangeCompleted =
-    isCompleted || messages.some((m) => m.text === EXCHANGE_COMPLETION_MARKER);
+  const exchangeCompleted = isCompleted || messages.some((m) => m.text === EXCHANGE_COMPLETION_MARKER);
 
   return (
     <div className="flex flex-col h-full overflow-hidden bg-card">

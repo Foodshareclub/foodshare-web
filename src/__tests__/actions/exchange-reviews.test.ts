@@ -155,9 +155,7 @@ mock.module("@/lib/supabase/server", () => ({
         const chain: Record<string, unknown> = {};
         chain.select = mock(() => chain);
         chain.eq = mock(() => chain);
-        chain.limit = mock(() =>
-          Promise.resolve({ data: mockState.markerRows, error: mockState.markerError }),
-        );
+        chain.limit = mock(() => Promise.resolve({ data: mockState.markerRows, error: mockState.markerError }));
         chain.single = mock(() => Promise.resolve({ data: null, error: null }));
         return chain;
       }),
@@ -263,7 +261,12 @@ describe("submitExchangeReview", () => {
   it("passes CONFLICT through so the client refetches the already-reviewed state", async () => {
     reviewsState.submit = {
       success: false,
-      error: { code: "CONFLICT", message: "You have already reviewed this exchange", userMessage: "", retryable: false },
+      error: {
+        code: "CONFLICT",
+        message: "You have already reviewed this exchange",
+        userMessage: "",
+        retryable: false,
+      },
     };
 
     const result = await submitExchangeReview({ roomId: ROOM, rating: 4 });

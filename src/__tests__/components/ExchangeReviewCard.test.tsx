@@ -42,8 +42,7 @@ type MockState =
 const actionsState = {
   stateResult: { success: true, data: { complete: false, items: [], revealed: false } } as MockState,
   submitResult: { success: true, data: { id: "review-1" } } as
-    | { success: true; data: Record<string, unknown> }
-    | { success: false; error: { code: string; message: string } },
+    { success: true; data: Record<string, unknown> } | { success: false; error: { code: string; message: string } },
 };
 
 const getStateMock = mock(() => Promise.resolve(actionsState.stateResult));
@@ -77,9 +76,7 @@ const theirRow = {
 };
 
 function renderCard(visible = true) {
-  return render(
-    <ExchangeReviewCard roomId={ROOM} userId={USER} otherParticipantFirstName="Alex" visible={visible} />,
-  );
+  return render(<ExchangeReviewCard roomId={ROOM} userId={USER} otherParticipantFirstName="Alex" visible={visible} />);
 }
 
 describe("ExchangeReviewCard", () => {
@@ -139,9 +136,7 @@ describe("ExchangeReviewCard", () => {
     fireEvent.click(stars[4]);
     fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
 
-    await waitFor(() =>
-      expect(screen.getByText("Review submitted — waiting for the other side")).toBeDefined(),
-    );
+    await waitFor(() => expect(screen.getByText("Review submitted — waiting for the other side")).toBeDefined());
     expect(submitMock).toHaveBeenCalledWith({ roomId: ROOM, rating: 5, feedback: undefined });
   });
 
@@ -168,9 +163,7 @@ describe("ExchangeReviewCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
 
     // CONFLICT must NOT show the error note — the refetch wins.
-    await waitFor(() =>
-      expect(screen.getByText("Review submitted — waiting for the other side")).toBeDefined(),
-    );
+    await waitFor(() => expect(screen.getByText("Review submitted — waiting for the other side")).toBeDefined());
     expect(screen.queryByText("Couldn't submit your review")).toBeNull();
   });
 
