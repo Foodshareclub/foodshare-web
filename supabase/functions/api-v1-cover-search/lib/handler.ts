@@ -5,6 +5,12 @@ import { LISTING, sanitizeHtml } from "../../_shared/validation-rules.ts";
 import { validateProductImageUrls } from "../../_shared/storage-urls.ts";
 import { postTypeSchema } from "../../api-v1-products/lib/schemas.ts";
 import { createListingCover } from "../../api-v1-products/lib/listing-cover.ts";
+import {
+  type ImageSourceKind,
+  imageSourceKind,
+  placedImageSources,
+  preservedImageSources,
+} from "../../_shared/image-sources.ts";
 
 export const coverSearchSchema = z.object({
   postId: z.number().int().positive().optional(),
@@ -23,6 +29,8 @@ export async function handleCoverSearch(
   let description = ctx.body.description;
   let postType = ctx.body.postType;
   const postId = ctx.body.postId;
+  // The stored per-image map, for the branch that places nothing.
+  let priorImageSources: unknown;
 
   if (postId) {
     const { data: post, error: postErr } = await ctx.supabase
@@ -38,6 +46,7 @@ export async function handleCoverSearch(
     title = title ?? post.post_name;
     description = description ?? post.post_description;
     postType = postType ?? post.post_type;
+    priorImageSources = (post.metadata as Record<string, unknown> | null)?.image_sources;
   }
 
   if (!title || !postType) {
@@ -88,6 +97,16 @@ export async function handleCoverSearch(
         status: "placed",
         query_type: postType,
       },
+      // Per-image source recording for the URLs this write places. An
+      // unrecognised cover tier records nothing rather than guessing.
+      image_sources: imageSourceKind(cover)
+        ? placedImageSources({
+          images: result.images,
+          kind: imageSourceKind(cover) as ImageSourceKind,
+          cover,
+          recordedAt: now,
+        })
+        : preservedImageSources(priorImageSources, result.images),
     };
 
     await ctx.supabase

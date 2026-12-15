@@ -46,6 +46,12 @@ import { requireServiceAuth } from "../../_shared/service-auth.ts";
 import { fetchPinned, resolveAndValidateUrl } from "../../_shared/url-validation.ts";
 import { STORAGE_BUCKETS } from "../../_shared/storage-constants.ts";
 import { coverSearchContext } from "../../_shared/cover-search-context.ts";
+import {
+  imageSourceKind,
+  mergeImageSources,
+  placedImageSources,
+  preservedImageSources,
+} from "../../_shared/image-sources.ts";
 import { generateCoverImage } from "../../_shared/generate-cover-image.ts";
 export { buildGenerationPrompt } from "../../_shared/generate-cover-image.ts";
 import { rasterType, sha256Hex, storeTitleCardFloor } from "../../_shared/cover-floor.ts";
@@ -267,7 +273,7 @@ export async function handleCoverEnsure(
 
   const { data: listing, error } = await ctx.supabase
     .from("posts")
-    .select("id, version, profile_id, post_name, post_description, post_type, images")
+    .select("id, version, profile_id, post_name, post_description, post_type, images, metadata")
     .eq("id", body.listingId)
     .is("deleted_at", null)
     .maybeSingle();
@@ -296,9 +302,29 @@ export async function handleCoverEnsure(
 
   // Single atomic write: images[0] becomes the live cover. Never delete the
   // shared content-addressed object on failure: a concurrent winner may use it.
+  //
+  // Per-image source recording travels in the same write. Tier 0 reorders
+  // images this route did not place, so prior entries are preserved and never
+  // invented; tiers 2/3 place a derived cover whose kind the ladder names.
+  const existingMetadata = (listing.metadata ?? {}) as Record<string, unknown>;
+  const placedKind = result.tier === 0 ? null : imageSourceKind(result.provenance);
+  const imageSources = placedKind
+    ? mergeImageSources(
+      existingMetadata.image_sources,
+      placedImageSources({
+        images: result.images,
+        kind: placedKind,
+        cover: result.provenance,
+      }),
+      result.images,
+    )
+    : preservedImageSources(existingMetadata.image_sources, result.images);
   const { error: updateError } = await ctx.supabase
     .from("posts")
-    .update({ images: result.images })
+    .update({
+      images: result.images,
+      metadata: { ...existingMetadata, image_sources: imageSources },
+    })
     .eq("id", body.listingId)
     .eq("version", listing.version)
     .select("id")

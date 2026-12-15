@@ -3,6 +3,7 @@
  */
 
 import { ensureBotListingCover } from "../../_shared/bot-listing-cover.ts";
+import { placedImageSources } from "../../_shared/image-sources.ts";
 import { logger } from "../../_shared/logger.ts";
 import { scheduleGroupMessageDeletion, sendMessage } from "../../_shared/telegram-client.ts";
 import { getUserState, setUserState } from "../services/user-state.ts";
@@ -38,7 +39,15 @@ async function prepareTelegramCover(
     );
     return {
       images: cover.images,
-      metadata: { cover: cover.cover } as unknown as Json,
+      metadata: {
+        cover: cover.cover,
+        // The floor placed every URL: a locally rendered title card.
+        image_sources: placedImageSources({
+          images: cover.images,
+          kind: "title-card",
+          cover: cover.cover,
+        }),
+      } as unknown as Json,
     };
   } catch (error) {
     logger.error("Failed to prepare a listing cover", { error: String(error) });
