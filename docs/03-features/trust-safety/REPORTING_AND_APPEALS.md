@@ -39,6 +39,10 @@ way to challenge it:
    either way.
 4. A successful appeal restores the content or account and records the correction —
    moderator decisions are auditable in both directions.
+5. Every decision carries the **external settlement route**: how to refer the
+   dispute to a certified out-of-court dispute settlement body (EU Digital
+   Services Act, Article 21 — with the Commission's list of certified bodies),
+   and a reminder that court proceedings remain available at any stage.
 
 Repeated frivolous appeals (after a decision is upheld with reasons) may be closed
 without further review; genuine mistakes and good-faith challenges are always heard.
