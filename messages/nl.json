@@ -914,5 +914,18 @@
     "authorities_title": "Autoriteiten en toezichthouders",
     "authorities_body": "Digital services-coordinatoren, justitiële autoriteiten en andere bevoegde autoriteiten kunnen ons elektronisch bereiken op het bovenstaande adres, in het Engels of in elke taal waarin FoodShare wordt aangeboden. Deze pagina wordt actueel gehouden.",
     "last_updated": "Laatst bijgewerkt: december 2026"
+  },
+  "Chat": {
+    "exchangeReviewTitle": "Hoe was je ruil?",
+    "exchangeReviewBlindHint": "Review's blijven verborgen totdat jullie beide hebben ingediend.",
+    "exchangeReviewRating": "Jouw beoordeling",
+    "exchangeReviewFeedback": "Opmerking (optioneel)",
+    "exchangeReviewFeedbackPlaceholder": "Deel een paar woorden over deze ruil",
+    "exchangeReviewSubmit": "Review versturen",
+    "exchangeReviewSubmitting": "Versturen...",
+    "exchangeReviewWaiting": "Review verstuurd — wachten op de andere kant",
+    "exchangeReviewRevealed": "Ruilreview's",
+    "exchangeReviewYou": "Jij",
+    "exchangeReviewSubmitError": "Je review kon niet worden verstuurd. Probeer het opnieuw."
   }
 }

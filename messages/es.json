@@ -938,5 +938,18 @@
     "authorities_title": "Autoridades y reguladores",
     "authorities_body": "Los coordinadores de servicios digitales, las fuerzas del orden y otras autoridades competentes pueden contactarnos electrónicamente en la dirección de arriba, en inglés o en cualquier idioma en el que FoodShare esté disponible. Esta página se mantiene actualizada.",
     "last_updated": "Última actualización: diciembre de 2026"
+  },
+  "Chat": {
+    "exchangeReviewTitle": "¿Cómo fue tu intercambio?",
+    "exchangeReviewBlindHint": "Las reseñas permanecen ocultas hasta que ambos las envíen.",
+    "exchangeReviewRating": "Tu evaluación",
+    "exchangeReviewFeedback": "Comentario (opcional)",
+    "exchangeReviewFeedbackPlaceholder": "Comparte unas palabras sobre este intercambio",
+    "exchangeReviewSubmit": "Enviar reseña",
+    "exchangeReviewSubmitting": "Enviando...",
+    "exchangeReviewWaiting": "Reseña enviada — esperando a la otra parte",
+    "exchangeReviewRevealed": "Reseñas de intercambios",
+    "exchangeReviewYou": "Tú",
+    "exchangeReviewSubmitError": "No se pudo enviar tu reseña. Inténtalo de nuevo."
   }
 }

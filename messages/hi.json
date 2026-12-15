@@ -914,5 +914,18 @@
     "authorities_title": "अधिकारी और नियामक",
     "authorities_body": "डिजिटल सेवा समन्वयक, प्रवर्तन एजेंसियाँ और अन्य संबंधित अधिकारी ऊपर दिए गए पते पर इलेक्ट्रॉनिक रूप से, अंग्रेज़ी या किसी भी भाषा में संपर्क कर सकते हैं जिसमें FoodShare उपलब्ध हो। यह पृष्ठ अद्यतन रखा जाता है।",
     "last_updated": "अंतिम अद्यतन: दिसंबर 2026"
+  },
+  "Chat": {
+    "exchangeReviewTitle": "आपका एक्सचेंज कैसा रहा?",
+    "exchangeReviewBlindHint": "दोनों के जमा करने तक समीक्षाएँ छिपी रहेंगी।",
+    "exchangeReviewRating": "आपकी रेटिंग",
+    "exchangeReviewFeedback": "टिप्पणी (वैकल्पिक)",
+    "exchangeReviewFeedbackPlaceholder": "इस एक्सचेंज के बारे में कुछ शब्द साझा करें",
+    "exchangeReviewSubmit": "समीक्षा जमा करें",
+    "exchangeReviewSubmitting": "जमा हो रहा है...",
+    "exchangeReviewWaiting": "समीक्षा जमा हो गई — दूसरे पक्ष का इंतज़ार है",
+    "exchangeReviewRevealed": "एक्सचेंज समीक्षाएँ",
+    "exchangeReviewYou": "आप",
+    "exchangeReviewSubmitError": "आपकी समीक्षा जमा नहीं हो सकी। कृपया पुनः प्रयास करें।"
   }
 }

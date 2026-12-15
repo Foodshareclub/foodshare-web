@@ -1012,5 +1012,18 @@
     "authorities_title": "หน่วยงานและกำกับดูแล",
     "authorities_body": "ผู้ประสานงานบริการดิจิทัล หน่วยบังคับใช้กฎหมาย และหน่วยงานที่มีอำนาจอื่น ๆ สามารถติดต่อเราทางอิเล็กทรอนิกส์ที่ที่อยู่ด้านบน โดยภาษาอังกฤษหรือภาษาใดก็ได้ที่ FoodShare มีให้บริการ หน้าเว็บนี้จะได้รับการปรับปรุงอยู่สม่ำเสมอ",
     "last_updated": "อัปเดตล่าสุด: ธันวาคม 2026"
+  },
+  "Chat": {
+    "exchangeReviewTitle": "การแลกเปลี่ยนของคุณเป็นอย่างไรบ้าง?",
+    "exchangeReviewBlindHint": "คำวิจารณ์จะถูกซ่อนจนกว่าทั้งสองฝ่ายจะส่ง",
+    "exchangeReviewRating": "การให้คะแนนของคุณ",
+    "exchangeReviewFeedback": "ความคิดเห็น (ไม่บังคับ)",
+    "exchangeReviewFeedbackPlaceholder": "แบ่งปันไม่กี่คำเกี่ยวกับการแลกเปลี่ยนนี้",
+    "exchangeReviewSubmit": "ส่งคำวิจารณ์",
+    "exchangeReviewSubmitting": "กำลังส่ง...",
+    "exchangeReviewWaiting": "ส่งคำวิจารณ์แล้ว — กำลังรอฝ่ายตรงข้าม",
+    "exchangeReviewRevealed": "คำวิจารณ์การแลกเปลี่ยน",
+    "exchangeReviewYou": "คุณ",
+    "exchangeReviewSubmitError": "ไม่สามารถส่งคำวิจารณ์ของคุณได้ กรุณาลองอีกครั้ง"
   }
 }

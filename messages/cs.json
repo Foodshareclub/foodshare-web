@@ -722,7 +722,18 @@
     "save": "Uložit",
     "leaveConversation": "Opustit konverzaci",
     "muteConversation": "Ztlumit konverzaci",
-    "unmuteConversation": "Zrušit ztlumení konverzace"
+    "unmuteConversation": "Zrušit ztlumení konverzace",
+    "exchangeReviewTitle": "Jak proběhla vaše výměna?",
+    "exchangeReviewBlindHint": "Recenze zůstávají skryté, dokud je neodešlou obě strany.",
+    "exchangeReviewRating": "Vaše hodnocení",
+    "exchangeReviewFeedback": "Komentář (nepovinný)",
+    "exchangeReviewFeedbackPlaceholder": "Napište pár slov o této výměně",
+    "exchangeReviewSubmit": "Odeslat recenzi",
+    "exchangeReviewSubmitting": "Odesílání...",
+    "exchangeReviewWaiting": "Recenze odeslána — čekáme na druhou stranu",
+    "exchangeReviewRevealed": "Recenze výměn",
+    "exchangeReviewYou": "Vy",
+    "exchangeReviewSubmitError": "Recenzi se nepodařilo odeslat. Zkuste to prosím znovu."
   },
   "Reports": {
     "report": "Nahlásit",

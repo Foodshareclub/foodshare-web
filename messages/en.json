@@ -728,7 +728,18 @@
     "save": "Save",
     "leaveConversation": "Leave conversation",
     "muteConversation": "Mute conversation",
-    "unmuteConversation": "Unmute conversation"
+    "unmuteConversation": "Unmute conversation",
+    "exchangeReviewTitle": "How was your exchange?",
+    "exchangeReviewBlindHint": "Reviews stay hidden until both of you submit.",
+    "exchangeReviewRating": "Your rating",
+    "exchangeReviewFeedback": "Comments (optional)",
+    "exchangeReviewFeedbackPlaceholder": "Share a few words about this exchange",
+    "exchangeReviewSubmit": "Submit review",
+    "exchangeReviewSubmitting": "Submitting...",
+    "exchangeReviewWaiting": "Review submitted — waiting for the other side",
+    "exchangeReviewRevealed": "Exchange reviews",
+    "exchangeReviewYou": "You",
+    "exchangeReviewSubmitError": "Couldn't submit your review. Please try again."
   },
   "Reports": {
     "report": "Report",

@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useActionToast } from "@/hooks/useActionToast";
 import { useUnifiedChat } from "@/hooks/useUnifiedChat";
+import { EXCHANGE_COMPLETION_MARKER } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, ArrowLeft, ImageIcon, MoreVertical, RotateCcw, Send, Smile } from "lucide-react";
@@ -28,6 +29,7 @@ import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ChatExchangeBanners } from "./ChatExchangeBanners";
 import { ChatMessageBubble, type ChatMessageItem } from "./ChatMessageBubble";
+import { ExchangeReviewCard } from "./ExchangeReviewCard";
 
 // Icon aliases for consistency
 const FiSend = Send;
@@ -281,6 +283,14 @@ export function UnifiedChatContainer({
   const otherParticipant = chatRoom.participants[0];
   const isOtherOnline = onlineUsers.some((u) => u.id === otherParticipant?.id);
 
+  // Exchange completion gate for the blind-reveal review card. `isCompleted`
+  // covers the in-session completion; the marker message is the durable signal
+  // that survives reloads (rooms carries no completion timestamp — see
+  // EXCHANGE_COMPLETION_MARKER). The server re-checks completion authoritatively
+  // before rendering anything.
+  const exchangeCompleted =
+    isCompleted || messages.some((m) => m.text === EXCHANGE_COMPLETION_MARKER);
+
   return (
     <div className="flex flex-col h-full overflow-hidden bg-card">
       {/* Header */}
@@ -364,6 +374,15 @@ export function UnifiedChatContainer({
         otherParticipantFirstName={otherParticipant?.firstName}
         onAcceptAndShareAddress={handleAcceptAndShareAddress}
         onCompleteExchange={handleCompleteExchange}
+      />
+
+      {/* Blind-reveal exchange review (t_b20bf230) — renders nothing until the
+          server confirms the exchange is complete */}
+      <ExchangeReviewCard
+        roomId={chatRoom.id}
+        userId={userId}
+        otherParticipantFirstName={otherParticipant?.firstName}
+        visible={exchangeCompleted}
       />
 
       {/* Messages Area */}

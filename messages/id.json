@@ -1012,5 +1012,18 @@
     "authorities_title": "Pihak berwenang dan regulator",
     "authorities_body": "Koordinator layanan digital, penegak hukum, dan otoritas berwenang lainnya dapat menghubungi kami secara elektronik di alamat di atas, dalam bahasa Inggris atau bahasa apa pun yang tersedia bagi FoodShare. Halaman ini selalu diperbarui.",
     "last_updated": "Terakhir diperbarui: Desember 2026"
+  },
+  "Chat": {
+    "exchangeReviewTitle": "Bagaimana tukar-menukar kamu?",
+    "exchangeReviewBlindHint": "Ulasan tersembunyi hingga kedua pihak mengirim.",
+    "exchangeReviewRating": "Penilaian kamu",
+    "exchangeReviewFeedback": "Komentar (opsional)",
+    "exchangeReviewFeedbackPlaceholder": "Bagikan beberapa kata tentang tukar-menukar ini",
+    "exchangeReviewSubmit": "Kirim ulasan",
+    "exchangeReviewSubmitting": "Mengirim...",
+    "exchangeReviewWaiting": "Ulasan terkirim — menunggu pihak lain",
+    "exchangeReviewRevealed": "Ulasan tukar-menukar",
+    "exchangeReviewYou": "Kamu",
+    "exchangeReviewSubmitError": "Ulasan kamu gagal dikirim. Coba lagi."
   }
 }

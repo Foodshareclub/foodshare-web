@@ -938,5 +938,18 @@
     "authorities_title": "Behörden und Regulierungsbehörden",
     "authorities_body": "Digital-Services-Koordinatoren, Strafverfolgungsbehörden und andere zuständige Behörden können uns elektronisch unter der oben genannten Adresse erreichen — auf Englisch oder in jeder Sprache, in der FoodShare angeboten wird. Diese Seite wird aktuell gehalten.",
     "last_updated": "Zuletzt aktualisiert: Dezember 2026"
+  },
+  "Chat": {
+    "exchangeReviewTitle": "Wie war die Übergabe?",
+    "exchangeReviewBlindHint": "Bewertungen bleiben verborgen, bis beide eine abgegeben haben.",
+    "exchangeReviewRating": "Ihre Bewertung",
+    "exchangeReviewFeedback": "Kommentar (optional)",
+    "exchangeReviewFeedbackPlaceholder": "Teilen Sie ein paar Worte zu dieser Übergabe",
+    "exchangeReviewSubmit": "Bewertung absenden",
+    "exchangeReviewSubmitting": "Wird gesendet...",
+    "exchangeReviewWaiting": "Bewertung abgeschickt — wir warten auf die andere Seite",
+    "exchangeReviewRevealed": "Übergabe-Bewertungen",
+    "exchangeReviewYou": "Sie",
+    "exchangeReviewSubmitError": "Ihre Bewertung konnte nicht gesendet werden. Bitte versuchen Sie es erneut."
   }
 }

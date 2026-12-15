@@ -239,3 +239,18 @@ export function getPostTypeConfig(postType: string): PostTypeConfig {
 export function getPostTypes(): string[] {
   return Object.keys(POST_TYPE_CONFIG);
 }
+
+/**
+ * The system message completeExchange() stamps into room_participants when a
+ * food exchange is marked complete.
+ *
+ * It is the ONLY durable completion signal — `rooms` carries no completion
+ * timestamp (the complete action only stamps this chat message; see backend
+ * migration 20261215220000's note). The exchange-review card (t_b20bf230)
+ * keys off it: shown when the message is present in the room.
+ *
+ * Single source of truth — src/app/actions/chat.ts inserts it; keep the two
+ * in sync or the review gate silently stops firing.
+ */
+export const EXCHANGE_COMPLETION_MARKER =
+  "✅ Exchange Complete! Thank you for sharing food and reducing waste. Consider leaving a review to help build trust in the community!";

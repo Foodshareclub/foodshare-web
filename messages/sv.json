@@ -1012,5 +1012,18 @@
     "authorities_title": "Myndigheter och tillsynsmyndigheter",
     "authorities_body": "Digitala servicekoordinatorer, polismyndigheter och andra behöriga myndigheter kan kontakta oss elektroniskt på ovanstående adress, på engelska eller på vilket språk som helst där FoodShare finns. Den här sidan hålls uppdaterad.",
     "last_updated": "Senast uppdaterad: december 2026"
+  },
+  "Chat": {
+    "exchangeReviewTitle": "Hur var utbytet?",
+    "exchangeReviewBlindHint": "Recensioner förblir dolda tills ni båda har skickat.",
+    "exchangeReviewRating": "Ditt betyg",
+    "exchangeReviewFeedback": "Kommentar (valfritt)",
+    "exchangeReviewFeedbackPlaceholder": "Dela några ord om detta utbyte",
+    "exchangeReviewSubmit": "Skicka recension",
+    "exchangeReviewSubmitting": "Skickar...",
+    "exchangeReviewWaiting": "Recension skickad — väntar på den andra parten",
+    "exchangeReviewRevealed": "Utbytesrecensioner",
+    "exchangeReviewYou": "Du",
+    "exchangeReviewSubmitError": "Kunde inte skicka din recension. Försök igen."
   }
 }

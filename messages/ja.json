@@ -1012,5 +1012,18 @@
     "authorities_title": "当局・規制機関",
     "authorities_body": "デジタルサービス調整担当者、法執行機関、その他の所管当局は、上記のアドレスに英語または FoodShare が提供されるいかなる言語ででも電子的に連絡できます。このページは最新の状態に保たれています。",
     "last_updated": "最終更新：2026年12月"
+  },
+  "Chat": {
+    "exchangeReviewTitle": "交換はどうでしたか？",
+    "exchangeReviewBlindHint": "両者が送信するまでレビューは非表示です。",
+    "exchangeReviewRating": "あなたの評価",
+    "exchangeReviewFeedback": "コメント（任意）",
+    "exchangeReviewFeedbackPlaceholder": "この交換についての感想をどうぞ",
+    "exchangeReviewSubmit": "レビューを送信",
+    "exchangeReviewSubmitting": "送信中...",
+    "exchangeReviewWaiting": "レビューを送信しました — 相手の送信を待っています",
+    "exchangeReviewRevealed": "交換レビュー",
+    "exchangeReviewYou": "あなた",
+    "exchangeReviewSubmitError": "レビューを送信できませんでした。もう一度お試しください。"
   }
 }

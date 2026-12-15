@@ -914,5 +914,18 @@
     "authorities_title": "Makamlar ve düzenleyiciler",
     "authorities_body": "Dijital Hizmetler Koordinatörleri, kolluk kuvvetleri ve diğer yetkili makamlar yukarıdaki adrese elektronik olarak, İngilizce veya FoodShare'ın sunulduğu herhangi bir dilde ulaşabilir. Bu sayfa güncel tutulur.",
     "last_updated": "Son güncelleme: Aralık 2026"
+  },
+  "Chat": {
+    "exchangeReviewTitle": "Takasın nasıldı?",
+    "exchangeReviewBlindHint": "Her iki taraf da gönderene kadar yorumlar gizli kalır.",
+    "exchangeReviewRating": "Puanın",
+    "exchangeReviewFeedback": "Yorum (isteğe bağlı)",
+    "exchangeReviewFeedbackPlaceholder": "Bu takas hakkında birkaç kelime paylaş",
+    "exchangeReviewSubmit": "Yorumu gönder",
+    "exchangeReviewSubmitting": "Gönderiliyor...",
+    "exchangeReviewWaiting": "Yorum gönderildi — diğer taraf bekleniyor",
+    "exchangeReviewRevealed": "Takas yorumları",
+    "exchangeReviewYou": "Sen",
+    "exchangeReviewSubmitError": "Yorumun gönderilemedi. Lütfen tekrar dene."
   }
 }

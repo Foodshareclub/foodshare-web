@@ -914,5 +914,18 @@
     "authorities_title": "الجهات الرسمية والجهات التنظيمية",
     "authorities_body": "يمكن لمنسقي الخدمات الرقمية وقوى إنفاذ القانون وغيرها من الجهات المختصة التواصل معنا إلكترونيًا على العنوان أعلاه، بالإنجليزية أو بأي لغة متاحة لتطبيق FoodShare. تُحدَّث هذه الصفحة باستمرار.",
     "last_updated": "آخر تحديث: ديسمبر 2026"
+  },
+  "Chat": {
+    "exchangeReviewTitle": "كيف كان تبادلكم؟",
+    "exchangeReviewBlindHint": "تبقى المراجعات مخفية حتى يرسل الطرفان مراجعاتهما.",
+    "exchangeReviewRating": "تقييمك",
+    "exchangeReviewFeedback": "تعليق (اختياري)",
+    "exchangeReviewFeedbackPlaceholder": "شارك بضع كلمات عن هذا التبادل",
+    "exchangeReviewSubmit": "إرسال المراجعة",
+    "exchangeReviewSubmitting": "جارٍ الإرسال...",
+    "exchangeReviewWaiting": "تم إرسال المراجعة — في انتظار الطرف الآخر",
+    "exchangeReviewRevealed": "مراجعات التبادل",
+    "exchangeReviewYou": "أنت",
+    "exchangeReviewSubmitError": "تعذّر إرسال مراجعتك. حاول مرة أخرى."
   }
 }

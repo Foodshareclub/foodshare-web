@@ -12,7 +12,15 @@
 import { trackEvent } from "@/app/actions/analytics";
 import { logPostArrangement, logPostContact } from "@/app/actions/post-activity";
 import { createRoomAPI, sendMessageAPI } from "@/lib/api/chat";
-import { formDataToReviewInput, submitReviewAPI } from "@/lib/api/reviews";
+import {
+  formDataToReviewInput,
+  getExchangeReviewsAPI,
+  submitExchangeReviewAPI,
+  submitReviewAPI,
+  type ExchangeReview,
+  type ExchangeReviewsResponse,
+} from "@/lib/api/reviews";
+import { EXCHANGE_COMPLETION_MARKER } from "@/lib/constants";
 import { invalidatePostActivityCaches, invalidateTag } from "@/lib/data/cache-invalidation";
 import { CACHE_TAGS } from "@/lib/data/cache-keys";
 import { sendExchangeCompletionEmail } from "@/lib/email/exchange-completion";
@@ -719,9 +727,9 @@ export async function completeExchange(roomId: string): Promise<ServerActionResu
       await supabase.from("posts").update({ is_arranged: true }).eq("id", post.id);
     }
 
-    // Send completion message
-    const completionMessage =
-      "✅ Exchange Complete! Thank you for sharing food and reducing waste. Consider leaving a review to help build trust in the community!";
+    // Send completion message — EXCHANGE_COMPLETION_MARKER is the durable
+    // completion signal the exchange-review gate (t_b20bf230) keys off.
+    const completionMessage = EXCHANGE_COMPLETION_MARKER;
 
     await supabase.from("room_participants").insert({
       room_id: roomId,
@@ -793,6 +801,124 @@ export async function completeExchange(roomId: string): Promise<ServerActionResu
   } catch (error) {
     console.error("Failed to complete exchange:", error);
     return serverActionError("Failed to complete exchange", "UNKNOWN_ERROR");
+  }
+}
+
+// ============================================================================
+// Exchange Review Actions (blind-reveal, t_b20bf230)
+// ============================================================================
+
+/**
+ * Review state for the exchange-review card: completion gate + the blind-reveal
+ * payload from api-v1-reviews (roomId mode).
+ */
+export interface ExchangeReviewState extends ExchangeReviewsResponse {
+  /** True once the completion marker message exists in the room. */
+  complete: boolean;
+}
+
+/**
+ * Get the blind-reveal review state for a room.
+ *
+ * Completion is detected via EXCHANGE_COMPLETION_MARKER — the only durable
+ * signal (rooms carries no completion timestamp). When complete, the review
+ * state comes from api-v1-reviews: before reveal the caller sees only their
+ * own row (≤1); after both sides submit or the 72h window expires, both rows.
+ * The edge function enforces participant-only visibility (RLS); non-participants
+ * get an empty result, never another side's review.
+ */
+export async function getExchangeReviewState(roomId: string): Promise<ServerActionResult<ExchangeReviewState>> {
+  try {
+    if (!roomId || !z.string().uuid().safeParse(roomId).success) {
+      return serverActionError("Invalid room ID", "VALIDATION_ERROR");
+    }
+
+    const { supabase, user, error: authError } = await verifyAuth();
+    if (authError || !supabase || !user) {
+      return serverActionError(authError || "Not authenticated", "UNAUTHORIZED");
+    }
+
+    // Completion gate: the complete action stamps EXCHANGE_COMPLETION_MARKER
+    // into the thread; its presence is the durable "exchange completed" signal.
+    const { data: markerRows, error: markerError } = await supabase
+      .from("room_participants")
+      .select("id")
+      .eq("room_id", roomId)
+      .eq("text", EXCHANGE_COMPLETION_MARKER)
+      .limit(1);
+
+    if (markerError) {
+      logger.error(
+        "Error checking exchange completion",
+        markerError instanceof Error ? markerError : new Error(markerError.message),
+      );
+      return serverActionError("Unable to check exchange status", "DATABASE_ERROR");
+    }
+
+    if (!markerRows || markerRows.length === 0) {
+      return { success: true, data: { complete: false, items: [], revealed: false } };
+    }
+
+    const result = await getExchangeReviewsAPI(roomId);
+    if (result.success === false) {
+      return serverActionError(result.error.message, result.error.code);
+    }
+
+    return {
+      success: true,
+      data: { complete: true, items: result.data.items, revealed: result.data.revealed },
+    };
+  } catch (error) {
+    logger.error("Error in getExchangeReviewState", error instanceof Error ? error : new Error(String(error)));
+    return serverActionError("Unable to load review status", "UNKNOWN_ERROR");
+  }
+}
+
+const ExchangeReviewSubmitSchema = z.object({
+  roomId: z.string().uuid("Invalid room ID"),
+  rating: z.number().int().min(1).max(5),
+  feedback: z.string().max(500).optional(),
+});
+
+/**
+ * Submit one side's blind-reveal review for a completed exchange.
+ *
+ * revieweeId is derived server-side from the room — never sent here (the edge
+ * schema rejects revieweeId/postId alongside roomId). A CONFLICT means this
+ * side already reviewed; the caller refetches state so the already-reviewed
+ * surface wins (acceptance: duplicate submit shows the already-reviewed state).
+ */
+export async function submitExchangeReview(input: {
+  roomId: string;
+  rating: number;
+  feedback?: string;
+}): Promise<ServerActionResult<ExchangeReview>> {
+  try {
+    const validated = ExchangeReviewSubmitSchema.safeParse(input);
+    if (!validated.success) {
+      const firstIssue = validated.error.issues[0];
+      return serverActionError(firstIssue?.message ?? "Invalid review", "VALIDATION_ERROR");
+    }
+
+    const { error: authError } = await verifyAuth();
+    if (authError) {
+      return serverActionError("You must be logged in", "UNAUTHORIZED");
+    }
+
+    const result = await submitExchangeReviewAPI(validated.data);
+    if (result.success === false) {
+      return serverActionError(result.error.message, result.error.code);
+    }
+
+    trackEvent("Exchange Review Submitted", {
+      roomId: validated.data.roomId,
+      rating: validated.data.rating,
+    });
+
+    return { success: true, data: result.data };
+  } catch (error) {
+    logger.error("Error in submitExchangeReview", error instanceof Error ? error : new Error(String(error)));
+    return serverActionError("Unable to submit review", "UNKNOWN_ERROR");
   }
 }
 

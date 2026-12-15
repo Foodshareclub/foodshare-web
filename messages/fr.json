@@ -722,7 +722,18 @@
     "save": "Enregistrer",
     "leaveConversation": "Quitter la conversation",
     "muteConversation": "Mettre en sourdine",
-    "unmuteConversation": "Réactiver les notifications"
+    "unmuteConversation": "Réactiver les notifications",
+    "exchangeReviewTitle": "Comment s'est passé votre échange ?",
+    "exchangeReviewBlindHint": "Les avis restent cachés jusqu'à ce que vous l'ayez tous deux soumis.",
+    "exchangeReviewRating": "Votre note",
+    "exchangeReviewFeedback": "Commentaire (facultatif)",
+    "exchangeReviewFeedbackPlaceholder": "Partagez quelques mots sur cet échange",
+    "exchangeReviewSubmit": "Envoyer l'avis",
+    "exchangeReviewSubmitting": "Envoi en cours...",
+    "exchangeReviewWaiting": "Avis envoyé — en attente de l'autre partie",
+    "exchangeReviewRevealed": "Avis d'échange",
+    "exchangeReviewYou": "Vous",
+    "exchangeReviewSubmitError": "Impossible d'envoyer votre avis. Veuillez réessayer."
   },
   "Reports": {
     "report": "Signaler",

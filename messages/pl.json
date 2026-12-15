@@ -914,5 +914,18 @@
     "authorities_title": "Organy i regulatorzy",
     "authorities_body": "Koordynatorzy ds. usług cyfrowych, organy ścigania i inne właściwe organy mogą kontaktować się z nami elektronicznie pod powyższym adresem, w języku angielskim lub w każdym języku, w którym FoodShare jest dostępny. Ta strona jest aktualizowana na bieżąco.",
     "last_updated": "Ostatnia aktualizacja: grudzień 2026"
+  },
+  "Chat": {
+    "exchangeReviewTitle": "Jak była twoja wymiana?",
+    "exchangeReviewBlindHint": "Recenzje są ukryte, dopóki oboje ich nie wyślą.",
+    "exchangeReviewRating": "Twoja ocena",
+    "exchangeReviewFeedback": "Komentarz (opcjonalnie)",
+    "exchangeReviewFeedbackPlaceholder": "Podziel się kilkoma słowami o tej wymianie",
+    "exchangeReviewSubmit": "Wyślij recenzję",
+    "exchangeReviewSubmitting": "Wysyłanie...",
+    "exchangeReviewWaiting": "Recenzja wysłana — czekamy na drugą stronę",
+    "exchangeReviewRevealed": "Recenzje wymian",
+    "exchangeReviewYou": "Ty",
+    "exchangeReviewSubmitError": "Nie udało się wysłać recenzji. Spróbuj ponownie."
   }
 }

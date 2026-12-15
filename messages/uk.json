@@ -914,5 +914,18 @@
     "authorities_title": "Органи та регулятори",
     "authorities_body": "Координатори цифрових послуг, правоохоронні органи та інші компетентні органи можуть зв'язатися з нами електронно за адресою вище англійською або будь-якої мовою, якою доступний FoodShare. Ця сторінка підтримується в актуальному стані.",
     "last_updated": "Останнє оновлення: грудень 2026"
+  },
+  "Chat": {
+    "exchangeReviewTitle": "Як пройшов обмін?",
+    "exchangeReviewBlindHint": "Відгуки приховані, доки обидва не надішлють.",
+    "exchangeReviewRating": "Ваша оцінка",
+    "exchangeReviewFeedback": "Коментар (необов'язково)",
+    "exchangeReviewFeedbackPlaceholder": "Поділіться кількома словами про цей обмін",
+    "exchangeReviewSubmit": "Надіслати відгук",
+    "exchangeReviewSubmitting": "Надсилання...",
+    "exchangeReviewWaiting": "Відгук надіслано — чекаємо на другу сторону",
+    "exchangeReviewRevealed": "Відгуки обмінів",
+    "exchangeReviewYou": "Ви",
+    "exchangeReviewSubmitError": "Не вдалося надіслати відгук. Спробуйте ще раз."
   }
 }

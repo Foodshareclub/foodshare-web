@@ -1012,5 +1012,18 @@
     "authorities_title": "Cơ quan chức năng và nhà quản lý",
     "authorities_body": "Điều phối viên dịch vụ số, cơ quan thực thi pháp luật và các cơ quan có thẩm quyền khác có thể liên hệ với chúng tôi bằng điện tử tại địa chỉ trên, bằng tiếng Anh hoặc bất kỳ ngôn ngữ nào FoodShare được cung cấp. Trang này được cập nhật thường xuyên.",
     "last_updated": "Cập nhật lần cuối: tháng 12 năm 2026"
+  },
+  "Chat": {
+    "exchangeReviewTitle": "Buổi trao đổi của bạn thế nào?",
+    "exchangeReviewBlindHint": "Đánh giá được ẩn cho đến khi cả hai bên gửi.",
+    "exchangeReviewRating": "Điểm của bạn",
+    "exchangeReviewFeedback": "Nhận xét (tùy chọn)",
+    "exchangeReviewFeedbackPlaceholder": "Chia sẻ vài lời về buổi trao đổi này",
+    "exchangeReviewSubmit": "Gửi đánh giá",
+    "exchangeReviewSubmitting": "Đang gửi...",
+    "exchangeReviewWaiting": "Đã gửi đánh giá — đang chờ bên kia",
+    "exchangeReviewRevealed": "Đánh giá trao đổi",
+    "exchangeReviewYou": "Bạn",
+    "exchangeReviewSubmitError": "Không thể gửi đánh giá của bạn. Vui lòng thử lại."
   }
 }

@@ -1012,5 +1012,18 @@
     "authorities_title": "监管机构",
     "authorities_body": "数字服务协调员、执法部门及其他主管机构可通过上述地址以电子方式联系我们，使用英语或 FoodShare 提供的任何语言。本页面会保持更新。",
     "last_updated": "最后更新：2026 年 12 月"
+  },
+  "Chat": {
+    "exchangeReviewTitle": "这次交换怎么样？",
+    "exchangeReviewBlindHint": "双方都提交后，评价才会公开。",
+    "exchangeReviewRating": "你的评分",
+    "exchangeReviewFeedback": "评语（可选）",
+    "exchangeReviewFeedbackPlaceholder": "分享几句关于这次交换的话",
+    "exchangeReviewSubmit": "提交评价",
+    "exchangeReviewSubmitting": "提交中...",
+    "exchangeReviewWaiting": "评价已提交——等待对方提交",
+    "exchangeReviewRevealed": "交换评价",
+    "exchangeReviewYou": "你",
+    "exchangeReviewSubmitError": "评价提交失败，请重试。"
   }
 }
