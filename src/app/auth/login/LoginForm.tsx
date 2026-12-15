@@ -27,6 +27,7 @@ import {
 import { SIGNUP_HONEYPOT_FIELD } from "@/lib/auth/signup-honeypot";
 import { OAUTH_PROVIDERS, hasEnabledProviders } from "@/lib/config/oauth";
 import { safeInternalPath } from "@/lib/security/redirect";
+import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { CheckCircle2, Eye, EyeOff, KeyRound } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -141,6 +142,9 @@ export function LoginForm() {
   }, [isHydrated, mode]);
 
   const handlePasskeyLogin = async () => {
+    // The button is deliberately NOT natively disabled while pending (see the
+    // render below), so guard re-entry here instead of via `disabled`.
+    if (passkeyPending) return;
     clearError();
     setPasskeyError(null);
     passkeyAbort.current?.abort();
@@ -503,17 +507,44 @@ export function LoginForm() {
                     passkey path. A real <button type="button">: keyboard- and
                     screen-reader-reachable without extra wiring. */}
                 {mode === "login" && passkeyAvailable && (
-                  <Button
-                    type="button"
-                    onClick={handlePasskeyLogin}
-                    disabled={passkeyPending}
-                    aria-busy={passkeyPending}
-                    variant="outline"
-                    className="w-full h-12 rounded-xl border-border font-semibold text-base bg-background hover:border-foreground hover:bg-muted/50 transition-all cursor-pointer"
-                  >
-                    <KeyRound className="me-2 h-5 w-5" aria-hidden="true" />
-                    {passkeyPending ? t("loggingIn") : t("passkeyButton")}
-                  </Button>
+                  <>
+                    {/*
+                      Two accessibility choices here, both load-bearing:
+
+                      1. The status region announces the pending state (WCAG
+                         4.1.3). It is rendered before any pending content so
+                         assistive tech registers it, and reuses `loggingIn` so
+                         there is no new untranslated key and nothing that could
+                         reveal whose passkey is being offered. Dismissal stays
+                         silent (it is not an error); the failure path keeps the
+                         assertive region above.
+
+                      2. The button is NOT natively `disabled` while pending. A
+                         disabled button is blurred by the browser, so focus
+                         would be dumped to <body> the moment the OS prompt
+                         opens and never return. `aria-disabled` plus the
+                         re-entry guard in handlePasskeyLogin keep it focusable
+                         across the prompt (focus survives) while still
+                         signalling busy to assistive tech.
+                    */}
+                    <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+                      {passkeyPending ? t("loggingIn") : ""}
+                    </div>
+                    <Button
+                      type="button"
+                      onClick={handlePasskeyLogin}
+                      aria-disabled={passkeyPending}
+                      aria-busy={passkeyPending}
+                      variant="outline"
+                      className={cn(
+                        "w-full h-12 rounded-xl border-border font-semibold text-base bg-background hover:border-foreground hover:bg-muted/50 transition-all cursor-pointer",
+                        passkeyPending && "opacity-50",
+                      )}
+                    >
+                      <KeyRound className="me-2 h-5 w-5" aria-hidden="true" />
+                      {passkeyPending ? t("loggingIn") : t("passkeyButton")}
+                    </Button>
+                  </>
                 )}
               </div>
             </form>
