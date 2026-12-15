@@ -74,6 +74,22 @@ Deno.test("image-exif: upload stores and serves no GPS metadata", async () => {
     },
   };
 
+  // Pre-publish blocklist capture seam (t_f96d93bf): captureImageHash writes
+  // through ctx.rpcClient ?? getSupabaseClient(). Inject the writer so the
+  // upload path is exercised without service-role env, and record what was
+  // captured for the assertion below.
+  const capturedHashes: Array<{ image_url: string; phash: string }> = [];
+  const rpcClient = {
+    from() {
+      return {
+        upsert: (row: { image_url: string; phash: string }) => {
+          capturedHashes.push(row);
+          return Promise.resolve({ error: null });
+        },
+      };
+    },
+  };
+
   const form = new FormData();
   form.append(
     "file",
@@ -92,6 +108,7 @@ Deno.test("image-exif: upload stores and serves no GPS metadata", async () => {
     ctx: { requestId: "test", correlationId: "test" },
     userId: USER,
     supabase,
+    rpcClient,
     body: form,
     query: {},
     params: {},
@@ -110,6 +127,14 @@ Deno.test("image-exif: upload stores and serves no GPS metadata", async () => {
     };
   };
   const uploaded = body.data.data;
+
+  // Blocklist capture (t_f96d93bf): the stored JPEG must have been hashed and
+  // written through the injected service-role seam, keyed by its public URL.
+  assertEquals(capturedHashes.length, 1);
+  assertEquals(capturedHashes[0].image_url, uploaded.url);
+  if (!/^[0-9a-f]{16}$/.test(capturedHashes[0].phash)) {
+    throw new Error(`captured phash is not 16-hex: ${capturedHashes[0].phash}`);
+  }
 
   const stored = uploads.get(uploaded.path);
   if (!stored) throw new Error(`upload did not store ${uploaded.path}`);

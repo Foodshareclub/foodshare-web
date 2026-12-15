@@ -86,6 +86,35 @@ async function logAdminAction(
   }
 }
 
+// DSA statement-of-reasons (t_3ed4dafc): every ban carries the user-facing
+// reason into public.moderation_actions, the store enforcement notices and
+// transparency reporting read from. Best-effort like logAdminAction — the
+// ban already committed; a failed record must not un-apply it. The DB store
+// has a 10-char floor on the statement; a shorter moderator reason is
+// prefixed so the record always persists.
+async function recordBanStatement(
+  ctx: AdminContext,
+  reason: string,
+): Promise<void> {
+  const trimmed = reason.trim();
+  const statement = trimmed.length >= 10
+    ? trimmed
+    : `Account suspension. Moderator note: ${trimmed}`;
+  try {
+    const { error } = await ctx.supabase.from("moderation_actions").insert({
+      action_type: "user_banned",
+      source: "admin_user_action",
+      actor_id: ctx.adminId,
+      statement_of_reasons: statement,
+    });
+    if (error) {
+      logger.warn("Failed to record ban statement", { error: error.message });
+    }
+  } catch (error) {
+    logger.warn("Failed to record ban statement", { error });
+  }
+}
+
 // =============================================================================
 // Helpers
 // =============================================================================
@@ -370,6 +399,7 @@ async function handleBanUser(
     targetEmail: targetUser.email,
     reason: input.reason,
   });
+  await recordBanStatement(ctx, input.reason);
 
   return jsonResponse({
     success: true,

@@ -32,7 +32,9 @@ import { CATALOG_PATH, migrationFiles, type Mode, modeFor } from "../../oracle/a
 import type { Catalog } from "../../oracle/catalog.ts";
 import {
   countDefaults,
+  extractSearchPath,
   SCANNER_CASES,
+  SEARCH_PATH_CASES,
   splitTopLevel as splitTopLevelForTest,
 } from "../../oracle/catalog.ts";
 import { applySubstitutions, isFixedPoint, loadRules } from "../../oracle/substitute.ts";
@@ -925,6 +927,78 @@ Deno.test("oracle: the SQL scanner survives every parameter-list shape it can me
     SCANNER_CASES.length >= 10,
     `only ${SCANNER_CASES.length} scanner cases are pinned.`,
   );
+});
+
+Deno.test("oracle: the search_path extractor survives every proconfig shape it can meet", () => {
+  // The 2026-12-15 role/grant audit (finding F3) measured this extractor
+  // broken across the whole catalog: `public}` on 289 functions, escape
+  // fragments on 164, and null on pinned functions like get_or_create_room —
+  // a regex that stopped at the first comma or quote, applied to PostgreSQL's
+  // array output syntax, where a comma inside a value is quoted rather than
+  // absent. The shapes are stated as data next to the extractor
+  // (SEARCH_PATH_CASES, literals read off a scratch PG17 cluster), so a shape
+  // the next migration can produce fails here rather than in an audit.
+  const wrong: string[] = [];
+  for (const c of SEARCH_PATH_CASES) {
+    const got = extractSearchPath(c.proconfig);
+    if (got !== c.searchPath) {
+      wrong.push(
+        `${JSON.stringify(c.proconfig)}\n` +
+          `        yielded ${JSON.stringify(got)}, expected ` +
+          `${JSON.stringify(c.searchPath)} — ${c.why}`,
+      );
+    }
+  }
+  assertEquals(
+    wrong,
+    [],
+    "The proconfig parser mis-parses a shape the current corpus does not " +
+      "contain. Every case here is PostgreSQL's own rendering of a " +
+      "`SET search_path` form, and a parser that gets them right by accident " +
+      "is not a parser that gets them right.\n" +
+      wrong.join("\n"),
+  );
+
+  // And the floor: the table is read, so a rename that empties it fails rather
+  // than passing on nothing.
+  assert(
+    SEARCH_PATH_CASES.length >= 8,
+    `only ${SEARCH_PATH_CASES.length} search_path cases are pinned.`,
+  );
+});
+
+Deno.test("oracle: the catalog's searchPath values carry no array-syntax residue", () => {
+  // The garbling class, asserted on the committed file rather than on the
+  // parser: a legitimate `searchPath` is a GUC value — schema names, commas,
+  // the `""` of an empty pin — and never contains a brace or a backslash. The
+  // old regex produced both (`public}`, `\"`), and an audit reading the
+  // catalog misreports search_path drift on every garbled row.
+  const catalog = readCatalog();
+  const garbled = catalog.functions
+    .filter((f) => f.searchPath !== null && /[}\\]/.test(f.searchPath))
+    .map((f) => `${f.schema}.${f.name}: ${JSON.stringify(f.searchPath)}`);
+  assertEquals(
+    garbled,
+    [],
+    "catalog.json carries searchPath values that are PostgreSQL array syntax, " +
+      "not GUC values. Regenerate it (`bun supabase/oracle/apply.ts`) — a " +
+      "hand-edit cannot repair what the extractor produced.\n" +
+      garbled.join("\n"),
+  );
+
+  // The two functions the audit named: pinned in the baseline corpus, reported
+  // null by the broken extractor. At least one overload of each must carry a
+  // pin — the sibling overloads without a `SET` clause are legitimately null.
+  for (const name of ["get_or_create_room", "get_translation_stats"]) {
+    const pinned = catalog.functions.filter(
+      (f) => f.name === name && f.searchPath !== null,
+    );
+    assert(
+      pinned.length > 0,
+      `${name} is pinned in the migration corpus but no overload reports a ` +
+        `searchPath — the extractor regressed, or the catalog is stale.`,
+    );
+  }
 });
 
 Deno.test("oracle: there is one SQL parameter splitter, not several", () => {

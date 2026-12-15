@@ -15,6 +15,7 @@ import { compressImage, generateThumbnail } from "../../_shared/compression/inde
 import { analyzeImage } from "../services/ai.ts";
 import type { AIData } from "../types/index.ts";
 import { detectFormat, logUploadMetrics, stripImageMetadata } from "../../_shared/image-utils.ts";
+import { captureImageHash } from "./hash-capture.ts";
 import {
   checkRateLimit,
   isClientWritableBucket,
@@ -92,6 +93,10 @@ export async function handleUpload(ctx: HandlerContext): Promise<Response> {
     sanitizedBuffer,
     `image/${format}`,
   );
+
+  // Pre-publish blocklist capture (t_f96d93bf): hash the stored bytes, keyed
+  // by public URL. Best-effort — never fails the upload.
+  await captureImageHash(ctx, publicUrl, sanitizedBuffer);
 
   let thumbnailUrl: string | undefined;
   let thumbnailPath: string | undefined;

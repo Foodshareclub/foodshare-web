@@ -16,6 +16,7 @@ import {
   validateImageUrl,
 } from "../../_shared/url-validation.ts";
 import { detectFormat, logUploadMetrics, stripImageMetadata } from "../../_shared/image-utils.ts";
+import { captureImageHash } from "./hash-capture.ts";
 import {
   checkRateLimit,
   isClientWritableBucket,
@@ -119,6 +120,11 @@ export async function handleProxy(ctx: HandlerContext): Promise<Response> {
     `image/${format}`,
   );
 
+  // Pre-publish blocklist capture (t_f96d93bf). The proxy path stores under a
+  // random filename (no user prefix), so capture writes through the
+  // service-role seam rather than the caller's RLS client.
+  await captureImageHash(ctx, publicUrl, sanitizedBuffer);
+
   return ok({
     data: {
       url: publicUrl,
@@ -199,6 +205,9 @@ export async function handleUploadFromUrl(
     sanitizedBuffer,
     `image/${format}`,
   );
+
+  // Pre-publish blocklist capture (t_f96d93bf).
+  await captureImageHash(ctx, publicUrl, sanitizedBuffer);
 
   if (challengeId) {
     await supabase

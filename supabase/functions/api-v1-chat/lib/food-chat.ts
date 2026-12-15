@@ -15,6 +15,7 @@ import {
   paginated,
 } from "../../_shared/api-handler.ts";
 import {
+  AppError,
   AuthorizationError,
   ConflictError,
   NotFoundError,
@@ -263,6 +264,31 @@ export async function foodCreateRoom(
   }
   if (post.profile_id === userId) {
     throw new ValidationError("You cannot request your own listing");
+  }
+
+  // Minors contact gate (t_32532cdb): rooms are age-band separated. The DB
+  // enforces the same rule via a RESTRICTIVE policy on rooms INSERT; this gate
+  // fails closed with a clean 403 before the insert attempt. A verification
+  // error (RPC unavailable) is also a refusal — an unverifiable pair is not a
+  // contactable pair.
+  const { data: contactCompatible, error: contactCheckError } = await supabase.rpc(
+    "profiles_contact_compatible",
+    { p_a: body.sharerId, p_b: userId },
+  );
+  if (contactCheckError) {
+    logger.error("Contact-compatibility check failed", contactCheckError);
+    throw new AppError(
+      "This conversation is not available right now",
+      "MINORS_CONTACT_CHECK_FAILED",
+      503,
+    );
+  }
+  if (!contactCompatible) {
+    throw new AppError(
+      "This conversation is not available: FoodShare keeps member contacts age-band separated",
+      "MINORS_CONTACT_BLOCKED",
+      403,
+    );
   }
 
   const { data: existingRoom } = await supabase

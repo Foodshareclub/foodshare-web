@@ -387,6 +387,27 @@ export type Database = {
         status?: string;
         };
         Relationships: [];
+      },
+      transparency_snapshots: {
+        Row: {
+        generated_at: string;
+        metrics: Json;
+        period_end: string;
+        period_start: string;
+        };
+        Insert: {
+        generated_at?: string;
+        metrics: Json;
+        period_end: string;
+        period_start: string;
+        };
+        Update: {
+        generated_at?: string;
+        metrics?: Json;
+        period_end?: string;
+        period_start?: string;
+        };
+        Relationships: [];
       }
     };
     Views: { [_ in never]: never; };
@@ -952,6 +973,7 @@ export type Database = {
         message: string;
         moderator_id: string | null;
         reference_id: string | null;
+        settlement_route: string | null;
         status: string;
         updated_at: string;
         };
@@ -966,6 +988,7 @@ export type Database = {
         message: string;
         moderator_id?: string;
         reference_id?: string;
+        settlement_route?: string;
         status?: string;
         updated_at?: string;
         };
@@ -980,6 +1003,7 @@ export type Database = {
         message?: string;
         moderator_id?: string | null;
         reference_id?: string | null;
+        settlement_route?: string | null;
         status?: string;
         updated_at?: string;
         };
@@ -1117,6 +1141,27 @@ export type Database = {
         status?: string;
         step_history?: Json | null;
         updated_at?: string | null;
+        };
+        Relationships: [];
+      },
+      blocked_image_hashes: {
+        Row: {
+        created_at: string;
+        phash: string;
+        reason: string | null;
+        source: string | null;
+        };
+        Insert: {
+        created_at?: string;
+        phash: string;
+        reason?: string;
+        source?: string;
+        };
+        Update: {
+        created_at?: string;
+        phash?: string;
+        reason?: string | null;
+        source?: string | null;
         };
         Relationships: [];
       },
@@ -5710,6 +5755,24 @@ export type Database = {
         };
         Relationships: [];
       },
+      listing_image_hashes: {
+        Row: {
+        created_at: string;
+        image_url: string;
+        phash: string;
+        };
+        Insert: {
+        created_at?: string;
+        image_url: string;
+        phash: string;
+        };
+        Update: {
+        created_at?: string;
+        image_url?: string;
+        phash?: string;
+        };
+        Relationships: [];
+      },
       location_update_queue: {
         Row: {
         completed_at: string | null;
@@ -5917,6 +5980,45 @@ export type Database = {
         user_agent?: string | null;
         verification_method?: string;
         verified_at?: string | null;
+        };
+        Relationships: [];
+      },
+      moderation_actions: {
+        Row: {
+        action_type: string;
+        actor_id: string | null;
+        created_at: string;
+        evidence_category: string | null;
+        id: string;
+        post_id: number | null;
+        related_report_id: string | null;
+        rule_cited: string | null;
+        source: string;
+        statement_of_reasons: string;
+        };
+        Insert: {
+        action_type: string;
+        actor_id?: string;
+        created_at?: string;
+        evidence_category?: string;
+        id?: string;
+        post_id?: number;
+        related_report_id?: string;
+        rule_cited?: string;
+        source: string;
+        statement_of_reasons: string;
+        };
+        Update: {
+        action_type?: string;
+        actor_id?: string | null;
+        created_at?: string;
+        evidence_category?: string | null;
+        id?: string;
+        post_id?: number | null;
+        related_report_id?: string | null;
+        rule_cited?: string | null;
+        source?: string;
+        statement_of_reasons?: string;
         };
         Relationships: [];
       },
@@ -6733,6 +6835,7 @@ export type Database = {
         post_id: number;
         reason: string;
         reporter_id: string;
+        reporter_trusted: boolean;
         resolved_at: string | null;
         status: string;
         updated_at: string;
@@ -6751,6 +6854,7 @@ export type Database = {
         post_id: number;
         reason: string;
         reporter_id: string;
+        reporter_trusted?: boolean;
         resolved_at?: string;
         status?: string;
         updated_at?: string;
@@ -6769,6 +6873,7 @@ export type Database = {
         post_id?: number;
         reason?: string;
         reporter_id?: string;
+        reporter_trusted?: boolean;
         resolved_at?: string | null;
         status?: string;
         updated_at?: string;
@@ -7993,6 +8098,39 @@ export type Database = {
         };
         Relationships: [];
       },
+      trusted_flaggers: {
+        Row: {
+        created_at: string;
+        designated_at: string;
+        designated_by: string | null;
+        id: string;
+        notes: string | null;
+        profile_id: string;
+        revoked_at: string | null;
+        updated_at: string;
+        };
+        Insert: {
+        created_at?: string;
+        designated_at?: string;
+        designated_by?: string;
+        id?: string;
+        notes?: string;
+        profile_id: string;
+        revoked_at?: string;
+        updated_at?: string;
+        };
+        Update: {
+        created_at?: string;
+        designated_at?: string;
+        designated_by?: string | null;
+        id?: string;
+        notes?: string | null;
+        profile_id?: string;
+        revoked_at?: string | null;
+        updated_at?: string;
+        };
+        Relationships: [];
+      },
       us_foodwaste_categories: {
         Row: {
         category: string;
@@ -9018,6 +9156,10 @@ export type Database = {
         Args: Record<never, never>;
         Returns: undefined;
       },
+      appeal_settlement_route_text: {
+        Args: Record<never, never>;
+        Returns: string;
+      },
       apply_partner_sync: {
         Args: {
         p_network_key: string | null;
@@ -9538,6 +9680,13 @@ export type Database = {
       };
         Returns: boolean;
       },
+      conversation_accepts_participant: {
+        Args: {
+        p_conversation_id: string | null;
+        p_profile_id: string | null;
+      };
+        Returns: boolean;
+      },
       count_new_profiles_within_radius: {
         Args: {
         lat: number | null;
@@ -9771,6 +9920,14 @@ export type Database = {
         data: string | null;
       };
         Returns: string;
+      },
+      enforce_image_blocklist: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
+      enforce_listing_text_gate: {
+        Args: Record<never, never>;
+        Returns: unknown;
       },
       enforce_max_drafts: {
         Args: Record<never, never>;
@@ -11014,6 +11171,12 @@ export type Database = {
       };
         Returns: Json;
       },
+      images_hit_blocklist: {
+        Args: {
+        p_image_urls: Array<string> | null;
+      };
+        Returns: boolean;
+      },
       increment_challenge_views: {
         Args: {
         p_challenge_id: number | null;
@@ -11159,6 +11322,12 @@ export type Database = {
       };
         Returns: boolean;
       },
+      is_minor: {
+        Args: {
+        p_profile_id: string | null;
+      };
+        Returns: boolean;
+      },
       is_partner_network_admin: {
         Args: {
         p_network_key: string | null;
@@ -11178,6 +11347,12 @@ export type Database = {
       } | {
         room_id: number | null;
         profile_id: string | null;
+      };
+        Returns: boolean;
+      },
+      is_trusted_flagger: {
+        Args: {
+        p_profile_id: string | null;
       };
         Returns: boolean;
       },
@@ -11246,6 +11421,13 @@ export type Database = {
       list_required_secrets: {
         Args: Record<never, never>;
         Returns: Array<Record<string, unknown>>;
+      },
+      listing_text_violation: {
+        Args: {
+        p_title: string | null;
+        p_description: string | null;
+      };
+        Returns: string;
       },
       log_audit_event: {
         Args: {
@@ -11542,6 +11724,13 @@ export type Database = {
         Args: Record<never, never>;
         Returns: unknown;
       },
+      phash_hamming: {
+        Args: {
+        a: string | null;
+        b: string | null;
+      };
+        Returns: number;
+      },
       post_webhook_payload: {
         Args: {
         p_base_url: string | null;
@@ -11641,6 +11830,13 @@ export type Database = {
         Args: Record<never, never>;
         Returns: number;
       },
+      profiles_contact_compatible: {
+        Args: {
+        p_a: string | null;
+        p_b: string | null;
+      };
+        Returns: boolean;
+      },
       public_post_address: {
         Args: {
         p_post_type: string | null;
@@ -11665,6 +11861,10 @@ export type Database = {
         p_retention_days?: number | null;
       };
         Returns: number;
+      },
+      purge_smoke_test_listings: {
+        Args: Record<never, never>;
+        Returns: Array<number>;
       },
       queue_email: {
         Args: {
@@ -12184,7 +12384,15 @@ export type Database = {
         Args: Record<never, never>;
         Returns: undefined;
       },
+      stamp_appeal_settlement_route: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
       stamp_orphaned_post_activity: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
+      stamp_reporter_trusted: {
         Args: Record<never, never>;
         Returns: unknown;
       },
@@ -12731,6 +12939,10 @@ export type Database = {
         Returns: unknown;
       },
       update_tag_usage_count: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
+      update_trusted_flaggers_updated_at: {
         Args: Record<never, never>;
         Returns: unknown;
       },

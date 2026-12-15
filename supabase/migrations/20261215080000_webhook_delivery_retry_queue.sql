@@ -368,7 +368,7 @@ BEGIN
             url := p_base_url || p_trigger_path,
             headers := jsonb_build_object(
                 'Content-Type', 'application/json',
-                'Authorization', '***' || p_secret
+                'Authorization', 'Bearer ' || p_secret
             ),
             body := p_payload,
             timeout_milliseconds := 10000
@@ -475,7 +475,7 @@ BEGIN
         url := 'http://kong:8000/functions/v1/api-v1-notifications/trigger/' || p_path,
         headers := jsonb_build_object(
             'Content-Type', 'application/json',
-            'Authorization', '***' || v_secret
+            'Authorization', 'Bearer ' || v_secret
         ),
         body := v_body,
         timeout_milliseconds := 10000

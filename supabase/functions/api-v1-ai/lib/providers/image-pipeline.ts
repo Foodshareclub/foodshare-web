@@ -17,7 +17,6 @@ import { logger } from "../../../_shared/logger.ts";
 import { fetchPinned, resolveAndValidateUrl } from "../../../_shared/url-validation.ts";
 import { getSecret } from "../../../_shared/vault.ts";
 import ExifReader from "exifreader";
-import JPEG from "jpeg-js";
 import { Buffer } from "node:buffer";
 import { generateCacheKey, getCachedResult, setCachedResult } from "../cache.ts";
 import { createListingCover, rasterType } from "../../../api-v1-products/lib/listing-cover.ts";
@@ -240,9 +239,15 @@ const MIN_IMAGE_BYTES = 5_000;
 // The architect addendum: a stock/placeholder candidate is a HARD reject
 // before any vision quota is spent. The corpus is the estate's own
 // placeholder assets (fingerprint-only: dHash values below, not the images).
+//
+// The dHash itself lives in _shared/perceptual-hash.ts (t_f96d93bf) — the
+// upload capture path hashes listing images with the same params, so both
+// sides must stay on one implementation.
 
-const DHASH_WIDTH = 9;
-const DHASH_HEIGHT = 8;
+import { perceptualHashHex } from "../../../_shared/perceptual-hash.ts";
+
+export { perceptualHashHex };
+
 /** Max differing bits (of 64) to count as the same asset. */
 const STOCK_HAMMING_THRESHOLD = 5;
 
@@ -258,69 +263,6 @@ const PLACEHOLDER_DHASHES: readonly string[] = [
   // foodshare-web/public/placeholders/foodbank.jpg
   "01103131442c2920",
 ];
-
-/**
- * dHash (hex, 16 chars) of a JPEG buffer, or null when undecodable. Decode
- * is pure JS (jpeg-js) — the edge runtime has no FFI, so native image
- * codecs are not an option. Null means "dedup does not apply": verify
- * proceeds on the provenance + vision gate alone.
- */
-export async function perceptualHashHex(
-  bytes: Uint8Array,
-): Promise<string | null> {
-  try {
-    const { data, width, height } = JPEG.decode(bytes, {
-      maxMemoryUsageInMB: 64,
-    });
-    const grid = downscaleLuma(data, width, height, DHASH_WIDTH, DHASH_HEIGHT);
-    let bits = 0n;
-    for (let y = 0; y < DHASH_HEIGHT; y++) {
-      for (let x = 0; x < DHASH_WIDTH - 1; x++) {
-        bits = (bits << 1n) |
-          (grid[y * DHASH_WIDTH + x] > grid[y * DHASH_WIDTH + x + 1] ? 1n : 0n);
-      }
-    }
-    return bits.toString(16).padStart(16, "0");
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Downscale an RGBA buffer to w x h, returning a row-major luma grid.
- * Area sampling: each destination pixel averages its source tile; large
- * tiles are sampled on a stride to keep the cost bounded.
- */
-function downscaleLuma(
-  data: Uint8Array,
-  srcW: number,
-  srcH: number,
-  w: number,
-  h: number,
-): number[] {
-  const out = new Array<number>(w * h);
-  for (let y = 0; y < h; y++) {
-    const y0 = Math.floor((y / h) * srcH);
-    const y1 = Math.max(y0 + 1, Math.floor(((y + 1) / h) * srcH));
-    const ys = Math.max(1, Math.floor((y1 - y0) / 16));
-    for (let x = 0; x < w; x++) {
-      const x0 = Math.floor((x / w) * srcW);
-      const x1 = Math.max(x0 + 1, Math.floor(((x + 1) / w) * srcW));
-      const xs = Math.max(1, Math.floor((x1 - x0) / 16));
-      let sum = 0;
-      let n = 0;
-      for (let sy = y0; sy < y1; sy += ys) {
-        for (let sx = x0; sx < x1; sx += xs) {
-          const i = (sy * srcW + sx) * 4;
-          sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-          n++;
-        }
-      }
-      out[y * w + x] = sum / n;
-    }
-  }
-  return out;
-}
 
 function hammingHex(a: string, b: string): number {
   let x = BigInt(`0x${a}`) ^ BigInt(`0x${b}`);

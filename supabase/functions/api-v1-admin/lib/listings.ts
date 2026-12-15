@@ -33,6 +33,14 @@ const bulkDeactivateSchema = z.object({
   reason: z.string().max(500).optional(),
 });
 
+// Bulk delete takes an optional reason so the DSA statement row can carry
+// the moderator's own text; without it the standardized removal statement
+// is recorded (t_3ed4dafc).
+const bulkDeleteSchema = z.object({
+  ids: z.array(z.number().int().positive()).min(1).max(100),
+  reason: z.string().max(500).optional(),
+});
+
 const updateNotesSchema = z.object({
   notes: z.string().max(1000),
 });
@@ -76,6 +84,75 @@ async function logAdminAction(
   } catch (error) {
     logger.warn("Failed to log admin action", { action, error });
   }
+}
+
+// =============================================================================
+// DSA statement-of-reasons (t_3ed4dafc)
+// =============================================================================
+
+// Standardized statements for actions taken without a moderator-written
+// reason. The DB store (public.moderation_actions) is what the enforcement
+// notification and transparency reporting read from; every restriction lane
+// writes exactly one row. Best-effort like logAdminAction — the enforcement
+// itself already committed, and a failed record must not un-apply it; the
+// warning is the alertable signal.
+const STATEMENT_HIDDEN =
+  "Your listing was hidden by a moderator pending review. You can appeal this decision - see the appeal link in your notification.";
+const STATEMENT_REMOVED =
+  "Your listing was removed by a moderator. You can appeal this decision - see the appeal link in your notification.";
+const STATEMENT_REACTIVATED = "Your listing was restored after review.";
+
+async function recordModerationAction(
+  ctx: AdminContext,
+  row: {
+    action_type:
+      | "listing_hidden"
+      | "listing_removed"
+      | "listing_reactivated"
+      | "warning_sent"
+      | "user_banned";
+    source:
+      | "auto_hide_trigger"
+      | "report_resolution"
+      | "admin_listing_action"
+      | "admin_user_action";
+    post_id: number | null;
+    statement_of_reasons: string;
+  },
+): Promise<void> {
+  try {
+    // The generated Insert type admits omitted nullable columns, not nulls.
+    const { error } = await ctx.supabase.from("moderation_actions").insert({
+      action_type: row.action_type,
+      source: row.source,
+      ...(row.post_id != null ? { post_id: row.post_id } : {}),
+      actor_id: ctx.adminId,
+      statement_of_reasons: row.statement_of_reasons,
+    });
+    if (error) {
+      logger.warn("Failed to record moderation action", {
+        action_type: row.action_type,
+        post_id: row.post_id,
+        error: error.message,
+      });
+    }
+  } catch (error) {
+    logger.warn("Failed to record moderation action", {
+      action_type: row.action_type,
+      post_id: row.post_id,
+      error,
+    });
+  }
+}
+
+// The moderator's reason when it clears the DB's 10-char floor, else the
+// standardized statement for the action.
+function statementOr(
+  reason: string | undefined,
+  fallback: string,
+): string {
+  const trimmed = reason?.trim();
+  return trimmed && trimmed.length >= 10 ? trimmed : fallback;
 }
 
 // =============================================================================
@@ -134,7 +211,7 @@ export async function handleListingsRoute(
       if (!action) return handleUpdate(listingId, body, ctx);
       break;
     case "DELETE":
-      if (!action) return handleDelete(listingId, ctx);
+      if (!action) return handleDelete(listingId, body, ctx);
       break;
   }
 
@@ -200,6 +277,12 @@ async function handleActivate(
   if (error) throw new Error(error.message);
 
   await logAdminAction(ctx, "activate_listing", String(listingId));
+  await recordModerationAction(ctx, {
+    action_type: "listing_reactivated",
+    source: "admin_listing_action",
+    post_id: listingId,
+    statement_of_reasons: STATEMENT_REACTIVATED,
+  });
 
   return jsonResponse(
     { success: true, listingId, isActive: true },
@@ -230,6 +313,12 @@ async function handleDeactivate(
   await logAdminAction(ctx, "deactivate_listing", String(listingId), {
     reason: input.reason,
   });
+  await recordModerationAction(ctx, {
+    action_type: "listing_hidden",
+    source: "admin_listing_action",
+    post_id: listingId,
+    statement_of_reasons: statementOr(input.reason, STATEMENT_HIDDEN),
+  });
 
   return jsonResponse(
     { success: true, listingId, isActive: false },
@@ -239,8 +328,22 @@ async function handleDeactivate(
 
 async function handleDelete(
   listingId: number,
+  body: unknown,
   ctx: AdminContext,
 ): Promise<Response> {
+  const input = z.object({ reason: z.string().max(500).optional() }).parse(
+    body || {},
+  );
+
+  // Record BEFORE the delete: the row's post_id FK is ON DELETE SET NULL, so
+  // the statement must exist while the post does.
+  await recordModerationAction(ctx, {
+    action_type: "listing_removed",
+    source: "admin_listing_action",
+    post_id: listingId,
+    statement_of_reasons: statementOr(input.reason, STATEMENT_REMOVED),
+  });
+
   const { error } = await ctx.supabase.from("posts").delete().eq(
     "id",
     listingId,
@@ -248,7 +351,9 @@ async function handleDelete(
 
   if (error) throw new Error(error.message);
 
-  await logAdminAction(ctx, "delete_listing", String(listingId));
+  await logAdminAction(ctx, "delete_listing", String(listingId), {
+    reason: input.reason,
+  });
 
   return new Response(null, {
     status: 204,
@@ -294,6 +399,14 @@ async function handleBulkActivate(
   await logAdminAction(ctx, "bulk_activate_listings", input.ids.join(","), {
     count: input.ids.length,
   });
+  for (const id of input.ids) {
+    await recordModerationAction(ctx, {
+      action_type: "listing_reactivated",
+      source: "admin_listing_action",
+      post_id: id,
+      statement_of_reasons: STATEMENT_REACTIVATED,
+    });
+  }
 
   return jsonResponse(
     { success: true, activated: input.ids.length, ids: input.ids },
@@ -322,6 +435,14 @@ async function handleBulkDeactivate(
     count: input.ids.length,
     reason: input.reason,
   });
+  for (const id of input.ids) {
+    await recordModerationAction(ctx, {
+      action_type: "listing_hidden",
+      source: "admin_listing_action",
+      post_id: id,
+      statement_of_reasons: statementOr(input.reason, STATEMENT_HIDDEN),
+    });
+  }
 
   return jsonResponse(
     { success: true, deactivated: input.ids.length, ids: input.ids },
@@ -333,7 +454,17 @@ async function handleBulkDelete(
   body: unknown,
   ctx: AdminContext,
 ): Promise<Response> {
-  const input = bulkIdsSchema.parse(body);
+  const input = bulkDeleteSchema.parse(body);
+
+  // Record BEFORE the delete (post_id FK is ON DELETE SET NULL).
+  for (const id of input.ids) {
+    await recordModerationAction(ctx, {
+      action_type: "listing_removed",
+      source: "admin_listing_action",
+      post_id: id,
+      statement_of_reasons: statementOr(input.reason, STATEMENT_REMOVED),
+    });
+  }
 
   const { error } = await ctx.supabase.from("posts").delete().in(
     "id",
@@ -344,6 +475,7 @@ async function handleBulkDelete(
 
   await logAdminAction(ctx, "bulk_delete_listings", input.ids.join(","), {
     count: input.ids.length,
+    reason: input.reason,
   });
 
   return jsonResponse(
