@@ -300,6 +300,27 @@ function fnv1aHash(str: string): string {
 }
 
 /**
+ * Conservative Retry-After floor for 429s whose exact reset window is
+ * unknown (daily quotas, signup-velocity limits). Matches the existing
+ * hardcoded 60s in the subscription webhook's limiter.
+ */
+const DEFAULT_429_RETRY_AFTER_MS = 60_000;
+
+/**
+ * Pull a backoff duration (ms) off an error's details, if present.
+ * RateLimitError and CircuitOpenError both carry retryAfterMs in details;
+ * this keeps buildErrorResponse decoupled from the error classes while
+ * still emitting Retry-After for thrown errors.
+ */
+function extractRetryAfterMs(error: unknown): number | undefined {
+  if (typeof error !== "object" || error === null) return undefined;
+  const details = (error as { details?: unknown }).details;
+  if (typeof details !== "object" || details === null) return undefined;
+  const value = (details as { retryAfterMs?: unknown }).retryAfterMs;
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+/**
  * Build a unified error response
  *
  * In production, strips `details` from non-validation errors to prevent
@@ -382,8 +403,19 @@ export function buildErrorResponse(
     headers["X-Correlation-Id"] = ctx.correlationId;
   }
 
-  if (options?.retryAfterMs) {
-    headers["Retry-After"] = String(Math.ceil(options.retryAfterMs / 1000));
+  // Standard backoff contract (RFC 9110 Retry-After): every 429 carries
+  // Retry-After so clients never have to guess. Exact window when known —
+  // explicit option, else derived from the error's details (RateLimitError,
+  // CircuitOpenError) — which matters because prod strips body details;
+  // conservative floor otherwise (daily quotas, velocity limits).
+  const derivedRetryAfterMs = options?.retryAfterMs ?? extractRetryAfterMs(error);
+  if (statusCode === 429) {
+    const seconds = derivedRetryAfterMs && derivedRetryAfterMs > 0
+      ? derivedRetryAfterMs
+      : DEFAULT_429_RETRY_AFTER_MS;
+    headers["Retry-After"] = String(Math.max(1, Math.ceil(seconds / 1000)));
+  } else if (derivedRetryAfterMs !== undefined && derivedRetryAfterMs > 0) {
+    headers["Retry-After"] = String(Math.max(1, Math.ceil(derivedRetryAfterMs / 1000)));
   }
 
   // Log the error

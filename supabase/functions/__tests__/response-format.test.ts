@@ -16,7 +16,7 @@ import {
   generateETag,
   SECURITY_HEADERS,
 } from "../_shared/response-adapter.ts";
-import { AppError, RateLimitError, ValidationError } from "../_shared/errors.ts";
+import { AppError, CircuitOpenError, RateLimitError, ValidationError } from "../_shared/errors.ts";
 import { created, noContent, ok, paginated } from "../_shared/handler/responses.ts";
 import type { HandlerContext } from "../_shared/handler/types.ts";
 
@@ -89,6 +89,40 @@ Deno.test("Response Format - Error with retry-after", () => {
 
   assertEquals(response.status, 429);
   assertEquals(response.headers.get("Retry-After"), "60");
+});
+
+Deno.test("Response Format - thrown RateLimitError derives Retry-After without options", () => {
+  // Factory catch-all path: prod strips body details, so the header is the
+  // only backoff signal a client gets.
+  const error = new RateLimitError("Rate limit exceeded", 45_000);
+  const response = buildErrorResponse(error, mockCorsHeaders, { version: "1" });
+
+  assertEquals(response.status, 429);
+  assertEquals(response.headers.get("Retry-After"), "45");
+});
+
+Deno.test("Response Format - 429 without known window gets conservative Retry-After", () => {
+  const error = new AppError("Daily quota exceeded", "QUOTA", 429);
+  const response = buildErrorResponse(error, mockCorsHeaders);
+
+  assertEquals(response.status, 429);
+  assertEquals(response.headers.get("Retry-After"), "60");
+});
+
+Deno.test("Response Format - non-429 with backoff details still emits Retry-After", () => {
+  const error = new CircuitOpenError("svc", 30_000);
+  const response = buildErrorResponse(error, mockCorsHeaders);
+
+  assertEquals(response.status, 503);
+  assertEquals(response.headers.get("Retry-After"), "30");
+});
+
+Deno.test("Response Format - errors without backoff info emit no Retry-After", () => {
+  const error = new ValidationError("Invalid input", { field: "email" });
+  const response = buildErrorResponse(error, mockCorsHeaders);
+
+  assertEquals(response.status, 400);
+  assertEquals(response.headers.get("Retry-After"), null);
 });
 
 // =============================================================================

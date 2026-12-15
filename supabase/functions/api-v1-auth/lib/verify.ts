@@ -49,16 +49,27 @@ function json(
   data: unknown,
   corsHeaders: Record<string, string>,
   status = 200,
+  extraHeaders?: Record<string, string>,
 ): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json",
+      ...extraHeaders,
+    },
   });
+}
+
+// Standard backoff contract: 429s must carry Retry-After (seconds, >= 1)
+// so clients back off deterministically instead of guessing.
+function retryAfterHeaders(remainingMs: number): Record<string, string> {
+  return { "Retry-After": String(Math.max(1, Math.ceil(remainingMs / 1000))) };
 }
 
 function checkResendRateLimit(
   email: string,
-): { allowed: boolean; remainingMinutes?: number } {
+): { allowed: boolean; remainingMinutes?: number; retryAfterMs?: number } {
   const key = email.toLowerCase().trim();
   const now = Date.now();
   const limit = resendRateLimitMap.get(key);
@@ -81,7 +92,7 @@ function checkResendRateLimit(
   if (current.count >= RESEND_RATE_LIMIT_MAX) {
     const remainingMs = current.resetAt - now;
     const remainingMinutes = Math.ceil(remainingMs / 60000);
-    return { allowed: false, remainingMinutes };
+    return { allowed: false, remainingMinutes, retryAfterMs: remainingMs };
   }
 
   current.count++;
@@ -188,6 +199,7 @@ export async function handleVerifySend(
         },
         corsHeaders,
         429,
+        retryAfterHeaders(remainingMs),
       );
     }
   }
@@ -292,6 +304,7 @@ export async function handleVerifyConfirm(
         },
         corsHeaders,
         429,
+        retryAfterHeaders(remainingMs),
       );
     }
   }
@@ -344,6 +357,7 @@ export async function handleVerifyConfirm(
         },
         corsHeaders,
         429,
+        retryAfterHeaders(LOCKOUT_DURATION_MINUTES * 60 * 1000),
       );
     }
 
@@ -416,6 +430,7 @@ export async function handleVerifyResend(
       },
       corsHeaders,
       429,
+      retryAfterHeaders(rateLimit.retryAfterMs ?? 0),
     );
   }
 
@@ -468,6 +483,7 @@ export async function handleVerifyResend(
         },
         corsHeaders,
         429,
+        retryAfterHeaders(remainingMs),
       );
     }
   }

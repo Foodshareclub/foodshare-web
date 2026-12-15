@@ -38,6 +38,7 @@
 
 import { RateLimitError, ServerError, ValidationError } from "../../../_shared/errors.ts";
 import { logger } from "../../../_shared/logger.ts";
+import { parseRetryAfter } from "../../../_shared/retry.ts";
 import {
   checkDistributedRateLimit,
   type RateLimitConfig,
@@ -250,6 +251,7 @@ async function serpSearch(
   if (!limit.allowed) {
     throw new RateLimitError(
       `SERP search budget exceeded; retry in ${Math.ceil(limit.retryAfterMs / 1000)}s`,
+      limit.retryAfterMs,
     );
   }
 
@@ -268,7 +270,14 @@ async function serpSearch(
 
   if (!resp.ok) {
     logger.warn("SERP API error", { status: resp.status, query });
-    if (resp.status === 429) throw new RateLimitError("SERP API rate limit exceeded");
+    if (resp.status === 429) {
+      // Propagate the upstream backoff hint when SERP provides one.
+      const upstreamRetryMs = parseRetryAfter(resp.headers.get("Retry-After"));
+      throw new RateLimitError(
+        "SERP API rate limit exceeded",
+        upstreamRetryMs ?? undefined,
+      );
+    }
     if (resp.status === 401 || resp.status === 403) {
       throw new ServerError("SERP API credential rejected (SERPAPI_API_KEY)");
     }

@@ -35,6 +35,12 @@ CREATE OR REPLACE FUNCTION public.is_account_old_enough(
     );
 $$;
 
+-- ANNOTATION (t_32e54f24, 2026-12-15): the create_listing_transactional body below
+-- references posts.latitude/longitude, columns that no longer exist (posts carries
+-- location geography(Point,4326) + GENERATED location_json). This body is SUPERSEDED by
+-- 20261215050000_fix_listing_rpc_location_columns.sql, which runs later in replay order
+-- and replaces it -- a fresh replay ends in the correct state. Do not edit this historical
+-- migration in place; the annotation makes the supersession explicit.
 CREATE OR REPLACE FUNCTION public.create_listing_transactional(p_profile_id uuid, p_title text, p_description text DEFAULT NULL::text, p_post_type text DEFAULT 'food'::text, p_images text[] DEFAULT NULL::text[], p_latitude double precision DEFAULT NULL::double precision, p_longitude double precision DEFAULT NULL::double precision, p_pickup_address text DEFAULT NULL::text, p_pickup_time text DEFAULT NULL::text, p_category_id integer DEFAULT NULL::integer) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''

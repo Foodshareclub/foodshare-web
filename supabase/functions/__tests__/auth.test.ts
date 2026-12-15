@@ -5,7 +5,7 @@
  * - handleVerifySend, handleVerifyConfirm, handleVerifyResend
  */
 
-import { assertEquals, assertExists } from "@std/assert";
+import { assert, assertEquals, assertExists } from "@std/assert";
 
 // We test the handler logic by importing the handlers directly.
 // Since they depend on Supabase client and email service, we mock those.
@@ -156,6 +156,10 @@ Deno.test("handleVerifySend: locked out returns 429", async () => {
   assertEquals(response.status, 429);
   const body = await response.json();
   assertExists(body.lockedUntil);
+  // Standard backoff contract: 429s carry Retry-After (seconds).
+  const retryAfter = response.headers.get("Retry-After");
+  assertExists(retryAfter);
+  assert(Number(retryAfter) >= 1 && Number(retryAfter) <= 600);
 });
 
 // =============================================================================
