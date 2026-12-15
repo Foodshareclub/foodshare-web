@@ -91,7 +91,7 @@ export async function getPendingReports(limit = 50): Promise<PostReport[]> {
       reporter:profiles!post_reports_reporter_id_fkey(id, nickname, avatar_url)
     `,
     )
-    .in("status", ["pending", "ai_reviewed"])
+    .in("status", ["pending", "ai_reviewed", "under_review"])
     .order("reporter_trusted", { ascending: false })
     .order("ai_severity_score", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false })
@@ -147,25 +147,16 @@ export async function getReportStats(): Promise<ReportStats> {
   const { data: statusCounts, error: statusError } = await supabase
     .from("post_reports")
     .select("status")
-    .then(
-      ({
-        data,
-        error,
-      }: {
-        data: ReportStatusRow[] | null;
-        error: { message: string } | null;
-      }) => {
-        if (error) return { data: null, error };
-        const counts = {
-          total: data?.length || 0,
-          pending: data?.filter((r) => r.status === "pending").length || 0,
-          aiReviewed:
-            data?.filter((r) => r.status === "ai_reviewed").length || 0,
-          resolved: data?.filter((r) => r.status === "resolved").length || 0,
-        };
-        return { data: counts, error: null };
-      },
-    );
+    .then(({ data, error }: { data: ReportStatusRow[] | null; error: { message: string } | null }) => {
+      if (error) return { data: null, error };
+      const counts = {
+        total: data?.length || 0,
+        pending: data?.filter((r) => r.status === "pending").length || 0,
+        aiReviewed: data?.filter((r) => r.status === "ai_reviewed").length || 0,
+        resolved: data?.filter((r) => r.status === "resolved").length || 0,
+      };
+      return { data: counts, error: null };
+    });
 
   if (statusError) throw new Error(statusError.message);
 
@@ -174,7 +165,7 @@ export async function getReportStats(): Promise<ReportStats> {
     .from("post_reports")
     .select("*", { count: "exact", head: true })
     .gte("ai_severity_score", 70)
-    .in("status", ["pending", "ai_reviewed"]);
+    .in("status", ["pending", "ai_reviewed", "under_review"]);
 
   if (severityError) throw new Error(severityError.message);
 
@@ -208,10 +199,7 @@ export async function getPostReports(postId: number): Promise<PostReport[]> {
 /**
  * Check if user has already reported a post
  */
-export async function hasUserReportedPost(
-  postId: number,
-  userId: string,
-): Promise<boolean> {
+export async function hasUserReportedPost(postId: number, userId: string): Promise<boolean> {
   const supabase = createCachedClient();
 
   const { data, error } = await supabase
