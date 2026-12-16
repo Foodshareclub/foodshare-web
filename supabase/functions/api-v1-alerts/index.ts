@@ -2,7 +2,8 @@
  * Alerts API Edge Function (api-v1-alerts)
  *
  * Monitors system health and triggers alerts when thresholds are breached.
- * Designed to run via cron trigger every 5 minutes.
+ * Trigger: the pg_cron job `api-v1-alerts-check`, every 5 minutes
+ * (migration 20261216030000), POSTing here with the service credential.
  *
  * Monitored Conditions:
  * - Error rate > 5% in 5 minutes
@@ -14,9 +15,9 @@
  * - Enrich queue pending depth (>100; listing cover upgrade backlog)
  *
  * Notification Channels:
- * - Slack webhook
- * - Email to ops team
- * - Database alert log
+ * - Telegram (the estate's working lane; credentials provisioned in Vault)
+ * - Slack webhook (dormant until an operator provisions SLACK_ALERT_WEBHOOK_URL)
+ * - Database alert log (metrics.alerts via the log_alerts RPC)
  *
  * Routes:
  * GET  /                      - Run alert checks (cron compat)

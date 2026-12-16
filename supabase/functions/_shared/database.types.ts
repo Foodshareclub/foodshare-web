@@ -11543,6 +11543,12 @@ export type Database = {
       };
         Returns: string;
       },
+      log_alerts: {
+        Args: {
+        records: Json | null;
+      };
+        Returns: Array<number>;
+      },
       log_audit_event: {
         Args: {
         p_user_id: string | null;
@@ -12027,6 +12033,13 @@ export type Database = {
         p_consolidation_key?: string | null;
       };
         Returns: Json;
+      },
+      recent_alert_types: {
+        Args: {
+        alert_types: Array<string> | null;
+        since: string | null;
+      };
+        Returns: Array<string>;
       },
       reconcile_webhook_deliveries: {
         Args: {

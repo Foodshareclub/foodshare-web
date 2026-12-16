@@ -19,7 +19,13 @@ import {
   checkVaultFailures,
 } from "./checks.ts";
 import { CONFIG } from "./config.ts";
-import { filterByAlertCooldowns, getSecretSafe, logAlerts, sendSlackAlert } from "./notify.ts";
+import {
+  filterByAlertCooldowns,
+  getSlackWebhookUrl,
+  logAlerts,
+  sendSlackAlert,
+  sendTelegramAlert,
+} from "./notify.ts";
 import type { CheckAlertsRequest } from "./schemas.ts";
 import type { AlertCondition, AlertResult, AlertThresholds } from "./types.ts";
 import { handleSentryWebhook } from "./webhooks/sentry.ts";
@@ -112,8 +118,16 @@ export async function handleCheckAlerts(
     const alertsToSend = forceCheck ? alerts : await filterByAlertCooldowns(supabase, alerts);
 
     if (alertsToSend.length > 0) {
-      const slackWebhook = await getSecretSafe(supabase, "SLACK_WEBHOOK_URL");
+      // Telegram is the estate's working notification lane (t_9d3ab65f):
+      // the Slack webhook secret this function used to read was never
+      // provisioned in the Vault, and the audited RPC path it went through
+      // 400s on its uuid parameter. Slack stays wired (review t_90781543:
+      // keep the fan-out in place) and lights up if an operator provisions
+      // SLACK_ALERT_WEBHOOK_URL.
+      const telegramSent = await sendTelegramAlert(alertsToSend);
+      if (telegramSent) notificationsSent.push("telegram");
 
+      const slackWebhook = await getSlackWebhookUrl();
       if (slackWebhook) {
         const slackSent = await sendSlackAlert(slackWebhook, alertsToSend);
         if (slackSent) notificationsSent.push("slack");
@@ -150,8 +164,8 @@ export function createRouteHandlers(
     }
 
     // GET / — run alert checks (cron compat). The checks read system
-    // metrics and can page Slack, so they are a service operation. Health
-    // stays public above; the external webhooks below keep their own
+    // metrics and can page the ops lane, so they are a service operation.
+    // Health stays public above; the external webhooks below keep their own
     // signature checks.
     requireServiceAuth(ctx.request);
     return handleCheckAlerts(ctx as HandlerContext<CheckAlertsRequest>);
