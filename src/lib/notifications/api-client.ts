@@ -18,6 +18,11 @@
  * ```
  */
 
+import {
+  createTraceContext,
+  getTraceContext,
+  toTraceparent,
+} from "@/lib/observability/tracing";
 import { createClient } from "@/lib/supabase/server";
 import type { NotificationChannel, NotificationType, PriorityLevel } from "./types";
 
@@ -138,11 +143,15 @@ async function callNotificationApi<T>(
 
     const url = `${getNotificationApiUrl()}${endpoint}`;
 
+    // W3C trace context so the edge adopts this trace id (web -> edge -> DB).
+    const traceparent = toTraceparent(getTraceContext() ?? createTraceContext());
+
     const response = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${session.access_token}`,
+        ...(traceparent ? { traceparent } : {}),
       },
       body: JSON.stringify(body),
     });
