@@ -15,6 +15,13 @@ export interface CategoryNavigationProps {
   activeCategory: string;
   /** Category selection handler */
   onCategoryChange: (categoryId: string) => void;
+  /**
+   * Resolves a category to its route. When provided, items render as Links
+   * with `prefetch="navigation"` (Next 16.5) so the target route is warmed
+   * on viewport. The parent owns this so the href and the router.push in
+   * `onCategoryChange` share one computation.
+   */
+  getHref?: (categoryId: string) => string;
   /** Additional CSS classes */
   className?: string;
 }
@@ -38,6 +45,7 @@ export const CategoryNavigation: FC<CategoryNavigationProps> = ({
   categories,
   activeCategory,
   onCategoryChange,
+  getHref,
   className,
 }) => {
   const t = useTranslations();
@@ -177,6 +185,7 @@ export const CategoryNavigation: FC<CategoryNavigationProps> = ({
                 tabIndex={isActive || (index === 0 && !categories.some((item) => item.id === activeCategory)) ? 0 : -1}
                 onClick={onCategoryChange}
                 onKeyDown={(e: React.KeyboardEvent) => handleKeyDown(e, index)}
+                href={getHref?.(category.id)}
               />
             </div>
           );

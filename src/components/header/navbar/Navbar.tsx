@@ -90,27 +90,31 @@ function Navbar({
     router.push(PATH.mainFood);
   };
 
-  const handleCategoryChange = (categoryId: string) => {
+  // Single source of truth for a category's navigation target. Both the
+  // Link href (viewport prefetch, modifier-click) and router.push use it,
+  // so the prefetched route can never diverge from the navigated one.
+  const getCategoryHref = (categoryId: string): string => {
     const routeName = categoryId.toLowerCase();
-    onProductTypeChange(categoryId);
 
     // Forum, Challenge and Foodwastelytics have their own routes without map views
     if (routeName === "forum" || routeName === "challenge" || routeName === "foodwastelytics") {
       const keyword = routeName === "challenge" ? searchParams.get("key_word") : null;
-      router.push(`/${routeName}${keyword ? `?${new URLSearchParams({ key_word: keyword })}` : ""}`);
-      return;
+      return `/${routeName}${keyword ? `?${new URLSearchParams({ key_word: keyword })}` : ""}`;
+    }
+
+    if (mapMode) {
+      return `/map/${routeName}`;
     }
 
     const params = new URLSearchParams(searchParams.toString());
     params.delete("type");
     const query = params.toString();
-    const targetRoute = `/${routeName}${query ? `?${query}` : ""}`;
+    return `/${routeName}${query ? `?${query}` : ""}`;
+  };
 
-    if (mapMode) {
-      router.push(`/map/${routeName}`);
-    } else {
-      router.push(targetRoute);
-    }
+  const handleCategoryChange = (categoryId: string) => {
+    onProductTypeChange(categoryId);
+    router.push(getCategoryHref(categoryId));
   };
 
   const handleSearchClick = () => {
@@ -195,6 +199,7 @@ function Navbar({
                 categories={translatedCategories}
                 activeCategory={activeCategory}
                 onCategoryChange={handleCategoryChange}
+                getHref={getCategoryHref}
                 className="gap-3 py-2 sm:gap-5"
               />
             </div>

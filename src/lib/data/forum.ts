@@ -6,7 +6,9 @@
 
 import type { ForumCategory, ForumPost, ForumTag } from "@/api/forumAPI";
 import { createCachedClient } from "@/lib/supabase/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
+import { CACHE_TAGS } from "./cache-keys";
 
 // ============================================================================
 // Constants
@@ -184,6 +186,10 @@ export async function getForumPosts(options?: {
   sortBy?: SortOption;
   limit?: number;
 }): Promise<ForumPost[]> {
+  "use cache";
+  cacheLife("forum");
+  cacheTag(CACHE_TAGS.FORUM);
+
   const supabase = createCachedClient();
   const limit = options?.limit ?? FORUM_LIMITS.POSTS;
 
@@ -238,6 +244,10 @@ export async function getForumPosts(options?: {
  * Get active forum categories
  */
 export async function getForumCategories(): Promise<ForumCategory[]> {
+  "use cache";
+  cacheLife("forum");
+  cacheTag(CACHE_TAGS.FORUM);
+
   const supabase = createCachedClient();
 
   const { data, error } = await supabase
@@ -258,6 +268,10 @@ export async function getForumCategories(): Promise<ForumCategory[]> {
  * Get popular forum tags
  */
 export async function getForumTags(limit = FORUM_LIMITS.POPULAR_TAGS): Promise<ForumTag[]> {
+  "use cache";
+  cacheLife("forum");
+  cacheTag(CACHE_TAGS.FORUM);
+
   const supabase = createCachedClient();
 
   const { data, error } = await supabase

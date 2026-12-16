@@ -5,9 +5,10 @@ test.describe("Site Navigation", () => {
     await page.goto("/");
     await page.waitForLoadState("domcontentloaded");
 
-    // Navigate to food listings via category button
+    // Navigate to food listings via category tab. Category items render as
+    // Links (role="tab") when a prefetch href is available, buttons otherwise.
     const foodButton = page
-      .locator('button, [role="button"]')
+      .locator('button, [role="button"], a[data-category-id]')
       .filter({ hasText: /^food$/i })
       .first();
     const isFoodVisible = await foodButton.isVisible().catch(() => false);

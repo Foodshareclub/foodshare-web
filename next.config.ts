@@ -34,6 +34,11 @@ const nextConfig: NextConfig = {
   // was a no-op that read as if it were doing work.
   experimental: {
     optimizePackageImports: ["@tiptap/core", "@tiptap/react", "@tiptap/pm"],
+    // Request Insights (Next 16.5): records local framework spans explaining
+    // App Router request, render, fetch, and cache behavior in the dev-tools
+    // indicator. Dev-only — zero production cost. Named by the caching
+    // modernization card as the measurement surface for cache behavior.
+    requestInsights: true,
   },
 
   // Match URL validation, including the legacy Firebase photos still in listings.
