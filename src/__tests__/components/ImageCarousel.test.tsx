@@ -70,3 +70,28 @@ test("generated illustration is disclosed and disappears when its image fails", 
   expect(screen.queryByTestId("generated-cover-disclosure")).toBeNull();
   expect(screen.getByAltText("Apples").getAttribute("src")).toBe(PHOTO);
 });
+
+test("AI-generated cover recorded in image_sources is disclosed on current storage paths", () => {
+  const aiUrl = `${BASE}/food-images/u/cover-ensure/${"c".repeat(64)}.png`;
+  const metadata = {
+    image_sources: {
+      [aiUrl]: {
+        kind: "generated",
+        recordedAt: "2026-12-01T00:00:00Z",
+        provider: "huggingface",
+        model: "black-forest-labs/FLUX.1-schnell",
+      },
+    },
+  };
+  render(<ImageCarousel {...props} images={[aiUrl, PHOTO]} metadata={metadata} />);
+  expect(screen.getByTestId("generated-cover-disclosure").textContent).toBe("generated_cover_disclaimer");
+});
+
+test("title-card renders are not labelled as AI output", () => {
+  const cardUrl = `${BASE}/food-images/u/cover-ensure/${"d".repeat(64)}.png`;
+  const metadata = {
+    image_sources: { [cardUrl]: { kind: "title-card", recordedAt: "2026-12-01T00:00:00Z" } },
+  };
+  render(<ImageCarousel {...props} images={[cardUrl, PHOTO]} metadata={metadata} />);
+  expect(screen.queryByTestId("generated-cover-disclosure")).toBeNull();
+});

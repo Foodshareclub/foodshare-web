@@ -1,7 +1,6 @@
 "use client";
-import { isGeneratedImageUrl } from "@/lib/image";
 import { useTranslations } from "next-intl";
-import { type CoverCredit } from "@/lib/cover-provenance";
+import { type CoverCredit, isAiGeneratedImage } from "@/lib/cover-provenance";
 import { resolveRealisticCover } from "@/lib/realistic-covers";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
@@ -67,14 +66,17 @@ export function FindingPhotoState({
 /** A generated illustration must not be mistaken for a photograph of the item. */
 export function CoverCreditLine({
   imageUrl,
+  metadata,
   className,
 }: {
   credit?: CoverCredit | null;
   imageUrl?: string;
+  /** Listing metadata — `image_sources` is the AI-generated source of truth. */
+  metadata?: unknown;
   className?: string;
 }) {
   const t = useTranslations();
-  if (!isGeneratedImageUrl(imageUrl)) return null;
+  if (!isAiGeneratedImage(imageUrl, metadata)) return null;
   return (
     <span
       data-testid="generated-cover-disclosure"

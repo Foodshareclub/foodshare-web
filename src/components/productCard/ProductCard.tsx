@@ -110,6 +110,7 @@ export function ProductCard({
           postName={product.post_name}
           postType={product.post_type}
           cover={getCoverCredit(product.metadata)}
+          metadata={product.metadata}
           coverUrl={coverUrl}
         />
       </div>

@@ -12,6 +12,8 @@ import { CoverCreditLine, FindingPhotoState } from "./CoverStatus";
 
 type ImageCarouselProps = {
   images: string[];
+  /** Listing metadata — threaded to CoverCreditLine for AI-generated labels. */
+  metadata?: unknown;
   productUrl: string;
   productId: number;
   postName: string;
@@ -36,6 +38,7 @@ export function ImageCarousel({
   postName,
   postType,
   cover,
+  metadata,
   coverUrl,
 }: ImageCarouselProps) {
   const t = useTranslations();
@@ -130,7 +133,7 @@ export function ImageCarousel({
               onError={() => setImageErrors((previous) => ({ ...previous, [image]: true }))}
               sizes="(min-width: 1880px) 290px, (min-width: 1640px) 330px, (min-width: 1200px) 25vw, (min-width: 950px) 33vw, (min-width: 550px) 50vw, 100vw"
             />
-            <CoverCreditLine credit={cover} imageUrl={image} />
+            <CoverCreditLine credit={cover} imageUrl={image} metadata={metadata} />
           </Link>
         ))}
       </div>
