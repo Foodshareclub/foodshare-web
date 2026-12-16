@@ -75,10 +75,9 @@ describe("generateProductPopupHTML", () => {
     expect(html).not.toContain("javascript:");
   });
 
-  it("renders a native link to the canonical product URL", () => {
+  it("renders a native link to the category-prefixed detail URL", () => {
     const html = generateProductPopupHTML(makeProduct({ id: 42 }), "thing");
-    // Not `/thing/42`, which is a 308 redirect to this.
-    expect(html).toContain('href="/product/42"');
+    expect(html).toContain('href="/thing/42"');
     expect(html).toContain('class="product-popup-button"');
   });
 

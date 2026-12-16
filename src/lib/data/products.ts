@@ -478,3 +478,23 @@ export async function getPopularProductIds(limit = 50): Promise<number[]> {
   if (error) throw new Error(error.message);
   return (data ?? []).map((p: { id: number }) => p.id);
 }
+
+/**
+ * Get recent active product IDs for a given set of database post_type values.
+ * Used by category detail routes (`/[category]/[id]`) for Cache Components static params.
+ */
+export async function getPopularProductIdsByType(postTypes: readonly string[], limit = 25): Promise<number[]> {
+  if (postTypes.length === 0) return [];
+  const supabase = createCachedClient();
+
+  const { data, error } = await supabase
+    .from("posts")
+    .select("id")
+    .in("post_type", [...postTypes])
+    .eq("is_active", true)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((p: { id: number }) => p.id);
+}

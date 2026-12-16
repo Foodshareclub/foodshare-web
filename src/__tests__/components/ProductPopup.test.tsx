@@ -57,6 +57,6 @@ describe("ProductPopup - Airbnb Map Card", () => {
     const button = screen.getByRole("button", { name: "View Details" });
     fireEvent.click(button);
 
-    expect(mockPush).toHaveBeenCalledWith("/product/103");
+    expect(mockPush).toHaveBeenCalledWith("/food/103");
   });
 });

@@ -204,18 +204,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: post.is_pinned ? 0.8 : post.is_featured ? 0.7 : 0.6,
   }));
 
-  // Product routes — agnostic canonical with slug forkeyword (DB-owned post_slug)
+  // Product routes — category-prefixed canonical URL with keyword slug
   const foodProductRoutes: MetadataRoute.Sitemap = foodProducts.map(
     (product: {
       id: number;
+      post_type: string | null;
       post_name: string | null;
       post_slug: string | null;
       created_at: string;
       updated_at: string | null;
     }) => {
-      // Shared with /product/[id]/page.tsx so the sitemap can never advertise
-      // a slug the page would redirect away from. Note this also re-slugifies an
-      // existing post_slug, which the previous inline version did not.
+      // Shared with listing detail pages so the sitemap can never advertise
+      // a category or slug the page would redirect away from.
       return {
         url: getProductCanonicalUrl(product, baseUrl),
         lastModified: new Date(product.updated_at || product.created_at),
@@ -332,6 +332,7 @@ async function getFoodProductsForSitemap() {
     const pageSize = 1000;
     let all: Array<{
       id: number;
+      post_type: string | null;
       post_name: string | null;
       post_slug: string | null;
       created_at: string;
@@ -341,7 +342,7 @@ async function getFoodProductsForSitemap() {
     while (true) {
       const { data, error } = await supabase
         .from("posts")
-        .select("id,post_name,post_slug,created_at,updated_at")
+        .select("id,post_type,post_name,post_slug,created_at,updated_at")
         .eq("is_active", true)
         .order("id", { ascending: false })
         .range(from, from + pageSize - 1);

@@ -14,8 +14,10 @@ import { getCoverCredit } from "@/lib/cover-provenance";
 import type { AuthUser } from "@/lib/data/auth";
 import { formatListingAuthorLabel } from "@/lib/data/author-display";
 import { normalizeImageUrl } from "@/lib/image";
+import { siteConfig } from "@/lib/metadata";
 import { cn } from "@/lib/utils";
 import type { InitialProductStateType } from "@/types/product.types";
+import { getProductDetailUrl } from "@/utils/categoryMapping";
 import { hasExactPublicLocation } from "@/utils/publicPlaces";
 import {
   AlertTriangle,
@@ -76,7 +78,8 @@ export function PostDetailContent({
   const [isSaved, setIsSaved] = useState(false);
   const [likeCount, setLikeCount] = useState(post.post_like_counter || 0);
   const [isPendingSave, startSaveTransition] = useTransition();
-  const validImages = [...new Set(post.images?.map(normalizeImageUrl).filter((url): url is string => !!url))];
+  const rawImages = Array.isArray(post.images) ? post.images : [];
+  const validImages = [...new Set(rawImages.map(normalizeImageUrl).filter((url): url is string => !!url))];
   const coverCredit = getCoverCredit(post.metadata);
 
   // Rating and review count summary
@@ -137,13 +140,13 @@ export function PostDetailContent({
   const safeCoords = getSafeDisplayCoordinates(post);
   const neighborhoodMapHref = buildNeighborhoodMapHref(post.post_type, safeCoords);
   const directionsHref = buildDirectionsHref(safeCoords);
-  const hasMeaningfulHours = Boolean(post.available_hours?.trim().replace(/[-–—.\s]/g, ""));
-  const displayHours = hasMeaningfulHours
-    ? post.available_hours.trim()
-    : post.partner_status
-      ? "See hours & notes"
-      : "Anytime";
-  const shareUrl = `https://foodshare.club/product/${post.id}`;
+  const availableHoursText = typeof post.available_hours === "string" ? post.available_hours.trim() : "";
+  const hasMeaningfulHours = Boolean(availableHoursText.replace(/[-–—.\s]/g, ""));
+  const displayHours = hasMeaningfulHours ? availableHoursText : post.partner_status ? "See hours & notes" : "Anytime";
+  const detailPath = getProductDetailUrl(post.post_type, post.id);
+  const shareUrl = `${siteConfig.url}${detailPath}`;
+  const descriptionText = typeof post.post_description === "string" ? post.post_description.trim() : "";
+  const transportationText = typeof post.transportation === "string" ? post.transportation.trim() : "";
   const section = "border-t border-border py-6 sm:py-8";
 
   const primaryAction = canEdit ? (
@@ -335,7 +338,7 @@ export function PostDetailContent({
                 <span>{DETAIL_LABELS.pickupModeTitle}</span>
               </div>
               <p className="mt-1.5 text-sm font-semibold capitalize text-foreground">
-                {post.transportation?.trim() || DETAIL_LABELS.pickupModeFallback}
+                {transportationText || DETAIL_LABELS.pickupModeFallback}
               </p>
             </div>
           </div>
@@ -357,7 +360,7 @@ export function PostDetailContent({
           {/* Description */}
           <SacramentoDonationCard listing={post} />
 
-          {post.post_description?.trim() && (
+          {descriptionText && (
             <section className={section} aria-labelledby="pd-about">
               <div
                 className={isCommunitySite ? "rounded-2xl border border-primary/15 bg-primary/5 p-5 sm:p-6" : undefined}
@@ -366,7 +369,7 @@ export function PostDetailContent({
                   {t("description")}
                 </h2>
                 <p className="max-w-prose whitespace-pre-line text-base leading-relaxed text-foreground/90 [text-wrap:pretty] [overflow-wrap:anywhere]">
-                  {post.post_description.trim()}
+                  {descriptionText}
                 </p>
               </div>
             </section>
