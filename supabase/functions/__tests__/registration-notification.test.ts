@@ -6,11 +6,13 @@
 
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import {
+  handleTrigger,
   handleTriggerNewUser,
   handleTriggerUserVerified,
   renderNewUserTelegramMessage,
 } from "../api-v1-notifications/lib/handlers/triggers.ts";
-import { getLocationFromIP } from "../api-v1-geocoding/lib/geocoding.ts";
+import { getLocationFromIP, ipApiCircuitBreaker } from "../api-v1-geocoding/lib/geocoding.ts";
+import { getClientIp } from "../_shared/request-ip.ts";
 import {
   fetchRegistrationMetadata,
   modelFromUserAgent,
@@ -115,6 +117,8 @@ const IPAD_UA =
   "Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
 const MAC_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
+const WINDOWS_CHROME_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
 Deno.test("registration name: profile, metadata and nickname fallbacks", () => {
   assertEquals(
@@ -1292,6 +1296,22 @@ Deno.test("handleTriggerNewUser: a normal signup does not copy the message", asy
         ),
       );
     }
+    if (url.includes("ipwho.is")) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            success: true,
+            latitude: 37.386,
+            longitude: -122.0838,
+            city: "Mountain View",
+            region: "California",
+            country: "United States",
+            country_code: "US",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      );
+    }
     return originalFetch(input, init);
   };
 
@@ -1341,4 +1361,515 @@ Deno.test("handleTriggerNewUser: a normal signup does not copy the message", asy
     if (previousToken === undefined) Deno.env.delete("TELEGRAM_BOT_TOKEN");
     else Deno.env.set("TELEGRAM_BOT_TOKEN", previousToken);
   }
+});
+
+interface GeoStubResponse {
+  status?: number;
+  payload: unknown;
+}
+
+type GeoStub = GeoStubResponse | ((ip: string, url: string) => GeoStubResponse);
+
+interface RegistrationDeliveryHarness {
+  sentTexts: string[];
+  requestedUrls: string[];
+  geoIps: string[];
+  scrubbedMetadata: Record<string, unknown>[];
+  deliver(
+    record: Record<string, unknown>,
+  ): Promise<Awaited<ReturnType<typeof handleTrigger>>>;
+}
+
+async function withRegistrationDeliveryHarness(
+  metadata: Record<string, unknown>,
+  geoResponse: GeoStub,
+  run: (harness: RegistrationDeliveryHarness) => Promise<void>,
+): Promise<void> {
+  const previousChat = Deno.env.get("ADMIN_CHAT_ID");
+  const previousToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
+  const originalFetch = globalThis.fetch;
+  const previousBreaker = {
+    state: ipApiCircuitBreaker.state,
+    failures: ipApiCircuitBreaker.failures,
+    lastFailure: ipApiCircuitBreaker.lastFailure,
+  };
+  Deno.env.set("ADMIN_CHAT_ID", "-1001234567890");
+  Deno.env.set("TELEGRAM_BOT_TOKEN", "123456789:ABCdefGHIjklMNOpqrsTUVwxyz");
+  ipApiCircuitBreaker.state = "closed";
+  ipApiCircuitBreaker.failures = 0;
+  ipApiCircuitBreaker.lastFailure = 0;
+
+  const sentTexts: string[] = [];
+  const requestedUrls: string[] = [];
+  const geoIps: string[] = [];
+  const scrubbedMetadata: Record<string, unknown>[] = [];
+
+  globalThis.fetch = (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    requestedUrls.push(url);
+    if (url.includes("api.telegram.org")) {
+      const payload = JSON.parse(String(init?.body ?? "{}"));
+      sentTexts.push(payload.text);
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({ ok: true, result: { message_id: 1 } }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      );
+    }
+    if (url.includes("ipwho.is") || url.includes("ipapi.co")) {
+      const parsedUrl = new URL(url);
+      const ip = parsedUrl.hostname === "ipwho.is"
+        ? decodeURIComponent(parsedUrl.pathname.slice(1))
+        : decodeURIComponent(parsedUrl.pathname.split("/").filter(Boolean)[0] ?? "");
+      geoIps.push(ip);
+      const stub = typeof geoResponse === "function" ? geoResponse(ip, url) : geoResponse;
+      return Promise.resolve(
+        new Response(JSON.stringify(stub.payload), {
+          status: stub.status ?? 200,
+          headers: { "content-type": "application/json" },
+        }),
+      );
+    }
+    return Promise.reject(new Error(`Unexpected network request: ${url}`));
+  };
+
+  const context = {
+    requestId: "test-request-id",
+    supabase: {
+      auth: {
+        admin: {
+          getUserById: () =>
+            Promise.resolve({
+              data: { user: { user_metadata: metadata } },
+              error: null,
+            }),
+          updateUserById: (
+            _id: string,
+            attributes: { user_metadata?: Record<string, unknown> },
+          ) => {
+            scrubbedMetadata.push(attributes.user_metadata ?? {});
+            return Promise.resolve({ data: { user: {} }, error: null });
+          },
+        },
+      },
+    },
+  } as unknown as NotificationContext;
+
+  try {
+    await run({
+      sentTexts,
+      requestedUrls,
+      geoIps,
+      scrubbedMetadata,
+      deliver: (record) => handleTrigger("new-user", { record }, context),
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+    ipApiCircuitBreaker.state = previousBreaker.state;
+    ipApiCircuitBreaker.failures = previousBreaker.failures;
+    ipApiCircuitBreaker.lastFailure = previousBreaker.lastFailure;
+    if (previousChat === undefined) Deno.env.delete("ADMIN_CHAT_ID");
+    else Deno.env.set("ADMIN_CHAT_ID", previousChat);
+    if (previousToken === undefined) Deno.env.delete("TELEGRAM_BOT_TOKEN");
+    else Deno.env.set("TELEGRAM_BOT_TOKEN", previousToken);
+  }
+}
+
+interface ExpectedNotificationFields {
+  name: string;
+  device: string;
+  os: string;
+  client: string;
+  deviceType: string;
+  userAgent?: string;
+  location: string;
+  city: string;
+  region: string;
+  country: string;
+  coordinates: string;
+  source: string;
+}
+
+function assertDeliveredNotification(
+  message: string,
+  expected: ExpectedNotificationFields,
+): void {
+  assertStringIncludes(message, `Name:</b> ${expected.name}`);
+  assertStringIncludes(message, `Device:</b> ${expected.device}`);
+  assertStringIncludes(message, `OS:</b> ${expected.os}`);
+  assertStringIncludes(message, `Client:</b> ${expected.client}`);
+  assertStringIncludes(message, `Device type:</b> ${expected.deviceType}`);
+  if (expected.userAgent) {
+    assertStringIncludes(message, `User-Agent:</b> <code>${expected.userAgent}</code>`);
+  }
+  assertStringIncludes(message, `Location:</b> ${expected.location}`);
+  assertStringIncludes(message, `City:</b> ${expected.city}`);
+  assertStringIncludes(message, `Region:</b> ${expected.region}`);
+  assertStringIncludes(message, `Country:</b> ${expected.country}`);
+  assertStringIncludes(message, `Coordinates:</b> ${expected.coordinates}`);
+  assertStringIncludes(message, `Location source:</b> ${expected.source}`);
+}
+
+const UNAVAILABLE_LOCATION = {
+  location: "approximate location unavailable",
+  city: "unavailable",
+  region: "unavailable",
+  country: "unavailable",
+  coordinates: "unavailable",
+  source: "unavailable",
+} as const;
+
+Deno.test("handleTriggerNewUser: delivers mobile device and IP location from a public signup", async () => {
+  await withRegistrationDeliveryHarness(
+    {
+      signup_client: {
+        platform: "web",
+        user_agent: ANDROID_UA,
+        ip: "8.8.8.8",
+      },
+    },
+    {
+      payload: {
+        success: true,
+        latitude: 37.386,
+        longitude: -122.0838,
+        city: "Mountain View",
+        region: "California",
+        country: "United States",
+        country_code: "US",
+      },
+    },
+    async (harness) => {
+      const result = await harness.deliver({
+        id: "user-mobile",
+        first_name: "Maya",
+        second_name: "Chen",
+        email: "maya@example.com",
+        email_verified: false,
+        created_time: "2026-12-16T08:00:00Z",
+      });
+
+      assertEquals(result.success, true);
+      assertEquals(result.enrichment?.device, "Pixel 8 · Chrome");
+      assertEquals(
+        result.enrichment?.location,
+        "Mountain View, California, United States",
+      );
+      assertEquals(result.enrichment?.locationAvailable, true);
+      assertEquals(harness.sentTexts.length, 1);
+      const message = harness.sentTexts[0];
+      assertDeliveredNotification(message, {
+        name: "Maya Chen",
+        device: "Pixel 8 · Chrome",
+        os: "Android",
+        client: "Chrome",
+        deviceType: "Mobile",
+        userAgent: ANDROID_UA,
+        location: "Mountain View, California, United States (approx. from IP)",
+        city: "Mountain View",
+        region: "California",
+        country: "United States (US)",
+        coordinates: "37.39, -122.08 (approx.)",
+        source: "IP lookup",
+      });
+      assertStringIncludes(message, "Email:</b> <code>maya@example.com</code>");
+      assert(!message.includes("8.8.8.8"));
+      assertEquals(harness.geoIps, ["8.8.8.8"]);
+      assertEquals(harness.scrubbedMetadata, [
+        { signup_client: { platform: "web" } },
+      ]);
+    },
+  );
+});
+
+Deno.test("handleTriggerNewUser: delivers desktop device and IP location from a public signup", async () => {
+  await withRegistrationDeliveryHarness(
+    {
+      signup_client: {
+        platform: "web",
+        user_agent: WINDOWS_CHROME_UA,
+        ip: "1.1.1.1",
+      },
+    },
+    {
+      payload: {
+        success: true,
+        latitude: -33.8688,
+        longitude: 151.2093,
+        city: "Sydney",
+        region: "New South Wales",
+        country: "Australia",
+        country_code: "AU",
+      },
+    },
+    async (harness) => {
+      const result = await harness.deliver({
+        id: "user-desktop",
+        first_name: "Leo",
+        second_name: "Park",
+        email: "leo@example.com",
+        email_verified: true,
+        created_time: "2026-12-16T08:05:00Z",
+      });
+
+      assertEquals(result.success, true);
+      assertEquals(result.enrichment?.device, "Windows · Chrome");
+      assertEquals(
+        result.enrichment?.location,
+        "Sydney, New South Wales, Australia",
+      );
+      assertEquals(harness.sentTexts.length, 1);
+      const message = harness.sentTexts[0];
+      assertDeliveredNotification(message, {
+        name: "Leo Park",
+        device: "Windows · Chrome",
+        os: "Windows",
+        client: "Chrome",
+        deviceType: "Desktop",
+        userAgent: WINDOWS_CHROME_UA,
+        location: "Sydney, New South Wales, Australia (approx. from IP)",
+        city: "Sydney",
+        region: "New South Wales",
+        country: "Australia (AU)",
+        coordinates: "-33.87, 151.21 (approx.)",
+        source: "IP lookup",
+      });
+      assert(!message.includes("1.1.1.1"));
+      assertEquals(harness.geoIps, ["1.1.1.1"]);
+      assertEquals(harness.scrubbedMetadata, [
+        { signup_client: { platform: "web" } },
+      ]);
+    },
+  );
+});
+
+Deno.test("handleTriggerNewUser: derives location from the forwarded client IP header", async () => {
+  const signupRequest = new Request(
+    "https://api.foodshare.club/auth/v1/signup",
+    {
+      headers: {
+        "user-agent": IPHONE_UA,
+        "x-forwarded-for": "8.8.8.8, 198.51.100.23",
+        "x-real-ip": "",
+      },
+    },
+  );
+  const forwardedIp = getClientIp(signupRequest) ?? "";
+  assertEquals(forwardedIp, "198.51.100.23");
+
+  await withRegistrationDeliveryHarness(
+    {
+      signup_client: {
+        platform: "web",
+        user_agent: signupRequest.headers.get("user-agent"),
+        ip: forwardedIp,
+        gateway_ip: "10.0.0.9",
+      },
+    },
+    {
+      payload: {
+        success: true,
+        latitude: 43.6532,
+        longitude: -79.3832,
+        city: "Toronto",
+        region: "Ontario",
+        country: "Canada",
+        country_code: "CA",
+      },
+    },
+    async (harness) => {
+      const result = await harness.deliver({
+        id: "user-forwarded",
+        first_name: "Nora",
+        second_name: "Silva",
+        email: "nora@example.com",
+        email_verified: false,
+        created_time: "2026-12-16T08:10:00Z",
+      });
+
+      assertEquals(result.success, true);
+      assertEquals(harness.sentTexts.length, 1);
+      const message = harness.sentTexts[0];
+      assertDeliveredNotification(message, {
+        name: "Nora Silva",
+        device: "iPhone · Safari",
+        os: "iOS",
+        client: "Safari",
+        deviceType: "Mobile",
+        userAgent: IPHONE_UA,
+        location: "Toronto, Ontario, Canada (approx. from IP)",
+        city: "Toronto",
+        region: "Ontario",
+        country: "Canada (CA)",
+        coordinates: "43.65, -79.38 (approx.)",
+        source: "IP lookup",
+      });
+      assert(!message.includes("198.51.100.23"));
+      assert(!message.includes("8.8.8.8"));
+      assertEquals(harness.geoIps, ["198.51.100.23"]);
+      assertEquals(harness.requestedUrls.filter((url) => url.includes("ipwho.is")), [
+        "https://ipwho.is/198.51.100.23",
+      ]);
+      assertEquals(harness.scrubbedMetadata, [
+        { signup_client: { platform: "web", gateway_ip: "10.0.0.9" } },
+      ]);
+    },
+  );
+});
+
+Deno.test("handleTriggerNewUser: failed location lookup still delivers the notification with safe fallback", async () => {
+  await withRegistrationDeliveryHarness(
+    {
+      signup_client: {
+        platform: "web",
+        user_agent: MAC_UA,
+        ip: "1.0.0.1",
+      },
+    },
+    { status: 503, payload: { success: false } },
+    async (harness) => {
+      const result = await harness.deliver({
+        id: "user-failed-geo",
+        first_name: "Lina",
+        email: "lina@example.com",
+        email_verified: false,
+        created_time: "2026-12-16T08:15:00Z",
+      });
+
+      assertEquals(result.success, true);
+      assertEquals(result.enrichment?.locationAvailable, false);
+      assertEquals(result.enrichment?.location, null);
+      assertEquals(harness.sentTexts.length, 1);
+      const message = harness.sentTexts[0];
+      assertDeliveredNotification(message, {
+        name: "Lina",
+        device: "macOS · Safari",
+        os: "macOS",
+        client: "Safari",
+        deviceType: "Desktop",
+        ...UNAVAILABLE_LOCATION,
+      });
+      assertStringIncludes(message, "Location accuracy:</b> unavailable");
+      assert(!message.includes("1.0.0.1"));
+      assertEquals(harness.geoIps, ["1.0.0.1", "1.0.0.1"]);
+      const geoUrls = harness.requestedUrls.filter((url) =>
+        url.includes("ipwho.is") || url.includes("ipapi.co")
+      );
+      assertEquals(geoUrls, [
+        "https://ipwho.is/1.0.0.1",
+        "https://ipapi.co/1.0.0.1/json/",
+      ]);
+      assertEquals(harness.scrubbedMetadata, [
+        { signup_client: { platform: "web" } },
+      ]);
+    },
+  );
+});
+
+Deno.test("handleTriggerNewUser: missing client IP skips lookup and still delivers device details", async () => {
+  await withRegistrationDeliveryHarness(
+    {
+      signup_client: {
+        platform: "web",
+        user_agent: IPHONE_UA,
+      },
+    },
+    { status: 503, payload: { success: false } },
+    async (harness) => {
+      const result = await harness.deliver({
+        id: "user-no-ip",
+        first_name: "Omar",
+        email: "omar@example.com",
+        email_verified: false,
+        created_time: "2026-12-16T08:20:00Z",
+      });
+
+      assertEquals(result.success, true);
+      assertEquals(result.enrichment?.locationAvailable, false);
+      assertEquals(harness.sentTexts.length, 1);
+      assertDeliveredNotification(harness.sentTexts[0], {
+        name: "Omar",
+        device: "iPhone · Safari",
+        os: "iOS",
+        client: "Safari",
+        deviceType: "Mobile",
+        userAgent: IPHONE_UA,
+        ...UNAVAILABLE_LOCATION,
+      });
+      assertEquals(harness.geoIps, []);
+      assertEquals(harness.scrubbedMetadata, [
+        { signup_client: { platform: "web" } },
+      ]);
+    },
+  );
+});
+
+Deno.test("handleTriggerNewUser: private client IP skips lookup and still delivers device details", async () => {
+  await withRegistrationDeliveryHarness(
+    {
+      signup_client: {
+        platform: "web",
+        user_agent: MAC_UA,
+        ip: "10.0.0.7",
+        gateway_ip: "192.168.1.20",
+      },
+    },
+    { status: 503, payload: { success: false } },
+    async (harness) => {
+      const result = await harness.deliver({
+        id: "user-private-ip",
+        first_name: "Pia",
+        email: "pia@example.com",
+        email_verified: false,
+        created_time: "2026-12-16T08:25:00Z",
+      });
+
+      assertEquals(result.success, true);
+      assertEquals(result.enrichment?.locationAvailable, false);
+      assertEquals(harness.sentTexts.length, 1);
+      const message = harness.sentTexts[0];
+      assertDeliveredNotification(message, {
+        name: "Pia",
+        device: "macOS · Safari",
+        os: "macOS",
+        client: "Safari",
+        deviceType: "Desktop",
+        userAgent: MAC_UA,
+        ...UNAVAILABLE_LOCATION,
+      });
+      assert(!message.includes("10.0.0.7"));
+      assert(!message.includes("192.168.1.20"));
+      assertEquals(harness.geoIps, []);
+      assertEquals(harness.scrubbedMetadata, [
+        { signup_client: { platform: "web", gateway_ip: "192.168.1.20" } },
+      ]);
+    },
+  );
+});
+
+Deno.test("kong.yml: signup capture selects edge headers and the nearest forwarded hop", async () => {
+  const src = await Deno.readTextFile(
+    new URL("../../../volumes/api/kong.yml", import.meta.url),
+  );
+  const start = src.indexOf("- name: pre-function");
+  const end = src.indexOf("- name: key-auth");
+  assert(start !== -1 && end > start, "signup pre-function missing");
+  const preFunction = src.slice(start, end);
+  let previous = -1;
+  for (const header of ["cf-connecting-ip", "true-client-ip", "x-real-ip", "x-forwarded-for"]) {
+    const position = preFunction.indexOf(`"${header}"`, previous + 1);
+    assert(
+      position > previous,
+      `${header} must be checked after the previous client IP header`,
+    );
+    previous = position;
+  }
+  assert(preFunction.includes('header_ip("cf-connecting-ip")'));
+  assert(preFunction.includes('header_ip("true-client-ip")'));
+  assert(preFunction.includes('header_ip("x-real-ip")'));
+  assert(
+    preFunction.includes('forwarded_ip(kong.request.get_header("x-forwarded-for"))'),
+  );
+  assert(preFunction.includes('string.gmatch(value, "[^,]+")'));
 });

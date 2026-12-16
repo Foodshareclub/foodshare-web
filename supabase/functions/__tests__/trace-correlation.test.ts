@@ -13,6 +13,7 @@
 import { assertEquals } from "@std/assert";
 import { clearContext, createContext, getContext } from "../_shared/context.ts";
 import { recordApiRequest } from "../_shared/metrics.ts";
+import { trackRequest } from "../_shared/performance.ts";
 import { getSupabaseClient, resetSupabaseClient } from "../_shared/supabase.ts";
 
 Deno.env.set("SUPABASE_URL", "http://localhost:54321");
@@ -227,4 +228,60 @@ Deno.test("recordApiRequest sends null trace id without request context", async 
   assertEquals(captured.length, 1);
   const body = JSON.parse(captured[0].body ?? "{}") as Record<string, unknown>;
   assertEquals(body.p_trace_id, null);
+});
+
+Deno.test("recordApiRequest defaults app_platform to 'unknown' on the wire", async () => {
+  // The production app_platform column is NOT NULL: an explicit null on the
+  // wire fails the INSERT with 23502 and drops the row with its trace id
+  // (t_7e384950 review). The wire must never carry a null platform.
+  clearContext();
+  resetSupabaseClient();
+  const captured: CapturedCall[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = stubFetch(captured);
+  try {
+    await recordApiRequest({
+      endpoint: "/functions/v1/test",
+      method: "GET",
+      statusCode: 200,
+      responseTimeMs: 12,
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+    resetSupabaseClient();
+  }
+  assertEquals(captured.length, 1);
+  const body = JSON.parse(captured[0].body ?? "{}") as Record<string, unknown>;
+  assertEquals(body.p_app_platform, "unknown");
+});
+
+Deno.test("trackRequest().end() threads the detected platform and trace id", async () => {
+  clearContext();
+  createContext(
+    new Request("https://api.test/x", {
+      headers: { traceparent: WEB_TRACEPARENT, "x-client-platform": "ios" },
+    }),
+    "test",
+  );
+  resetSupabaseClient();
+  const captured: CapturedCall[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = stubFetch(captured);
+  try {
+    trackRequest("test").end(200, {
+      endpoint: "/functions/v1/test",
+      method: "GET",
+    });
+    // end() hands the RPC to EdgeRuntime.waitUntil when available; without
+    // it the promise floats, so give it a tick to reach the stub.
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  } finally {
+    globalThis.fetch = originalFetch;
+    resetSupabaseClient();
+  }
+  const rpcCall = captured.find((c) => c.url.includes("/rpc/record_request"));
+  assertEquals(rpcCall !== undefined, true);
+  const body = JSON.parse(rpcCall?.body ?? "{}") as Record<string, unknown>;
+  assertEquals(body.p_app_platform, "ios");
+  assertEquals(body.p_trace_id, TRACE_ID);
 });

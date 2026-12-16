@@ -41,8 +41,13 @@ client and merges it with the profile:
 | Location accuracy       | `signup_location.accuracy` or `accuracy_m` in meters                | `unavailable`                                                                                                                  |
 
 The web email/password action sends `signup_client` from the incoming browser
-request. Native app signups send a device model, platform and app version but
-no IP or User-Agent. The Kong `pre-function` plugin on `/auth/v1/signup` fills
+request. It derives the client IP from `cf-connecting-ip`, `true-client-ip`
+or `x-real-ip` first, then uses the nearest valid `x-forwarded-for` hop; the
+first forwarded entry is caller-controlled and is ignored when a later valid
+hop exists. The shared edge IP helper and the Kong signup pre-function apply
+the same precedence. Native app signups send a device model, platform and app
+version but no IP or User-Agent. The Kong `pre-function` plugin on
+`/auth/v1/signup` fills
 only the missing `user_agent` and `ip` from the request, always stamps the
 verified connection IP as `gateway_ip`, and marks a captured device
 `"source": "gateway"`. The notifier labels that device as inferred from the

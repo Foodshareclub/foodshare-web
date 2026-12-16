@@ -463,6 +463,9 @@ export function trackRequest(handler: string): {
         method: meta?.method ?? "GET",
         statusCode,
         responseTimeMs: durationMs,
+        // Thread the detected platform so rows carry real data instead of
+        // the wire-level "unknown" default (t_7e384950 review).
+        appPlatform: ctx?.platform,
       });
       try {
         (globalThis as any).EdgeRuntime?.waitUntil?.(record);

@@ -115,7 +115,11 @@ export async function recordApiRequest(rec: ApiRequestRecord): Promise<void> {
       p_endpoint: rec.endpoint,
       p_method: rec.method,
       p_response_time_ms: Math.max(0, Math.round(rec.responseTimeMs)),
-      p_app_platform: rec.appPlatform ?? null,
+      // The production app_platform column is NOT NULL (DEFAULT 'unknown'):
+      // an explicit null bypasses the column default, fails the INSERT with
+      // SQLSTATE 23502, and drops the whole best-effort row together with
+      // its trace id (t_7e384950 review). Default on the wire instead.
+      p_app_platform: rec.appPlatform ?? "unknown",
       p_app_version: rec.appVersion ?? null,
       p_status_code: rec.statusCode,
       p_error_type: rec.errorType ??
