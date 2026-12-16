@@ -47,6 +47,8 @@ export interface APIPaginatedResponse<T> {
     limit: number;
     total: number;
     hasMore: boolean;
+    /** Present when the next page is reachable by offset (non-cursor paging). */
+    nextOffset?: number;
     nextCursor?: string;
   };
   meta?: {
