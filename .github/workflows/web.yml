@@ -735,7 +735,10 @@ jobs:
       matrix:
         host: [VPS_BACKEND_HOST]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    timeout-minutes: 15
+    # 25 min: the metric-gated canary soak (scripts/canary-deploy.sh) adds
+    # ready-wait (<=120s) + warmup (30s) + soak (300s) + teardown ahead of the
+    # existing deploy, which keeps its own snapshot/health-gate time.
+    timeout-minutes: 25
     # One production deploy at a time, never cancelled half-way (a cancelled SSH deploy can leave the
     # host between releases). Independent of the workflow-level group, so a manual dispatch queues too.
     concurrency:
@@ -832,7 +835,8 @@ jobs:
           while true; do
             attempt=$((attempt + 1))
             host="${hosts[$(( (attempt - 1) % ${#hosts[@]} ))]}"
-            if {
+            ssh_rc=0
+            {
               for name in DEPLOY_SHA DEPLOY_IMAGE GITHUB_ACTOR GITHUB_TOKEN GITHUB_REPO \
                           NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY \
                           SUPABASE_SERVICE_ROLE_KEY SITE_DOMAIN CLOUDFLARE_TUNNEL_TOKEN \
@@ -850,12 +854,23 @@ jobs:
                 'git fetch "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPO}.git" "$DEPLOY_SHA"' \
                 'git reset --hard FETCH_HEAD' \
                 'git remote set-url origin "https://github.com/${GITHUB_REPO}.git"' \
+                'canary_rc=0; bash scripts/canary-deploy.sh || canary_rc=$?' \
+                'case "$canary_rc" in 0) ;; 1) exit 78 ;; *) exit "$canary_rc" ;; esac' \
                 'bash scripts/deploy-production.sh'
             } | ssh -i "$key" -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
                     -o ConnectTimeout=20 -o ServerAliveInterval=15 \
                     -o ServerAliveCountMax=4 -o TCPKeepAlive=yes \
-                    "organic@$host" 'bash -s'; then
+                    "organic@$host" 'bash -s' || ssh_rc=$?
+            if [ "$ssh_rc" -eq 0 ]; then
               break
+            fi
+            # 78 = the metric-gated canary rejected the candidate image: a
+            # verdict on this digest, not a transient transport fault. Retrying
+            # would re-soak the same image to the same verdict; fail the job
+            # and leave the stable release untouched.
+            if [ "$ssh_rc" -eq 78 ]; then
+              echo "canary gate rejected the candidate; stable untouched; not retrying" >&2
+              exit 78
             fi
             if [ "$attempt" -ge "$max_attempts" ]; then
               echo "SSH deploy failed after $attempt attempts" >&2
