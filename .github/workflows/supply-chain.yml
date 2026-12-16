@@ -5,9 +5,9 @@ name: Supply chain
 # 1. OSV scan of committed lockfiles — fail-closed. Known/accepted advisories
 #    live in osv-policy.toml (committed policy of record, supamigrate's
 #    audit.toml pattern), each entry time-boxed via ignoreUntil. Any advisory
-#    not in the policy fails the gate. deno.lock (esm.sh redirect pins) has
-#    no osv-scanner extractor at 2.7.1 — documented gap, see the baseline
-#    record in foodshare-backend/docs/SUPPLY_CHAIN_BASELINE_2026-12-16.md.
+#    not in the policy fails the gate. The orphaned root deno.lock was
+#    removed 2026-12-16 (t_34680343, baseline finding F6): no source file
+#    imported any of its pins, and bun.lock is the only lockfile in this repo.
 # 2. SLSA-lite provenance: a build record binding commit + lockfile digests +
 #    scanner toolchain, verified before upload. Signing (cosign/sigstore) is
 #    the image lane's job (t_668698c8); this is the repo-level provenance
