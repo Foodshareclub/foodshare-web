@@ -134,7 +134,8 @@ export async function apiCall<TResponse, TBody = unknown>(
   // natively (_shared/context.ts). Fall back to a per-request context when
   // none is set — tracing.ts module state is not request-scoped on the
   // server path, so we read it but never mutate the global here.
-  const traceparent = toTraceparent(getTraceContext() ?? createTraceContext());
+  const traceCtx = getTraceContext() ?? createTraceContext();
+  const traceparent = toTraceparent(traceCtx);
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   let timedOut = false;
 
@@ -177,6 +178,10 @@ export async function apiCall<TResponse, TBody = unknown>(
       "X-Correlation-Id": correlationId,
       "X-App-Version": APP_VERSION,
       ...(traceparent ? { traceparent } : {}),
+      // The edge runtime gateway can drop an inbound traceparent
+      // (supabase/edge-runtime#739); the x-trace-id carrier survives and
+      // the edge prefers an intact traceparent when both are present.
+      ...(traceCtx.w3cTraceId ? { "x-trace-id": traceCtx.w3cTraceId } : {}),
     };
 
     const apiKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

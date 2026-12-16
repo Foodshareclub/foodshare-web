@@ -65,6 +65,40 @@ Deno.test("createContext adopts a web-format W3C traceparent verbatim", () => {
   );
 });
 
+Deno.test("createContext adopts an x-trace-id fallback carrier", () => {
+  clearContext();
+  createContext(
+    new Request("https://api.test/x", { headers: { "x-trace-id": TRACE_ID } }),
+    "test",
+  );
+  assertEquals(getContext()?.traceId, TRACE_ID);
+});
+
+Deno.test("createContext prefers an intact traceparent over x-trace-id", () => {
+  const other = "99887766554433221100ffeeddccbbaa";
+  clearContext();
+  createContext(
+    new Request("https://api.test/x", {
+      headers: { traceparent: WEB_TRACEPARENT, "x-trace-id": other },
+    }),
+    "test",
+  );
+  assertEquals(getContext()?.traceId, TRACE_ID);
+});
+
+Deno.test("createContext rejects malformed or zero x-trace-id carriers", () => {
+  for (const bad of ["not-a-trace-id", "0".repeat(32), TRACE_ID.slice(0, 31)]) {
+    clearContext();
+    createContext(
+      new Request("https://api.test/x", { headers: { "x-trace-id": bad } }),
+      "test",
+    );
+    const traceId = getContext()?.traceId;
+    assertEquals(traceId !== bad, true);
+    assertEquals(/^[0-9a-f]{32}$/.test(traceId ?? ""), true);
+  }
+});
+
 Deno.test("supabase-js client injects trace context headers into DB calls", async () => {
   clearContext();
   createContext(

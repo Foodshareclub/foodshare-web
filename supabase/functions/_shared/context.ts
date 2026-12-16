@@ -86,6 +86,27 @@ function parseTraceparent(
 }
 
 /**
+ * Parse the `x-trace-id` fallback carrier: 32 lowercase hex, never all
+ * zeros. The edge runtime gateway (observed in v1.79.2) can drop or
+ * rewrite an inbound W3C `traceparent` before the worker sees it
+ * (supabase/edge-runtime#739), so clients also send the same trace id in
+ * `x-trace-id`, which the runtime leaves untouched. A well-formed
+ * `traceparent` still wins; malformed input in either carrier starts a
+ * new trace rather than putting an attacker-controlled value into every
+ * log.
+ */
+function parseTraceIdHeader(
+  header: string | null,
+): { traceId: string } | null {
+  if (!header) return null;
+  const trimmed = header.trim();
+  if (!/^[0-9a-f]{32}$/i.test(trimmed)) return null;
+  const traceId = trimmed.toLowerCase();
+  if (/^0+$/.test(traceId)) return null;
+  return { traceId };
+}
+
+/**
  * Detect platform from User-Agent or custom header
  */
 function detectPlatform(
@@ -140,7 +161,8 @@ export function createContext(
   const correlationId = request.headers.get("x-correlation-id") ||
     request.headers.get("x-request-id") ||
     generateRequestId();
-  const traceparent = parseTraceparent(request.headers.get("traceparent"));
+  const traceparent = parseTraceparent(request.headers.get("traceparent")) ??
+    parseTraceIdHeader(request.headers.get("x-trace-id"));
 
   const context: RequestContext = {
     requestId: generateRequestId(),

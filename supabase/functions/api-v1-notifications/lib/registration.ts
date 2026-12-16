@@ -24,7 +24,8 @@
  *     "region": "California",
  *     "country": "United States",
  *     "country_code": "US",
- *     "source": "ip_geolocation",
+ *     "source": "browser_geolocation",
+ *     "accuracy": 15,
  *     "captured_at": "2026-07-24T08:30:00.000Z"
  *   }
  * }
@@ -33,16 +34,23 @@
  * The Kong gateway fills missing `signup_client` fields from the signup
  * request, including for native clients that send a model but no user agent
  * or IP. It marks a captured device with `"source": "gateway"`; the notifier
- * labels that device as inferred. The gateway captures the raw request user
- * agent and nearest proxy IP; the notifier parses the agent into browser or
- * client, OS and device type, renders the raw agent and the structured
- * location (city, region, country, coordinates, source) in the admin message,
- * and removes the raw agent and `ip` from `signup_client` in auth metadata
- * after sending (Kong's `gateway_ip` stays for the signup velocity trigger).
- * The raw IP is never rendered.
+ * labels that device as inferred. The gateway also stamps the verified
+ * connection IP as `gateway_ip` and the notifier prefers it for native
+ * signups; web signups prefer the browser IP. The gateway captures the raw
+ * request user agent and nearest proxy IP; the notifier parses the agent into
+ * browser or client, OS and device type, renders the raw agent and the
+ * structured location (city, region, country, coordinates, source, accuracy)
+ * in the admin message, and removes the raw agent and `ip` from
+ * `signup_client` in auth metadata after sending (Kong's `gateway_ip` stays
+ * for the signup velocity trigger). The raw IP is never rendered. Native
+ * platform and app-version metadata keep the FoodShare client label and
+ * device type even when the User-Agent is a library token such as OkHttp.
  *
- * `signup_location` is optional client metadata. No location is invented when
- * neither a stored location nor an IP is available.
+ * `signup_location` is optional client metadata. Device/GPS coordinates win
+ * for native and web signups and keep four decimals plus optional accuracy;
+ * IP lookups and approximate region data keep two decimals. IP lookups fail
+ * over across two HTTPS providers inside a 2.5 s total budget. No location is
+ * invented when neither a stored location nor an IP is available.
  *
  * @module api-v1-notifications/lib/registration
  */
@@ -85,6 +93,8 @@ export interface RegistrationCoordinates {
   longitude: number;
 }
 
+export type RegistrationLocationPrecision = "device" | "approximate";
+
 export interface RegistrationLocation {
   label: string;
   kind: "region" | "coordinates";
@@ -96,6 +106,10 @@ export interface RegistrationLocation {
   coordinates: RegistrationCoordinates | null;
   /** Client-reported origin from signup_location.source, when present. */
   sourceDetail: string | null;
+  /** Device/GPS coordinates are close-match; IP and region-only data are approximate. */
+  precision: RegistrationLocationPrecision;
+  /** Client-reported horizontal accuracy in meters, when present. */
+  accuracyMeters: number | null;
 }
 
 export interface RegistrationEnrichment {
@@ -146,6 +160,15 @@ function numberValue(value: unknown): number | null {
     if (Number.isFinite(parsed)) return parsed;
   }
   return null;
+}
+
+function sanitizeAccuracyMeters(value: number | null): number | null {
+  if (
+    value === null || !Number.isFinite(value) || value < 0 || value > 100000
+  ) {
+    return null;
+  }
+  return Number(value.toFixed(1));
 }
 
 function objectValue(value: unknown): Record<string, unknown> {
@@ -289,6 +312,7 @@ function deviceTypeFromMetadata(
   }
   if (
     platform === "iOS" || platform === "Android" ||
+    (platform === "Native app" && model !== null) ||
     (model !== null && /iPhone|iPod/i.test(model))
   ) {
     return "Mobile";
@@ -337,13 +361,37 @@ export function resolveRegistrationDevice(
   }
 
   const parsed = userAgent ? parseUserAgent(userAgent) : null;
-  const appLabel = parsed?.app ? (appVersion ? `FoodShare ${appVersion}` : parsed.app) : null;
+  const nativePlatform = platform === "iOS" || platform === "iPadOS" ||
+    platform === "Android" || platform === "Native app";
+  // Native HTTP libraries such as OkHttp send a library User-Agent. Explicit
+  // native metadata (including generic platform "app" or a model/version
+  // without a platform) keeps the FoodShare identity and prevents a Bot label.
+  const libraryToken = parsed?.deviceType === "Bot" && parsed.app === null &&
+    parsed.browser === null;
+  const nativeClient = nativePlatform ||
+    (platform !== "Web" && libraryToken &&
+      (model !== null || appVersion !== null));
+  // A real browser UA keeps its browser identity even when native platform
+  // metadata is present.
+  const appLabel = parsed?.app
+    ? (appVersion ? `FoodShare ${appVersion}` : parsed.app)
+    : nativeClient && !parsed?.browser
+    ? (appVersion ? `FoodShare ${appVersion}` : (nativePlatform ? "FoodShare app" : null))
+    : null;
   const os = (parsed?.os ?? platformOs(platform))?.slice(0, MAX_OS_LENGTH) ??
     null;
   let deviceType: RegistrationDeviceType = parsed?.deviceType ?? "Unknown";
   const metadataType = deviceTypeFromMetadata(platform, model);
   if (deviceType === "Unknown") {
     deviceType = metadataType;
+  } else if (deviceType === "Bot" && nativeClient) {
+    if (metadataType !== "Unknown") {
+      deviceType = metadataType;
+    } else if (model !== null && !TABLET_HINT.test(model)) {
+      deviceType = "Mobile";
+    } else {
+      deviceType = "Unknown";
+    }
   } else if (deviceType === "Mobile" && metadataType === "Tablet") {
     // A tablet model in the metadata overrides the native app UA convention.
     deviceType = "Tablet";
@@ -379,6 +427,7 @@ interface StoredSignupLocation {
   country: string | null;
   countryCode: string | null;
   source: string | null;
+  accuracyMeters: number | null;
 }
 
 function extractSignupLocation(
@@ -399,6 +448,9 @@ function extractSignupLocation(
     0,
     MAX_LOCATION_SOURCE_LENGTH,
   ) ?? null;
+  const accuracy = numberValue(location.accuracy) ??
+    numberValue(location.accuracy_m);
+  const accuracyMeters = sanitizeAccuracyMeters(accuracy);
 
   if (
     latitude === null && longitude === null && !city && !region && !country &&
@@ -407,12 +459,28 @@ function extractSignupLocation(
     return null;
   }
 
-  return { latitude, longitude, city, region, country, countryCode, source };
+  return {
+    latitude,
+    longitude,
+    city,
+    region,
+    country,
+    countryCode,
+    source,
+    accuracyMeters,
+  };
 }
 
 function extractSignupIp(metadata: RegistrationMetadata): string | null {
   const client = objectValue(metadata.signup_client);
-  return stringValue(client.ip);
+  const platform = stringValue(client.platform)?.toLowerCase() ?? null;
+  const direct = stringValue(client.ip);
+  const gateway = stringValue(client.gateway_ip);
+  // Native clients never send an IP of their own; the gateway stamps the
+  // connection IP and wins over a client-supplied one. Web signups call auth
+  // from the Next server, so the browser IP forwarded by that action is the
+  // close-match signal and gateway_ip is only a fallback.
+  return platform === "web" ? (direct ?? gateway) : (gateway ?? direct);
 }
 
 const MAX_REGION_PART = 60;
@@ -446,9 +514,22 @@ interface LocationInput {
   countryCode: string | null;
 }
 
+const DEVICE_LOCATION_SOURCE =
+  /(gps|device|precise|browser_geolocation|fused|location_services|core_location)/i;
+
+function locationPrecision(
+  sourceDetail: string | null,
+): RegistrationLocationPrecision {
+  if (!sourceDetail) return "approximate";
+  const source = sourceDetail.trim().toLowerCase();
+  if (source.includes("ip")) return "approximate";
+  return DEVICE_LOCATION_SOURCE.test(source) ? "device" : "approximate";
+}
+
 function validCoordinates(
   latitude: number | null,
   longitude: number | null,
+  precision: RegistrationLocationPrecision,
 ): RegistrationCoordinates | null {
   if (latitude === null || longitude === null) return null;
   if (
@@ -458,26 +539,38 @@ function validCoordinates(
   ) {
     return null;
   }
+  const decimals = precision === "device" ? 4 : 2;
   return {
-    latitude: Number(latitude.toFixed(2)),
-    longitude: Number(longitude.toFixed(2)),
+    latitude: Number(latitude.toFixed(decimals)),
+    longitude: Number(longitude.toFixed(decimals)),
   };
 }
 
-function formatCoordinates(coordinates: RegistrationCoordinates): string {
-  return `${coordinates.latitude.toFixed(2)}, ${coordinates.longitude.toFixed(2)}`;
+function formatCoordinates(
+  coordinates: RegistrationCoordinates,
+  precision: RegistrationLocationPrecision,
+): string {
+  const decimals = precision === "device" ? 4 : 2;
+  return `${coordinates.latitude.toFixed(decimals)}, ${coordinates.longitude.toFixed(decimals)}`;
 }
 
 function buildRegistrationLocation(
   input: LocationInput,
   locationSource: RegistrationLocation["source"],
   sourceDetail: string | null,
+  precision: RegistrationLocationPrecision = "approximate",
+  accuracyMeters: number | null = null,
 ): RegistrationLocation | null {
   const city = input.city?.slice(0, MAX_REGION_PART) ?? null;
   const region = input.region?.slice(0, MAX_REGION_PART) ?? null;
   const country = input.country?.slice(0, MAX_REGION_PART) ?? null;
   const countryCode = input.countryCode?.slice(0, 8).toUpperCase() ?? null;
-  const coordinates = validCoordinates(input.latitude, input.longitude);
+  const safeAccuracy = sanitizeAccuracyMeters(accuracyMeters);
+  const coordinates = validCoordinates(
+    input.latitude,
+    input.longitude,
+    precision,
+  );
   const label = formatRegion(city, region, country, countryCode);
 
   if (label) {
@@ -491,11 +584,13 @@ function buildRegistrationLocation(
       countryCode,
       coordinates,
       sourceDetail,
+      precision,
+      accuracyMeters: safeAccuracy,
     };
   }
   if (coordinates) {
     return {
-      label: formatCoordinates(coordinates),
+      label: formatCoordinates(coordinates, precision),
       kind: "coordinates",
       source: locationSource,
       city,
@@ -504,6 +599,8 @@ function buildRegistrationLocation(
       countryCode,
       coordinates,
       sourceDetail,
+      precision,
+      accuracyMeters: safeAccuracy,
     };
   }
   return null;
@@ -534,6 +631,8 @@ async function lookupRegistrationLocation(
       },
       "ip_lookup",
       null,
+      "approximate",
+      null,
     );
   } catch {
     return null;
@@ -541,14 +640,16 @@ async function lookupRegistrationLocation(
 }
 
 /**
- * Approximate signup location.
+ * Signup location, preferring the closest available signal.
  *
- * Web signups send the browser IP; native signups get the request IP from
- * the Kong gateway. A stored `signup_location` is used when no IP lookup is
- * possible. Coordinates are rounded to ~1 km so the notification never
- * implies street-level accuracy it does not have. The lookup is bounded and
- * attempted at most once so a slow or failing provider cannot hold the
- * notification open, or turn one registration into two lookups.
+ * A stored `signup_location` wins for native clients (it came from the
+ * device's own network) and for web clients when it carries device/GPS
+ * precision. Approximate web metadata is a fallback behind the browser-IP
+ * lookup. Native IP lookups prefer Kong's gateway-stamped `gateway_ip` over a
+ * client-supplied `ip`; web lookups prefer the forwarded browser IP. Device
+ * coordinates keep four decimals (~11 m) and IP coordinates two decimals
+ * (~1 km). The lookup is bounded at 2.5 s total and each provider is tried at
+ * most once, so a slow provider cannot hold the notification open.
  */
 export async function resolveRegistrationLocation(
   metadata: RegistrationMetadata,
@@ -562,24 +663,32 @@ export async function resolveRegistrationLocation(
   const ipAddress = extractSignupIp(metadata);
   const platform = stringValue(client.platform)?.toLowerCase() ?? null;
   const stored = extractSignupLocation(metadata);
+  const storedPrecision = locationPrecision(stored?.source ?? null);
   const formatted = stored
-    ? buildRegistrationLocation(stored, "signup_metadata", stored.source)
+    ? buildRegistrationLocation(
+      stored,
+      "signup_metadata",
+      stored.source,
+      storedPrecision,
+      stored.accuracyMeters,
+    )
     : null;
   const web = platform === "web";
+  const storedIsCloseMatch = formatted !== null &&
+    storedPrecision === "device" && formatted.coordinates !== null;
 
-  // The browser IP is the closest signal for a web signup, so try it before
-  // a stored region. A failed web lookup must not run a second time below.
-  if (ipAddress && web) {
+  // Keep device/GPS coordinates ahead of an IP estimate; for web, an
+  // approximate stored region still yields to the browser-IP lookup.
+  if (formatted && (!web || storedIsCloseMatch || !ipAddress)) {
+    return formatted;
+  }
+
+  if (ipAddress) {
     const lookedUp = await lookupRegistrationLocation(ipAddress, options);
     if (lookedUp) return lookedUp;
   }
 
-  if (formatted) {
-    return formatted;
-  }
-
-  if (ipAddress && !web) return await lookupRegistrationLocation(ipAddress, options);
-  return null;
+  return formatted;
 }
 
 const ADMIN_CALL_TIMEOUT_MS = 2000;

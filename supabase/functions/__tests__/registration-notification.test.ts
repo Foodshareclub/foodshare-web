@@ -214,8 +214,8 @@ Deno.test("registration device: client metadata, model and Telegram bot", () => 
       signup_client: { platform: "android", app_version: "2.0" },
     }),
     {
-      label: "Android · v2.0",
-      client: null,
+      label: "Android · FoodShare 2.0",
+      client: "FoodShare 2.0",
       os: "Android",
       deviceType: "Mobile",
       userAgent: null,
@@ -232,11 +232,91 @@ Deno.test("registration device: client metadata, model and Telegram bot", () => 
       },
     }),
     {
-      label: "iPhone 15 Pro · v2.0",
-      client: null,
+      label: "iPhone 15 Pro · FoodShare 2.0",
+      client: "FoodShare 2.0",
       os: "iOS",
       deviceType: "Mobile",
       userAgent: null,
+    },
+  );
+  // Native HTTP libraries send their own User-Agent. Explicit native metadata
+  // still identifies the FoodShare client and prevents a Bot classification.
+  const okhttpUa = "okhttp/4.12.0";
+  assertEquals(
+    resolveRegistrationDevice({ id: "1" }, {
+      signup_client: {
+        platform: "android",
+        app_version: "2.3.0",
+        device_model: "Pixel 8",
+        user_agent: okhttpUa,
+      },
+    }),
+    {
+      label: "Pixel 8 · FoodShare 2.3.0",
+      client: "FoodShare 2.3.0",
+      os: "Android",
+      deviceType: "Mobile",
+      userAgent: okhttpUa,
+    },
+  );
+  assertEquals(
+    resolveRegistrationDevice({ id: "1" }, {
+      signup_client: {
+        platform: "app",
+        app_version: "2.0",
+        device_model: "Pixel 8",
+        user_agent: okhttpUa,
+      },
+    }),
+    {
+      label: "Pixel 8 · FoodShare 2.0",
+      client: "FoodShare 2.0",
+      os: null,
+      deviceType: "Mobile",
+      userAgent: okhttpUa,
+    },
+  );
+  assertEquals(
+    resolveRegistrationDevice({ id: "1" }, {
+      signup_client: {
+        app_version: "2.0",
+        device_model: "Pixel 8",
+        user_agent: okhttpUa,
+      },
+    }),
+    {
+      label: "Pixel 8 · FoodShare 2.0",
+      client: "FoodShare 2.0",
+      os: null,
+      deviceType: "Mobile",
+      userAgent: okhttpUa,
+    },
+  );
+  const genericNative = resolveRegistrationDevice({ id: "1" }, {
+    signup_client: {
+      platform: "app",
+      app_version: "2.0",
+      user_agent: okhttpUa,
+    },
+  });
+  assertEquals(genericNative.client, "FoodShare 2.0");
+  assertEquals(genericNative.deviceType, "Unknown");
+  const cfNetworkUa = "FoodShare/9.9.9 CFNetwork/1496.0.7 Darwin/23.4.0";
+  assertEquals(
+    resolveRegistrationDevice({ id: "1" }, {
+      signup_client: {
+        platform: "ios",
+        app_version: "9.9.9",
+        device_model: "iPhone 15 Pro",
+        user_agent: cfNetworkUa,
+      },
+    }),
+    {
+      label: "iPhone 15 Pro · FoodShare 9.9.9",
+      client: "FoodShare 9.9.9",
+      os: "iOS",
+      deviceType: "Mobile",
+      userAgent: cfNetworkUa,
     },
   );
   const gatewayUa = "FoodShare/9.9.9 (iPhone; iOS 17.5; Scale/3.00)";
@@ -340,6 +420,8 @@ Deno.test("registration location: stored metadata, coordinates and IP fallback",
     countryCode: "DE",
     coordinates: { latitude: 52.52, longitude: 13.4 },
     sourceDetail: "ip_geolocation",
+    precision: "approximate",
+    accuracyMeters: null,
   });
 
   const countryOnly = await resolveRegistrationLocation({
@@ -355,6 +437,8 @@ Deno.test("registration location: stored metadata, coordinates and IP fallback",
     countryCode: "DE",
     coordinates: null,
     sourceDetail: null,
+    precision: "approximate",
+    accuracyMeters: null,
   });
 
   const coordinates = await resolveRegistrationLocation({
@@ -370,6 +454,8 @@ Deno.test("registration location: stored metadata, coordinates and IP fallback",
     countryCode: null,
     coordinates: { latitude: 34.05, longitude: -118.24 },
     sourceDetail: null,
+    precision: "approximate",
+    accuracyMeters: null,
   });
 
   const lookedUp = await resolveRegistrationLocation({
@@ -399,6 +485,8 @@ Deno.test("registration location: stored metadata, coordinates and IP fallback",
     countryCode: "US",
     coordinates: { latitude: 37.39, longitude: -122.08 },
     sourceDetail: null,
+    precision: "approximate",
+    accuracyMeters: null,
   });
 
   // Zero is a valid coordinate pair; a coordinates-only lookup still carries
@@ -418,6 +506,8 @@ Deno.test("registration location: stored metadata, coordinates and IP fallback",
     countryCode: null,
     coordinates: { latitude: 0, longitude: 0 },
     sourceDetail: null,
+    precision: "approximate",
+    accuracyMeters: null,
   });
 
   // Web signups run on the Next server, so the browser IP captured by the
@@ -459,6 +549,8 @@ Deno.test("registration location: stored metadata, coordinates and IP fallback",
     countryCode: null,
     coordinates: null,
     sourceDetail: null,
+    precision: "approximate",
+    accuracyMeters: null,
   });
 
   assertEquals(
@@ -473,6 +565,120 @@ Deno.test("registration location: stored metadata, coordinates and IP fallback",
     }),
     null,
   );
+});
+
+Deno.test("registration location: device coordinates stay close and win over web IP lookup", async () => {
+  const webDevice = await resolveRegistrationLocation({
+    signup_client: { platform: "web", ip: "8.8.8.8" },
+    signup_location: {
+      latitude: 52.520008,
+      longitude: 13.404954,
+      city: "Berlin",
+      country: "Germany",
+      country_code: "DE",
+      source: "browser_geolocation",
+      accuracy_m: 15.4,
+    },
+  }, {
+    lookup: () => {
+      throw new Error("device location must win over a web IP lookup");
+    },
+  });
+  assertEquals(webDevice, {
+    label: "Berlin, Germany",
+    kind: "region",
+    source: "signup_metadata",
+    city: "Berlin",
+    region: null,
+    country: "Germany",
+    countryCode: "DE",
+    coordinates: { latitude: 52.52, longitude: 13.405 },
+    sourceDetail: "browser_geolocation",
+    precision: "device",
+    accuracyMeters: 15.4,
+  });
+
+  const coordinatesOnly = await resolveRegistrationLocation({
+    signup_client: { platform: "android" },
+    signup_location: {
+      latitude: 37.774929,
+      longitude: -122.419416,
+      source: "device_gps",
+      accuracy: 6,
+    },
+  });
+  assertEquals(coordinatesOnly, {
+    label: "37.7749, -122.4194",
+    kind: "coordinates",
+    source: "signup_metadata",
+    city: null,
+    region: null,
+    country: null,
+    countryCode: null,
+    coordinates: { latitude: 37.7749, longitude: -122.4194 },
+    sourceDetail: "device_gps",
+    precision: "device",
+    accuracyMeters: 6,
+  });
+});
+
+Deno.test("registration location: gateway IP wins for native, browser IP wins for web", async () => {
+  const native = await resolveRegistrationLocation({
+    signup_client: {
+      platform: "ios",
+      ip: "8.8.8.8",
+      gateway_ip: "1.1.1.1",
+    },
+  }, {
+    lookup: (ip) => {
+      assertEquals(ip, "1.1.1.1");
+      return Promise.resolve({
+        latitude: -33.8688,
+        longitude: 151.2093,
+        city: "Sydney",
+        country: "Australia",
+        countryCode: "AU",
+      });
+    },
+  });
+  assertEquals(native, {
+    label: "Sydney, Australia",
+    kind: "region",
+    source: "ip_lookup",
+    city: "Sydney",
+    region: null,
+    country: "Australia",
+    countryCode: "AU",
+    coordinates: { latitude: -33.87, longitude: 151.21 },
+    sourceDetail: null,
+    precision: "approximate",
+    accuracyMeters: null,
+  });
+
+  let calls = 0;
+  await resolveRegistrationLocation({
+    signup_client: {
+      platform: "web",
+      ip: "8.8.8.8",
+      gateway_ip: "1.1.1.1",
+    },
+  }, {
+    lookup: (ip) => {
+      calls += 1;
+      assertEquals(ip, "8.8.8.8");
+      return Promise.resolve(null);
+    },
+  });
+  await resolveRegistrationLocation({
+    signup_client: { platform: "web", gateway_ip: "1.1.1.1" },
+  }, {
+    lookup: (ip) => {
+      calls += 1;
+      assertEquals(ip, "1.1.1.1");
+      return Promise.resolve(null);
+    },
+  });
+  assertEquals(calls, 2);
 });
 
 Deno.test("registration location: private IPs are rejected before any provider call", async () => {
@@ -518,6 +724,8 @@ Deno.test("registration location: a failed web lookup runs once and degrades to 
     countryCode: null,
     coordinates: null,
     sourceDetail: null,
+    precision: "approximate",
+    accuracyMeters: null,
   });
   assertEquals(calls, 1);
 });
@@ -560,6 +768,8 @@ Deno.test("new user message: includes name, device details and approximate locat
       countryCode: "DE",
       coordinates: { latitude: 52.52, longitude: 13.41 },
       sourceDetail: null,
+      precision: "approximate",
+      accuracyMeters: null,
     },
   });
 
@@ -575,6 +785,42 @@ Deno.test("new user message: includes name, device details and approximate locat
   assertStringIncludes(message, "Country:</b> Germany (DE)");
   assertStringIncludes(message, "Coordinates:</b> 52.52, 13.41 (approx.)");
   assertStringIncludes(message, "Location source:</b> IP lookup");
+  assertStringIncludes(message, "Location accuracy:</b> unavailable");
+});
+
+Deno.test("new user message: device location shows close coordinates and accuracy", () => {
+  const message = renderNewUserTelegramMessage({
+    id: "user-device",
+    email: "ada@example.com",
+    first_name: "Ada",
+  }, {
+    fullName: "Ada",
+    device: {
+      label: "Pixel 8 · FoodShare 2.3.0",
+      client: "FoodShare 2.3.0",
+      os: "Android",
+      deviceType: "Mobile",
+      userAgent: "okhttp/4.12.0",
+    },
+    location: {
+      label: "Berlin, Germany",
+      kind: "region",
+      source: "signup_metadata",
+      city: "Berlin",
+      region: null,
+      country: "Germany",
+      countryCode: "DE",
+      coordinates: { latitude: 52.5200, longitude: 13.4050 },
+      sourceDetail: "device_gps",
+      precision: "device",
+      accuracyMeters: 15,
+    },
+  });
+  assertStringIncludes(message, "Device:</b> Pixel 8 · FoodShare 2.3.0");
+  assertStringIncludes(message, "Location:</b> Berlin, Germany (device location)");
+  assertStringIncludes(message, "Coordinates:</b> 52.5200, 13.4050 (device)");
+  assertStringIncludes(message, "Location source:</b> signup metadata (device_gps)");
+  assertStringIncludes(message, "Location accuracy:</b> ±15 m");
 });
 
 Deno.test("new user message: gateway capture covers a signup with no client metadata", async () => {
@@ -647,6 +893,7 @@ Deno.test("new user message: gateway capture covers a signup with no client meta
   assertStringIncludes(message, "Country:</b> United States (US)");
   assertStringIncludes(message, "Coordinates:</b> 37.39, -122.08 (approx.)");
   assertStringIncludes(message, "Location source:</b> IP lookup");
+  assertStringIncludes(message, "Location accuracy:</b> unavailable");
   assert(!message.includes("8.8.8.8"));
 });
 
@@ -702,6 +949,8 @@ Deno.test("new user message: stored region without coordinates marks coordinates
       countryCode: "DE",
       coordinates: null,
       sourceDetail: "ip_geolocation",
+      precision: "approximate",
+      accuracyMeters: null,
     },
   });
   assertStringIncludes(
@@ -781,6 +1030,8 @@ Deno.test("new user message: reports missing enrichment and escapes values", () 
       countryCode: "DE",
       coordinates: null,
       sourceDetail: "<b>source</b>",
+      precision: "approximate",
+      accuracyMeters: null,
     },
   });
   assertStringIncludes(escaped, "&lt;b&gt;Ada&lt;/b&gt;");
@@ -838,6 +1089,8 @@ Deno.test("new user message: caps hostile field lengths below Telegram's limit",
       countryCode: long,
       coordinates: { latitude: 1, longitude: 2 },
       sourceDetail: long,
+      precision: "approximate",
+      accuracyMeters: null,
     },
   });
 
@@ -971,6 +1224,7 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
       sentText,
       "Location source:</b> signup metadata (ip_geolocation)",
     );
+    assertStringIncludes(sentText, "Location accuracy:</b> unavailable");
     assertEquals(result.enrichment?.profileId, "user-1");
     assertEquals(result.enrichment?.deviceInferred, false);
     assertEquals(result.enrichment?.locationAvailable, true);

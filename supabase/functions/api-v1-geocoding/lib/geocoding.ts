@@ -35,31 +35,57 @@ export const CONFIG = {
 // =============================================================================
 
 const DEFAULT_GEO_IP_BASE_URL = "https://ipwho.is";
+const DEFAULT_GEO_IP_FALLBACK_URL = "https://ipapi.co/{ip}/json/";
+const GEO_IP_DEFAULT_TIMEOUT_MS = 1200;
 
 /**
- * The provider must be HTTPS: the signup IP and the returned location are
+ * Both providers must be HTTPS: the signup IP and the returned location are
  * personal data, and the previous free ip-api.com endpoint was HTTP only. A
- * deployment may point this at another HTTPS provider; an insecure override is
- * ignored rather than silently downgrading the connection.
+ * deployment may point either provider at another HTTPS endpoint; an insecure
+ * override is ignored rather than silently downgrading the connection.
  */
-function resolveGeoIpBaseUrl(): string {
-  const configured = Deno.env.get("SIGNUP_GEOLOCATION_BASE_URL")?.trim();
-  if (!configured) return DEFAULT_GEO_IP_BASE_URL;
+function validateHttpsTemplate(value: string, fallback: string): string {
   try {
-    const url = new URL(configured);
-    if (url.protocol !== "https:") return DEFAULT_GEO_IP_BASE_URL;
-    return url.toString().replace(/\/$/, "");
+    const url = new URL(value.replaceAll("{ip}", "203.0.113.1"));
+    return url.protocol === "https:" ? value : fallback;
   } catch {
-    return DEFAULT_GEO_IP_BASE_URL;
+    return fallback;
   }
+}
+
+function providerEndpoint(template: string, ipAddress: string): string {
+  if (template.includes("{ip}")) return template.replaceAll("{ip}", ipAddress);
+  return `${template.replace(/\/$/, "")}/${ipAddress}`;
+}
+
+function resolveGeoIpProviders(): Array<{ urlTemplate: string; host: string }> {
+  const primary = validateHttpsTemplate(
+    Deno.env.get("SIGNUP_GEOLOCATION_BASE_URL")?.trim() || DEFAULT_GEO_IP_BASE_URL,
+    DEFAULT_GEO_IP_BASE_URL,
+  );
+  const fallback = validateHttpsTemplate(
+    Deno.env.get("SIGNUP_GEOLOCATION_FALLBACK_URL")?.trim() || DEFAULT_GEO_IP_FALLBACK_URL,
+    DEFAULT_GEO_IP_FALLBACK_URL,
+  );
+  const templates = [primary];
+  if (
+    providerEndpoint(fallback, "{ip}") !== providerEndpoint(primary, "{ip}")
+  ) {
+    templates.push(fallback);
+  }
+  return templates.map((urlTemplate) => ({
+    urlTemplate,
+    host: new URL(urlTemplate.replaceAll("{ip}", "203.0.113.1")).host,
+  }));
 }
 
 const GEO_IP_CONFIG = {
   timeoutMs: (() => {
-    const ms = parseInt(Deno.env.get("GEOLOCATE_TIMEOUT_MS") || "3000", 10);
-    return isNaN(ms) ? 3000 : ms;
+    const raw = Deno.env.get("GEOLOCATE_TIMEOUT_MS") || String(GEO_IP_DEFAULT_TIMEOUT_MS);
+    const ms = parseInt(raw, 10);
+    return Number.isFinite(ms) && ms > 0 ? ms : GEO_IP_DEFAULT_TIMEOUT_MS;
   })(),
-  geoIpBaseUrl: resolveGeoIpBaseUrl(),
+  providers: resolveGeoIpProviders(),
 };
 
 // =============================================================================
@@ -82,12 +108,15 @@ interface GeoIpResponse {
   longitude?: number;
   region?: string;
   country_code?: string;
-  // ip-api.com (a compatible HTTPS endpoint may still return this shape)
+  // ip-api.com / ipapi.co compatible shapes
   status?: string;
   lat?: number;
   lon?: number;
   regionName?: string;
   countryCode?: string;
+  country_name?: string;
+  error?: boolean;
+  reason?: string;
   // Shared
   city?: string;
   country?: string;
@@ -194,6 +223,31 @@ function isPrivateIP(ipAddress: string): boolean {
 // IP Geolocation: Service
 // =============================================================================
 
+function parseGeoIpResponse(data: GeoIpResponse): GeoLocation | null {
+  const latitude = typeof data.latitude === "number" ? data.latitude : data.lat;
+  const longitude = typeof data.longitude === "number" ? data.longitude : data.lon;
+  const failed = data.success === false || data.status === "fail" ||
+    data.error === true;
+
+  // Zero is a valid coordinate (the equator and the prime meridian), so the
+  // check is for a finite number, not for a truthy one.
+  if (
+    failed || typeof latitude !== "number" || typeof longitude !== "number" ||
+    !Number.isFinite(latitude) || !Number.isFinite(longitude)
+  ) {
+    return null;
+  }
+
+  return {
+    latitude,
+    longitude,
+    city: data.city,
+    region: data.region ?? data.regionName,
+    country: data.country ?? data.country_name,
+    countryCode: data.country_code ?? data.countryCode,
+  };
+}
+
 export async function getLocationFromIP(
   ipAddress: string,
   requestId: string,
@@ -213,90 +267,85 @@ export async function getLocationFromIP(
     return null;
   }
 
-  const startTime = Date.now();
+  const startedAt = Date.now();
 
-  try {
+  // Try each HTTPS provider once. The per-attempt timeout leaves room for the
+  // fallback inside the notification handler's 2.5 s lookup budget.
+  for (const provider of GEO_IP_CONFIG.providers) {
+    const attemptStart = Date.now();
     const controller = new AbortController();
-    const timeoutId = setTimeout(
-      () => controller.abort(),
-      GEO_IP_CONFIG.timeoutMs,
-    );
-
-    const response = await fetch(
-      `${GEO_IP_CONFIG.geoIpBaseUrl}/${ipAddress}`,
-      {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        signal: controller.signal,
-      },
-    );
-
-    clearTimeout(timeoutId);
-
-    if (!response.ok) {
-      recordIpApiFailure();
-      logger.warn("Geolocation provider HTTP error", {
-        requestId,
-        status: response.status,
-        durationMs: Date.now() - startTime,
-      });
-      return null;
-    }
-
-    const data: GeoIpResponse = await response.json();
-    const latitude = typeof data.latitude === "number" ? data.latitude : data.lat;
-    const longitude = typeof data.longitude === "number" ? data.longitude : data.lon;
-    const succeeded = data.success === true || data.status === "success";
-
-    // Zero is a valid coordinate (the equator and the prime meridian), so the
-    // check is for a finite number, not for a truthy one.
-    if (
-      !succeeded ||
-      typeof latitude !== "number" ||
-      typeof longitude !== "number" ||
-      !Number.isFinite(latitude) ||
-      !Number.isFinite(longitude)
-    ) {
-      logger.info("Geolocation: location not found", {
-        requestId,
-        providerStatus: data.status ?? data.success,
-        message: data.message,
-        durationMs: Date.now() - startTime,
-      });
-      return null;
-    }
-
-    recordIpApiSuccess();
-
-    const location: GeoLocation = {
-      latitude,
-      longitude,
-      city: data.city,
-      region: data.region ?? data.regionName,
-      country: data.country,
-      countryCode: data.country_code ?? data.countryCode,
-    };
-
-    logger.info("Geolocation success", {
-      requestId,
-      country: location.countryCode,
-      durationMs: Date.now() - startTime,
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const timeoutError = new DOMException("Aborted", "AbortError");
+    const timeoutPromise = new Promise<never>((_resolve, reject) => {
+      timeoutId = setTimeout(() => {
+        controller.abort();
+        reject(timeoutError);
+      }, GEO_IP_CONFIG.timeoutMs);
     });
+    try {
+      // Race both the request and the body read against the same timeout, so
+      // a provider that stalls after sending headers cannot defeat failover.
+      const response = await Promise.race([
+        fetch(providerEndpoint(provider.urlTemplate, ipAddress), {
+          method: "GET",
+          headers: { Accept: "application/json" },
+          signal: controller.signal,
+        }),
+        timeoutPromise,
+      ]);
 
-    return location;
-  } catch (error) {
-    recordIpApiFailure();
+      if (!response.ok) {
+        logger.warn("Geolocation provider HTTP error", {
+          requestId,
+          provider: provider.host,
+          status: response.status,
+          durationMs: Date.now() - attemptStart,
+        });
+        continue;
+      }
 
-    const isTimeout = error instanceof DOMException &&
-      error.name === "AbortError";
-    logger.error("Geolocation error", {
-      requestId,
-      error: isTimeout ? "timeout" : String(error),
-      durationMs: Date.now() - startTime,
-    });
+      const data: GeoIpResponse = await Promise.race([
+        response.json() as Promise<GeoIpResponse>,
+        timeoutPromise,
+      ]);
+      const location = parseGeoIpResponse(data);
+      if (!location) {
+        logger.info("Geolocation: location not found", {
+          requestId,
+          provider: provider.host,
+          providerStatus: data.status ?? data.success ?? data.error,
+          message: data.message ?? data.reason,
+          durationMs: Date.now() - attemptStart,
+        });
+        continue;
+      }
 
-    return null;
+      recordIpApiSuccess();
+      logger.info("Geolocation success", {
+        requestId,
+        provider: provider.host,
+        country: location.countryCode,
+        durationMs: Date.now() - startedAt,
+      });
+      return location;
+    } catch (error) {
+      const isTimeout = error instanceof DOMException &&
+        error.name === "AbortError";
+      logger.error("Geolocation error", {
+        requestId,
+        provider: provider.host,
+        error: isTimeout ? "timeout" : String(error),
+        durationMs: Date.now() - attemptStart,
+      });
+    } finally {
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
+    }
   }
+
+  // One failure for the whole lookup keeps the breaker focused on whether the
+  // geolocation capability is available, not on one provider's outage.
+  recordIpApiFailure();
+  return null;
 }
 
 // =============================================================================

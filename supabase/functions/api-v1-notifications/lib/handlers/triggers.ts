@@ -241,14 +241,15 @@ export function renderNewUserTelegramMessage(
     : "unavailable";
 
   const location = enrichment?.location;
+  const preciseLocation = location?.precision === "device";
   const locationLabel = truncate(
     location
       ? `${location.label} (${
         location.kind === "coordinates"
-          ? "approx. coordinates"
+          ? (preciseLocation ? "device coordinates" : "approx. coordinates")
           : location.source === "ip_lookup"
           ? "approx. from IP"
-          : "approx."
+          : (preciseLocation ? "device location" : "approx.")
       })`
       : "approximate location unavailable",
     180,
@@ -263,10 +264,14 @@ export function renderNewUserTelegramMessage(
       80,
     )
     : "unavailable";
+  const coordinateDecimals = preciseLocation ? 4 : 2;
   const locationCoordinates = location?.coordinates
-    ? `${location.coordinates.latitude.toFixed(2)}, ${
-      location.coordinates.longitude.toFixed(2)
-    } (approx.)`
+    ? `${location.coordinates.latitude.toFixed(coordinateDecimals)}, ${
+      location.coordinates.longitude.toFixed(coordinateDecimals)
+    } (${preciseLocation ? "device" : "approx."})`
+    : "unavailable";
+  const locationAccuracy = location?.accuracyMeters != null
+    ? `±${Math.round(location.accuracyMeters)} m`
     : "unavailable";
   const locationSource = truncate(
     location
@@ -294,6 +299,7 @@ export function renderNewUserTelegramMessage(
   message += `🏳️ <b>Country:</b> ${escapeHtml(locationCountry)}\n`;
   message += `📍 <b>Coordinates:</b> ${escapeHtml(locationCoordinates)}\n`;
   message += `🔎 <b>Location source:</b> ${escapeHtml(locationSource)}\n`;
+  message += `🎯 <b>Location accuracy:</b> ${escapeHtml(locationAccuracy)}\n`;
   message += `🛡️ <b>Status:</b> ${statusBadge}\n`;
   message += `📅 <b>Joined:</b> ${escapeHtml(createdDate)}\n`;
 

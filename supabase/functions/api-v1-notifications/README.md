@@ -26,35 +26,49 @@ approximate location. The trigger payload only carries the profile row, so
 the handler reads `auth.users.raw_user_meta_data` with the service-role
 client and merges it with the profile:
 
-| Message field           | Primary source                                                | Fallbacks                                                                                                                      |
-| ----------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Name                    | `profiles.first_name` + `second_name`                         | auth `last_name`, `name`, `full_name`, `nickname`                                                                              |
-| Device                  | `signup_client.user_agent` parsed model and OS                | `signup_client.device_model`, `platform`, `app_version`; Kong gateway capture from the request User-Agent; Telegram bot marker |
-| OS                      | User-Agent OS                                                 | `signup_client.platform` for iOS/iPadOS/Android; `unavailable`                                                                 |
-| Client                  | User-Agent app name or browser                                | `FoodShare <app_version>`; `unavailable`                                                                                       |
-| Device type             | User-Agent form factor (`Mobile`, `Tablet`, `Desktop`, `Bot`) | `signup_client.platform` / model hints; `Unknown`                                                                              |
-| User-Agent              | raw `signup_client.user_agent` from the signup request        | `unavailable`                                                                                                                  |
-| Location                | `signup_client.ip` lookup or `signup_location`                | `approximate location unavailable`                                                                                             |
-| City / Region / Country | lookup or `signup_location` fields                            | per-field `unavailable`                                                                                                        |
-| Coordinates             | lookup or `signup_location`, rounded to 2 decimals (~1 km)    | `unavailable`                                                                                                                  |
-| Location source         | `IP lookup`, or `signup metadata (<signup_location.source>)`  | `unavailable`                                                                                                                  |
+| Message field           | Primary source                                                      | Fallbacks                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Name                    | `profiles.first_name` + `second_name`                               | auth `last_name`, `name`, `full_name`, `nickname`                                                                              |
+| Device                  | `signup_client.user_agent` parsed model and OS                      | `signup_client.device_model`, `platform`, `app_version`; Kong gateway capture from the request User-Agent; Telegram bot marker |
+| OS                      | User-Agent OS                                                       | `signup_client.platform` for iOS/iPadOS/Android; `unavailable`                                                                 |
+| Client                  | User-Agent app name or browser                                      | `FoodShare <app_version>` or `FoodShare app` for native platform metadata; `unavailable`                                       |
+| Device type             | User-Agent form factor (`Mobile`, `Tablet`, `Desktop`, `Bot`)       | `signup_client.platform` / model hints (native metadata overrides a library User-Agent); `Unknown`                             |
+| User-Agent              | raw `signup_client.user_agent` from the signup request              | `unavailable`                                                                                                                  |
+| Location                | `signup_location` (device); browser IP lookup (web)                 | native IP lookup without stored location; approximate stored metadata when lookup fails; `approximate location unavailable`    |
+| City / Region / Country | lookup or `signup_location` fields                                  | per-field `unavailable`                                                                                                        |
+| Coordinates             | lookup or `signup_location`: 4 decimals (~11 m) for device/GPS data | 2 decimals (~1 km) for IP/approximate data; `unavailable`                                                                      |
+| Location source         | `IP lookup`, or `signup metadata (<signup_location.source>)`        | `unavailable`                                                                                                                  |
+| Location accuracy       | `signup_location.accuracy` or `accuracy_m` in meters                | `unavailable`                                                                                                                  |
 
 The web email/password action sends `signup_client` from the incoming browser
-request. Native app signups send a device model and app version but no IP or
-User-Agent. The Kong `pre-function` plugin on `/auth/v1/signup` fills only the
-missing `user_agent` and `ip` from the request and marks a captured device
+request. Native app signups send a device model, platform and app version but
+no IP or User-Agent. The Kong `pre-function` plugin on `/auth/v1/signup` fills
+only the missing `user_agent` and `ip` from the request, always stamps the
+verified connection IP as `gateway_ip`, and marks a captured device
 `"source": "gateway"`. The notifier labels that device as inferred from the
-signup request. Client-supplied fields always win, and Telegram bot signups are
-left alone and keep the explicit bot marker (device `Telegram bot`, device
-type `Bot`).
+signup request. Native metadata overrides a library User-Agent such as
+`okhttp/4.12.0` or CFNetwork: the client stays `FoodShare <version>` and the
+device type comes from the explicit platform/model instead of `Bot`.
+Telegram bot signups are left alone and keep the explicit bot marker (device
+`Telegram bot`, device type `Bot`).
 
-`signup_location` is optional client metadata. When it is absent, the captured
-IP is looked up once. Web signups send the browser IP; native signups get the
-gateway's nearest proxy IP. Every missing device or location field is rendered
-with an explicit `unavailable` marker (or `Unknown` for an unknown device
-type); no field is silently omitted. The geolocation lookup is bounded at 2.5
-seconds and attempted at most once, so a slow or failing provider cannot hold
-the notification open.
+`signup_location` is optional client metadata. A stored location with device
+or GPS precision (`source` naming `gps`, `device`, `browser_geolocation`,
+`fused`, `location_services` or `core_location`) wins for native and web
+signups and keeps four decimals (~11 m) plus optional accuracy. Approximate
+stored metadata is a fallback for web signups behind the browser-IP lookup,
+and the only stored option for native signups without device coordinates.
+When no stored location is usable, the captured IP is looked up: native
+signups prefer Kong's `gateway_ip` over a client-supplied `ip`; web signups
+use the browser IP, or `gateway_ip` only when the browser IP is missing. The
+lookup tries
+`ipwho.is` first and the HTTPS `ipapi.co` provider second (override with
+`SIGNUP_GEOLOCATION_BASE_URL` and `SIGNUP_GEOLOCATION_FALLBACK_URL`; a
+fallback URL may contain `{ip}`). Each attempt is bounded at 1.2 seconds and
+the whole lookup at 2.5 seconds, so a slow provider cannot hold the
+notification open. Every missing device or location field is rendered with an
+explicit `unavailable` marker (or `Unknown` for an unknown device type); no
+field is silently omitted.
 
 ```json
 {
@@ -64,22 +78,25 @@ the notification open.
     "user_agent": "Mozilla/5.0 ..."
   },
   "signup_location": {
-    "latitude": 34.05,
-    "longitude": -118.24,
+    "latitude": 34.0522,
+    "longitude": -118.2437,
     "city": "Los Angeles",
     "region": "California",
     "country": "United States",
     "country_code": "US",
-    "source": "ip_geolocation"
+    "source": "browser_geolocation",
+    "accuracy": 15
   }
 }
 ```
 
 The admin message includes the raw User-Agent string from the signup request
-(HTML-escaped, capped at 500 characters) and never renders the raw IP. Every
-location is labelled approximate, coordinates are rounded to two decimals
-(~1 km), and the location source is noted as `IP lookup` or
-`signup metadata (<source>)`. When no location was captured the message says
+(HTML-escaped, capped at 500 characters) and never renders the raw IP. IP and
+approximate locations are labelled approximate with coordinates rounded to two
+decimals (~1 km); device/GPS locations are labelled `device location` with
+four-decimal coordinates (~11 m) and their accuracy (`±N m` when reported).
+The location source is noted as `IP lookup` or `signup metadata (<source>)`.
+When no location was captured the message says
 `approximate location unavailable` and each structured location field says
 `unavailable`; when no device was captured it says
 `Unknown device (not reported)` with `unavailable` OS, client and User-Agent.
@@ -107,8 +124,9 @@ message belonged to and what device/location the message carried.
 A signup can ask for the rendered message in that response with
 `delivery_proof: true` in its metadata. The deploy probe does this, so its
 stored answer carries the message text (name, email, source, device label, OS,
-client, device type, raw User-Agent, structured location with source, join
-time; truncated to 1,500 characters). Other signups never include the text:
+client, device type, raw User-Agent, structured location with source,
+coordinates, accuracy and join time; truncated to 1,500 characters). Other
+signups never include the text:
 their names, emails and locations stay out of the pg_net response table.
 
 ## Architecture

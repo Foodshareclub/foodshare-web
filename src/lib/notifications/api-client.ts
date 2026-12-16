@@ -140,7 +140,8 @@ async function callNotificationApi<T>(
     const url = `${getNotificationApiUrl()}${endpoint}`;
 
     // W3C trace context so the edge adopts this trace id (web -> edge -> DB).
-    const traceparent = toTraceparent(getTraceContext() ?? createTraceContext());
+    const traceCtx = getTraceContext() ?? createTraceContext();
+    const traceparent = toTraceparent(traceCtx);
 
     const response = await fetch(url, {
       method: "POST",
@@ -148,6 +149,7 @@ async function callNotificationApi<T>(
         "Content-Type": "application/json",
         Authorization: `Bearer ${session.access_token}`,
         ...(traceparent ? { traceparent } : {}),
+        ...(traceCtx.w3cTraceId ? { "x-trace-id": traceCtx.w3cTraceId } : {}),
       },
       body: JSON.stringify(body),
     });
