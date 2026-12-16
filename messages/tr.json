@@ -915,5 +915,14 @@
     "authorities_title": "Makamlar ve düzenleyiciler",
     "authorities_body": "Dijital Hizmetler Koordinatörleri, kolluk kuvvetleri ve diğer yetkili makamlar yukarıdaki adrese elektronik olarak, İngilizce veya FoodShare'ın sunulduğu herhangi bir dilde ulaşabilir. Bu sayfa güncel tutulur.",
     "last_updated": "Son güncelleme: Aralık 2026"
+  },
+  "ModerationNotice": {
+    "title": "Bu ilana yönelik moderasyon işlemi",
+    "ai_disclosure": "Bu karar, otomatik ve yapay zeka destekli bir moderasyonu içeriyordu.",
+    "statement_label": "Gerekçe",
+    "rule_label": "Atıf edilen kural",
+    "evidence_label": "Kanıt kategorisi",
+    "appeal_cta": "İnsan incelemesi talep et",
+    "human_review_note": "Bir insan moderatör itirazınızı inceleyecektir."
   }
 }

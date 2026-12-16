@@ -1117,5 +1117,14 @@
     "authorities_title": "Orgány a regulátoři",
     "authorities_body": "Digital Services Coordinatoři, orgány činné v trestním řízení a další příslušné orgány nás mohou kontaktovat elektronicky na výše uvedené adrese, anglicky nebo jakýmkoli jazykem, kterým je FoodShare nabízen. Tato stránka je průběžně aktualizována.",
     "last_updated": "Naposledy aktualizováno: prosinec 2026"
+  },
+  "ModerationNotice": {
+    "title": "Moderátorské opatření u tohoto inzerátu",
+    "ai_disclosure": "Toto rozhodnutí zahrnovalo automatizovanou moderaci s podporou AI.",
+    "statement_label": "Důvod",
+    "rule_label": "Citované pravidlo",
+    "evidence_label": "Kategorie důkazu",
+    "appeal_cta": "Požádat o lidské posouzení",
+    "human_review_note": "Lidský moderátor posoudí vaše odvolání."
   }
 }

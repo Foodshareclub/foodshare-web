@@ -1,5 +1,9 @@
 import { getUser } from "@/app/actions/auth";
 import SkeletonCard from "@/components/productCard/SkeletonCard";
+import {
+  getListingModerationNotices,
+  indexNoticesByPost,
+} from "@/lib/data/moderation-notices";
 import { getUserProducts } from "@/lib/data/products";
 import { noIndexMetadata } from "@/lib/metadata";
 import { redirect } from "next/navigation";
@@ -25,9 +29,18 @@ export default async function UserListingsPage() {
   // Fetch user's listings
   const listings = await getUserProducts(user.id);
 
+  // DSA Art. 17 / AI-Act Art. 50 transparency notices (t_9a2157dc): same
+  // owner-scoped read as /my-posts; degrades to no notice on error.
+  const inactiveIds = listings
+    .filter((l) => l.is_active === false)
+    .map((l) => l.id);
+  const notices = indexNoticesByPost(
+    await getListingModerationNotices(inactiveIds),
+  );
+
   return (
     <Suspense fallback={<UserListingsSkeleton />}>
-      <UserListingsClient listings={listings} />
+      <UserListingsClient listings={listings} notices={notices} />
     </Suspense>
   );
 }
@@ -35,7 +48,16 @@ export default async function UserListingsPage() {
 /**
  * Skeleton loader for user listings page
  */
-const USER_LISTING_SKELETON_KEYS = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
+const USER_LISTING_SKELETON_KEYS = [
+  "a",
+  "b",
+  "c",
+  "d",
+  "e",
+  "f",
+  "g",
+  "h",
+] as const;
 
 function UserListingsSkeleton() {
   return (

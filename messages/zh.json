@@ -1013,5 +1013,14 @@
     "authorities_title": "监管机构",
     "authorities_body": "数字服务协调员、执法部门及其他主管机构可通过上述地址以电子方式联系我们，使用英语或 FoodShare 提供的任何语言。本页面会保持更新。",
     "last_updated": "最后更新：2026 年 12 月"
+  },
+  "ModerationNotice": {
+    "title": "对此商品的审核处置",
+    "ai_disclosure": "此决定涉及自动化、由人工智能辅助的审核。",
+    "statement_label": "原因",
+    "rule_label": "引用规则",
+    "evidence_label": "证据类别",
+    "appeal_cta": "申请人工复核",
+    "human_review_note": "人工审核员将复核你的申诉。"
   }
 }

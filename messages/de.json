@@ -939,5 +939,14 @@
     "authorities_title": "Behörden und Regulierungsbehörden",
     "authorities_body": "Digital-Services-Koordinatoren, Strafverfolgungsbehörden und andere zuständige Behörden können uns elektronisch unter der oben genannten Adresse erreichen — auf Englisch oder in jeder Sprache, in der FoodShare angeboten wird. Diese Seite wird aktuell gehalten.",
     "last_updated": "Zuletzt aktualisiert: Dezember 2026"
+  },
+  "ModerationNotice": {
+    "title": "Moderationsmaßnahme für dieses Inserat",
+    "ai_disclosure": "Diese Entscheidung wurde durch eine automatisierte, KI-gestützte Moderation getroffen.",
+    "statement_label": "Grund",
+    "rule_label": "Zitierte Regel",
+    "evidence_label": "Beweiskategorie",
+    "appeal_cta": "Menschliche Prüfung anfordern",
+    "human_review_note": "Ein menschlicher Moderator prüft den Einspruch."
   }
 }

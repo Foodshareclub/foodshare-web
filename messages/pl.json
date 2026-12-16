@@ -915,5 +915,14 @@
     "authorities_title": "Organy i regulatorzy",
     "authorities_body": "Koordynatorzy ds. usług cyfrowych, organy ścigania i inne właściwe organy mogą kontaktować się z nami elektronicznie pod powyższym adresem, w języku angielskim lub w każdym języku, w którym FoodShare jest dostępny. Ta strona jest aktualizowana na bieżąco.",
     "last_updated": "Ostatnia aktualizacja: grudzień 2026"
+  },
+  "ModerationNotice": {
+    "title": "Działanie moderacyjne w tym ogłoszeniu",
+    "ai_disclosure": "Decyzja ta obejmowała zautomatyzowaną moderację wspieraną przez AI.",
+    "statement_label": "Powód",
+    "rule_label": "Cytowana zasada",
+    "evidence_label": "Kategoria dowodów",
+    "appeal_cta": "Poproś o przegląd przez człowieka",
+    "human_review_note": "Człowiek moderator sprawdzi odwołanie."
   }
 }

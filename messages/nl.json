@@ -915,5 +915,14 @@
     "authorities_title": "Autoriteiten en toezichthouders",
     "authorities_body": "Digital services-coordinatoren, justitiële autoriteiten en andere bevoegde autoriteiten kunnen ons elektronisch bereiken op het bovenstaande adres, in het Engels of in elke taal waarin FoodShare wordt aangeboden. Deze pagina wordt actueel gehouden.",
     "last_updated": "Laatst bijgewerkt: december 2026"
+  },
+  "ModerationNotice": {
+    "title": "Moderatiemaatregel voor dit bericht",
+    "ai_disclosure": "Deze beslissing omvatte geautomatiseerde, door AI ondersteunde moderatie.",
+    "statement_label": "Reden",
+    "rule_label": "Geciteerde regel",
+    "evidence_label": "Bewijscategorie",
+    "appeal_cta": "Menselijke beoordeling vragen",
+    "human_review_note": "Een menselijke moderator beoordeelt het beroep."
   }
 }

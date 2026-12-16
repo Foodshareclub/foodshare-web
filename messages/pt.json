@@ -914,5 +914,14 @@
     "authorities_title": "Autoridades e reguladores",
     "authorities_body": "Coordenadores de serviços digitais, forças policiais e outras autoridades competentes podem nos contatar eletronicamente no endereço acima, em inglês ou em qualquer idioma em que a FoodShare esteja disponível. Esta página é mantida atualizada.",
     "last_updated": "Última atualização: dezembro de 2026"
+  },
+  "ModerationNotice": {
+    "title": "Ação de moderação neste anúncio",
+    "ai_disclosure": "Esta decisão envolveu moderação automatizada com assistência de IA.",
+    "statement_label": "Motivo",
+    "rule_label": "Regra citada",
+    "evidence_label": "Categoria de evidência",
+    "appeal_cta": "Solicitar revisão humana",
+    "human_review_note": "Um moderador humano revisará o recurso."
   }
 }

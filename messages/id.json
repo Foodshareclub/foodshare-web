@@ -1013,5 +1013,14 @@
     "authorities_title": "Pihak berwenang dan regulator",
     "authorities_body": "Koordinator layanan digital, penegak hukum, dan otoritas berwenang lainnya dapat menghubungi kami secara elektronik di alamat di atas, dalam bahasa Inggris atau bahasa apa pun yang tersedia bagi FoodShare. Halaman ini selalu diperbarui.",
     "last_updated": "Terakhir diperbarui: Desember 2026"
+  },
+  "ModerationNotice": {
+    "title": "Tindakan moderasi pada listing ini",
+    "ai_disclosure": "Keputusan ini melibatkan moderasi otomatis yang dibantu AI.",
+    "statement_label": "Alasan",
+    "rule_label": "Aturan yang dikutip",
+    "evidence_label": "Kategori bukti",
+    "appeal_cta": "Minta peninjauan manusia",
+    "human_review_note": "Moderator manusia akan meninjau banding Anda."
   }
 }

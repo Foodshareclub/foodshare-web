@@ -1275,5 +1275,14 @@
     "authorities_title": "Authorities and regulators",
     "authorities_body": "Digital Services Coordinators, law enforcement and other competent authorities may contact us electronically at the address above, in English or in any language FoodShare is offered in. This page is kept up to date.",
     "last_updated": "Last updated: December 2026"
+  },
+  "ModerationNotice": {
+    "title": "Moderation action on this listing",
+    "ai_disclosure": "This decision involved automated, AI-assisted moderation.",
+    "statement_label": "Reason",
+    "rule_label": "Rule cited",
+    "evidence_label": "Evidence category",
+    "appeal_cta": "Request human review",
+    "human_review_note": "A human moderator will review your appeal."
   }
 }

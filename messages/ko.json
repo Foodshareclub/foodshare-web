@@ -915,5 +915,14 @@
     "authorities_title": "당국 및 규제 기관",
     "authorities_body": "디지털 서비스 조정관, 사법 당국 및 기타 관할 당국은 위 주소로 영어 또는 FoodShare가 제공되는 모든 언어로 전자적으로 연락할 수 있습니다. 이 페이지는 계속 업데이트됩니다.",
     "last_updated": "최종 업데이트: 2026년 12월"
+  },
+  "ModerationNotice": {
+    "title": "이 게시글에 대한 모더레이션 조치",
+    "ai_disclosure": "이 결정에는 자동화된 인공지능 보조 모더레이션이 포함되었습니다.",
+    "statement_label": "이유",
+    "rule_label": "인용된 규칙",
+    "evidence_label": "증거 카테고리",
+    "appeal_cta": "사람의 검토를 요청",
+    "human_review_note": "사람 모더레이션 담당자가 이의제기를 검토합니다."
   }
 }

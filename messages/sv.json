@@ -1013,5 +1013,14 @@
     "authorities_title": "Myndigheter och tillsynsmyndigheter",
     "authorities_body": "Digitala servicekoordinatorer, polismyndigheter och andra behöriga myndigheter kan kontakta oss elektroniskt på ovanstående adress, på engelska eller på vilket språk som helst där FoodShare finns. Den här sidan hålls uppdaterad.",
     "last_updated": "Senast uppdaterad: december 2026"
+  },
+  "ModerationNotice": {
+    "title": "Modereringsåtgärd för den här annonsen",
+    "ai_disclosure": "Detta beslut innebar automatiserad, AI-assisterad moderering.",
+    "statement_label": "Skäl",
+    "rule_label": "Citerad regel",
+    "evidence_label": "Beviskategori",
+    "appeal_cta": "Begär mänsklig granskning",
+    "human_review_note": "En mänsklig moderator granskar ditt överklagande."
   }
 }
