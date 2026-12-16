@@ -453,15 +453,23 @@ export function trackRequest(handler: string): {
       // Record SLI counters
       recordSLI(handler, durationMs, statusCode >= 400);
 
-      // Persist to metrics.api_requests (best-effort, fire-and-forget) so the
+      // Persist to metrics.api_requests (best-effort) so the
       // error-rate/p95 watchdogs measure real edge traffic. Without this the
       // table stays empty and every rate check reads a silent zero.
-      void recordApiRequest({
+      // waitUntil keeps the isolate alive until the RPC lands — a bare void
+      // promise is discarded when the response returns (t_7e384950).
+      const record = recordApiRequest({
         endpoint: meta?.endpoint ?? handler,
         method: meta?.method ?? "GET",
         statusCode,
         responseTimeMs: durationMs,
       });
+      try {
+        (globalThis as any).EdgeRuntime?.waitUntil?.(record);
+      } catch {
+        // waitUntil unavailable in this environment; the promise stays
+        // best-effort fire-and-forget.
+      }
 
       // Log request completion
       logger.info("Request completed", {
