@@ -48,6 +48,45 @@ Deno.test("request-ip: rejects non-IP values", () => {
   );
 });
 
+Deno.test("request-ip: rejects malformed IPv6 literals", () => {
+  assertEquals(getClientIp(request({ "x-real-ip": "::::" })), null);
+  assertEquals(getClientIp(request({ "x-real-ip": "1:2:3" })), null);
+  assertEquals(getClientIp(request({ "x-real-ip": "fe80::1%eth0" })), null);
+});
+
+Deno.test("request-ip: skips a malformed final forwarded hop", () => {
+  assertEquals(
+    getClientIp(request({ "x-forwarded-for": "8.8.8.8, 1:2:3" })),
+    "8.8.8.8",
+  );
+  assertEquals(
+    getClientIp(request({ "x-forwarded-for": "8.8.8.8, 1:2:3, ::::" })),
+    "8.8.8.8",
+  );
+});
+
+Deno.test("request-ip: edge headers keep their precedence order", () => {
+  assertEquals(
+    getClientIp(
+      request({
+        "true-client-ip": "203.0.113.9",
+        "x-real-ip": "198.51.100.1",
+        "x-forwarded-for": "8.8.8.8",
+      }),
+    ),
+    "203.0.113.9",
+  );
+  assertEquals(
+    getClientIp(
+      request({
+        "x-real-ip": "198.51.100.1",
+        "x-forwarded-for": "8.8.8.8",
+      }),
+    ),
+    "198.51.100.1",
+  );
+});
+
 Deno.test("request-ip: returns null when no header is present", () => {
   assertEquals(getClientIp(request({})), null);
 });

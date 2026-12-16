@@ -216,7 +216,7 @@ export function renderNewUserTelegramMessage(
   const handle = typeof rawHandle === "string" ? truncate(rawHandle, 64) : null;
   const username = handle ? `@${escapeHtml(handle)}` : null;
   const source = telegramId
-    ? `🤖 <b>Telegram Bot</b> ${username ? `(${username})` : `[ID: ${telegramId}]`}`
+    ? `🤖 <b>Telegram Bot</b> ${username ? `(${username})` : `[ID: ${escapeHtml(telegramId)}]`}`
     : `🌐 <b>Web / App</b>`;
 
   const isVerified = record.email_verified === true ||
@@ -833,7 +833,7 @@ export async function handleTriggerUserVerified(
   const handle = typeof rawHandle === "string" ? truncate(rawHandle, 64) : null;
   const username = handle ? `@${escapeHtml(handle)}` : null;
   const source = telegramId
-    ? `🤖 <b>Telegram Bot</b> ${username ? `(${username})` : `[ID: ${telegramId}]`}`
+    ? `🤖 <b>Telegram Bot</b> ${username ? `(${username})` : `[ID: ${escapeHtml(telegramId)}]`}`
     : `🌐 <b>Web / App</b>`;
 
   let message = `🎉 <b>User Email Verified!</b>\n━━━━━━━━━━━━━━━━━━━━\n\n`;

@@ -12,25 +12,12 @@
  * rather than grouping every request under a shared empty key.
  */
 
-const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
-
-// Deliberately permissive about IPv6 spelling, strict about characters and
-// requiring at least one colon. `::1`, `2001:db8::1` and IPv4-mapped forms pass;
-// hostnames, ports and bracketed forms do not.
-const IPV6 = /^[0-9a-f:]+$/i;
-
-function isValidIp(value: string): boolean {
-  if (!value) return false;
-  if (IPV4.test(value)) return true;
-  if (!value.includes(":")) return false;
-  if (!IPV6.test(value)) return false;
-  return value.split(":").length >= 3;
-}
+import { isValidIpLiteral } from "./ip.ts";
 
 function firstValid(candidates: string[]): string | null {
   for (const candidate of candidates) {
     const value = candidate.trim();
-    if (isValidIp(value)) return value;
+    if (isValidIpLiteral(value)) return value;
   }
   return null;
 }
@@ -49,7 +36,7 @@ export function getClientIp(request: Request): string | null {
 
   const hops = forwarded.split(",").map((hop) => hop.trim()).filter(Boolean);
   for (let i = hops.length - 1; i >= 0; i--) {
-    if (isValidIp(hops[i])) return hops[i];
+    if (isValidIpLiteral(hops[i])) return hops[i];
   }
   return null;
 }
