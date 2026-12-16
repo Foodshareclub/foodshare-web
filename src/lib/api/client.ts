@@ -129,13 +129,17 @@ export async function apiCall<TResponse, TBody = unknown>(
   options: APICallOptions<TBody>,
 ): Promise<ActionResult<TResponse>> {
   const { method, body, query, idempotencyKey, timeout = 30000, skipAuth = false } = options;
-  const correlationId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  // Sign requests with the W3C trace id when available: the Cloudflare
+  // edge passes x-correlation-id through untouched (it drops/rewrites
+  // traceparent and x-trace-id), and the edge adopts a 32-hex correlation
+  // id as the trace carrier (backend _shared/context.ts).
+  const traceCtx = getTraceContext() ?? createTraceContext();
+  const traceparent = toTraceparent(traceCtx);
+  const correlationId = traceCtx.w3cTraceId || `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
   // W3C trace propagation (t_63ce75a7): edge functions parse `traceparent`
   // natively (_shared/context.ts). Fall back to a per-request context when
   // none is set — tracing.ts module state is not request-scoped on the
   // server path, so we read it but never mutate the global here.
-  const traceCtx = getTraceContext() ?? createTraceContext();
-  const traceparent = toTraceparent(traceCtx);
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   let timedOut = false;
 

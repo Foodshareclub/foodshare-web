@@ -150,6 +150,9 @@ async function callNotificationApi<T>(
         Authorization: `Bearer ${session.access_token}`,
         ...(traceparent ? { traceparent } : {}),
         ...(traceCtx.w3cTraceId ? { "x-trace-id": traceCtx.w3cTraceId } : {}),
+        // The Cloudflare edge passes x-correlation-id through untouched and
+        // the edge adopts a 32-hex correlation id as the trace carrier.
+        ...(traceCtx.w3cTraceId ? { "X-Correlation-Id": traceCtx.w3cTraceId } : {}),
       },
       body: JSON.stringify(body),
     });

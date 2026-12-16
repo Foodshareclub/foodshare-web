@@ -74,6 +74,33 @@ Deno.test("createContext adopts an x-trace-id fallback carrier", () => {
   assertEquals(getContext()?.traceId, TRACE_ID);
 });
 
+Deno.test("createContext prefers a 32-hex x-correlation-id over traceparent", () => {
+  // The web clients sign requests with their trace id in x-correlation-id;
+  // it survives the Cloudflare edge even when traceparent is rewritten.
+  clearContext();
+  createContext(
+    new Request("https://api.test/x", {
+      headers: { "x-correlation-id": TRACE_ID, traceparent: WEB_TRACEPARENT },
+    }),
+    "test",
+  );
+  assertEquals(getContext()?.traceId, TRACE_ID);
+});
+
+Deno.test("createContext ignores non-hex correlation ids for trace adoption", () => {
+  clearContext();
+  createContext(
+    new Request("https://api.test/x", {
+      headers: {
+        "x-correlation-id": "m1x2abc_def123",
+        traceparent: WEB_TRACEPARENT,
+      },
+    }),
+    "test",
+  );
+  assertEquals(getContext()?.traceId, TRACE_ID);
+});
+
 Deno.test("createContext prefers an intact traceparent over x-trace-id", () => {
   const other = "99887766554433221100ffeeddccbbaa";
   clearContext();

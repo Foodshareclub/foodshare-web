@@ -161,7 +161,17 @@ export function createContext(
   const correlationId = request.headers.get("x-correlation-id") ||
     request.headers.get("x-request-id") ||
     generateRequestId();
-  const traceparent = parseTraceparent(request.headers.get("traceparent")) ??
+  // Carrier precedence: a 32-hex x-correlation-id first, then an intact
+  // W3C traceparent, then x-trace-id. The web clients sign requests with
+  // their trace id in x-correlation-id, which the Cloudflare edge passes
+  // through untouched; traceparent/x-trace-id can be dropped or rewritten
+  // in front of the origin (edge-runtime#739 mechanism, observed in
+  // v1.79.2; Cloudflare Traces may also substitute its own traceparent).
+  // A 32-hex correlation id is the web signature — other clients'
+  // correlation formats never match, and malformed carriers start a new
+  // trace rather than putting an attacker-controlled value into every log.
+  const traceparent = parseTraceIdHeader(request.headers.get("x-correlation-id")) ??
+    parseTraceparent(request.headers.get("traceparent")) ??
     parseTraceIdHeader(request.headers.get("x-trace-id"));
 
   const context: RequestContext = {
