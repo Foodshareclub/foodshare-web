@@ -1,5 +1,6 @@
 /** Z.ai is used only after licensed reference search is exhausted. */
 import { ServiceUnavailableError } from "../../_shared/errors.ts";
+import { logger } from "../../_shared/logger.ts";
 import { getSecret } from "../../_shared/vault.ts";
 import type { CoverInput } from "./listing-cover.ts";
 import { coverSearchContext } from "./listing-cover-search.ts";
@@ -50,7 +51,7 @@ export async function generateListingCover(
     );
     // Never propagate provider bodies: they may echo prompts or signed URLs.
     if (!response.ok) {
-      console.warn("Listing image provider rejected generation", { status: response.status });
+      logger.warn("Listing image provider rejected generation", { status: response.status });
       throw new Error("provider response rejected");
     }
     const document = await response.json() as { id?: unknown; data?: { url?: unknown }[] };
@@ -64,7 +65,7 @@ export async function generateListingCover(
         signal.throwIfAborted();
         const result = await send(resultUrl, { headers, signal, redirect: "error" });
         if (!result.ok) {
-          console.warn("Listing image provider rejected task status request", {
+          logger.warn("Listing image provider rejected task status request", {
             status: result.status,
           });
           throw new Error("image task result rejected");

@@ -1,4 +1,5 @@
 import { logger } from "../_shared/logger.ts";
+import { createContext } from "../_shared/context.ts";
 import { getAdminClient } from "../_shared/supabase.ts";
 import { readVaultEntries } from "../_shared/vault-loader.ts";
 import { VAULT_PRELOAD_NAMES } from "../_shared/vault-secret-names.ts";
@@ -44,6 +45,9 @@ const vaultSecrets = createVaultSecretCache({
 });
 
 Deno.serve(async (req: Request) => {
+  // Establish request context so the router's own error/warn logs carry the
+  // same trace id the dispatched function will log (web -> edge correlation).
+  createContext(req, "main");
   const headers = new Headers({
     "Content-Type": "application/json",
   });

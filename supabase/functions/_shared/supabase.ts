@@ -7,9 +7,29 @@
 
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
+import { getContextHeaders } from "./context.ts";
 import type { Database } from "./database.types.ts";
 
 let supabaseClient: SupabaseClient<Database> | null = null;
+
+/**
+ * Inject the current request's trace/correlation headers into every
+ * supabase-js HTTP call (PostgREST, GoTrue, Storage) so the DB tier sees the
+ * same W3C trace id the edge logs carry. Reads AsyncLocalStorage at call
+ * time, so one wrapper serves every concurrent request; returns headers
+ * untouched when there is no request context (cron, startup, tests).
+ */
+function withTraceHeaders(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const contextHeaders = getContextHeaders();
+  if (Object.keys(contextHeaders).length === 0) {
+    return fetch(input, init);
+  }
+  const headers = new Headers(init?.headers);
+  for (const [key, value] of Object.entries(contextHeaders)) {
+    if (!headers.has(key)) headers.set(key, value);
+  }
+  return fetch(input, { ...init, headers });
+}
 
 /**
  * The service-role client, typed against the schema.
@@ -49,6 +69,8 @@ export function getSupabaseClient(): SupabaseClient<Database> {
         headers: {
           "x-client-info": "supabase-edge-functions",
         },
+        // Per-request trace context injection (see withTraceHeaders).
+        fetch: (input, init) => withTraceHeaders(input, init),
       },
     });
   }

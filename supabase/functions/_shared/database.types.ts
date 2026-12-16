@@ -312,6 +312,7 @@ export type Database = {
         response_size_bytes: number | null;
         response_time_ms: number;
         status_code: number | null;
+        trace_id: string | null;
         };
         Insert: {
         app_platform?: string;
@@ -326,6 +327,7 @@ export type Database = {
         response_size_bytes?: number;
         response_time_ms: number;
         status_code?: number;
+        trace_id?: string;
         };
         Update: {
         app_platform?: string | null;
@@ -340,6 +342,7 @@ export type Database = {
         response_size_bytes?: number | null;
         response_time_ms?: number;
         status_code?: number | null;
+        trace_id?: string | null;
         };
         Relationships: [];
       },
@@ -12190,6 +12193,7 @@ export type Database = {
         p_error_type?: string | null;
         p_request_size?: number | null;
         p_response_size?: number | null;
+        p_trace_id?: string | null;
       };
         Returns: undefined;
       },

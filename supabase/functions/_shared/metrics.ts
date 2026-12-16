@@ -9,6 +9,7 @@
  * - Health check result recording
  */
 
+import { getContext } from "./context.ts";
 import { getSupabaseClient } from "./supabase.ts";
 import { logger } from "./logger.ts";
 
@@ -105,6 +106,11 @@ export interface ApiRequestRecord {
 export async function recordApiRequest(rec: ApiRequestRecord): Promise<void> {
   try {
     const supabase = getSupabaseClient();
+    // Land the W3C trace id of the request that produced this row so
+    // metrics.api_requests is queryable by the same trace id the edge logs
+    // carry (one trace id spans web -> edge -> DB). NULL when there is no
+    // request context (cron, background jobs).
+    const traceId = getContext()?.traceId ?? null;
     const { error } = await supabase.rpc("record_request", {
       p_endpoint: rec.endpoint,
       p_method: rec.method,
@@ -116,6 +122,7 @@ export async function recordApiRequest(rec: ApiRequestRecord): Promise<void> {
         (rec.statusCode !== null && rec.statusCode >= 400 ? `http_${rec.statusCode}` : null),
       p_request_size: null,
       p_response_size: null,
+      p_trace_id: traceId,
     });
     if (error) logger.error("Failed to record api request:", { error });
   } catch (error) {
