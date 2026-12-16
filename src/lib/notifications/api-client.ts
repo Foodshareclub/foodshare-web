@@ -18,11 +18,7 @@
  * ```
  */
 
-import {
-  createTraceContext,
-  getTraceContext,
-  toTraceparent,
-} from "@/lib/observability/tracing";
+import { createTraceContext, getTraceContext, toTraceparent } from "@/lib/observability/tracing";
 import { createClient } from "@/lib/supabase/server";
 import type { NotificationChannel, NotificationType, PriorityLevel } from "./types";
 

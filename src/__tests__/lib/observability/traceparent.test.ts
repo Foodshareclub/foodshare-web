@@ -10,12 +10,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import {
-  createTraceContext,
-  generateW3CSpanId,
-  generateW3CTraceId,
-  toTraceparent,
-} from "@/lib/observability/tracing";
+import { createTraceContext, generateW3CSpanId, generateW3CTraceId, toTraceparent } from "@/lib/observability/tracing";
 
 const TRACEPARENT_RE = /^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$/;
 
@@ -41,9 +36,7 @@ describe("W3C traceparent generation (tracing.ts)", () => {
       const ctx = createTraceContext();
       const tp = toTraceparent(ctx);
       expect(tp).toMatch(TRACEPARENT_RE);
-      expect(toTraceparent({ ...ctx, sampled: false })).toMatch(
-        /^00-[0-9a-f]{32}-[0-9a-f]{16}-00$/,
-      );
+      expect(toTraceparent({ ...ctx, sampled: false })).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-00$/);
     }
   });
 
@@ -60,9 +53,7 @@ describe("W3C traceparent generation (tracing.ts)", () => {
   });
 
   test("trace ids are unique across calls", () => {
-    const ids = new Set(
-      Array.from({ length: 100 }, () => generateW3CTraceId()),
-    );
+    const ids = new Set(Array.from({ length: 100 }, () => generateW3CTraceId()));
     expect(ids.size).toBe(100);
   });
 });

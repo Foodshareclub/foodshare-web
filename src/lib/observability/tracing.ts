@@ -155,10 +155,7 @@ export function setTraceContext(context: TraceContext | null): void {
 /**
  * Run a function with a trace context
  */
-export async function withTraceContext<T>(
-  context: TraceContext,
-  fn: () => Promise<T>,
-): Promise<T> {
+export async function withTraceContext<T>(context: TraceContext, fn: () => Promise<T>): Promise<T> {
   const previousContext = currentContext;
   currentContext = context;
 
@@ -209,9 +206,7 @@ export function getTraceHeaders(): Record<string, string> {
 /**
  * Parse trace context from headers
  */
-export function parseTraceHeaders(
-  headers: Headers | Record<string, string>,
-): TraceContext | null {
+export function parseTraceHeaders(headers: Headers | Record<string, string>): TraceContext | null {
   const get = (key: string): string | null => {
     if (headers instanceof Headers) {
       return headers.get(key);
@@ -267,10 +262,7 @@ export function configureTracing(newConfig: TracingConfig): void {
 /**
  * Start a new span
  */
-export function startSpan(
-  name: string,
-  attributes: Record<string, string | number | boolean> = {},
-): Span {
+export function startSpan(name: string, attributes: Record<string, string | number | boolean> = {}): Span {
   const ctx = currentContext || createTraceContext();
 
   const span: Span = {
@@ -302,11 +294,7 @@ export function startSpan(
 /**
  * End a span
  */
-export function endSpan(
-  span: Span,
-  status: "ok" | "error" = "ok",
-  error?: string,
-): void {
+export function endSpan(span: Span, status: "ok" | "error" = "ok", error?: string): void {
   span.endTime = performance.now();
   span.durationMs = span.endTime - span.startTime;
   span.status = status;
@@ -323,10 +311,7 @@ export function endSpan(
   // Log if enabled
   if (config.enableConsoleLogging) {
     const statusIcon = status === "ok" ? "✓" : "✗";
-    console.log(
-      `[Trace] ${statusIcon} ${span.name} (${span.durationMs.toFixed(1)}ms)`,
-      span.attributes,
-    );
+    console.log(`[Trace] ${statusIcon} ${span.name} (${span.durationMs.toFixed(1)}ms)`, span.attributes);
   }
 
   // Callback
@@ -346,10 +331,7 @@ export function endSpan(
 /**
  * Add attributes to a span
  */
-export function addSpanAttributes(
-  span: Span,
-  attributes: Record<string, string | number | boolean>,
-): void {
+export function addSpanAttributes(span: Span, attributes: Record<string, string | number | boolean>): void {
   Object.assign(span.attributes, attributes);
 }
 
@@ -368,11 +350,7 @@ export async function trace<T>(
     endSpan(span, "ok");
     return result;
   } catch (error) {
-    endSpan(
-      span,
-      "error",
-      error instanceof Error ? error.message : String(error),
-    );
+    endSpan(span, "error", error instanceof Error ? error.message : String(error));
     throw error;
   }
 }
@@ -405,19 +383,9 @@ export function clearCompletedSpans(): void {
 /**
  * Create a traced fetch function
  */
-export function createTracedFetch(
-  baseFetch: typeof fetch = fetch,
-): typeof fetch {
-  return (async (
-    input: RequestInfo | URL,
-    init?: RequestInit,
-  ): Promise<Response> => {
-    const url =
-      typeof input === "string"
-        ? input
-        : input instanceof URL
-          ? input.href
-          : input.url;
+export function createTracedFetch(baseFetch: typeof fetch = fetch): typeof fetch {
+  return (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const method = init?.method || "GET";
 
     const span = startSpan(`HTTP ${method}`, {
@@ -445,11 +413,7 @@ export function createTracedFetch(
       endSpan(span, response.ok ? "ok" : "error");
       return response;
     } catch (error) {
-      endSpan(
-        span,
-        "error",
-        error instanceof Error ? error.message : String(error),
-      );
+      endSpan(span, "error", error instanceof Error ? error.message : String(error));
       throw error;
     }
   }) as typeof fetch;
