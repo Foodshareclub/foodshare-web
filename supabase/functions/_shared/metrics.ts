@@ -111,14 +111,16 @@ export async function recordApiRequest(rec: ApiRequestRecord): Promise<void> {
     // carry (one trace id spans web -> edge -> DB). NULL when there is no
     // request context (cron, background jobs).
     const traceId = getContext()?.traceId ?? null;
+    // The production app_platform column is NOT NULL (DEFAULT 'unknown'):
+    // an explicit null bypasses the column default, fails the INSERT with
+    // SQLSTATE 23502, and drops the whole best-effort row together with
+    // its trace id (t_7e384950 review). Default on the wire instead.
+    // (Comment kept OUT of the rpc payload literal: the rpc-signatures
+    // audit splits the literal on commas and does not strip comments.)
     const { error } = await supabase.rpc("record_request", {
       p_endpoint: rec.endpoint,
       p_method: rec.method,
       p_response_time_ms: Math.max(0, Math.round(rec.responseTimeMs)),
-      // The production app_platform column is NOT NULL (DEFAULT 'unknown'):
-      // an explicit null bypasses the column default, fails the INSERT with
-      // SQLSTATE 23502, and drops the whole best-effort row together with
-      // its trace id (t_7e384950 review). Default on the wire instead.
       p_app_platform: rec.appPlatform ?? "unknown",
       p_app_version: rec.appVersion ?? null,
       p_status_code: rec.statusCode,
