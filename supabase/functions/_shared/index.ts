@@ -82,7 +82,7 @@ export {
   getCacheStats,
 } from "./geocoding.ts";
 export * from "./validation-rules.ts";
-export * from "./feature-flags.ts";
+export * from "./flags/index.ts";
 export * from "./location-privacy.ts";
 export * from "./notification-preferences.ts";
 
