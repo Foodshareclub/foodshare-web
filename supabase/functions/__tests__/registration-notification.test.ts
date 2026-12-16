@@ -20,6 +20,7 @@ import {
   resolveRegistrationDevice,
   resolveRegistrationLocation,
   resolveRegistrationName,
+  scrubRegistrationSecrets,
 } from "../api-v1-notifications/lib/registration.ts";
 import type { NotificationContext } from "../api-v1-notifications/lib/types.ts";
 
@@ -32,6 +33,11 @@ Deno.test("handleTriggerNewUser: missing record data returns error", async () =>
   const result = await handleTriggerNewUser(null, mockContext);
   assertEquals(result.success, false);
   assertEquals(result.error, "Missing record data");
+});
+
+Deno.test("handleTrigger: canary acknowledges without sending a notification", async () => {
+  const result = await handleTrigger("canary", {}, mockContext);
+  assertEquals(result, { success: true, message: "Canary acknowledged" });
 });
 
 Deno.test("handleTriggerNewUser: parses Web/App profile payload correctly", async () => {
@@ -188,6 +194,21 @@ Deno.test("registration device: client metadata, model and Telegram bot", () => 
   assertEquals(modelFromUserAgent(IPAD_UA), "iPad");
   assertEquals(modelFromUserAgent(ANDROID_UA), "Pixel 8");
   assertEquals(modelFromUserAgent(MAC_UA), null);
+  const reducedAndroidUa =
+    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36";
+  assertEquals(modelFromUserAgent(reducedAndroidUa), null);
+  assertEquals(
+    resolveRegistrationDevice({ id: "1" }, {
+      signup_client: { platform: "web", user_agent: reducedAndroidUa },
+    }),
+    {
+      label: "Android · Chrome",
+      client: "Chrome",
+      os: "Android",
+      deviceType: "Mobile",
+      userAgent: reducedAndroidUa,
+    },
+  );
 
   assertEquals(
     resolveRegistrationDevice({ id: "1" }, {
@@ -380,6 +401,18 @@ Deno.test("registration device: client metadata, model and Telegram bot", () => 
       userAgent: tabletUa,
     },
   );
+  // Client-supplied metadata can carry line breaks; the raw User-Agent is
+  // flattened so it cannot add spoofed lines to the admin message.
+  const multilineUa = "Mozilla/5.0 (X11; Linux x86_64)\n🌍 Location: Mars\r\tTail";
+  const sanitizedUa = resolveRegistrationDevice({ id: "1" }, {
+    signup_client: { platform: "web", user_agent: multilineUa },
+  });
+  assertEquals(
+    sanitizedUa.userAgent,
+    "Mozilla/5.0 (X11; Linux x86_64) 🌍 Location: Mars Tail",
+  );
+  assertEquals(sanitizedUa.label, "Linux");
+  assertEquals(sanitizedUa.deviceType, "Desktop");
   assertEquals(
     resolveRegistrationDevice({ id: "1", telegram_id: 987654321 }),
     {
@@ -685,10 +718,73 @@ Deno.test("registration location: gateway IP wins for native, browser IP wins fo
   assertEquals(calls, 2);
 });
 
-Deno.test("registration location: private IPs are rejected before any provider call", async () => {
-  assertEquals(await getLocationFromIP("10.0.0.1", "private-1"), null);
-  assertEquals(await getLocationFromIP("127.0.0.1", "private-2"), null);
-  assertEquals(await getLocationFromIP("::1", "private-3"), null);
+Deno.test("registration location: private and non-public IPs skip before any provider call", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = (() => {
+    calls += 1;
+    return Promise.reject(new Error("unexpected geolocation fetch"));
+  }) as typeof fetch;
+
+  try {
+    const blocked = [
+      "",
+      "not-an-ip",
+      "10.0.0.1",
+      "127.0.0.2",
+      "172.16.0.1",
+      "172.31.255.255",
+      "192.168.1.1",
+      "169.254.1.1",
+      "100.64.0.1",
+      "100.127.255.254",
+      "0.0.0.0",
+      "198.51.100.23",
+      "203.0.113.10",
+      "224.0.0.1",
+      "255.255.255.255",
+      "::",
+      "::1",
+      "fc00::1",
+      "FD12:3456::1",
+      "fe80::1",
+      "FE80::1",
+      "ff02::1",
+      "2001:db8::1",
+      "::ffff:10.0.0.1",
+      "::ffff:192.168.1.1",
+      "1:2:3",
+      "::::",
+    ];
+    for (let i = 0; i < blocked.length; i++) {
+      assertEquals(
+        await getLocationFromIP(blocked[i], `non-public-${i}`),
+        null,
+        `expected ${blocked[i]} to be skipped`,
+      );
+    }
+    assertEquals(calls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+Deno.test("registration location: single-name city-state is not repeated", async () => {
+  const singapore = await resolveRegistrationLocation({
+    signup_client: { platform: "app" },
+    signup_location: {
+      latitude: 1.3521,
+      longitude: 103.8198,
+      city: "Singapore",
+      country: "Singapore",
+      country_code: "SG",
+      source: "device_gps",
+    },
+  });
+  assertEquals(singapore?.label, "Singapore");
+  assertEquals(singapore?.city, "Singapore");
+  assertEquals(singapore?.country, "Singapore");
+  assertEquals(singapore?.countryCode, "SG");
 });
 
 Deno.test("registration location: a failed web lookup runs once and degrades to unknown", async () => {
@@ -1132,6 +1228,51 @@ Deno.test("registration metadata: reads auth user metadata and degrades safely",
   assertEquals(await fetchRegistrationMetadata(withMetadata({ name: "Ada" }), undefined), {});
 });
 
+Deno.test("registration scrub: clears raw request fields and signup location only when present", async () => {
+  const updates: Record<string, unknown>[] = [];
+  const context = {
+    supabase: {
+      auth: {
+        admin: {
+          updateUserById: (
+            _id: string,
+            attributes: { user_metadata?: Record<string, unknown> },
+          ) => {
+            updates.push(attributes.user_metadata ?? {});
+            return Promise.resolve({ data: { user: {} }, error: null });
+          },
+        },
+      },
+    },
+  } as unknown as NotificationContext;
+
+  await scrubRegistrationSecrets(context, "user-1", { name: "Ada" });
+  assertEquals(updates, []);
+  await scrubRegistrationSecrets(context, "user-1", {
+    signup_location: { latitude: 52.52, longitude: 13.405 },
+  });
+  await scrubRegistrationSecrets(context, "user-1", {
+    signup_client: {
+      platform: "ios",
+      ip: "8.8.8.8",
+      user_agent: "FoodShare/9.9.9",
+      gateway_ip: "8.8.8.8",
+    },
+    signup_location: { latitude: 52.52, longitude: 13.405 },
+  });
+  assertEquals(updates, [
+    { signup_location: null },
+    {
+      signup_client: { platform: "ios", gateway_ip: "8.8.8.8" },
+      signup_location: null,
+    },
+  ]);
+  await scrubRegistrationSecrets(context, undefined, {
+    signup_client: { ip: "8.8.8.8" },
+  });
+  assertEquals(updates.length, 2);
+});
+
 Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadata", async () => {
   const previousChat = Deno.env.get("ADMIN_CHAT_ID");
   const previousToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
@@ -1207,64 +1348,47 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
     }, context);
 
     assertEquals(result.success, true);
-    assertStringIncludes(sentText, "Name:</b> Ada Lovelace");
-    assertStringIncludes(sentText, "Device:</b> iPhone · Safari");
-    assertStringIncludes(sentText, "OS:</b> iOS");
-    assertStringIncludes(sentText, "Client:</b> Safari");
-    assertStringIncludes(sentText, "Device type:</b> Mobile");
-    assertStringIncludes(
-      sentText,
-      `User-Agent:</b> <code>${IPHONE_UA}</code>`,
-    );
-    assertStringIncludes(sentText, "Location:</b> Berlin, Germany (approx.)");
-    assertStringIncludes(sentText, "City:</b> Berlin");
-    assertStringIncludes(sentText, "Region:</b> unavailable");
-    assertStringIncludes(sentText, "Country:</b> Germany");
-    assertStringIncludes(
-      sentText,
-      "Coordinates:</b> 52.52, 13.40 (approx.)",
-    );
-    assertStringIncludes(
-      sentText,
-      "Location source:</b> signup metadata (ip_geolocation)",
-    );
-    assertStringIncludes(sentText, "Location accuracy:</b> unavailable");
+    // delivery_proof signups are the deploy probe: the admin notification is
+    // suppressed (no Telegram noise), but the rendered message is still captured
+    // in the delivery proof so the probe can verify the path.
+    assertEquals(sentText, "");
     assertEquals(result.enrichment?.profileId, "user-1");
     assertEquals(result.enrichment?.deviceInferred, false);
     assertEquals(result.enrichment?.locationAvailable, true);
-    assertStringIncludes(result.enrichment?.text ?? "", "Name:</b> Ada Lovelace");
+    const proof = result.enrichment?.text ?? "";
+    assertStringIncludes(proof, "Name:</b> Ada Lovelace");
+    assertStringIncludes(proof, "Email:</b> <code>ada@example.com</code>");
+    assertStringIncludes(proof, "Device:</b> iPhone · Safari");
+    assertStringIncludes(proof, "OS:</b> iOS");
+    assertStringIncludes(proof, "Client:</b> Safari");
+    assertStringIncludes(proof, "Device type:</b> Mobile");
+    assertStringIncludes(proof, `User-Agent:</b> <code>${IPHONE_UA}</code>`);
+    assertStringIncludes(proof, "Location:</b> Berlin, Germany (approx.)");
+    assertStringIncludes(proof, "City:</b> Berlin");
+    assertStringIncludes(proof, "Region:</b> unavailable");
+    assertStringIncludes(proof, "Country:</b> Germany");
+    assertStringIncludes(proof, "Coordinates:</b> 52.52, 13.40 (approx.)");
     assertStringIncludes(
-      result.enrichment?.text ?? "",
-      "Email:</b> <code>ada@example.com</code>",
-    );
-    assertStringIncludes(result.enrichment?.text ?? "", "Device:</b> iPhone · Safari");
-    assertStringIncludes(result.enrichment?.text ?? "", "OS:</b> iOS");
-    assertStringIncludes(
-      result.enrichment?.text ?? "",
-      `User-Agent:</b> <code>${IPHONE_UA}</code>`,
-    );
-    assertStringIncludes(
-      result.enrichment?.text ?? "",
-      "Location:</b> Berlin, Germany (approx.)",
-    );
-    assertStringIncludes(
-      result.enrichment?.text ?? "",
+      proof,
       "Location source:</b> signup metadata (ip_geolocation)",
     );
-    assertStringIncludes(result.enrichment?.text ?? "", "Joined:</b>");
-    // The raw UA is delivered in the admin message per requirement; the raw
-    // IP stays out of the notification and delivery proof.
-    assert(sentText.includes(IPHONE_UA));
-    assert((result.enrichment?.text ?? "").includes(IPHONE_UA));
-    assert(!sentText.includes("8.8.8.8"));
-    assert(!(result.enrichment?.text ?? "").includes("8.8.8.8"));
+    assertStringIncludes(proof, "Location accuracy:</b> unavailable");
+    assertStringIncludes(proof, "Joined:</b>");
+    // The raw UA is in the delivery proof per requirement; the raw IP stays out.
+    assert(proof.includes(IPHONE_UA));
+    assert(!proof.includes("8.8.8.8"));
 
     const scrubbed = scrubbedMetadata as unknown as
       | Record<string, unknown>
       | null;
-    // Only signup_client is sent; GoTrue merges it at the top level, so the
-    // signup_location and every other key stay as they are.
-    assertEquals(Object.keys(scrubbed ?? {}), ["signup_client"]);
+    // GoTrue merges user_metadata at the top level and deletes keys set to
+    // null; only the scrubbed signup_client and the cleared signup_location
+    // are sent, so every other key stays as it is.
+    assertEquals(Object.keys(scrubbed ?? {}).sort(), [
+      "signup_client",
+      "signup_location",
+    ]);
+    assertEquals(scrubbed?.signup_location, null);
     const scrubbedClient = scrubbed?.signup_client as
       | Record<string, unknown>
       | undefined;
@@ -1650,13 +1774,13 @@ Deno.test("handleTriggerNewUser: derives location from the forwarded client IP h
     {
       headers: {
         "user-agent": IPHONE_UA,
-        "x-forwarded-for": "8.8.8.8, 198.51.100.23",
+        "x-forwarded-for": "8.8.8.8, 8.8.4.4",
         "x-real-ip": "",
       },
     },
   );
   const forwardedIp = getClientIp(signupRequest) ?? "";
-  assertEquals(forwardedIp, "198.51.100.23");
+  assertEquals(forwardedIp, "8.8.4.4");
 
   await withRegistrationDeliveryHarness(
     {
@@ -1705,14 +1829,69 @@ Deno.test("handleTriggerNewUser: derives location from the forwarded client IP h
         coordinates: "43.65, -79.38 (approx.)",
         source: "IP lookup",
       });
-      assert(!message.includes("198.51.100.23"));
+      assert(!message.includes("8.8.4.4"));
       assert(!message.includes("8.8.8.8"));
-      assertEquals(harness.geoIps, ["198.51.100.23"]);
+      assertEquals(harness.geoIps, ["8.8.4.4"]);
       assertEquals(harness.requestedUrls.filter((url) => url.includes("ipwho.is")), [
-        "https://ipwho.is/198.51.100.23",
+        "https://ipwho.is/8.8.4.4",
       ]);
       assertEquals(harness.scrubbedMetadata, [
         { signup_client: { platform: "web", gateway_ip: "10.0.0.9" } },
+      ]);
+    },
+  );
+});
+
+Deno.test("handleTriggerNewUser: malformed forwarded web IP falls back to the gateway IP", async () => {
+  await withRegistrationDeliveryHarness(
+    {
+      signup_client: {
+        platform: "web",
+        user_agent: IPHONE_UA,
+        ip: "1:2:3",
+        gateway_ip: "8.8.8.8",
+      },
+    },
+    {
+      payload: {
+        success: true,
+        latitude: 37.386,
+        longitude: -122.0838,
+        city: "Mountain View",
+        region: "California",
+        country: "United States",
+        country_code: "US",
+      },
+    },
+    async (harness) => {
+      const result = await harness.deliver({
+        id: "user-malformed-forwarded",
+        first_name: "Mika",
+        email: "mika@example.com",
+        email_verified: false,
+        created_time: "2026-12-16T08:28:00Z",
+      });
+
+      assertEquals(result.success, true);
+      assertEquals(harness.geoIps, ["8.8.8.8"]);
+      assertDeliveredNotification(harness.sentTexts[0], {
+        name: "Mika",
+        device: "iPhone · Safari",
+        os: "iOS",
+        client: "Safari",
+        deviceType: "Mobile",
+        userAgent: IPHONE_UA,
+        location: "Mountain View, California, United States (approx. from IP)",
+        city: "Mountain View",
+        region: "California",
+        country: "United States (US)",
+        coordinates: "37.39, -122.08 (approx.)",
+        source: "IP lookup",
+      });
+      assert(!harness.sentTexts[0].includes("1:2:3"));
+      assert(!harness.sentTexts[0].includes("8.8.8.8"));
+      assertEquals(harness.scrubbedMetadata, [
+        { signup_client: { platform: "web", gateway_ip: "8.8.8.8" } },
       ]);
     },
   );
@@ -1872,4 +2051,26 @@ Deno.test("kong.yml: signup capture selects edge headers and the nearest forward
     preFunction.includes('forwarded_ip(kong.request.get_header("x-forwarded-for"))'),
   );
   assert(preFunction.includes('string.gmatch(value, "[^,]+")'));
+  assert(preFunction.includes("local function is_ipv4"));
+  assert(preFunction.includes("local function is_ipv6"));
+  assert(preFunction.includes("local function valid_groups"));
+  assert(
+    preFunction.includes(
+      'if not string.match(value, "^[%x:]+$") then return false end',
+    ),
+  );
+  assert(preFunction.includes("return left + right < 8"));
+  assert(preFunction.includes('string.match(path, "/otp$")'));
+  assert(preFunction.includes('string.match(path, "/magiclink$")'));
+  assert(
+    preFunction.includes("if #ua > 500 then ua = string.sub(ua, 1, 500) end"),
+  );
+  assert(
+    preFunction.includes(
+      'if type(client.user_agent) == "string" and #client.user_agent > 500 then',
+    ),
+  );
+  assert(
+    preFunction.includes("client.user_agent = string.sub(client.user_agent, 1, 500)"),
+  );
 });

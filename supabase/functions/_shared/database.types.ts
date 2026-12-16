@@ -361,6 +361,27 @@ export type Database = {
         };
         Relationships: [];
       },
+      community_health_weekly: {
+        Row: {
+        generated_at: string;
+        metrics: Json;
+        period_end: string;
+        period_start: string;
+        };
+        Insert: {
+        generated_at?: string;
+        metrics: Json;
+        period_end: string;
+        period_start: string;
+        };
+        Update: {
+        generated_at?: string;
+        metrics?: Json;
+        period_end?: string;
+        period_start?: string;
+        };
+        Relationships: [];
+      },
       health_checks: {
         Row: {
         created_at: string;
@@ -6387,6 +6408,7 @@ export type Database = {
         body: string | null;
         consolidation_key: string | null;
         created_at: string;
+        dispatched_at: string | null;
         error_message: string | null;
         id: string;
         notification_type: string;
@@ -6396,12 +6418,14 @@ export type Database = {
         scheduled_for: string;
         status: string;
         title: string;
+        updated_at: string;
         user_id: string;
         };
         Insert: {
         body?: string;
         consolidation_key?: string;
         created_at?: string;
+        dispatched_at?: string;
         error_message?: string;
         id?: string;
         notification_type: string;
@@ -6411,12 +6435,14 @@ export type Database = {
         scheduled_for?: string;
         status?: string;
         title: string;
+        updated_at?: string;
         user_id: string;
         };
         Update: {
         body?: string | null;
         consolidation_key?: string | null;
         created_at?: string;
+        dispatched_at?: string | null;
         error_message?: string | null;
         id?: string;
         notification_type?: string;
@@ -6426,6 +6452,7 @@ export type Database = {
         scheduled_for?: string;
         status?: string;
         title?: string;
+        updated_at?: string;
         user_id?: string;
         };
         Relationships: [];
@@ -9971,6 +9998,10 @@ export type Database = {
         p_announcement_id: string | null;
       };
         Returns: boolean;
+      },
+      dispatch_deferred_notifications: {
+        Args: Record<never, never>;
+        Returns: number;
       },
       dispatch_notification_trigger: {
         Args: {

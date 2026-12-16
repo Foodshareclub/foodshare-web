@@ -80,6 +80,28 @@ Deno.test("signup geolocation uses HTTPS and reads the ipwho.is shape", async ()
   }
 });
 
+Deno.test("signup geolocation looks up a public IPv6 literal", async () => {
+  resetCircuit();
+  const seen: string[] = [];
+  const restore = stubFetch({
+    success: true,
+    latitude: 37.386,
+    longitude: -122.0838,
+    city: "Mountain View",
+    country: "United States",
+    country_code: "US",
+  }, seen);
+
+  try {
+    const location = await getLocationFromIP("2001:4860:4860::8888", "ipv6");
+    assert(location);
+    assertEquals(seen.length, 1);
+    assert(seen[0].startsWith("https://ipwho.is/2001:4860:4860::8888"));
+  } finally {
+    restore();
+  }
+});
+
 Deno.test("signup geolocation accepts zero as a coordinate", async () => {
   resetCircuit();
   const seen: string[] = [];

@@ -45,13 +45,16 @@ request. It derives the client IP from `cf-connecting-ip`, `true-client-ip`
 or `x-real-ip` first, then uses the nearest valid `x-forwarded-for` hop; the
 first forwarded entry is caller-controlled and is ignored when a later valid
 hop exists. The shared edge IP helper and the Kong signup pre-function apply
-the same precedence. Native app signups send a device model, platform and app
-version but no IP or User-Agent. The Kong `pre-function` plugin on
-`/auth/v1/signup` fills
-only the missing `user_agent` and `ip` from the request, always stamps the
-verified connection IP as `gateway_ip`, and marks a captured device
-`"source": "gateway"`. The notifier labels that device as inferred from the
-signup request. Native metadata overrides a library User-Agent such as
+the same precedence. Native app signups send a device model, platform and app version but no IP or User-Agent. The Kong `pre-function` plugin on the
+`/auth/v1/signup`, `/auth/v1/otp` and `/auth/v1/magiclink` routes fills
+only the missing `user_agent` and `ip` from the request (both the request
+header and a client-supplied metadata User-Agent are capped at 500
+characters), always stamps the verified connection IP as
+`gateway_ip`, and marks a captured device `"source": "gateway"`. The notifier
+labels that device as inferred from the signup request. Email OTP and magic
+link signups therefore get the browser device and IP location too, because
+GoTrue creates the user from the `data` object that this hook fills on
+`/otp` and `/magiclink`. Native metadata overrides a library User-Agent such as
 `okhttp/4.12.0` or CFNetwork: the client stays `FoodShare <version>` and the
 device type comes from the explicit platform/model instead of `Bot`.
 Telegram bot signups are left alone and keep the explicit bot marker (device
@@ -65,15 +68,20 @@ stored metadata is a fallback for web signups behind the browser-IP lookup,
 and the only stored option for native signups without device coordinates.
 When no stored location is usable, the captured IP is looked up: native
 signups prefer Kong's `gateway_ip` over a client-supplied `ip`; web signups
-use the browser IP, or `gateway_ip` only when the browser IP is missing. The
-lookup tries
+use the browser IP, or `gateway_ip` when the browser IP is missing, malformed,
+or not public. The lookup tries
 `ipwho.is` first and the HTTPS `ipapi.co` provider second (override with
 `SIGNUP_GEOLOCATION_BASE_URL` and `SIGNUP_GEOLOCATION_FALLBACK_URL`; a
 fallback URL may contain `{ip}`). Each attempt is bounded at 1.2 seconds and
 the whole lookup at 2.5 seconds, so a slow provider cannot hold the
-notification open. Every missing device or location field is rendered with an
-explicit `unavailable` marker (or `Unknown` for an unknown device type); no
-field is silently omitted.
+notification open. Malformed addresses and common non-public ranges (private,
+loopback, link-local, carrier-grade NAT, multicast, documentation and other
+special-use IPv4/IPv6 ranges including Teredo, benchmarking and AS112/AMT
+blocks) are rejected locally without a provider request and fall back to
+stored approximate metadata or `unavailable`. Every missing
+device or location field is rendered with an explicit `unavailable` marker (or
+`Unknown` for an unknown device type); no field is silently omitted. A
+city-state whose city and country share one name is shown once.
 
 ```json
 {
@@ -96,7 +104,8 @@ field is silently omitted.
 ```
 
 The admin message includes the raw User-Agent string from the signup request
-(HTML-escaped, capped at 500 characters) and never renders the raw IP. IP and
+(HTML-escaped, capped at 500 characters, with control characters flattened to
+spaces so metadata cannot add spoofed lines) and never renders the raw IP. IP and
 approximate locations are labelled approximate with coordinates rounded to two
 decimals (~1 km); device/GPS locations are labelled `device location` with
 four-decimal coordinates (~11 m) and their accuracy (`±N m` when reported).
@@ -108,23 +117,28 @@ When no location was captured the message says
 It never guesses.
 
 After the notification is built and sent, the handler replaces `signup_client`
-with a copy without `ip` and `user_agent` (top-level merge, best effort, 2 s
-deadline). Device label, app version, `platform`, `source`, Kong's
-`gateway_ip` (kept for the signup velocity trigger) and the resolved
-`signup_location` remain. If email auto-confirm issues a session at signup,
-that first session can carry the raw values until the scrub completes; with
-confirmation required no session exists yet. No new tables or columns are
-introduced.
+with a copy without `ip` and `user_agent` and clears `signup_location`
+(top-level merge, best effort, 2 s deadline; GoTrue deletes a metadata key
+set to `null`). Device label, app version, `platform`, `source` and Kong's
+`gateway_ip` (kept for the signup velocity trigger and probe cleanup) remain.
+If email auto-confirm issues a session at signup, that first session can carry
+the raw values or location until the scrub completes; with confirmation
+required no session exists yet. No new tables or columns are introduced.
 
 Signup paths that do not capture `signup_client` (Telegram bot signups, or
-OAuth, magic-link and Apple flows that bypass the signup action) still render
-the explicit device and location markers (`Unknown device (not reported)`,
-`Bot`, or `unavailable`) rather than omitting fields.
+direct OAuth provider flows that bypass the signup action and the `/otp` and
+`/magiclink` routes) still render the explicit device and location markers
+(`Unknown device (not reported)`, `Bot`, or `unavailable`) rather than
+omitting fields.
 
 The new-user trigger response records the `profileId`, resolved `device`,
 `deviceInferred`, `location` and `locationAvailable`. The deploy proof reads
 that stored answer from `net._http_response`, so it can show which signup the
-message belonged to and what device/location the message carried.
+message belonged to and what device/location the message carried. The native
+smoke probe sends device GPS metadata, so the deploy also proves the close
+location fields, their four-decimal coordinates and accuracy, and the scrub
+that removes `signup_location` afterwards. A passwordless `/auth/v1/otp` probe
+proves the magic-link gateway capture and notification end to end.
 
 A signup can ask for the rendered message in that response with
 `delivery_proof: true` in its metadata. The deploy probe does this, so its

@@ -41,8 +41,9 @@
  * browser or client, OS and device type, renders the raw agent and the
  * structured location (city, region, country, coordinates, source, accuracy)
  * in the admin message, and removes the raw agent and `ip` from
- * `signup_client` in auth metadata after sending (Kong's `gateway_ip` stays
- * for the signup velocity trigger). The raw IP is never rendered. Native
+ * `signup_client` and clears `signup_location` in auth metadata after
+ * sending (Kong's `gateway_ip` stays for the signup velocity trigger and the
+ * deploy probe cleanup). The raw IP is never rendered. Native
  * platform and app-version metadata keep the FoodShare client label and
  * device type even when the User-Agent is a library token such as OkHttp.
  *
@@ -57,6 +58,7 @@
 
 import type { NewUserWebhookRecord, NotificationContext } from "./types.ts";
 import { getLocationFromIP } from "../../api-v1-geocoding/lib/geocoding.ts";
+import { isPublicIp, isValidIpLiteral } from "../../_shared/ip.ts";
 
 export type RegistrationMetadata = Record<string, unknown>;
 
@@ -146,11 +148,35 @@ function stringValue(value: unknown): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-/** Trim only the ends: the notification shows the raw User-Agent string. */
+function flattenControlCharacters(value: string): string {
+  let result = "";
+  let pendingSpace = false;
+  for (const char of value) {
+    const code = char.codePointAt(0) ?? 0;
+    if (
+      code <= 0x1f || code === 0x7f || code === 0x2028 || code === 0x2029
+    ) {
+      pendingSpace = true;
+      continue;
+    }
+    if (pendingSpace) {
+      result += " ";
+      pendingSpace = false;
+    }
+    result += char;
+  }
+  return result.trim();
+}
+
+/**
+ * Keep the raw User-Agent readable but flatten line breaks and other control
+ * characters. A client can set this metadata directly, so an embedded newline
+ * could otherwise spoof extra lines in the admin message.
+ */
 function rawStringValue(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
+  const cleaned = flattenControlCharacters(value);
+  return cleaned.length > 0 ? cleaned : null;
 }
 
 function numberValue(value: unknown): number | null {
@@ -283,7 +309,9 @@ export function modelFromUserAgent(userAgent: string): string | null {
   if (/iPod/i.test(ua)) return "iPod";
   const android = /Android[^;)]*;\s*([^;)]+?)(?:\s+Build[^;)]*)?[;)]/i.exec(ua);
   const model = android?.[1]?.trim().replace(/\s+Build\/?.*$/i, "").trim();
-  if (!model || /^wv$/i.test(model)) return null;
+  // "wv" means an Android WebView and "K" is Chrome's reduced UA model
+  // placeholder; neither names a real device model.
+  if (!model || /^(?:wv|k)$/i.test(model)) return null;
   return model.slice(0, 40);
 }
 
@@ -479,8 +507,13 @@ function extractSignupIp(metadata: RegistrationMetadata): string | null {
   // Native clients never send an IP of their own; the gateway stamps the
   // connection IP and wins over a client-supplied one. Web signups call auth
   // from the Next server, so the browser IP forwarded by that action is the
-  // close-match signal and gateway_ip is only a fallback.
-  return platform === "web" ? (direct ?? gateway) : (gateway ?? direct);
+  // close-match signal and gateway_ip is only a fallback. Prefer the first
+  // public literal in that order so a malformed forwarded hop cannot hide a
+  // valid gateway IP and drop the location.
+  const ordered = platform === "web" ? [direct, gateway] : [gateway, direct];
+  const firstPublic = ordered.find((candidate) => candidate !== null && isPublicIp(candidate));
+  if (firstPublic) return firstPublic;
+  return ordered.find((candidate) => candidate !== null && isValidIpLiteral(candidate)) ?? null;
 }
 
 const MAX_REGION_PART = 60;
@@ -500,8 +533,9 @@ function formatRegion(
   const parts: string[] = [];
   if (safeCity) parts.push(safeCity);
   if (safeRegion && safeRegion !== safeCity) parts.push(safeRegion);
-  if (safeCountry && safeCountry !== safeRegion) parts.push(safeCountry);
-  else if (!safeCountry && safeCode) parts.push(safeCode.toUpperCase());
+  if (safeCountry && safeCountry !== safeCity && safeCountry !== safeRegion) {
+    parts.push(safeCountry);
+  } else if (!safeCountry && safeCode) parts.push(safeCode.toUpperCase());
   return parts.length > 0 ? parts.join(", ").slice(0, MAX_REGION_LABEL) : null;
 }
 
@@ -734,11 +768,12 @@ export async function fetchRegistrationMetadata(
 }
 
 /**
- * Removes the raw request `ip` and user agent from `signup_client` in auth
- * metadata after the admin message has been sent. The message carries the raw
- * User-Agent by requirement (the raw IP is never rendered); auth metadata is
- * carried in the user's access token on every request, so keeping the raw
- * request fields there would outlive their purpose. Kong's separately
+ * Removes the raw request `ip` and user agent from `signup_client` and clears
+ * `signup_location` in auth metadata after the admin message has been sent.
+ * The message carries the raw User-Agent and resolved location by requirement
+ * (the raw IP is never rendered); auth metadata is carried in the user's
+ * access token on every request, so keeping the raw request fields or precise
+ * signup coordinates there would outlive their purpose. Kong's separately
  * stamped `gateway_ip` stays because the auth.users signup velocity trigger
  * and the deploy probe's cleanup read it. Best effort: a failed scrub must
  * not affect the delivered notification.
@@ -750,7 +785,12 @@ export async function scrubRegistrationSecrets(
 ): Promise<void> {
   if (!userId) return;
   const client = objectValue(metadata.signup_client);
-  if (!stringValue(client.ip) && !stringValue(client.user_agent)) return;
+  const hasRawRequestData = "ip" in client || "user_agent" in client;
+  const hasSignupLocation = Object.prototype.hasOwnProperty.call(
+    metadata,
+    "signup_location",
+  );
+  if (!hasRawRequestData && !hasSignupLocation) return;
 
   const admin = context.supabase?.auth?.admin;
   if (!admin?.updateUserById) return;
@@ -758,16 +798,17 @@ export async function scrubRegistrationSecrets(
   const scrubbedClient = { ...client };
   delete scrubbedClient.ip;
   delete scrubbedClient.user_agent;
+  const updates: Record<string, unknown> = {};
+  if (hasRawRequestData) updates.signup_client = scrubbedClient;
+  // GoTrue merges user_metadata at the top level and deletes a key when its
+  // value is null, so sending only these keys leaves every other metadata key
+  // (name, date_of_birth, ...) untouched. Re-sending the whole fetched
+  // snapshot could clobber a concurrent update.
+  if (hasSignupLocation) updates.signup_location = null;
 
   try {
-    // GoTrue merges user_metadata at the top level, so sending only the
-    // scrubbed signup_client replaces that object and leaves every other
-    // metadata key (name, signup_location, ...) untouched. Re-sending the
-    // whole fetched snapshot could clobber a concurrent update.
     await withTimeout(
-      admin.updateUserById(userId, {
-        user_metadata: { signup_client: scrubbedClient },
-      }),
+      admin.updateUserById(userId, { user_metadata: updates }),
       ADMIN_CALL_TIMEOUT_MS,
     );
   } catch {

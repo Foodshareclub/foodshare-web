@@ -41,6 +41,7 @@ export function rebuildHandlerRequest(
 
 /** Safe for anonymous clients: read cached translations and translate text. */
 export const PUBLIC_POST_ROUTES: ReadonlySet<string> = new Set([
+  "translate",
   "translate-content",
   "get-translations",
 ]);
