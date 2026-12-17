@@ -924,5 +924,10 @@
     "evidence_label": "Kanıt kategorisi",
     "appeal_cta": "İnsan incelemesi talep et",
     "human_review_note": "Bir insan moderatör itirazınızı inceleyecektir."
-  }
+  },
+  "food_safety": "Gıda güvenliği",
+  "prepared_at": "Hazırlanma tarihi",
+  "use_by": "Tüketim son tarihi",
+  "storage_instructions": "Saklama talimatları",
+  "use_by_date": "Tüketim son tarihi {date}"
 }

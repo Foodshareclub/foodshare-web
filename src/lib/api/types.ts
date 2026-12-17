@@ -107,6 +107,10 @@ export interface CreateProductRequest {
   condition?: string;
   categoryId?: number;
   expiresAt?: string;
+  /** Food-safety fields (t_ca445aa1): ISO dates YYYY-MM-DD, date-only. */
+  preparedAt?: string;
+  useBy?: string;
+  storageInstructions?: string;
 }
 
 /**
@@ -123,6 +127,9 @@ export interface UpdateProductRequest {
   categoryId?: number;
   expiresAt?: string;
   isActive?: boolean;
+  preparedAt?: string;
+  useBy?: string;
+  storageInstructions?: string;
   version: number; // Required for optimistic locking
 }
 
@@ -142,6 +149,11 @@ export interface ProductResponse {
   category_id: number | null;
   is_active: boolean;
   expires_at: string | null;
+  /** Food-safety fields (t_ca445aa1). Optional: absent until the backend
+   *  migration + edge deploy lands; readers must treat undefined as null. */
+  prepared_at?: string | null;
+  use_by?: string | null;
+  storage_instructions?: string | null;
   created_at: string;
   updated_at: string | null;
   version: number;

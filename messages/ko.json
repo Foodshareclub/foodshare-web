@@ -924,5 +924,10 @@
     "evidence_label": "증거 카테고리",
     "appeal_cta": "사람의 검토를 요청",
     "human_review_note": "사람 모더레이션 담당자가 이의제기를 검토합니다."
-  }
+  },
+  "food_safety": "식품 안전",
+  "prepared_at": "조리일",
+  "use_by": "소비 기한",
+  "storage_instructions": "보관 방법",
+  "use_by_date": "소비 기한 {date}"
 }

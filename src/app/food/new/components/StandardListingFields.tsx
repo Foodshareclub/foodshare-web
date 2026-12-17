@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { LISTING } from "@/constants/validation";
 import { ImagePlus, Loader2, Sparkles, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { MAX_IMAGES, type NewListingFormData } from "./types";
+import { isFoodSafetyType, MAX_IMAGES, type NewListingFormData } from "./types";
 
 interface StandardListingFieldsProps {
   formData: NewListingFormData;
@@ -228,6 +228,53 @@ export function StandardListingFields({
         />
         <p className="text-sm text-muted-foreground mt-1">{t("your_exact_address_wont_be_shared_publicly")}</p>
       </div>
+
+      {/* Food safety (t_ca445aa1) — food-related listing types only */}
+      {isFoodSafetyType(formData.post_type) && (
+        <div className="mb-6 space-y-4 rounded-2xl border border-border/80 bg-muted/20 p-4">
+          <p className="text-base font-semibold text-foreground">{t("food_safety")}</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="prepared_at" className="mb-2 block text-sm font-medium text-foreground">
+                {t("prepared_at")}
+              </Label>
+              <Input
+                id="prepared_at"
+                type="date"
+                value={formData.prepared_at}
+                max={formData.use_by || undefined}
+                onChange={(e) => onInputChange("prepared_at", e.target.value)}
+                className="w-full h-12 rounded-xl border-border/80 bg-background/60 hover:border-foreground/30 focus:border-brand focus:ring-2 focus:ring-brand/20 text-sm"
+              />
+            </div>
+            <div>
+              <Label htmlFor="use_by" className="mb-2 block text-sm font-medium text-foreground">
+                {t("use_by")}
+              </Label>
+              <Input
+                id="use_by"
+                type="date"
+                value={formData.use_by}
+                min={formData.prepared_at || undefined}
+                onChange={(e) => onInputChange("use_by", e.target.value)}
+                className="w-full h-12 rounded-xl border-border/80 bg-background/60 hover:border-foreground/30 focus:border-brand focus:ring-2 focus:ring-brand/20 text-sm"
+              />
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="storage_instructions" className="mb-2 block text-sm font-medium text-foreground">
+              {t("storage_instructions")}
+            </Label>
+            <Textarea
+              id="storage_instructions"
+              value={formData.storage_instructions}
+              onChange={(e) => onInputChange("storage_instructions", e.target.value)}
+              className="w-full min-h-[80px] rounded-xl border-border/80 bg-background/60 hover:border-foreground/30 focus:border-brand focus:ring-2 focus:ring-brand/20 text-sm p-3.5"
+              maxLength={2000}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Submit */}
       <div className="flex flex-col-reverse sm:flex-row gap-3 pt-6 border-t border-border/40">

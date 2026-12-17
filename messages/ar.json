@@ -924,5 +924,10 @@
     "evidence_label": "فئة الأدلة",
     "appeal_cta": "اطلب مراجعة بشرية",
     "human_review_note": "سيقوم مشرف بشري بمراجعة طلبك."
-  }
+  },
+  "food_safety": "سلامة الغذاء",
+  "prepared_at": "تم تحضيره في",
+  "use_by": "استهلك قبل",
+  "storage_instructions": "تعليمات التخزين",
+  "use_by_date": "استهلك قبل {date}"
 }

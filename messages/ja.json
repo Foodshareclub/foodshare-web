@@ -1022,5 +1022,10 @@
     "evidence_label": "証拠カテゴリ",
     "appeal_cta": "人の審査を依頼する",
     "human_review_note": "人間のモデレーターがあなたの不服申し立てを審査します。"
-  }
+  },
+  "food_safety": "食品安全",
+  "prepared_at": "調理日",
+  "use_by": "消費期限",
+  "storage_instructions": "保管方法",
+  "use_by_date": "消費期限 {date}"
 }

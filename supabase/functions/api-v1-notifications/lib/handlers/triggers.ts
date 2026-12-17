@@ -18,8 +18,12 @@ import type {
 } from "../types.ts";
 import type { RegistrationEnrichment } from "../registration.ts";
 import {
+  clearOAuthSignupContext,
   collectRegistrationEnrichment,
-  fetchRegistrationMetadata,
+  fetchOAuthSignupContext,
+  fetchRegistrationAuthData,
+  mergeOAuthSignupContext,
+  needsOAuthSignupContext,
   scrubRegistrationSecrets,
 } from "../registration.ts";
 import { logger } from "../../../_shared/logger.ts";
@@ -330,6 +334,16 @@ export interface NewUserDeliveryProof {
   text?: string;
 }
 
+export function isRegistrationDeliveryProbe(
+  email: string | null | undefined,
+  flag: unknown,
+): boolean {
+  return (flag === true || flag === "true") &&
+    /^success\+signup-(?:(?:native|web)-)?capture-[0-9]{14}@simulator\.amazonses\.com$/.test(
+      email ?? "",
+    );
+}
+
 export async function handleTriggerNewUser(
   body: unknown,
   context: NotificationContext,
@@ -377,13 +391,25 @@ export async function handleTriggerNewUser(
     return { success: false, error: configError };
   }
 
-  const metadata = await fetchRegistrationMetadata(context, record.id);
-  // Deploy-probe signups carry `delivery_proof: true` (scripts/deploy.sh signs
-  // up name "Capture Probe" with it); ordinary signups never set the flag. They
-  // are test traffic: still render the message so the delivery proof captures
-  // it, but do NOT notify the admin chat.
-  const probe = metadata.delivery_proof === true ||
-    metadata.delivery_proof === "true";
+  const authData = await fetchRegistrationAuthData(context, record.id);
+  const oauthSignup = needsOAuthSignupContext(
+    authData.metadata,
+    authData.oauthProvider,
+  );
+  let metadata = authData.metadata;
+  let oauthContextLinked = false;
+  if (oauthSignup) {
+    // OAuth callbacks bypass the gateway signup pre-function. GoTrue's
+    // after-user-created hook links the captured callback context just after
+    // this profile trigger can fire, so poll briefly before rendering.
+    const oauthContext = await fetchOAuthSignupContext(context, record.id);
+    if (oauthContext) {
+      metadata = mergeOAuthSignupContext(metadata, oauthContext);
+      oauthContextLinked = true;
+    }
+  }
+  // Only the synthetic SES addresses used by scripts/deploy.sh can request a proof.
+  const probe = isRegistrationDeliveryProbe(record.email, metadata.delivery_proof);
   const enrichment = await collectRegistrationEnrichment(
     record,
     metadata,
@@ -406,7 +432,12 @@ export async function handleTriggerNewUser(
   // The raw IP and user agent exist to build this notification. The admin
   // message carries the raw user agent and the resolved location, but never
   // the raw IP. Remove both raw values from the auth record after sending.
-  await scrubRegistrationSecrets(context, record.id, metadata);
+  // OAuth-captured values were never written to auth metadata, so scrub the
+  // original snapshot and clear the short-lived context row instead.
+  await scrubRegistrationSecrets(context, record.id, authData.metadata);
+  if (oauthSignup) {
+    await clearOAuthSignupContext(context, record.id);
+  }
 
   if (!sent && !probe) {
     logger.error("New user notification was not delivered", {
@@ -433,6 +464,7 @@ export async function handleTriggerNewUser(
     deviceInferred: deliveryProof.deviceInferred,
     hasLocation: deliveryProof.locationAvailable,
     locationSource: enrichment.location?.source ?? null,
+    oauthContextLinked,
     sent,
   });
 

@@ -923,5 +923,10 @@
     "evidence_label": "Categoria de evidência",
     "appeal_cta": "Solicitar revisão humana",
     "human_review_note": "Um moderador humano revisará o recurso."
-  }
+  },
+  "food_safety": "Segurança alimentar",
+  "prepared_at": "Preparado em",
+  "use_by": "Consumir antes de",
+  "storage_instructions": "Instruções de conservação",
+  "use_by_date": "Consumir antes de {date}"
 }

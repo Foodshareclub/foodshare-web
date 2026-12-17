@@ -37,7 +37,7 @@ import {
   Truck,
   User,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
@@ -67,7 +67,23 @@ export function PostDetailContent({
   locationSlot,
 }: PostDetailContentProps) {
   const t = useTranslations();
+  const formatter = useFormatter();
   const router = useRouter();
+
+  // Date-only values ("YYYY-MM-DD") are parsed into a local date so western
+  // timezones do not render the previous day (UTC-midnight shift).
+  const formatFoodSafetyDate = (value: string) => {
+    const parts = value.split("-").map(Number);
+    if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return value;
+    const [year, month, day] = parts;
+    const date = new Date(year, month - 1, day);
+    if (Number.isNaN(date.getTime())) return value;
+    return formatter.dateTime(date, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  };
 
   const isAuth = !!user;
   const userId = user?.id || "";
@@ -375,6 +391,41 @@ export function PostDetailContent({
             </section>
           )}
 
+          {/* Food safety (t_ca445aa1): prepared date, use-by date, storage notes */}
+          {post.prepared_at || post.use_by || post.storage_instructions ? (
+            <section
+              id="pd-food-safety"
+              className={cn(section, "scroll-mt-48")}
+              aria-labelledby="pd-food-safety-heading"
+            >
+              <h2 id="pd-food-safety-heading" className="mb-3 font-display text-xl font-semibold">
+                {t("food_safety")}
+              </h2>
+              <dl className="space-y-2 text-base">
+                {post.prepared_at ? (
+                  <div className="flex gap-2">
+                    <dt className="shrink-0 text-muted-foreground">{t("prepared_at")}</dt>
+                    <dd className="font-medium text-foreground">{formatFoodSafetyDate(post.prepared_at)}</dd>
+                  </div>
+                ) : null}
+                {post.use_by ? (
+                  <div className="flex gap-2">
+                    <dt className="shrink-0 text-muted-foreground">{t("use_by")}</dt>
+                    <dd className="font-medium text-foreground">{formatFoodSafetyDate(post.use_by)}</dd>
+                  </div>
+                ) : null}
+                {post.storage_instructions ? (
+                  <div className="flex gap-2">
+                    <dt className="shrink-0 text-muted-foreground">{t("storage_instructions")}</dt>
+                    <dd className="whitespace-pre-line text-foreground/90 [overflow-wrap:anywhere]">
+                      {post.storage_instructions}
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+            </section>
+          ) : null}
+
           {/* Location & Embedded Interactive Map (Non-tabbed) */}
           <section id="pd-where" className={cn(section, "scroll-mt-48")} aria-labelledby="pd-where-heading">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -464,7 +515,10 @@ export function PostDetailContent({
               <li>
                 {t("posted")}{" "}
                 <span className="font-semibold text-foreground">
-                  {new Date(post.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                  {new Date(post.created_at).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                  })}
                 </span>
               </li>
             </ul>
@@ -573,7 +627,11 @@ function AboutPostCard({ post, className }: { post: InitialProductStateType; cla
         <div className="flex items-center justify-between py-3">
           <dt className="text-muted-foreground">{t("posted")}</dt>
           <dd className="font-medium text-foreground">
-            {new Date(post.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
+            {new Date(post.created_at).toLocaleDateString("en-US", {
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+            })}
           </dd>
         </div>
         <div className="flex items-center justify-between py-3">

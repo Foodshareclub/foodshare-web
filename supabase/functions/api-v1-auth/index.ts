@@ -12,6 +12,7 @@
  * - POST /verify/send      Generate code + send email
  * - POST /verify/confirm   Validate code, mark verified
  * - POST /verify/resend    Rate-limited resend (3/hr)
+ * - POST /oauth-context   Record OAuth callback/id-token request context [service auth only]
  *
  * @module api-v1-auth
  * @version 1.0.0
@@ -35,6 +36,7 @@ import { requireServiceAuth } from "../_shared/service-auth.ts";
 import { getClientIp } from "../_shared/request-ip.ts";
 import { handleVerifyConfirm, handleVerifyResend, handleVerifySend } from "./lib/verify.ts";
 import { handleAppleSignIn } from "./lib/apple.ts";
+import { handleOAuthContextCapture } from "./lib/oauth-context.ts";
 import type { AuthContext } from "./lib/types.ts";
 
 const VERSION = "1.0.0";
@@ -145,8 +147,15 @@ async function handlePost(ctx: HandlerContext): Promise<Response> {
       return await handleAppleSignIn(body, authCtx);
     }
 
+    // Route: /oauth-context (service-only, called by the Kong capture plugin)
+    if (route.resource === "oauth-context") {
+      return await handleOAuthContextCapture(body, authCtx);
+    }
+
     throw new AppError("Not found", "NOT_FOUND", 404, {
-      details: { availableResources: ["rate", "verify", "health"] },
+      details: {
+        availableResources: ["rate", "verify", "apple", "oauth-context", "health"],
+      },
     });
   } catch (error) {
     // Zod validation errors → ValidationError

@@ -53,7 +53,9 @@ async function indexProductForSearch(
 
     const success = await indexProduct(searchDoc);
     if (!success) {
-      console.warn("[indexProductForSearch] Failed to index product", { id: productId });
+      console.warn("[indexProductForSearch] Failed to index product", {
+        id: productId,
+      });
     }
   } catch (error) {
     // Non-blocking - log and continue
@@ -97,6 +99,10 @@ const createProductSchema = z.object({
   // Location coordinates (optional - when provided, enables Edge Function path)
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
+  // Food-safety fields (t_ca445aa1): date-only ISO strings, free-text storage notes.
+  prepared_at: z.iso.date().optional(),
+  use_by: z.iso.date().optional(),
+  storage_instructions: z.string().max(2000).optional(),
 });
 
 const updateProductSchema = createProductSchema.partial().extend({
@@ -153,6 +159,9 @@ export async function createProduct(formData: FormData): Promise<ActionResult<{ 
     profile_id: getString("profile_id"),
     latitude: getOptionalNumber("latitude"),
     longitude: getOptionalNumber("longitude"),
+    prepared_at: getOptionalString("prepared_at"),
+    use_by: getOptionalString("use_by"),
+    storage_instructions: getOptionalString("storage_instructions"),
   };
 
   logger.debug("Parsed form data", {
@@ -175,6 +184,21 @@ export async function createProduct(formData: FormData): Promise<ActionResult<{ 
       error: {
         code: "VALIDATION_ERROR",
         message: "Latitude and longitude must be provided together",
+      },
+    };
+  }
+
+  // Food-safety ordering (t_ca445aa1): the use-by date cannot precede the prepared date.
+  if (
+    validation.data.prepared_at !== undefined &&
+    validation.data.use_by !== undefined &&
+    validation.data.use_by < validation.data.prepared_at
+  ) {
+    return {
+      success: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Use-by date cannot be earlier than the prepared date",
       },
     };
   }
@@ -220,7 +244,10 @@ export async function createProduct(formData: FormData): Promise<ActionResult<{ 
         userId: user.id,
       }),
     ]).catch(() => {});
-    logger.info("Product created via Edge Function", { id: result.data.id, postType: savedType });
+    logger.info("Product created via Edge Function", {
+      id: result.data.id,
+      postType: savedType,
+    });
     return result;
   }, "createProduct").then((result) => (result.success ? result.data : result));
 }
@@ -236,7 +263,9 @@ export async function updateProduct(id: number, formData: FormData): Promise<Act
   logger.info("Starting product update", { id });
 
   // Parse form data
-  const rawData: Record<string, unknown> = { version: Number(formData.get("version")) };
+  const rawData: Record<string, unknown> = {
+    version: Number(formData.get("version")),
+  };
   const fields = [
     "post_name",
     "post_description",
@@ -246,6 +275,9 @@ export async function updateProduct(id: number, formData: FormData): Promise<Act
     "transportation",
     "condition",
     "is_active",
+    "prepared_at",
+    "use_by",
+    "storage_instructions",
   ];
 
   for (const field of fields) {
@@ -274,6 +306,24 @@ export async function updateProduct(id: number, formData: FormData): Promise<Act
     return validation;
   }
 
+  // Food-safety ordering (t_ca445aa1): when both dates are supplied in one
+  // edit, the use-by date cannot precede the prepared date. Body-only check so
+  // it is safe before the columns exist in production; the edge update handler
+  // additionally validates against the stored dates.
+  if (
+    validation.data.prepared_at !== undefined &&
+    validation.data.use_by !== undefined &&
+    validation.data.use_by < validation.data.prepared_at
+  ) {
+    return {
+      success: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Use-by date cannot be earlier than the prepared date",
+      },
+    };
+  }
+
   return withErrorHandling<ActionResult<undefined>>(async () => {
     const supabase = await createClient();
 
@@ -294,7 +344,10 @@ export async function updateProduct(id: number, formData: FormData): Promise<Act
 
     if (fetchError) throw new Error(fetchError.message);
     if (!currentProduct) {
-      return { success: false, error: { code: "NOT_FOUND", message: "Listing not found" } };
+      return {
+        success: false,
+        error: { code: "NOT_FOUND", message: "Listing not found" },
+      };
     }
 
     // Verify ownership

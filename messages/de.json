@@ -948,5 +948,10 @@
     "evidence_label": "Beweiskategorie",
     "appeal_cta": "Menschliche Prüfung anfordern",
     "human_review_note": "Ein menschlicher Moderator prüft den Einspruch."
-  }
+  },
+  "food_safety": "Lebensmittelsicherheit",
+  "prepared_at": "Zubereitet am",
+  "use_by": "Verbrauchen bis",
+  "storage_instructions": "Lagerungshinweise",
+  "use_by_date": "Verbrauchen bis {date}"
 }

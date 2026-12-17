@@ -13,6 +13,7 @@ import { StandardListingFields } from "./components/StandardListingFields";
 import { VolunteerApplicationFields } from "./components/VolunteerApplicationFields";
 import {
   ALLOWED_IMAGE_TYPES,
+  isFoodSafetyType,
   MAX_FILE_SIZE_MB,
   MAX_IMAGES,
   type NewListingFormData,
@@ -82,6 +83,9 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
     post_address: "",
     post_stripped_address: "",
     volunteer_skills: [],
+    prepared_at: "",
+    use_by: "",
+    storage_instructions: "",
   });
 
   useEffect(() => {
@@ -202,6 +206,14 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
         serverFormData.set("transportation", formData.transportation);
         serverFormData.set("images", JSON.stringify(imageUrls));
         serverFormData.set("profile_id", userId);
+
+        // Food-safety fields (t_ca445aa1): only for food-related types, only when filled.
+        if (isFoodSafetyType(formData.post_type)) {
+          if (formData.prepared_at) serverFormData.set("prepared_at", formData.prepared_at);
+          if (formData.use_by) serverFormData.set("use_by", formData.use_by);
+          if (formData.storage_instructions.trim())
+            serverFormData.set("storage_instructions", formData.storage_instructions.trim());
+        }
 
         if (isVolunteerForm && formData.volunteer_skills.length > 0) {
           const skillLabels = formData.volunteer_skills

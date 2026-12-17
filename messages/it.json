@@ -924,5 +924,10 @@
     "evidence_label": "Categoria di prova",
     "appeal_cta": "Richiedi revisione umana",
     "human_review_note": "Un moderatore umano esaminerà il ricorso."
-  }
+  },
+  "food_safety": "Sicurezza alimentare",
+  "prepared_at": "Preparato il",
+  "use_by": "Consumare entro",
+  "storage_instructions": "Istruzioni per la conservazione",
+  "use_by_date": "Consumare entro {date}"
 }

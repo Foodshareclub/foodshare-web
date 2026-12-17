@@ -200,7 +200,10 @@ export async function getProductsPaginated(
 
   let items: InitialProductStateType[];
   if (normalizedType === "pantry") {
-    const params = new URLSearchParams({ view: "directory", limit: String(limit + 1) });
+    const params = new URLSearchParams({
+      view: "directory",
+      limit: String(limit + 1),
+    });
     if (cursor) params.set("cursor", String(cursor));
     if (options?.searchTerm?.trim()) params.set("q", options.searchTerm.trim());
     const { data, error } = await supabase.functions.invoke(`api-v1-pantries?${params}`, { method: "GET" });
@@ -327,11 +330,18 @@ export async function getPostRating(productId: number): Promise<PostRatingCounts
   // that invalidates `product-{id}` should take the aggregate with it.
   cacheTag(CACHE_TAGS.PRODUCT(productId));
 
-  const empty: PostRatingCounts = { avg_rating: null, total_reviews: 0, five_star: 0, four_star: 0 };
+  const empty: PostRatingCounts = {
+    avg_rating: null,
+    total_reviews: 0,
+    five_star: 0,
+    four_star: 0,
+  };
   if (!Number.isInteger(productId) || productId <= 0) return empty;
 
   const supabase = createCachedClient();
-  const { data, error } = await supabase.rpc("get_post_rating", { p_post_id: productId });
+  const { data, error } = await supabase.rpc("get_post_rating", {
+    p_post_id: productId,
+  });
 
   if (error || !data || data.length === 0) return empty;
 

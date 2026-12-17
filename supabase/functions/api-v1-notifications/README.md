@@ -123,13 +123,26 @@ set to `null`). Device label, app version, `platform`, `source` and Kong's
 `gateway_ip` (kept for the signup velocity trigger and probe cleanup) remain.
 If email auto-confirm issues a session at signup, that first session can carry
 the raw values or location until the scrub completes; with confirmation
-required no session exists yet. No new tables or columns are introduced.
+required no session exists yet.
 
-Signup paths that do not capture `signup_client` (Telegram bot signups, or
-direct OAuth provider flows that bypass the signup action and the `/otp` and
-`/magiclink` routes) still render the explicit device and location markers
-(`Unknown device (not reported)`, `Bot`, or `unavailable`) rather than
-omitting fields.
+Direct OAuth provider signups (Google, Facebook and Apple through
+`/auth/v1/callback`, and native Apple through
+`/auth/v1/token?grant_type=id_token`) bypass the signup action and the `/otp`
+and `/magiclink` routes. The Kong `oauth-signup-capture` plugin records the
+callback or id-token request IP and User-Agent in the short-lived
+`public.oauth_signup_context` table; GoTrue's after-user-created hook links
+that row to the new user before the PKCE flow state is consumed. The notifier
+polls for the linked row, merges it into an in-memory metadata copy, renders
+the same device and approximate location fields, and clears the row after
+delivery. Raw OAuth request values never enter `auth.users` metadata. A callback
+that never creates a user is pruned after one hour. Partial `signup_client`
+metadata is completed from the linked context without overwriting fields the
+client already supplied.
+
+Signup paths with no device or location capture (for example Telegram bot
+signups, which carry an explicit source) still render the explicit markers
+(`Unknown device (not reported)`, `Bot`, or `unavailable`) rather than omitting
+fields.
 
 The new-user trigger response records the `profileId`, resolved `device`,
 `deviceInferred`, `location` and `locationAvailable`. The deploy proof reads
@@ -138,7 +151,11 @@ message belonged to and what device/location the message carried. The native
 smoke probe sends device GPS metadata, so the deploy also proves the close
 location fields, their four-decimal coordinates and accuracy, and the scrub
 that removes `signup_location` afterwards. A passwordless `/auth/v1/otp` probe
-proves the magic-link gateway capture and notification end to end.
+proves the magic-link gateway capture and notification end to end. An OAuth
+probe starts a real provider PKCE flow, posts the provider callback through
+Kong, links the captured context through the after-user-created hook as
+`supabase_auth_admin`, and proves the notification carries the callback
+device, approximate IP location and post-delivery context cleanup.
 
 A signup can ask for the rendered message in that response with
 `delivery_proof: true` in its metadata. The deploy probe does this, so its

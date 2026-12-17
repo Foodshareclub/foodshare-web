@@ -6601,6 +6601,42 @@ export type Database = {
         };
         Relationships: [];
       },
+      oauth_signup_context: {
+        Row: {
+        captured_at: string;
+        claimed_at: string | null;
+        client_ip: string | null;
+        id: string;
+        provider: string | null;
+        state: string | null;
+        subject: string | null;
+        user_agent: string | null;
+        user_id: string | null;
+        };
+        Insert: {
+        captured_at?: string;
+        claimed_at?: string;
+        client_ip?: string;
+        id?: string;
+        provider?: string;
+        state?: string;
+        subject?: string;
+        user_agent?: string;
+        user_id?: string;
+        };
+        Update: {
+        captured_at?: string;
+        claimed_at?: string | null;
+        client_ip?: string | null;
+        id?: string;
+        provider?: string | null;
+        state?: string | null;
+        subject?: string | null;
+        user_agent?: string | null;
+        user_id?: string | null;
+        };
+        Relationships: [];
+      },
       organization_members: {
         Row: {
         created_at: string;
@@ -7027,14 +7063,17 @@ export type Database = {
         post_viewed_at: string;
         post_views: number;
         prefill_form: string;
+        prepared_at: string | null;
         profile_id: string;
         quantity: string | null;
+        storage_instructions: string | null;
         sync_version: number | null;
         synced_to_motherduck: boolean | null;
         tags: Array<string> | null;
         timezone: string | null;
         transportation: string | null;
         updated_at: string;
+        use_by: string | null;
         version: number;
         website: string;
         };
@@ -7082,14 +7121,17 @@ export type Database = {
         post_viewed_at?: string;
         post_views?: number;
         prefill_form?: string;
+        prepared_at?: string;
         profile_id: string;
         quantity?: string;
+        storage_instructions?: string;
         sync_version?: number;
         synced_to_motherduck?: boolean;
         tags?: Array<string>;
         timezone?: string;
         transportation?: string;
         updated_at?: string;
+        use_by?: string;
         version?: number;
         website?: string;
         };
@@ -7137,14 +7179,17 @@ export type Database = {
         post_viewed_at?: string;
         post_views?: number;
         prefill_form?: string;
+        prepared_at?: string | null;
         profile_id?: string;
         quantity?: string | null;
+        storage_instructions?: string | null;
         sync_version?: number | null;
         synced_to_motherduck?: boolean | null;
         tags?: Array<string> | null;
         timezone?: string | null;
         transportation?: string | null;
         updated_at?: string;
+        use_by?: string | null;
         version?: number;
         website?: string;
         };
@@ -8992,13 +9037,16 @@ export type Database = {
         post_stripped_address: string | null;
         post_type: string | null;
         post_views: number | null;
+        prepared_at: string | null;
         profile_id: string | null;
         quantity: string | null;
         slug: string | null;
+        storage_instructions: string | null;
         sync_version: number | null;
         tags: Array<string> | null;
         timezone: string | null;
         updated_at: string | null;
+        use_by: string | null;
         version: number | null;
         };
         Insert: {
@@ -9036,13 +9084,16 @@ export type Database = {
         post_stripped_address?: string;
         post_type?: string;
         post_views?: number;
+        prepared_at?: string;
         profile_id?: string;
         quantity?: string;
         slug?: string;
+        storage_instructions?: string;
         sync_version?: number;
         tags?: Array<string>;
         timezone?: string;
         updated_at?: string;
+        use_by?: string;
         version?: number;
         };
         Update: {
@@ -9080,13 +9131,16 @@ export type Database = {
         post_stripped_address?: string | null;
         post_type?: string | null;
         post_views?: number | null;
+        prepared_at?: string | null;
         profile_id?: string | null;
         quantity?: string | null;
         slug?: string | null;
+        storage_instructions?: string | null;
         sync_version?: number | null;
         tags?: Array<string> | null;
         timezone?: string | null;
         updated_at?: string | null;
+        use_by?: string | null;
         version?: number | null;
         };
         Relationships: [];
@@ -9741,6 +9795,12 @@ export type Database = {
       clear_forum_search_history: {
         Args: Record<never, never>;
         Returns: boolean;
+      },
+      clear_oauth_signup_context: {
+        Args: {
+        p_user_id: string | null;
+      };
+        Returns: number;
       },
       clear_reading_history: {
         Args: Record<never, never>;
@@ -10713,6 +10773,12 @@ export type Database = {
       };
         Returns: Json;
       },
+      get_oauth_signup_context: {
+        Args: {
+        p_user_id: string | null;
+      };
+        Returns: Json;
+      },
       get_or_compute_feed_cell: {
         Args: {
         p_lat: number | null;
@@ -11544,6 +11610,12 @@ export type Database = {
       };
         Returns: string;
       },
+      link_oauth_signup_context: {
+        Args: {
+        p_input: Json | null;
+      };
+        Returns: Json;
+      },
       list_dead_letter_webhooks: {
         Args: {
         p_limit?: number | null;
@@ -11988,6 +12060,10 @@ export type Database = {
       };
         Returns: boolean;
       },
+      prune_oauth_signup_context: {
+        Args: Record<never, never>;
+        Returns: number;
+      },
       public_post_address: {
         Args: {
         p_post_type: string | null;
@@ -12192,6 +12268,16 @@ export type Database = {
         p_metadata?: Json | null;
       };
         Returns: Array<Record<string, unknown>>;
+      },
+      record_oauth_signup_context: {
+        Args: {
+        p_state: string | null;
+        p_provider: string | null;
+        p_subject: string | null;
+        p_client_ip: string | null;
+        p_user_agent: string | null;
+      };
+        Returns: string;
       },
       record_post_view_analytics: {
         Args: {
