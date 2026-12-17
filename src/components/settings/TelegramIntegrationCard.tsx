@@ -254,7 +254,7 @@ export function TelegramIntegrationCard({
                     className="h-8 text-xs"
                   >
                     {isUnlinking ? (
-                      <RefreshCw className="h-3 w-3 animate-spin me-1" />
+                      <RefreshCw className="h-3 w-3 animate-spin motion-reduce:animate-none me-1" />
                     ) : (
                       <Unlink className="h-3 w-3 me-1" />
                     )}
@@ -311,7 +311,7 @@ export function TelegramIntegrationCard({
                 >
                   {isPending ? (
                     <>
-                      <RefreshCw className="h-4 w-4 animate-spin" />
+                      <RefreshCw className="h-4 w-4 animate-spin motion-reduce:animate-none" />
                       Generating Link...
                     </>
                   ) : (
@@ -343,7 +343,7 @@ export function TelegramIntegrationCard({
                 className="p-3.5 rounded-xl bg-[#0088cc]/10 border border-[#0088cc]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
               >
                 <div className="flex items-center gap-2 text-foreground">
-                  <RefreshCw className="h-4 w-4 text-[#0088cc] animate-spin shrink-0" />
+                  <RefreshCw className="h-4 w-4 text-[#0088cc] animate-spin motion-reduce:animate-none shrink-0" />
                   <span>
                     Waiting for you to tap <b>Start</b> in Telegram...
                   </span>

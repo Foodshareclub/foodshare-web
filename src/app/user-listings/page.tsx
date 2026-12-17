@@ -65,8 +65,8 @@ function UserListingsSkeleton() {
       <div className="container mx-auto max-w-6xl pt-24 pb-12 px-4">
         {/* Header skeleton */}
         <div className="mb-8">
-          <div className="h-8 w-48 bg-muted animate-pulse rounded mb-2" />
-          <div className="h-4 w-64 bg-muted animate-pulse rounded" />
+          <div className="h-8 w-48 bg-muted animate-pulse motion-reduce:animate-none rounded mb-2" />
+          <div className="h-4 w-64 bg-muted animate-pulse motion-reduce:animate-none rounded" />
         </div>
 
         {/* Grid skeleton */}
