@@ -22,6 +22,8 @@ export interface SendMessageRequest {
   roomId: string;
   text: string;
   image?: string | null;
+  /** Idempotency key (t_743b04fa): stable per logical message across retries. */
+  clientMessageId?: string | null;
 }
 
 export interface UpdateRoomRequest {

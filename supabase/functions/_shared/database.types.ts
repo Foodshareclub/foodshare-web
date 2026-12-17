@@ -7605,6 +7605,7 @@ export type Database = {
       },
       room_participants: {
         Row: {
+        client_message_id: string | null;
         id: string;
         image: string;
         profile_id: string;
@@ -7613,6 +7614,7 @@ export type Database = {
         timestamp: string;
         };
         Insert: {
+        client_message_id?: string;
         id?: string;
         image?: string;
         profile_id: string;
@@ -7621,6 +7623,7 @@ export type Database = {
         timestamp?: string;
         };
         Update: {
+        client_message_id?: string | null;
         id?: string;
         image?: string;
         profile_id?: string;
