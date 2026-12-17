@@ -46,7 +46,10 @@ function NotificationsSkeleton() {
         </div>
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="rounded-2xl border border-border/50 bg-card/50 p-6 h-36 animate-pulse motion-reduce:animate-none" />
+            <div
+              key={i}
+              className="rounded-2xl border border-border/50 bg-card/50 p-6 h-36 animate-pulse motion-reduce:animate-none"
+            />
           ))}
         </div>
       </div>
