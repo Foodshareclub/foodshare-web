@@ -62,3 +62,6 @@ export { useModalState, type ModalState } from "./useModalState";
 
 // Optimistic updates (React 19 useOptimistic)
 export * from "./useOptimisticActivity";
+
+// Offline outbox for chat sends (t_9fa2d559)
+export * from "./useChatOutbox";

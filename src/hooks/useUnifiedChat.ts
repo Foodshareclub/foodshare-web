@@ -7,6 +7,7 @@
  */
 
 import type { RoomParticipantsType } from "@/api/chatAPI";
+import { computeBackoffDelay } from "@/lib/realtime/reconnect";
 import { createClient } from "@/lib/supabase/client";
 import { useChatStore } from "@/store/zustand/useChatStore";
 import type { TimerHandle } from "@/types/timer.types";
@@ -37,6 +38,10 @@ type UseUnifiedChatOptions = {
   onMessageRead?: (messageId: string, readBy: string) => void;
   /** Degraded-mode polling interval; tests inject a short value. */
   fallbackPollMs?: number;
+  /** Base delay for realtime reconnect backoff; tests inject a short value. */
+  reconnectBaseMs?: number;
+  /** Jitter the reconnect backoff; tests pass false for determinism. */
+  reconnectJitter?: boolean;
 };
 
 /** How often the degraded-mode fallback re-fetches the room while Realtime is down. */
@@ -56,13 +61,13 @@ export function useUnifiedChat({
   onPresenceChange,
   onMessageRead,
   fallbackPollMs = CHAT_FALLBACK_POLL_MS,
+  reconnectBaseMs,
+  reconnectJitter = true,
 }: UseUnifiedChatOptions) {
   const channelRef = useRef<RealtimeChannel | null>(null);
   const presenceChannelRef = useRef<RealtimeChannel | null>(null);
   const typingTimeoutRef = useRef<TimerHandle | null>(null);
   const typingUsersRef = useRef<TypingUser[]>([]); // Ref to avoid dependency issues
-  const reconnectAttempts = useRef(0);
-  const maxReconnectAttempts = 5;
 
   const [typingUsers, setTypingUsers] = useState<TypingUser[]>([]);
   const [onlineUsers, setOnlineUsers] = useState<PresenceUser[]>([]);
@@ -147,43 +152,94 @@ export function useUnifiedChat({
       }
     };
 
-    const channel = supabase
-      .channel(`room:${roomId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "room_participants",
-          filter: `room_id=eq.${roomId}`,
-        },
-        (payload) => {
-          const newMessage = payload.new as RoomParticipantsType;
+    // Reconnect lifecycle: when the channel degrades, the poller above keeps
+    // messages flowing while we rebuild the channel with exponential backoff
+    // (computeBackoffDelay). A browser `online` event resets the attempt
+    // counter and retries immediately — the backoff slot need not run out
+    // when the network itself came back.
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let reconnectAttempt = 0;
+    let channelHealthy = false;
+    let disposed = false;
 
-          // Only process messages from other users
-          if (newMessage.profile_id !== userId) {
-            deliver(newMessage);
-          }
-        },
-      )
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") {
-          stopPolling();
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-          startPolling();
-        }
-      });
-
-    channelRef.current = channel;
-
-    return () => {
-      if (pollTimer) clearInterval(pollTimer);
+    const teardownChannel = () => {
       if (channelRef.current) {
         supabase.removeChannel(channelRef.current);
         channelRef.current = null;
       }
     };
-  }, [userId, roomId, addMessage, setNewMessage, onNewFoodMessage, fallbackPollMs]);
+
+    const scheduleReconnect = () => {
+      if (reconnectTimer || disposed) return;
+      const delay = computeBackoffDelay(reconnectAttempt, reconnectBaseMs, undefined, reconnectJitter);
+      reconnectAttempt += 1;
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        if (disposed) return;
+        teardownChannel();
+        connect();
+      }, delay);
+    };
+
+    const connect = () => {
+      if (disposed) return;
+      const channel = supabase
+        .channel(`room:${roomId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "room_participants",
+            filter: `room_id=eq.${roomId}`,
+          },
+          (payload) => {
+            const newMessage = payload.new as RoomParticipantsType;
+
+            // Only process messages from other users
+            if (newMessage.profile_id !== userId) {
+              deliver(newMessage);
+            }
+          },
+        )
+        .subscribe((status) => {
+          if (disposed) return;
+          if (status === "SUBSCRIBED") {
+            channelHealthy = true;
+            reconnectAttempt = 0;
+            stopPolling();
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            channelHealthy = false;
+            startPolling();
+            scheduleReconnect();
+          }
+        });
+
+      channelRef.current = channel;
+    };
+
+    const handleOnline = () => {
+      if (disposed || (channelHealthy && !reconnectTimer)) return;
+      reconnectAttempt = 0;
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      teardownChannel();
+      connect();
+    };
+
+    connect();
+    window.addEventListener("online", handleOnline);
+
+    return () => {
+      disposed = true;
+      window.removeEventListener("online", handleOnline);
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (pollTimer) clearInterval(pollTimer);
+      teardownChannel();
+    };
+  }, [userId, roomId, addMessage, setNewMessage, onNewFoodMessage, fallbackPollMs, reconnectBaseMs, reconnectJitter]);
 
   // Subscribe to presence and typing indicators
   useEffect(() => {
@@ -196,105 +252,155 @@ export function useUnifiedChat({
       supabase.removeChannel(presenceChannelRef.current);
     }
 
-    const channel = supabase.channel(`presence:${roomId}`, {
-      config: {
-        presence: {
-          key: userId,
-        },
-      },
-    });
+    // Subscribe and track presence with reconnection logic. The old
+    // remove-channel-and-hope path never re-subscribed (the effect deps never
+    // change), so presence died permanently after one error; rebuild the
+    // channel explicitly with the same backoff lifecycle as the message
+    // channel. `online` events retry immediately.
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let reconnectAttempt = 0;
+    let channelHealthy = false;
+    let disposed = false;
 
-    // Handle presence sync
-    channel.on("presence", { event: "sync" }, () => {
-      const state = channel.presenceState<{
-        id: string;
-        name: string;
-        avatarUrl?: string;
-        online_at: string;
-      }>();
-      const users: PresenceUser[] = [];
-
-      Object.values(state).forEach((presences) => {
-        presences.forEach((presence) => {
-          if (presence.id !== userId) {
-            users.push(presence);
-          }
-        });
-      });
-
-      setOnlineUsers(users);
-      onPresenceChange?.(users);
-    });
-
-    // Handle typing broadcasts
-    channel.on("broadcast", { event: "typing" }, ({ payload }) => {
-      if (payload.userId !== userId) {
-        setTypingUsers((prev) => {
-          const exists = prev.some((u) => u.id === payload.userId);
-          if (payload.isTyping && !exists) {
-            const updated = [...prev, { id: payload.userId, name: payload.userName, avatarUrl: payload.avatarUrl }];
-            onTypingChange?.(updated); // Use fresh value, not stale closure
-            return updated;
-          }
-          if (!payload.isTyping) {
-            const updated = prev.filter((u) => u.id !== payload.userId);
-            onTypingChange?.(updated);
-            return updated;
-          }
-          return prev;
-        });
-      }
-    });
-
-    // Handle read receipts
-    channel.on("broadcast", { event: "read" }, ({ payload }) => {
-      if (payload.userId !== userId) {
-        onMessageRead?.(payload.messageId, payload.userId);
-      }
-    });
-
-    // Subscribe and track presence with reconnection logic
-    channel.subscribe(async (status) => {
-      if (status === "SUBSCRIBED") {
-        setConnectionStatus("connected");
-        reconnectAttempts.current = 0;
-        await channel.track({
-          id: userId,
-          name: userName,
-          avatarUrl: userAvatar,
-          online_at: new Date().toISOString(),
-        });
-      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-        setConnectionStatus("reconnecting");
-        // Exponential backoff reconnection
-        if (reconnectAttempts.current < maxReconnectAttempts) {
-          const delay = Math.min(1000 * 2 ** reconnectAttempts.current, 30000);
-          reconnectAttempts.current++;
-          setTimeout(() => {
-            if (presenceChannelRef.current) {
-              supabase.removeChannel(presenceChannelRef.current);
-              presenceChannelRef.current = null;
-            }
-            // Re-subscribe by triggering effect (component will naturally re-run)
-          }, delay);
-        } else {
-          setConnectionStatus("disconnected");
-        }
-      } else if (status === "CLOSED") {
-        setConnectionStatus("disconnected");
-      }
-    });
-
-    presenceChannelRef.current = channel;
-
-    return () => {
+    const teardownChannel = () => {
       if (presenceChannelRef.current) {
         supabase.removeChannel(presenceChannelRef.current);
         presenceChannelRef.current = null;
       }
     };
+
+    const scheduleReconnect = () => {
+      if (reconnectTimer || disposed) return;
+      const delay = computeBackoffDelay(reconnectAttempt, reconnectBaseMs, undefined, reconnectJitter);
+      reconnectAttempt += 1;
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        if (disposed) return;
+        teardownChannel();
+        connect();
+      }, delay);
+    };
+
+    const connect = () => {
+      if (disposed) return;
+      const channel = supabase.channel(`presence:${roomId}`, {
+        config: {
+          presence: {
+            key: userId,
+          },
+        },
+      });
+
+      // Handle presence sync
+      channel.on("presence", { event: "sync" }, () => {
+        const state = channel.presenceState<{
+          id: string;
+          name: string;
+          avatarUrl?: string;
+          online_at: string;
+        }>();
+        const users: PresenceUser[] = [];
+
+        Object.values(state).forEach((presences) => {
+          presences.forEach((presence) => {
+            if (presence.id !== userId) {
+              users.push(presence);
+            }
+          });
+        });
+
+        setOnlineUsers(users);
+        onPresenceChange?.(users);
+      });
+
+      // Handle typing broadcasts
+      channel.on("broadcast", { event: "typing" }, ({ payload }) => {
+        if (payload.userId !== userId) {
+          setTypingUsers((prev) => {
+            const exists = prev.some((u) => u.id === payload.userId);
+            if (payload.isTyping && !exists) {
+              const updated = [
+                ...prev,
+                {
+                  id: payload.userId,
+                  name: payload.userName,
+                  avatarUrl: payload.avatarUrl,
+                },
+              ];
+              onTypingChange?.(updated); // Use fresh value, not stale closure
+              return updated;
+            }
+            if (!payload.isTyping) {
+              const updated = prev.filter((u) => u.id !== payload.userId);
+              onTypingChange?.(updated);
+              return updated;
+            }
+            return prev;
+          });
+        }
+      });
+
+      // Handle read receipts
+      channel.on("broadcast", { event: "read" }, ({ payload }) => {
+        if (payload.userId !== userId) {
+          onMessageRead?.(payload.messageId, payload.userId);
+        }
+      });
+
+      channel.subscribe(async (status) => {
+        if (disposed) return;
+        if (status === "SUBSCRIBED") {
+          channelHealthy = true;
+          reconnectAttempt = 0;
+          setConnectionStatus("connected");
+          await channel.track({
+            id: userId,
+            name: userName,
+            avatarUrl: userAvatar,
+            online_at: new Date().toISOString(),
+          });
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          channelHealthy = false;
+          setConnectionStatus("reconnecting");
+          scheduleReconnect();
+        }
+      });
+
+      presenceChannelRef.current = channel;
+    };
+
+    const handleOnline = () => {
+      if (disposed || (channelHealthy && !reconnectTimer)) return;
+      reconnectAttempt = 0;
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      teardownChannel();
+      connect();
+    };
+
+    connect();
+    window.addEventListener("online", handleOnline);
+
+    return () => {
+      disposed = true;
+      window.removeEventListener("online", handleOnline);
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      teardownChannel();
+    };
     // Removed typingUsers from deps to prevent infinite re-subscriptions
-  }, [userId, userName, userAvatar, roomId, onPresenceChange, onTypingChange, onMessageRead]);
+  }, [
+    userId,
+    userName,
+    userAvatar,
+    roomId,
+    onPresenceChange,
+    onTypingChange,
+    onMessageRead,
+    reconnectBaseMs,
+    reconnectJitter,
+  ]);
 
   // Send typing indicator - using ref to avoid self-reference issue
   const sendTypingIndicatorRef = useRef<(typing: boolean) => void>(undefined);
