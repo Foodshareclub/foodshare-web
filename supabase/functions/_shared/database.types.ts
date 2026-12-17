@@ -7336,6 +7336,7 @@ export type Database = {
         facebook: string;
         first_name: string;
         food_allergies: string | null;
+        food_safety_training_acknowledged_at: string | null;
         id: string;
         instagram: string;
         is_active: boolean | null;
@@ -7381,6 +7382,7 @@ export type Database = {
         facebook?: string;
         first_name?: string;
         food_allergies?: string;
+        food_safety_training_acknowledged_at?: string;
         id: string;
         instagram?: string;
         is_active?: boolean;
@@ -7426,6 +7428,7 @@ export type Database = {
         facebook?: string;
         first_name?: string;
         food_allergies?: string | null;
+        food_safety_training_acknowledged_at?: string | null;
         id?: string;
         instagram?: string;
         is_active?: boolean | null;
@@ -11763,6 +11766,10 @@ export type Database = {
         p_activity_ids: Array<string> | null;
       };
         Returns: number;
+      },
+      mark_food_safety_training_acknowledged: {
+        Args: Record<never, never>;
+        Returns: undefined;
       },
       mark_forum_notifications_read: {
         Args: {
