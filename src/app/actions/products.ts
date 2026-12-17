@@ -103,6 +103,17 @@ const createProductSchema = z.object({
   prepared_at: z.iso.date().optional(),
   use_by: z.iso.date().optional(),
   storage_instructions: z.string().max(2000).optional(),
+  // Allergen fields (t_cbde6ef3): closed 9-major-allergen vocabulary; the DB
+  // CHECK constraints enforce the same set, so unknown tokens fail here first.
+  allergens: z
+    .array(z.enum(["milk", "egg", "fish", "shellfish", "treenut", "wheat", "peanut", "soy", "sesame"]))
+    .max(9)
+    .optional(),
+  may_contain: z
+    .array(z.enum(["milk", "egg", "fish", "shellfish", "treenut", "wheat", "peanut", "soy", "sesame"]))
+    .max(9)
+    .optional(),
+  ingredients_uncertain: z.boolean().optional(),
 });
 
 const updateProductSchema = createProductSchema.partial().extend({
@@ -146,6 +157,21 @@ export async function createProduct(formData: FormData): Promise<ActionResult<{ 
     };
   }
 
+  // Parse allergen arrays JSON safely (t_cbde6ef3)
+  let allergens: string[] | undefined;
+  let mayContain: string[] | undefined;
+  try {
+    const allergensRaw = formData.get("allergens");
+    if (allergensRaw) allergens = JSON.parse(allergensRaw as string);
+    const mayContainRaw = formData.get("may_contain");
+    if (mayContainRaw) mayContain = JSON.parse(mayContainRaw as string);
+  } catch {
+    return {
+      success: false,
+      error: { code: "VALIDATION_ERROR", message: "Invalid allergens format" },
+    };
+  }
+
   const rawData = {
     post_name: getString("post_name"),
     post_description: getString("post_description"),
@@ -162,6 +188,9 @@ export async function createProduct(formData: FormData): Promise<ActionResult<{ 
     prepared_at: getOptionalString("prepared_at"),
     use_by: getOptionalString("use_by"),
     storage_instructions: getOptionalString("storage_instructions"),
+    allergens,
+    may_contain: mayContain,
+    ingredients_uncertain: formData.get("ingredients_uncertain") === "true" ? true : undefined,
   };
 
   logger.debug("Parsed form data", {
@@ -298,6 +327,22 @@ export async function updateProduct(id: number, formData: FormData): Promise<Act
       };
     }
   }
+
+  // Allergen fields (t_cbde6ef3): JSON arrays + boolean flag, parsed before
+  // validation so the zod enums reject unknown tokens and the DB CHECK never fires.
+  try {
+    const allergensRaw = formData.get("allergens");
+    if (allergensRaw) rawData.allergens = JSON.parse(allergensRaw as string);
+    const mayContainRaw = formData.get("may_contain");
+    if (mayContainRaw) rawData.may_contain = JSON.parse(mayContainRaw as string);
+  } catch {
+    return {
+      success: false,
+      error: { code: "VALIDATION_ERROR", message: "Invalid allergens format" },
+    };
+  }
+  const uncertainRaw = formData.get("ingredients_uncertain");
+  if (uncertainRaw !== null) rawData.ingredients_uncertain = uncertainRaw === "true";
 
   // Validate with Zod (partial schema for updates)
   const validation = validateWithSchema(updateProductSchema, rawData);

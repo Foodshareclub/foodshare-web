@@ -929,5 +929,17 @@
   "prepared_at": "Приготовано",
   "use_by": "Вжити до",
   "storage_instructions": "Умови зберігання",
-  "use_by_date": "Вжити до {date}"
+  "use_by_date": "Вжити до {date}",
+  "allergens": "Алергени",
+  "may_contain": "Може містити",
+  "ingredients_uncertain": "Неясний склад",
+  "allergen_milk": "Молоко",
+  "allergen_egg": "Яйця",
+  "allergen_fish": "Риба",
+  "allergen_shellfish": "Ракоподібні",
+  "allergen_treenut": "Горіхи",
+  "allergen_wheat": "Пшениця",
+  "allergen_peanut": "Арахіс",
+  "allergen_soy": "Соя",
+  "allergen_sesame": "Кунжут"
 }

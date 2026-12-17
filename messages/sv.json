@@ -1027,5 +1027,17 @@
   "prepared_at": "Tillagad",
   "use_by": "Konsumera före",
   "storage_instructions": "Förvaringsanvisningar",
-  "use_by_date": "Konsumera före {date}"
+  "use_by_date": "Konsumera före {date}",
+  "allergens": "Allergener",
+  "may_contain": "Kan innehålla",
+  "ingredients_uncertain": "Osäkra ingredienser",
+  "allergen_milk": "Mjölk",
+  "allergen_egg": "Ägg",
+  "allergen_fish": "Fisk",
+  "allergen_shellfish": "Skaldjur",
+  "allergen_treenut": "Trädnöter",
+  "allergen_wheat": "Vete",
+  "allergen_peanut": "Jordnötter",
+  "allergen_soy": "Soja",
+  "allergen_sesame": "Sesam"
 }

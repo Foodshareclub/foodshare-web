@@ -929,5 +929,17 @@
   "prepared_at": "تم تحضيره في",
   "use_by": "استهلك قبل",
   "storage_instructions": "تعليمات التخزين",
-  "use_by_date": "استهلك قبل {date}"
+  "use_by_date": "استهلك قبل {date}",
+  "allergens": "مسببات الحساسية",
+  "may_contain": "قد يحتوي على",
+  "ingredients_uncertain": "مكونات غير مؤكدة",
+  "allergen_milk": "الحليب",
+  "allergen_egg": "البيض",
+  "allergen_fish": "السمك",
+  "allergen_shellfish": "القشريات",
+  "allergen_treenut": "المكسرات",
+  "allergen_wheat": "القمح",
+  "allergen_peanut": "الفول السوداني",
+  "allergen_soy": "الصويا",
+  "allergen_sesame": "السمسم"
 }

@@ -1027,5 +1027,17 @@
   "prepared_at": "Dimasak pada",
   "use_by": "Gunakan sebelum",
   "storage_instructions": "Petunjuk penyimpanan",
-  "use_by_date": "Gunakan sebelum {date}"
+  "use_by_date": "Gunakan sebelum {date}",
+  "allergens": "Alergen",
+  "may_contain": "Mungkin mengandung",
+  "ingredients_uncertain": "Bahan tidak pasti",
+  "allergen_milk": "Susu",
+  "allergen_egg": "Telur",
+  "allergen_fish": "Ikan",
+  "allergen_shellfish": "Kerang-kerangan",
+  "allergen_treenut": "Kacang pohon",
+  "allergen_wheat": "Gandum",
+  "allergen_peanut": "Kacang tanah",
+  "allergen_soy": "Kedelai",
+  "allergen_sesame": "Wijen"
 }

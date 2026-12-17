@@ -953,5 +953,17 @@
   "prepared_at": "Zubereitet am",
   "use_by": "Verbrauchen bis",
   "storage_instructions": "Lagerungshinweise",
-  "use_by_date": "Verbrauchen bis {date}"
+  "use_by_date": "Verbrauchen bis {date}",
+  "allergens": "Allergene",
+  "may_contain": "Kann enthalten",
+  "ingredients_uncertain": "Unklare Zutaten",
+  "allergen_milk": "Milch",
+  "allergen_egg": "Eier",
+  "allergen_fish": "Fisch",
+  "allergen_shellfish": "Schalentiere",
+  "allergen_treenut": "Schalenfrüchte",
+  "allergen_wheat": "Weizen",
+  "allergen_peanut": "Erdnüsse",
+  "allergen_soy": "Soja",
+  "allergen_sesame": "Sesam"
 }

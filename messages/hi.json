@@ -929,5 +929,17 @@
   "prepared_at": "बनाने की तिथि",
   "use_by": "इस तिथि तक उपयोग करें",
   "storage_instructions": "भंडारण निर्देश",
-  "use_by_date": "{date} तक उपयोग करें"
+  "use_by_date": "{date} तक उपयोग करें",
+  "allergens": "एलर्जन",
+  "may_contain": "इसमें हो सकता है",
+  "ingredients_uncertain": "अस्पष्ट सामग्री",
+  "allergen_milk": "दूध",
+  "allergen_egg": "अंडा",
+  "allergen_fish": "मछली",
+  "allergen_shellfish": "शेलफ़िश",
+  "allergen_treenut": "मेवे",
+  "allergen_wheat": "गेहूँ",
+  "allergen_peanut": "मूंगफली",
+  "allergen_soy": "सोया",
+  "allergen_sesame": "तिल"
 }

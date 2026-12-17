@@ -929,5 +929,17 @@
   "prepared_at": "조리일",
   "use_by": "소비 기한",
   "storage_instructions": "보관 방법",
-  "use_by_date": "소비 기한 {date}"
+  "use_by_date": "소비 기한 {date}",
+  "allergens": "알레르겐",
+  "may_contain": "포함될 수 있음",
+  "ingredients_uncertain": "불확실한 성분",
+  "allergen_milk": "우유",
+  "allergen_egg": "달걀",
+  "allergen_fish": "생선",
+  "allergen_shellfish": "갑각류",
+  "allergen_treenut": "견과류",
+  "allergen_wheat": "밀",
+  "allergen_peanut": "땅콩",
+  "allergen_soy": "대두",
+  "allergen_sesame": "참깨"
 }

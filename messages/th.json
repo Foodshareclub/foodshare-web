@@ -1027,5 +1027,17 @@
   "prepared_at": "ทำเมื่อ",
   "use_by": "บริโภติก่อนวัน",
   "storage_instructions": "คำแนะนำการเก็บรักษา",
-  "use_by_date": "บริโภติก่อน {date}"
+  "use_by_date": "บริโภติก่อน {date}",
+  "allergens": "สารก่อภูมิแพ้",
+  "may_contain": "อาจมี",
+  "ingredients_uncertain": "ส่วนผสมไม่แน่ใจ",
+  "allergen_milk": "นม",
+  "allergen_egg": "ไข่",
+  "allergen_fish": "ปลา",
+  "allergen_shellfish": "หอยและสัตว์น้ำมีเปลือก",
+  "allergen_treenut": "ถั่วไม้",
+  "allergen_wheat": "ข้าวสาลี",
+  "allergen_peanut": "ถั่วลิสง",
+  "allergen_soy": "ถั่วเหลือง",
+  "allergen_sesame": "งา"
 }

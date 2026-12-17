@@ -1131,5 +1131,17 @@
   "prepared_at": "Připraveno",
   "use_by": "Spotřebuj do",
   "storage_instructions": "Pokyny k skladování",
-  "use_by_date": "Spotřebuj do {date}"
+  "use_by_date": "Spotřebuj do {date}",
+  "allergens": "Alegeny",
+  "may_contain": "Může obsahovat",
+  "ingredients_uncertain": "Nejasné složení",
+  "allergen_milk": "Mléko",
+  "allergen_egg": "Vejce",
+  "allergen_fish": "Ryby",
+  "allergen_shellfish": "Korýši",
+  "allergen_treenut": "Stromové ořechy",
+  "allergen_wheat": "Pšenice",
+  "allergen_peanut": "Arašidy",
+  "allergen_soy": "Sója",
+  "allergen_sesame": "Sezam"
 }

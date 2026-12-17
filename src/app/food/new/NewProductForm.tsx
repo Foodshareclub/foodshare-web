@@ -86,6 +86,9 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
     prepared_at: "",
     use_by: "",
     storage_instructions: "",
+    allergens: [],
+    may_contain: [],
+    ingredients_uncertain: false,
   });
 
   useEffect(() => {
@@ -101,6 +104,17 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
         ? prev.volunteer_skills.filter((id) => id !== skillId)
         : [...prev.volunteer_skills, skillId],
     }));
+  };
+
+  const handleAllergenToggle = (field: "allergens" | "may_contain", token: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: prev[field].includes(token) ? prev[field].filter((t) => t !== token) : [...prev[field], token],
+    }));
+  };
+
+  const handleUncertainToggle = (value: boolean) => {
+    setFormData((prev) => ({ ...prev, ingredients_uncertain: value }));
   };
 
   const handleInputChange = (field: keyof NewListingFormData, value: string) => {
@@ -213,6 +227,10 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
           if (formData.use_by) serverFormData.set("use_by", formData.use_by);
           if (formData.storage_instructions.trim())
             serverFormData.set("storage_instructions", formData.storage_instructions.trim());
+          // Allergen fields (t_cbde6ef3): JSON arrays; the flag only when set.
+          if (formData.allergens.length > 0) serverFormData.set("allergens", JSON.stringify(formData.allergens));
+          if (formData.may_contain.length > 0) serverFormData.set("may_contain", JSON.stringify(formData.may_contain));
+          if (formData.ingredients_uncertain) serverFormData.set("ingredients_uncertain", "true");
         }
 
         if (isVolunteerForm && formData.volunteer_skills.length > 0) {
@@ -295,6 +313,8 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
                 isDrafting={isDrafting}
                 isSubmitting={isSubmitting}
                 onInputChange={handleInputChange}
+                onAllergenToggle={handleAllergenToggle}
+                onUncertainToggle={handleUncertainToggle}
                 onImageSelect={handleImageSelect}
                 onRemoveImage={handleRemoveImage}
                 onAIDraft={handleAIDraft}

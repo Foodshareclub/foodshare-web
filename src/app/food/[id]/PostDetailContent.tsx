@@ -10,6 +10,7 @@ import { ShareButton } from "@/components/share/ShareButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { standardizeDisplayAddress } from "@/lib/address-standardizer";
+import { allergenLabelKey } from "@/lib/allergens";
 import { getCoverCredit } from "@/lib/cover-provenance";
 import type { AuthUser } from "@/lib/data/auth";
 import { formatListingAuthorLabel } from "@/lib/data/author-display";
@@ -391,8 +392,13 @@ export function PostDetailContent({
             </section>
           )}
 
-          {/* Food safety (t_ca445aa1): prepared date, use-by date, storage notes */}
-          {post.prepared_at || post.use_by || post.storage_instructions ? (
+          {/* Food safety (t_ca445aa1 + t_cbde6ef3): dates, storage, allergens */}
+          {post.prepared_at ||
+          post.use_by ||
+          post.storage_instructions ||
+          (post.allergens && post.allergens.length > 0) ||
+          (post.may_contain && post.may_contain.length > 0) ||
+          post.ingredients_uncertain ? (
             <section
               id="pd-food-safety"
               className={cn(section, "scroll-mt-48")}
@@ -420,6 +426,28 @@ export function PostDetailContent({
                     <dd className="whitespace-pre-line text-foreground/90 [overflow-wrap:anywhere]">
                       {post.storage_instructions}
                     </dd>
+                  </div>
+                ) : null}
+                {post.allergens && post.allergens.length > 0 ? (
+                  <div className="flex gap-2">
+                    <dt className="shrink-0 text-muted-foreground">{t("allergens")}</dt>
+                    <dd className="font-medium text-foreground">
+                      {post.allergens.map((token) => t(allergenLabelKey(token))).join(", ")}
+                    </dd>
+                  </div>
+                ) : null}
+                {post.may_contain && post.may_contain.length > 0 ? (
+                  <div className="flex gap-2">
+                    <dt className="shrink-0 text-muted-foreground">{t("may_contain")}</dt>
+                    <dd className="font-medium text-foreground">
+                      {post.may_contain.map((token) => t(allergenLabelKey(token))).join(", ")}
+                    </dd>
+                  </div>
+                ) : null}
+                {post.ingredients_uncertain ? (
+                  <div className="flex gap-2">
+                    <dt className="shrink-0 text-muted-foreground">{t("ingredients_uncertain")}</dt>
+                    <dd className="font-medium text-foreground">{t("yes")}</dd>
                   </div>
                 ) : null}
               </dl>

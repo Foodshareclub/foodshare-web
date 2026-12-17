@@ -929,5 +929,17 @@
   "prepared_at": "Przygotowano",
   "use_by": "Zużyć do",
   "storage_instructions": "Instrukcje przechowywania",
-  "use_by_date": "Zużyć do {date}"
+  "use_by_date": "Zużyć do {date}",
+  "allergens": "Alergeny",
+  "may_contain": "Może zawierać",
+  "ingredients_uncertain": "Niepewne składniki",
+  "allergen_milk": "Mleko",
+  "allergen_egg": "Jaja",
+  "allergen_fish": "Ryby",
+  "allergen_shellfish": "Owoce morza",
+  "allergen_treenut": "Orzechy",
+  "allergen_wheat": "Pszenica",
+  "allergen_peanut": "Orzeszki ziemne",
+  "allergen_soy": "Soja",
+  "allergen_sesame": "Sezam"
 }

@@ -88,8 +88,32 @@ describe("NewProductForm - Airbnb Host Creation Form", () => {
     expect(screen.getByText("Become a Volunteer")).toBeDefined();
     expect(screen.getByText("Join our community of food heroes making a difference")).toBeDefined();
 
-    const volunteerSubmit = screen.getByRole("button", { name: "Submit My Volunteer Application" });
+    const volunteerSubmit = screen.getByRole("button", {
+      name: "Submit My Volunteer Application",
+    });
     expect(volunteerSubmit).toBeDefined();
     expect(volunteerSubmit.className).toContain("bg-brand");
+  });
+});
+
+describe("NewProductForm - allergen capture surface (t_cbde6ef3)", () => {
+  it("renders the allergen multi-select, may-contain select and uncertainty toggle for food listings", () => {
+    render(<NewProductForm userId="test-user-id" initialType="food" />);
+
+    // Closed 9-token vocabulary rendered as toggle chips in BOTH selects
+    // (allergens + may-contain share the label vocabulary).
+    expect(screen.getByText("allergens")).toBeDefined();
+    expect(screen.getByText("may_contain")).toBeDefined();
+    expect(screen.getAllByRole("button", { name: "allergen_milk" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "allergen_sesame" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "allergen_treenut" })).toHaveLength(2);
+
+    // Cross-contact uncertainty flag.
+    expect(screen.getByText("ingredients_uncertain")).toBeDefined();
+  });
+
+  it("does not render the allergen section for non-food listings", () => {
+    render(<NewProductForm userId="test-user-id" initialType="volunteer" />);
+    expect(screen.queryByText("allergens")).toBeNull();
   });
 });
