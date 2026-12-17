@@ -140,6 +140,10 @@ export function UnifiedChatContainer({
     formData.set("roomId", entry.roomId);
     formData.set("text", entry.text);
     if (entry.image) formData.set("image", entry.image);
+    // Carry the stored clientId as the idempotency key so a flush retry that
+    // follows an ambiguous failure collapses to the original row server-side
+    // instead of duplicating it (t_743b04fa).
+    formData.set("clientMessageId", entry.clientId);
     try {
       const result = await sendFoodChatMessage(formData);
       if (result.success) return "sent";
@@ -205,6 +209,10 @@ export function UnifiedChatContainer({
       const formData = new FormData();
       formData.set("roomId", chatRoom.id);
       formData.set("text", messageText);
+      // First attempt carries the same key the outbox retry will use, so an
+      // ambiguous failure (committed server-side, response lost) collapses on
+      // replay instead of duplicating (t_743b04fa).
+      formData.set("clientMessageId", clientId);
       let outcome: DeliverOutcome;
       try {
         const result = await sendFoodChatMessage(formData);
