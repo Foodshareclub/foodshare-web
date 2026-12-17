@@ -38,6 +38,7 @@ export const categoryConfig = {
       "Mention if it's homemade or store-bought",
       "Include portion size or servings",
       "Add any allergen warnings",
+      "Note safe handling: keep chilled ≤4°C/40°F, discard after 2h at room temp",
       "Specify best-by date for freshness",
     ],
     placeholders: {
