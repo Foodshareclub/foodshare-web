@@ -38,11 +38,13 @@ export const categoryConfig = {
       "Mention if it's homemade or store-bought",
       "Include portion size or servings",
       "Add any allergen warnings",
+      "For mixed dishes, declare cross-contact: note 'may contain' traces and any uncertain ingredients",
       "Specify best-by date for freshness",
     ],
     placeholders: {
       title: "e.g., Homemade Pasta, Fresh Vegetables",
-      description: "Describe what you're sharing, how it was prepared, and any dietary info...",
+      description:
+        "Describe what you're sharing, how it was prepared, and any dietary info...",
     },
   },
   thing: {
@@ -62,7 +64,8 @@ export const categoryConfig = {
     ],
     placeholders: {
       title: "e.g., IKEA Bookshelf, Winter Jacket",
-      description: "Describe the item, its condition, why you're giving it away...",
+      description:
+        "Describe the item, its condition, why you're giving it away...",
     },
   },
   borrow: {
@@ -82,7 +85,8 @@ export const categoryConfig = {
     ],
     placeholders: {
       title: "e.g., Power Drill, Camping Tent",
-      description: "Describe what you're lending, loan period, and any terms...",
+      description:
+        "Describe what you're lending, loan period, and any terms...",
     },
   },
   wanted: {
@@ -102,7 +106,8 @@ export const categoryConfig = {
     ],
     placeholders: {
       title: "e.g., Looking for Baby Clothes, Need Moving Boxes",
-      description: "Describe what you're looking for, why you need it, and any preferences...",
+      description:
+        "Describe what you're looking for, why you need it, and any preferences...",
     },
   },
   fridge: {
@@ -122,7 +127,8 @@ export const categoryConfig = {
     ],
     placeholders: {
       title: "e.g., Downtown Community Fridge",
-      description: "Describe the fridge location, operating hours, and what items are accepted...",
+      description:
+        "Describe the fridge location, operating hours, and what items are accepted...",
     },
   },
   foodbank: {
@@ -142,7 +148,8 @@ export const categoryConfig = {
     ],
     placeholders: {
       title: "e.g., Local Food Bank",
-      description: "Describe the food bank, services offered, and how to access them...",
+      description:
+        "Describe the food bank, services offered, and how to access them...",
     },
   },
   volunteer: {
@@ -162,7 +169,8 @@ export const categoryConfig = {
     ],
     placeholders: {
       title: "e.g., Food Distribution Volunteer",
-      description: "Describe the volunteer opportunity, time commitment, and requirements...",
+      description:
+        "Describe the volunteer opportunity, time commitment, and requirements...",
     },
   },
   challenge: {
@@ -182,7 +190,8 @@ export const categoryConfig = {
     ],
     placeholders: {
       title: "e.g., Zero Waste Week Challenge",
-      description: "Describe the challenge, rules, timeline, and how to participate...",
+      description:
+        "Describe the challenge, rules, timeline, and how to participate...",
     },
   },
   vegan: {
@@ -202,24 +211,50 @@ export const categoryConfig = {
     ],
     placeholders: {
       title: "e.g., Vegan Buddha Bowl, Plant-Based Curry",
-      description: "Describe your vegan dish, ingredients, and any allergen info...",
+      description:
+        "Describe your vegan dish, ingredients, and any allergen info...",
     },
   },
 } as const;
 
 export const dietaryOptions = [
   { id: "vegan", label: "Vegan", icon: Leaf, color: "text-green-600" },
-  { id: "vegetarian", label: "Vegetarian", icon: Leaf, color: "text-green-500" },
-  { id: "gluten-free", label: "Gluten-Free", icon: Wheat, color: "text-amber-600" },
+  {
+    id: "vegetarian",
+    label: "Vegetarian",
+    icon: Leaf,
+    color: "text-green-500",
+  },
+  {
+    id: "gluten-free",
+    label: "Gluten-Free",
+    icon: Wheat,
+    color: "text-amber-600",
+  },
   { id: "dairy-free", label: "Dairy-Free", icon: Milk, color: "text-blue-500" },
   { id: "nut-free", label: "Nut-Free", icon: Nut, color: "text-orange-600" },
 ];
 
 export const conditionOptions = [
   { id: "new", label: "New", icon: Star, description: "Brand new, never used" },
-  { id: "like-new", label: "Like New", icon: Circle, description: "Excellent condition" },
-  { id: "good", label: "Good", icon: Circle, description: "Minor signs of use" },
-  { id: "fair", label: "Fair", icon: Circle, description: "Shows wear but functional" },
+  {
+    id: "like-new",
+    label: "Like New",
+    icon: Circle,
+    description: "Excellent condition",
+  },
+  {
+    id: "good",
+    label: "Good",
+    icon: Circle,
+    description: "Minor signs of use",
+  },
+  {
+    id: "fair",
+    label: "Fair",
+    icon: Circle,
+    description: "Shows wear but functional",
+  },
 ];
 
 export const contactOptions = [
@@ -244,7 +279,8 @@ export const templatePresets = {
       name: "Extra Groceries",
       icon: "🥬",
       title: "Fresh ",
-      description: "Unopened/unused groceries. Purchased recently and still within expiration date. Perfect condition.",
+      description:
+        "Unopened/unused groceries. Purchased recently and still within expiration date. Perfect condition.",
       tags: ["groceries", "fresh", "unopened"],
     },
     {
@@ -336,7 +372,25 @@ export const titleSuggestions = {
     "Leftover Party Food",
     "Organic Fruit",
   ],
-  thing: ["IKEA Furniture", "Winter Clothes", "Books Collection", "Kitchen Appliances", "Sports Equipment"],
-  borrow: ["Power Tools", "Camping Gear", "Camera Equipment", "Moving Boxes", "Party Supplies"],
-  wanted: ["Baby Items", "Study Desk", "Winter Jacket", "Storage Boxes", "Garden Tools"],
+  thing: [
+    "IKEA Furniture",
+    "Winter Clothes",
+    "Books Collection",
+    "Kitchen Appliances",
+    "Sports Equipment",
+  ],
+  borrow: [
+    "Power Tools",
+    "Camping Gear",
+    "Camera Equipment",
+    "Moving Boxes",
+    "Party Supplies",
+  ],
+  wanted: [
+    "Baby Items",
+    "Study Desk",
+    "Winter Jacket",
+    "Storage Boxes",
+    "Garden Tools",
+  ],
 } as const;
