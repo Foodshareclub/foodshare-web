@@ -37,18 +37,18 @@ function ProfileSettingsSkeleton() {
       <div className="container mx-auto max-w-5xl pt-24 pb-12 px-4">
         {/* Page Header Skeleton */}
         <div className="mb-8">
-          <div className="h-9 w-56 bg-muted animate-pulse rounded-lg mb-2" />
-          <div className="h-5 w-72 bg-muted animate-pulse rounded" />
+          <div className="h-9 w-56 bg-muted animate-pulse motion-reduce:animate-none rounded-lg mb-2" />
+          <div className="h-5 w-72 bg-muted animate-pulse motion-reduce:animate-none rounded" />
         </div>
 
         {/* Profile Header Card Skeleton */}
         <div className="mb-8">
           <div className="rounded-2xl border border-border/40 bg-card/80 p-6">
             <div className="flex items-center gap-4">
-              <div className="h-20 w-20 rounded-full bg-muted animate-pulse" />
+              <div className="h-20 w-20 rounded-full bg-muted animate-pulse motion-reduce:animate-none" />
               <div className="flex-1 space-y-2">
-                <div className="h-6 w-48 bg-muted animate-pulse rounded" />
-                <div className="h-4 w-32 bg-muted animate-pulse rounded" />
+                <div className="h-6 w-48 bg-muted animate-pulse motion-reduce:animate-none rounded" />
+                <div className="h-4 w-32 bg-muted animate-pulse motion-reduce:animate-none rounded" />
               </div>
             </div>
           </div>
@@ -56,8 +56,8 @@ function ProfileSettingsSkeleton() {
 
         {/* Section Title Skeleton */}
         <div className="flex items-center gap-3 mb-6">
-          <div className="h-5 w-5 bg-muted animate-pulse rounded" />
-          <div className="h-5 w-20 bg-muted animate-pulse rounded" />
+          <div className="h-5 w-5 bg-muted animate-pulse motion-reduce:animate-none rounded" />
+          <div className="h-5 w-20 bg-muted animate-pulse motion-reduce:animate-none rounded" />
           <div className="flex-1 h-px bg-border" />
         </div>
 
@@ -66,12 +66,12 @@ function ProfileSettingsSkeleton() {
           {PROFILE_SETTINGS_CARD_SKELETON_KEYS.map((k) => (
             <div key={k} className="rounded-2xl border border-border/40 bg-card/80 p-6">
               <div className="flex items-start gap-4">
-                <div className="h-12 w-12 bg-muted animate-pulse rounded-xl" />
+                <div className="h-12 w-12 bg-muted animate-pulse motion-reduce:animate-none rounded-xl" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-5 w-32 bg-muted animate-pulse rounded" />
-                  <div className="h-4 w-48 bg-muted animate-pulse rounded" />
+                  <div className="h-5 w-32 bg-muted animate-pulse motion-reduce:animate-none rounded" />
+                  <div className="h-4 w-48 bg-muted animate-pulse motion-reduce:animate-none rounded" />
                 </div>
-                <div className="h-5 w-5 bg-muted animate-pulse rounded" />
+                <div className="h-5 w-5 bg-muted animate-pulse motion-reduce:animate-none rounded" />
               </div>
             </div>
           ))}

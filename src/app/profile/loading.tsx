@@ -12,10 +12,10 @@ export default function Loading() {
         <div className="mb-8">
           <div className="glass rounded-xl p-6">
             <div className="flex items-center gap-4">
-              <div className="h-20 w-20 rounded-full bg-muted animate-pulse" />
+              <div className="h-20 w-20 rounded-full bg-muted animate-pulse motion-reduce:animate-none" />
               <div className="flex-1 space-y-2">
-                <div className="h-6 w-48 bg-muted animate-pulse rounded" />
-                <div className="h-4 w-32 bg-muted animate-pulse rounded" />
+                <div className="h-6 w-48 bg-muted animate-pulse motion-reduce:animate-none rounded" />
+                <div className="h-4 w-32 bg-muted animate-pulse motion-reduce:animate-none rounded" />
               </div>
             </div>
           </div>
@@ -26,10 +26,10 @@ export default function Loading() {
           {PROFILE_SETTINGS_CARD_SKELETON_KEYS.map((k) => (
             <div key={k} className="glass rounded-xl p-6">
               <div className="flex items-start gap-4">
-                <div className="h-12 w-12 bg-muted animate-pulse rounded-lg" />
+                <div className="h-12 w-12 bg-muted animate-pulse motion-reduce:animate-none rounded-lg" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-5 w-32 bg-muted animate-pulse rounded" />
-                  <div className="h-4 w-48 bg-muted animate-pulse rounded" />
+                  <div className="h-5 w-32 bg-muted animate-pulse motion-reduce:animate-none rounded" />
+                  <div className="h-4 w-48 bg-muted animate-pulse motion-reduce:animate-none rounded" />
                 </div>
               </div>
             </div>
