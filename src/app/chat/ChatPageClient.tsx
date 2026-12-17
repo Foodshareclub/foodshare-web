@@ -271,7 +271,7 @@ function EmptyState({ hasChats, foodChatsCount, getText }: EmptyStateProps) {
       >
         {/* Icon */}
         <div className="relative mx-auto w-24 h-24 mb-6">
-          <div className="absolute inset-0 bg-primary/10 rounded-3xl animate-pulse" />
+          <div className="absolute inset-0 bg-primary/10 rounded-3xl animate-pulse motion-reduce:animate-none" />
           <div className="relative flex items-center justify-center w-full h-full bg-primary/5 rounded-3xl border border-primary/20">
             <MessageCircle className="h-10 w-10 text-primary" />
           </div>

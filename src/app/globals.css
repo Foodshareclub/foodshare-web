@@ -272,3 +272,9 @@
     padding-block-end: 5.5rem;
   }
 }
+
+/* Off-screen listing card rendering deferral (CWV / INP) */
+.listing-card-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}

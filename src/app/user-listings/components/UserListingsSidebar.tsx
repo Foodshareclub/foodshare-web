@@ -36,14 +36,14 @@ export function UserListingsSidebar({
       )}
     >
       <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/80 backdrop-blur-xl p-6 shadow-sm hover:shadow-lg transition-shadow duration-300">
-        <div className="absolute -top-24 -end-24 h-48 w-48 rounded-full bg-gradient-to-br from-emerald-500/20 to-teal-500/10 blur-3xl animate-pulse" />
+        <div className="absolute -top-24 -end-24 h-48 w-48 rounded-full bg-gradient-to-br from-emerald-500/20 to-teal-500/10 blur-3xl animate-pulse motion-reduce:animate-none" />
 
         <div className="relative">
           <div className="mb-6">
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl font-bold tracking-tight text-foreground">{USER_LISTINGS_COPY.title}</h1>
-                <Sparkles className="h-5 w-5 text-emerald-500 animate-pulse" aria-hidden="true" />
+                <Sparkles className="h-5 w-5 text-emerald-500 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
               </div>
               <Button
                 variant="ghost"

@@ -22,6 +22,30 @@ export const postTypeSchema = z.enum([
   "forum",
 ]);
 
+/**
+ * The nine major allergens (t_cbde6ef3). Closed vocabulary — the database
+ * enforces the same set with `posts_allergens_check`, so the API rejects
+ * unknown tokens before the insert instead of letting Postgres raise.
+ */
+export const allergenSchema = z.enum([
+  "milk",
+  "egg",
+  "fish",
+  "shellfish",
+  "treenut",
+  "wheat",
+  "peanut",
+  "soy",
+  "sesame",
+]);
+
+export const allergensSchema = z.array(allergenSchema).max(9);
+
+// Cross-contact traces ("may contain") — same closed nine-allergen vocabulary.
+export const mayContainSchema = z.array(allergenSchema).max(9);
+// "Uncertain ingredients" flag for mixed prepared foods.
+export const ingredientsUncertainSchema = z.boolean();
+
 export const createProductSchema = z.object({
   title: z.string().min(LISTING.title.minLength).max(LISTING.title.maxLength),
   description: z.string().max(LISTING.description.maxLength).optional(),
@@ -36,9 +60,20 @@ export const createProductSchema = z.object({
   condition: z.string().max(200).optional(),
   categoryId: positiveIntSchema.optional(),
   expiresAt: datetimeSchema.optional(),
+  // Food-safety fields (t_ca445aa1): date-only semantics, ISO YYYY-MM-DD.
+  preparedAt: z.iso.date().optional(),
+  useBy: z.iso.date().optional(),
+  storageInstructions: z.string().max(2000).optional(),
+  allergens: allergensSchema.optional(),
+  mayContain: mayContainSchema.optional(),
+  ingredientsUncertain: ingredientsUncertainSchema.optional(),
 }).refine((body) => (body.latitude === undefined) === (body.longitude === undefined), {
   message: "Latitude and longitude must be provided together",
-});
+}).refine(
+  (body) =>
+    body.preparedAt === undefined || body.useBy === undefined || body.useBy >= body.preparedAt,
+  { message: "useBy must not be earlier than preparedAt", path: ["useBy"] },
+);
 
 export const updateProductSchema = z.object({
   postType: postTypeSchema.optional(),
@@ -51,8 +86,21 @@ export const updateProductSchema = z.object({
   categoryId: positiveIntSchema.optional(),
   expiresAt: datetimeSchema.optional(),
   isActive: z.boolean().optional(),
+  // Food-safety fields (t_ca445aa1). Ordering against stored dates is checked
+  // in the handler; the schema only validates the shapes present in the body.
+  preparedAt: z.iso.date().optional(),
+  useBy: z.iso.date().optional(),
+  storageInstructions: z.string().max(2000).optional(),
+  // Omitted = leave unchanged; an empty array explicitly clears the set.
+  allergens: allergensSchema.optional(),
+  mayContain: mayContainSchema.optional(),
+  ingredientsUncertain: ingredientsUncertainSchema.optional(),
   version: positiveIntSchema.max(Number.MAX_SAFE_INTEGER), // Required for optimistic locking
-});
+}).refine(
+  (body) =>
+    body.preparedAt === undefined || body.useBy === undefined || body.useBy >= body.preparedAt,
+  { message: "useBy must not be earlier than preparedAt", path: ["useBy"] },
+);
 
 // Search is intentionally strict: unsupported filters must not silently disappear.
 export const listingSearchQuerySchema = z.object({

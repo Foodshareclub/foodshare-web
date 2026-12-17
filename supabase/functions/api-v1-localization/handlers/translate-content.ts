@@ -51,8 +51,11 @@ const SUPPORTED_LOCALES = [
 ];
 
 interface TranslateRequest {
-  text: string;
-  targetLocale: string;
+  text?: string;
+  targetLocale?: string;
+  /** Legacy field sent by older mobile builds to /api-v1-localization/translate. */
+  targetLanguage?: string;
+  sourceLanguage?: string;
   contentType?: string;
   batch?: { texts: string[] };
 }
@@ -78,14 +81,66 @@ export default async function translateContentHandler(
 
   try {
     const body: TranslateRequest = await req.json();
-    const { text, targetLocale, contentType = "general", batch } = body;
+    const { text = "", contentType = "general", batch } = body;
+    const requestedLocale = (body.targetLocale ?? body.targetLanguage ?? "")
+      .trim();
+    const targetLocale = SUPPORTED_LOCALES.includes(requestedLocale)
+      ? requestedLocale
+      : requestedLocale.toLowerCase().split(/[-_]/)[0];
+    const sourceLanguage = body.sourceLanguage || "en";
+
+    // English is the source language, so there is nothing to translate.
+    // Accept it instead of rejecting the legacy /translate request.
+    if (targetLocale === "en") {
+      if (batch?.texts && batch.texts.length > 0) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            translations: batch.texts,
+            sourceLanguage,
+            targetLanguage: targetLocale,
+            cached: true,
+            cacheLayer: "source",
+            quality: 1,
+            responseTimeMs: Math.round(performance.now() - startTime),
+          }),
+          {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
+      }
+      if (!text || text.trim().length === 0) {
+        return new Response(
+          JSON.stringify({ success: false, error: "Text is required" }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          success: true,
+          translatedText: text,
+          sourceLanguage,
+          targetLanguage: targetLocale,
+          cached: true,
+          cacheLayer: "source",
+          quality: 1,
+          responseTimeMs: Math.round(performance.now() - startTime),
+        }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        },
+      );
+    }
 
     // Validate locale
     if (!SUPPORTED_LOCALES.includes(targetLocale)) {
       return new Response(
         JSON.stringify({
           success: false,
-          error: `Unsupported locale: ${targetLocale}`,
+          error: `Unsupported locale: ${requestedLocale}`,
           supportedLocales: SUPPORTED_LOCALES,
         }),
         {
@@ -101,11 +156,14 @@ export default async function translateContentHandler(
         batch.texts,
         targetLocale,
         contentType,
+        sourceLanguage,
       );
       return new Response(
         JSON.stringify({
           success: true,
           translations,
+          sourceLanguage,
+          targetLanguage: targetLocale,
           cached: false,
           quality: 0.95,
           responseTimeMs: Math.round(performance.now() - startTime),
@@ -139,6 +197,8 @@ export default async function translateContentHandler(
         JSON.stringify({
           success: true,
           translatedText: memoryCached.text,
+          sourceLanguage,
+          targetLanguage: targetLocale,
           cached: true,
           cacheLayer: "memory",
           quality: memoryCached.quality,
@@ -163,7 +223,12 @@ export default async function translateContentHandler(
     );
 
     if (dbError) {
-      logger.warn("Database cache lookup error", dbError);
+      logger.warn("Database cache lookup error", {
+        error: dbError.message,
+        code: dbError.code,
+        details: dbError.details,
+        hint: dbError.hint,
+      });
       // Continue to LLM if database fails
     }
 
@@ -185,6 +250,8 @@ export default async function translateContentHandler(
         JSON.stringify({
           success: true,
           translatedText,
+          sourceLanguage,
+          targetLanguage: targetLocale,
           cached: true,
           cacheLayer: "database",
           quality,
@@ -203,7 +270,7 @@ export default async function translateContentHandler(
     });
     const llmResult = await llmTranslationService.translate(
       text,
-      "en",
+      sourceLanguage,
       targetLocale,
       contentType,
     );
@@ -269,6 +336,8 @@ export default async function translateContentHandler(
       JSON.stringify({
         success,
         translatedText: llmResult.text,
+        sourceLanguage,
+        targetLanguage: targetLocale,
         cached: false,
         cacheLayer,
         quality: llmResult.quality,
@@ -327,10 +396,11 @@ async function translateBatch(
   texts: string[],
   targetLocale: string,
   contentType: string,
+  sourceLanguage: string,
 ): Promise<string[]> {
   return llmTranslationService.batchTranslate(
     texts,
-    "en",
+    sourceLanguage,
     targetLocale,
     contentType,
   ) as any;

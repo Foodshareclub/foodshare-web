@@ -124,6 +124,18 @@ function generateETag(content: string): string {
   return `"${Math.abs(hash).toString(36)}"`;
 }
 
+// If-None-Match uses a weak comparison. A proxy can weaken an origin ETag
+// after compressing the response. Match quoted tags without splitting on commas
+// inside an opaque tag.
+export function matchesTranslationETag(header: string | null, currentETag: string): boolean {
+  if (!header) return false;
+  if (header.trim() === "*") return true;
+
+  const current = currentETag.replace(/^W\//, "");
+  return Array.from(header.matchAll(/(?:^|,)\s*(?:W\/)?("[^"]*")\s*(?=,|$)/g))
+    .some((match) => match[1] === current);
+}
+
 /**
  * Fetch the user's A/B experiment variant from user_experiments table.
  * Returns null gracefully if the table doesn't exist or no experiment is assigned.
@@ -419,7 +431,7 @@ export default async function translationsHandler(
 
     if (cached && (now - cached.timestamp) < CACHE_TTL_MS) {
       // Check ETag for 304
-      if (ifNoneMatch && ifNoneMatch === cached.etag) {
+      if (matchesTranslationETag(ifNoneMatch, cached.etag)) {
         await trackAnalytics(supabase, {
           locale: effectiveLocale,
           platform,
@@ -673,7 +685,7 @@ export default async function translationsHandler(
 
     // Check ETag for 304 Not Modified
     const currentEtag = `"${data.version || "v1"}"`;
-    if (ifNoneMatch && ifNoneMatch === currentEtag) {
+    if (matchesTranslationETag(ifNoneMatch, currentEtag)) {
       await trackAnalytics(supabase, {
         locale: effectiveLocale,
         platform,

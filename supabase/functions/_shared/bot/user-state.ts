@@ -86,7 +86,7 @@ export function createBotUserStateService<TState extends { action?: string }>(
         ? await supabase
           .from("telegram_user_states")
           .select("state,expires_at")
-          .eq("user_id", id)
+          .eq("user_id", Number(id))
           .single()
         : await supabase
           .from("whatsapp_user_states")
@@ -167,7 +167,7 @@ export function createBotUserStateService<TState extends { action?: string }>(
     const supabase = getSupabaseClient();
     try {
       if (isTelegram) {
-        await supabase.from("telegram_user_states").delete().eq("user_id", id);
+        await supabase.from("telegram_user_states").delete().eq("user_id", Number(id));
       } else {
         await supabase
           .from("whatsapp_user_states")

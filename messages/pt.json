@@ -1,4 +1,5 @@
 {
+  "0": "{0}",
   "Appeals": {
     "meta_title": "Recorrer de uma decisão de moderação",
     "meta_description": "Toda decisão da FoodShare pode ser contestada — envie um recurso, analisado por um moderador que não tomou a decisão original.",
@@ -28,7 +29,6 @@
     "within_km": "Num raio de {distance} km",
     "location_error": "A localização não está disponível. Permita o acesso à localização e tente novamente, ou escolha qualquer distância."
   },
-  "0": "{0}",
   "categories": {
     "food": "Comida",
     "things": "Coisas",
@@ -219,7 +219,7 @@
   "failed_to_load_dashboard_statistics": "Falha ao carregar estatísticas do painel",
   "failed_to_load_this_section_please_refresh_the_page": "Falha ao carregar esta seção. Por favor, atualize a página.",
   "failover": "Failover",
-  "file_size_exceeds_limit": "O tamanho do arquivo excede o limite",
+  "file_size_exceeds_limit": "O tamanho do arquivo ({0} MB) excede o limite de {MAX_FILE_SIZE_MB} MB",
   "filtering_by": "Filtrando por:",
   "first_name": "Primeiro nome",
   "flag_for_review": "Marcar para revisão",
@@ -274,7 +274,7 @@
   "make_sure_to_download_or_write_down_these_codes_before_continuing": "Certifique-se de baixar ou anotar esses códigos antes de continuar",
   "manage_users": "Gerenciar usuários",
   "mark_as_best": "Marcar como melhor",
-  "max_images_reached": "Máximo de imagens atingido",
+  "max_images_reached": "Máximo de {MAX_IMAGES} imagens permitidas",
   "meet_our_team": "Conheça nossa equipe",
   "memoryonly_mode": "Modo somente memória",
   "message": "Mensagem",
@@ -914,5 +914,45 @@
     "authorities_title": "Autoridades e reguladores",
     "authorities_body": "Coordenadores de serviços digitais, forças policiais e outras autoridades competentes podem nos contatar eletronicamente no endereço acima, em inglês ou em qualquer idioma em que a FoodShare esteja disponível. Esta página é mantida atualizada.",
     "last_updated": "Última atualização: dezembro de 2026"
+  },
+  "ModerationNotice": {
+    "title": "Ação de moderação neste anúncio",
+    "ai_disclosure": "Esta decisão envolveu moderação automatizada com assistência de IA.",
+    "statement_label": "Motivo",
+    "rule_label": "Regra citada",
+    "evidence_label": "Categoria de evidência",
+    "appeal_cta": "Solicitar revisão humana",
+    "human_review_note": "Um moderador humano revisará o recurso."
+  },
+  "food_safety": "Segurança alimentar",
+  "prepared_at": "Preparado em",
+  "use_by": "Consumir antes de",
+  "storage_instructions": "Instruções de conservação",
+  "use_by_date": "Consumir antes de {date}",
+  "moderation_queue": "Fila de moderação",
+  "ModerationQueue": {
+    "title": "Fila de moderação",
+    "subtitle": "Novos reportes aparecem aqui automaticamente, sem precisar atualizar.",
+    "empty": "Nenhum reporte pendente",
+    "connected": "Ao vivo",
+    "reconnecting": "Reconectando…",
+    "disconnected": "Offline",
+    "reporter": "Denunciante",
+    "reason": "Motivo",
+    "trusted": "Denunciante de confiança",
+    "severity": "Gravidade",
+    "statusAiReviewed": "Revisado por IA",
+    "statusUnderReview": "Em revisão",
+    "resolve": "Resolver",
+    "cancel": "Cancelar",
+    "notesLabel": "Notas de moderação",
+    "notesPlaceholder": "Adicionar notas ao registro de auditoria…",
+    "actionLabel": "Ação",
+    "actionDismissed": "Descartar",
+    "actionWarningSent": "Enviar aviso",
+    "actionPostHidden": "Ocultar publicação",
+    "actionPostRemoved": "Remover publicação",
+    "actionUserBanned": "Bloquear usuário",
+    "resolveError": "Não foi possível resolver o reporte"
   }
 }

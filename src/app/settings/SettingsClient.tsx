@@ -42,9 +42,9 @@ export function SettingsClient() {
     <div className="min-h-screen bg-gradient-to-b from-background via-muted/20 to-background">
       {/* Decorative background */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none -z-10">
-        <div className="absolute -top-40 -end-40 w-96 h-96 bg-emerald-500/8 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute top-1/3 -start-20 w-72 h-72 bg-blue-500/8 rounded-full blur-3xl animate-pulse delay-1000" />
-        <div className="absolute bottom-20 end-1/4 w-56 h-56 bg-purple-500/8 rounded-full blur-3xl animate-pulse delay-500" />
+        <div className="absolute -top-40 -end-40 w-96 h-96 bg-emerald-500/8 rounded-full blur-3xl animate-pulse motion-reduce:animate-none" />
+        <div className="absolute top-1/3 -start-20 w-72 h-72 bg-blue-500/8 rounded-full blur-3xl animate-pulse motion-reduce:animate-none delay-1000" />
+        <div className="absolute bottom-20 end-1/4 w-56 h-56 bg-purple-500/8 rounded-full blur-3xl animate-pulse motion-reduce:animate-none delay-500" />
       </div>
 
       <div className="container mx-auto px-4 lg:px-8 py-6 lg:py-10">

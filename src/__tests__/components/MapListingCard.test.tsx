@@ -16,14 +16,19 @@ import { MapListingCard, MapPreviewCard } from "@/components/map/MapListingCard"
 const item = { id: 7, post_name: "Bread rolls", post_type: "food", images: ["https://example.com/a.jpg"] };
 
 describe("MapListingCard", () => {
-  it("links the whole card to the listing and reports hover", () => {
+  it("links the whole card to the listing category URL and reports hover", () => {
     const hovered: Array<number | null> = [];
     render(<MapListingCard item={item} productType="food" onHover={(id) => hovered.push(id)} />);
     const link = screen.getByRole("link");
-    expect(link.getAttribute("href")).toBe("/product/7");
+    expect(link.getAttribute("href")).toBe("/food/7");
     fireEvent.mouseEnter(link);
     fireEvent.mouseLeave(link);
     expect(hovered).toEqual([7, null]);
+  });
+
+  it("uses item.post_type on /map/all so items route to their own category slug", () => {
+    render(<MapListingCard item={{ ...item, post_type: "thing" }} productType="all" />);
+    expect(screen.getByRole("link").getAttribute("href")).toBe("/thing/7");
   });
 
   it("marks the selected card and shows finding-a-photo without an image", () => {

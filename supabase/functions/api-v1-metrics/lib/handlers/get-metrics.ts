@@ -10,7 +10,7 @@ import { ForbiddenError } from "../../../_shared/errors.ts";
 import type { createHealthHandler } from "../../../_shared/health-handler.ts";
 import { requireServiceAuth } from "../../../_shared/service-auth.ts";
 import { logger } from "../../../_shared/logger.ts";
-import { getActiveUsers, getErrorRate, getRequestCount } from "../queries.ts";
+import { getActiveUsers, getRequestMetrics } from "../queries.ts";
 import { generatePrometheusMetrics } from "../prometheus.ts";
 import type { MetricsQuery } from "../schemas.ts";
 import type { MetricsResponse, WebVitalsSummary } from "../types.ts";
@@ -55,30 +55,31 @@ export async function handleGetMetrics(
     }
   }
 
-  // Fetch metrics in parallel
+  // Fetch metrics in parallel. One get_error_rate RPC per window supplies both
+  // the request count and the error rate from the live telemetry.
   const [
     webVitalsResult,
-    errorRate5m,
-    errorRate1h,
-    errorRate24h,
+    requestMetrics5m,
+    requestMetrics1h,
+    requestMetrics24h,
     activeUsers5m,
     activeUsers1h,
     activeUsers24h,
-    requestCount5m,
-    requestCount1h,
-    requestCount24h,
   ] = await Promise.all([
     supabase.rpc("get_web_vitals_summary", { p_hours: 24 }),
-    getErrorRate(supabase, 5),
-    getErrorRate(supabase, 60),
-    getErrorRate(supabase, 1440),
+    getRequestMetrics(supabase, 5),
+    getRequestMetrics(supabase, 60),
+    getRequestMetrics(supabase, 1440),
     getActiveUsers(supabase, 5),
     getActiveUsers(supabase, 60),
     getActiveUsers(supabase, 1440),
-    getRequestCount(supabase, 5),
-    getRequestCount(supabase, 60),
-    getRequestCount(supabase, 1440),
   ]);
+  const errorRate5m = requestMetrics5m?.errorRate ?? null;
+  const errorRate1h = requestMetrics1h?.errorRate ?? null;
+  const errorRate24h = requestMetrics24h?.errorRate ?? null;
+  const requestCount5m = requestMetrics5m?.requestCount ?? null;
+  const requestCount1h = requestMetrics1h?.requestCount ?? null;
+  const requestCount24h = requestMetrics24h?.requestCount ?? null;
 
   if (webVitalsResult.error) {
     // The web-vitals summary is one leg of the admin dashboard. A failed
@@ -90,10 +91,9 @@ export async function handleGetMetrics(
   }
   const webVitals: WebVitalsSummary[] = webVitalsResult.data || [];
 
-  // `metrics.api_requests` is client-reported. No rows in 24h (or a failed
-  // request-telemetry read) means there is no source to measure; the zeros
-  // returned by the fallbacks below are then omitted/ nulled, not published as
-  // observed traffic.
+  // `get_error_rate` reads the recorded request telemetry. No rows in 24h (or
+  // a failed read) means there is no source to measure; the zero fallbacks
+  // below are then omitted/null'd, not published as observed traffic.
   const requestMetricsAvailable = (requestCount24h ?? 0) > 0 &&
     [
       errorRate5m,

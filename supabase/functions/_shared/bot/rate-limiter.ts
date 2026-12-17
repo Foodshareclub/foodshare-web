@@ -90,7 +90,7 @@ export function createBotRateLimiter(config: BotRateLimiterConfig) {
         ? await supabase
           .from("telegram_rate_limits")
           .select("request_count,window_start")
-          .eq("user_id", id)
+          .eq("user_id", Number(id))
           .single()
         : await supabase
           .from("whatsapp_rate_limits")
@@ -153,7 +153,7 @@ export function createBotRateLimiter(config: BotRateLimiterConfig) {
               request_count: (existing.request_count ?? 0) + 1,
               updated_at: now.toISOString(),
             })
-            .eq("user_id", id);
+            .eq("user_id", Number(id));
         } else {
           await supabase
             .from("whatsapp_rate_limits")

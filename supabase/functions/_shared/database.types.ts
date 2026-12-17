@@ -361,6 +361,27 @@ export type Database = {
         };
         Relationships: [];
       },
+      community_health_weekly: {
+        Row: {
+        generated_at: string;
+        metrics: Json;
+        period_end: string;
+        period_start: string;
+        };
+        Insert: {
+        generated_at?: string;
+        metrics: Json;
+        period_end: string;
+        period_start: string;
+        };
+        Update: {
+        generated_at?: string;
+        metrics?: Json;
+        period_end?: string;
+        period_start?: string;
+        };
+        Relationships: [];
+      },
       health_checks: {
         Row: {
         created_at: string;
@@ -6387,6 +6408,7 @@ export type Database = {
         body: string | null;
         consolidation_key: string | null;
         created_at: string;
+        dispatched_at: string | null;
         error_message: string | null;
         id: string;
         notification_type: string;
@@ -6396,12 +6418,14 @@ export type Database = {
         scheduled_for: string;
         status: string;
         title: string;
+        updated_at: string;
         user_id: string;
         };
         Insert: {
         body?: string;
         consolidation_key?: string;
         created_at?: string;
+        dispatched_at?: string;
         error_message?: string;
         id?: string;
         notification_type: string;
@@ -6411,12 +6435,14 @@ export type Database = {
         scheduled_for?: string;
         status?: string;
         title: string;
+        updated_at?: string;
         user_id: string;
         };
         Update: {
         body?: string | null;
         consolidation_key?: string | null;
         created_at?: string;
+        dispatched_at?: string | null;
         error_message?: string | null;
         id?: string;
         notification_type?: string;
@@ -6426,6 +6452,7 @@ export type Database = {
         scheduled_for?: string;
         status?: string;
         title?: string;
+        updated_at?: string;
         user_id?: string;
         };
         Relationships: [];
@@ -6571,6 +6598,42 @@ export type Database = {
         status?: string | null;
         sync_version?: number | null;
         timestamp?: Json | null;
+        };
+        Relationships: [];
+      },
+      oauth_signup_context: {
+        Row: {
+        captured_at: string;
+        claimed_at: string | null;
+        client_ip: string | null;
+        id: string;
+        provider: string | null;
+        state: string | null;
+        subject: string | null;
+        user_agent: string | null;
+        user_id: string | null;
+        };
+        Insert: {
+        captured_at?: string;
+        claimed_at?: string;
+        client_ip?: string;
+        id?: string;
+        provider?: string;
+        state?: string;
+        subject?: string;
+        user_agent?: string;
+        user_id?: string;
+        };
+        Update: {
+        captured_at?: string;
+        claimed_at?: string | null;
+        client_ip?: string | null;
+        id?: string;
+        provider?: string | null;
+        state?: string | null;
+        subject?: string | null;
+        user_agent?: string | null;
+        user_id?: string | null;
         };
         Relationships: [];
       },
@@ -6958,6 +7021,7 @@ export type Database = {
       posts: {
         Row: {
         admin_notes: string | null;
+        allergens: Array<string> | null;
         available_hours: string;
         category_id: number | null;
         condition: string;
@@ -6973,6 +7037,7 @@ export type Database = {
         has_pantry: boolean;
         id: number;
         images: Array<string> | null;
+        ingredients_uncertain: boolean;
         is_active: boolean;
         is_arranged: boolean;
         label: string | null;
@@ -6981,6 +7046,7 @@ export type Database = {
         location: unknown | null;
         location_json: Json | null;
         location_type: string;
+        may_contain: Array<string> | null;
         metadata: Json | null;
         network: string | null;
         network_key: string | null;
@@ -7000,19 +7066,23 @@ export type Database = {
         post_viewed_at: string;
         post_views: number;
         prefill_form: string;
+        prepared_at: string | null;
         profile_id: string;
         quantity: string | null;
+        storage_instructions: string | null;
         sync_version: number | null;
         synced_to_motherduck: boolean | null;
         tags: Array<string> | null;
         timezone: string | null;
         transportation: string | null;
         updated_at: string;
+        use_by: string | null;
         version: number;
         website: string;
         };
         Insert: {
         admin_notes?: string;
+        allergens?: Array<string>;
         available_hours?: string;
         category_id?: number;
         condition?: string;
@@ -7028,6 +7098,7 @@ export type Database = {
         has_pantry?: boolean;
         id: number;
         images?: Array<string>;
+        ingredients_uncertain?: boolean;
         is_active?: boolean;
         is_arranged?: boolean;
         label?: string;
@@ -7036,6 +7107,7 @@ export type Database = {
         location?: unknown;
         location_json?: Json;
         location_type?: string;
+        may_contain?: Array<string>;
         metadata?: Json;
         network?: string;
         network_key?: string;
@@ -7055,19 +7127,23 @@ export type Database = {
         post_viewed_at?: string;
         post_views?: number;
         prefill_form?: string;
+        prepared_at?: string;
         profile_id: string;
         quantity?: string;
+        storage_instructions?: string;
         sync_version?: number;
         synced_to_motherduck?: boolean;
         tags?: Array<string>;
         timezone?: string;
         transportation?: string;
         updated_at?: string;
+        use_by?: string;
         version?: number;
         website?: string;
         };
         Update: {
         admin_notes?: string | null;
+        allergens?: Array<string> | null;
         available_hours?: string;
         category_id?: number | null;
         condition?: string;
@@ -7083,6 +7159,7 @@ export type Database = {
         has_pantry?: boolean;
         id?: number;
         images?: Array<string> | null;
+        ingredients_uncertain?: boolean;
         is_active?: boolean;
         is_arranged?: boolean;
         label?: string | null;
@@ -7091,6 +7168,7 @@ export type Database = {
         location?: unknown | null;
         location_json?: Json | null;
         location_type?: string;
+        may_contain?: Array<string> | null;
         metadata?: Json | null;
         network?: string | null;
         network_key?: string | null;
@@ -7110,14 +7188,17 @@ export type Database = {
         post_viewed_at?: string;
         post_views?: number;
         prefill_form?: string;
+        prepared_at?: string | null;
         profile_id?: string;
         quantity?: string | null;
+        storage_instructions?: string | null;
         sync_version?: number | null;
         synced_to_motherduck?: boolean | null;
         tags?: Array<string> | null;
         timezone?: string | null;
         transportation?: string | null;
         updated_at?: string;
+        use_by?: string | null;
         version?: number;
         website?: string;
         };
@@ -7264,6 +7345,7 @@ export type Database = {
         facebook: string;
         first_name: string;
         food_allergies: string | null;
+        food_safety_training_acknowledged_at: string | null;
         id: string;
         instagram: string;
         is_active: boolean | null;
@@ -7309,6 +7391,7 @@ export type Database = {
         facebook?: string;
         first_name?: string;
         food_allergies?: string;
+        food_safety_training_acknowledged_at?: string;
         id: string;
         instagram?: string;
         is_active?: boolean;
@@ -7354,6 +7437,7 @@ export type Database = {
         facebook?: string;
         first_name?: string;
         food_allergies?: string | null;
+        food_safety_training_acknowledged_at?: string | null;
         id?: string;
         instagram?: string;
         is_active?: boolean | null;
@@ -7530,6 +7614,7 @@ export type Database = {
       },
       room_participants: {
         Row: {
+        client_message_id: string | null;
         id: string;
         image: string;
         profile_id: string;
@@ -7538,6 +7623,7 @@ export type Database = {
         timestamp: string;
         };
         Insert: {
+        client_message_id?: string;
         id?: string;
         image?: string;
         profile_id: string;
@@ -7546,6 +7632,7 @@ export type Database = {
         timestamp?: string;
         };
         Update: {
+        client_message_id?: string | null;
         id?: string;
         image?: string;
         profile_id?: string;
@@ -8931,6 +9018,7 @@ export type Database = {
       // shape is identical to a table's so the client treats it as one.,
       posts_with_location: {
         Row: {
+        allergens: Array<string> | null;
         author_avatar_url: string | null;
         author_name: string | null;
         available_hours: string | null;
@@ -8944,6 +9032,7 @@ export type Database = {
         has_pantry: boolean | null;
         id: number | null;
         images: Array<string> | null;
+        ingredients_uncertain: boolean | null;
         is_active: boolean | null;
         is_arranged: boolean | null;
         latitude: number | null;
@@ -8951,6 +9040,7 @@ export type Database = {
         location_json: Json | null;
         location_type: string | null;
         longitude: number | null;
+        may_contain: Array<string> | null;
         metadata: Json | null;
         network_key: string | null;
         opening_hours: Json | null;
@@ -8965,16 +9055,20 @@ export type Database = {
         post_stripped_address: string | null;
         post_type: string | null;
         post_views: number | null;
+        prepared_at: string | null;
         profile_id: string | null;
         quantity: string | null;
         slug: string | null;
+        storage_instructions: string | null;
         sync_version: number | null;
         tags: Array<string> | null;
         timezone: string | null;
         updated_at: string | null;
+        use_by: string | null;
         version: number | null;
         };
         Insert: {
+        allergens?: Array<string>;
         author_avatar_url?: string;
         author_name?: string;
         available_hours?: string;
@@ -8988,6 +9082,7 @@ export type Database = {
         has_pantry?: boolean;
         id?: number;
         images?: Array<string>;
+        ingredients_uncertain?: boolean;
         is_active?: boolean;
         is_arranged?: boolean;
         latitude?: number;
@@ -8995,6 +9090,7 @@ export type Database = {
         location_json?: Json;
         location_type?: string;
         longitude?: number;
+        may_contain?: Array<string>;
         metadata?: Json;
         network_key?: string;
         opening_hours?: Json;
@@ -9009,16 +9105,20 @@ export type Database = {
         post_stripped_address?: string;
         post_type?: string;
         post_views?: number;
+        prepared_at?: string;
         profile_id?: string;
         quantity?: string;
         slug?: string;
+        storage_instructions?: string;
         sync_version?: number;
         tags?: Array<string>;
         timezone?: string;
         updated_at?: string;
+        use_by?: string;
         version?: number;
         };
         Update: {
+        allergens?: Array<string> | null;
         author_avatar_url?: string | null;
         author_name?: string | null;
         available_hours?: string | null;
@@ -9032,6 +9132,7 @@ export type Database = {
         has_pantry?: boolean | null;
         id?: number | null;
         images?: Array<string> | null;
+        ingredients_uncertain?: boolean | null;
         is_active?: boolean | null;
         is_arranged?: boolean | null;
         latitude?: number | null;
@@ -9039,6 +9140,7 @@ export type Database = {
         location_json?: Json | null;
         location_type?: string | null;
         longitude?: number | null;
+        may_contain?: Array<string> | null;
         metadata?: Json | null;
         network_key?: string | null;
         opening_hours?: Json | null;
@@ -9053,13 +9155,16 @@ export type Database = {
         post_stripped_address?: string | null;
         post_type?: string | null;
         post_views?: number | null;
+        prepared_at?: string | null;
         profile_id?: string | null;
         quantity?: string | null;
         slug?: string | null;
+        storage_instructions?: string | null;
         sync_version?: number | null;
         tags?: Array<string> | null;
         timezone?: string | null;
         updated_at?: string | null;
+        use_by?: string | null;
         version?: number | null;
         };
         Relationships: [];
@@ -9715,6 +9820,12 @@ export type Database = {
         Args: Record<never, never>;
         Returns: boolean;
       },
+      clear_oauth_signup_context: {
+        Args: {
+        p_user_id: string | null;
+      };
+        Returns: number;
+      },
       clear_reading_history: {
         Args: Record<never, never>;
         Returns: boolean;
@@ -9971,6 +10082,10 @@ export type Database = {
         p_announcement_id: string | null;
       };
         Returns: boolean;
+      },
+      dispatch_deferred_notifications: {
+        Args: Record<never, never>;
+        Returns: number;
       },
       dispatch_notification_trigger: {
         Args: {
@@ -10679,6 +10794,12 @@ export type Database = {
         p_offset?: number | null;
         p_limit?: number | null;
         p_filter?: string | null;
+      };
+        Returns: Json;
+      },
+      get_oauth_signup_context: {
+        Args: {
+        p_user_id: string | null;
       };
         Returns: Json;
       },
@@ -11513,6 +11634,12 @@ export type Database = {
       };
         Returns: string;
       },
+      link_oauth_signup_context: {
+        Args: {
+        p_input: Json | null;
+      };
+        Returns: Json;
+      },
       list_dead_letter_webhooks: {
         Args: {
         p_limit?: number | null;
@@ -11661,6 +11788,10 @@ export type Database = {
       };
         Returns: number;
       },
+      mark_food_safety_training_acknowledged: {
+        Args: Record<never, never>;
+        Returns: undefined;
+      },
       mark_forum_notifications_read: {
         Args: {
         p_notification_ids?: Array<string> | null;
@@ -11779,6 +11910,10 @@ export type Database = {
         limit_count?: number | null;
       };
         Returns: Array<Record<string, unknown>>;
+      },
+      notify_arrangement_cancelled: {
+        Args: Record<never, never>;
+        Returns: unknown;
       },
       notify_forum_post_telegram: {
         Args: Record<never, never>;
@@ -11956,6 +12091,10 @@ export type Database = {
         p_b: string | null;
       };
         Returns: boolean;
+      },
+      prune_oauth_signup_context: {
+        Args: Record<never, never>;
+        Returns: number;
       },
       public_post_address: {
         Args: {
@@ -12161,6 +12300,16 @@ export type Database = {
         p_metadata?: Json | null;
       };
         Returns: Array<Record<string, unknown>>;
+      },
+      record_oauth_signup_context: {
+        Args: {
+        p_state: string | null;
+        p_provider: string | null;
+        p_subject: string | null;
+        p_client_ip: string | null;
+        p_user_agent: string | null;
+      };
+        Returns: string;
       },
       record_post_view_analytics: {
         Args: {

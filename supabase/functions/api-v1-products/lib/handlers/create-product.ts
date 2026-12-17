@@ -200,6 +200,15 @@ export async function createProduct(
         // A subcategory chosen for the old type may be incompatible with the resolved type.
         category_id: classification.postType === body.postType ? body.categoryId : undefined,
         expires_at: body.expiresAt,
+        // Food-safety fields (t_ca445aa1); ordering validated by the schema.
+        prepared_at: body.preparedAt,
+        use_by: body.useBy,
+        storage_instructions: body.storageInstructions
+          ? sanitizeHtml(body.storageInstructions)
+          : undefined,
+        allergens: body.allergens,
+        may_contain: body.mayContain,
+        ingredients_uncertain: body.ingredientsUncertain,
         is_active: classification.postType !== "volunteer",
         metadata: {
           classification: { ...classification, decidedAt: new Date().toISOString() },

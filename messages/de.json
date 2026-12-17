@@ -1,4 +1,5 @@
 {
+  "0": "{0}",
   "Appeals": {
     "meta_title": "Einspruch gegen eine Moderationsentscheidung",
     "meta_description": "Jede FoodShare-Maßnahme lässt sich anfechten — reichen Sie einen Einspruch ein; ihn prüft eine Moderatorin oder ein Moderator, der nicht über die ursprüngliche Entscheidung befunden hat.",
@@ -28,7 +29,6 @@
     "within_km": "Im Umkreis von {distance} km",
     "location_error": "Der Standort ist nicht verfügbar. Erlaube den Standortzugriff und versuche es erneut oder wähle eine beliebige Entfernung."
   },
-  "0": "{0}",
   "categories": {
     "food": "Essen",
     "things": "Sachen",
@@ -219,7 +219,7 @@
   "failed_to_load_dashboard_statistics": "Dashboard-Statistiken konnten nicht geladen werden",
   "failed_to_load_this_section_please_refresh_the_page": "Dieser Abschnitt konnte nicht geladen werden. Bitte aktualisieren Sie die Seite.",
   "failover": "Failover",
-  "file_size_exceeds_limit": "Dateigröße überschreitet Limit",
+  "file_size_exceeds_limit": "Dateigröße ({0} MB) überschreitet das Limit von {MAX_FILE_SIZE_MB} MB",
   "filtering_by": "Filtern nach:",
   "first_name": "Vorname",
   "flag_for_review": "Zur Überprüfung markieren",
@@ -274,7 +274,7 @@
   "make_sure_to_download_or_write_down_these_codes_before_continuing": "Stellen Sie sicher, dass Sie diese Codes herunterladen oder aufschreiben, bevor Sie fortfahren",
   "manage_users": "Benutzer verwalten",
   "mark_as_best": "Als beste markieren",
-  "max_images_reached": "Maximale Bildanzahl erreicht",
+  "max_images_reached": "Maximal {MAX_IMAGES} Bilder erlaubt",
   "meet_our_team": "Lernen Sie unser Team kennen",
   "memoryonly_mode": "Nur-Speicher-Modus",
   "message": "Nachricht",
@@ -939,5 +939,45 @@
     "authorities_title": "Behörden und Regulierungsbehörden",
     "authorities_body": "Digital-Services-Koordinatoren, Strafverfolgungsbehörden und andere zuständige Behörden können uns elektronisch unter der oben genannten Adresse erreichen — auf Englisch oder in jeder Sprache, in der FoodShare angeboten wird. Diese Seite wird aktuell gehalten.",
     "last_updated": "Zuletzt aktualisiert: Dezember 2026"
+  },
+  "ModerationNotice": {
+    "title": "Moderationsmaßnahme für dieses Inserat",
+    "ai_disclosure": "Diese Entscheidung wurde durch eine automatisierte, KI-gestützte Moderation getroffen.",
+    "statement_label": "Grund",
+    "rule_label": "Zitierte Regel",
+    "evidence_label": "Beweiskategorie",
+    "appeal_cta": "Menschliche Prüfung anfordern",
+    "human_review_note": "Ein menschlicher Moderator prüft den Einspruch."
+  },
+  "food_safety": "Lebensmittelsicherheit",
+  "prepared_at": "Zubereitet am",
+  "use_by": "Verbrauchen bis",
+  "storage_instructions": "Lagerungshinweise",
+  "use_by_date": "Verbrauchen bis {date}",
+  "moderation_queue": "Moderations-Warteschlange",
+  "ModerationQueue": {
+    "title": "Moderations-Warteschlange",
+    "subtitle": "Neue Meldungen erscheinen hier automatisch — ohne Neuladen.",
+    "empty": "Keine ausstehenden Meldungen",
+    "connected": "Live",
+    "reconnecting": "Verbindung wird wiederhergestellt…",
+    "disconnected": "Offline",
+    "reporter": "Meldende Person",
+    "reason": "Grund",
+    "trusted": "Vertrauenswürdige Meldeperson",
+    "severity": "Schweregrad",
+    "statusAiReviewed": "KI-geprüft",
+    "statusUnderReview": "In Prüfung",
+    "resolve": "Bearbeiten",
+    "cancel": "Abbrechen",
+    "notesLabel": "Moderationsnotizen",
+    "notesPlaceholder": "Notizen für das Prüfprotokoll hinzufügen…",
+    "actionLabel": "Maßnahme",
+    "actionDismissed": "Verwerfen",
+    "actionWarningSent": "Verwarnung senden",
+    "actionPostHidden": "Beitrag ausblenden",
+    "actionPostRemoved": "Beitrag entfernen",
+    "actionUserBanned": "Nutzer sperren",
+    "resolveError": "Meldung konnte nicht bearbeitet werden"
   }
 }

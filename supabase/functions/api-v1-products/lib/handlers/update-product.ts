@@ -48,7 +48,9 @@ export async function updateProduct(
 
   const { data: existing, error: fetchError } = await supabase
     .from("posts")
-    .select("id,profile_id,version,post_type,post_name,post_description,images,metadata")
+    .select(
+      "id,profile_id,version,post_type,post_name,post_description,images,metadata,prepared_at,use_by",
+    )
     .eq("id", productId)
     .maybeSingle();
 
@@ -170,6 +172,38 @@ export async function updateProduct(
   }
   if (body.categoryId !== undefined) updates.category_id = body.categoryId;
   if (body.expiresAt !== undefined) updates.expires_at = body.expiresAt;
+  // Food-safety fields (t_ca445aa1). The schema validated the body shapes;
+  // here the effective pair (body field falling back to the stored date) is
+  // checked for ordering, and null clears are honored.
+  if (body.preparedAt !== undefined || body.useBy !== undefined) {
+    const effectivePrepared = body.preparedAt ?? (existing.prepared_at as string | null) ??
+      undefined;
+    const effectiveUseBy = body.useBy ?? (existing.use_by as string | null) ?? undefined;
+    if (
+      effectivePrepared !== undefined && effectiveUseBy !== undefined &&
+      effectiveUseBy < effectivePrepared
+    ) {
+      throw new ValidationError("useBy must not be earlier than preparedAt", [
+        {
+          field: "useBy",
+          code: "VALIDATION_ORDERING",
+          message: "useBy must not be earlier than preparedAt",
+        },
+      ]);
+    }
+    if (body.preparedAt !== undefined) updates.prepared_at = body.preparedAt;
+    if (body.useBy !== undefined) updates.use_by = body.useBy;
+  }
+  if (body.storageInstructions !== undefined) {
+    updates.storage_instructions = body.storageInstructions
+      ? sanitizeHtml(body.storageInstructions)
+      : null;
+  }
+  if (body.allergens !== undefined) updates.allergens = body.allergens;
+  if (body.mayContain !== undefined) updates.may_contain = body.mayContain;
+  if (body.ingredientsUncertain !== undefined) {
+    updates.ingredients_uncertain = body.ingredientsUncertain;
+  }
   if (body.isActive !== undefined) updates.is_active = body.isActive;
   if (body.postType !== undefined && body.postType !== existing.post_type) {
     updates.post_type = body.postType;

@@ -34,6 +34,9 @@ const SendMessageSchema = z.object({
   roomId: z.string().uuid("Invalid room ID"),
   text: z.string().min(1, "Message cannot be empty").max(5000, "Message too long"),
   image: z.string().url().optional().nullable(),
+  // Idempotency key (t_743b04fa): stable per logical message, carried on
+  // every attempt so a replayed send collapses to one row server-side.
+  clientMessageId: z.string().uuid().optional().nullable(),
 });
 
 const CreateRoomSchema = z.object({
@@ -100,6 +103,7 @@ export async function sendFoodChatMessage(formData: FormData): Promise<ServerAct
       roomId: formData.get("roomId") as string,
       text: formData.get("text") as string,
       image: formData.get("image") as string | null,
+      clientMessageId: formData.get("clientMessageId") as string | null,
     };
 
     const validated = SendMessageSchema.safeParse(rawData);
@@ -114,6 +118,7 @@ export async function sendFoodChatMessage(formData: FormData): Promise<ServerAct
         roomId: validated.data.roomId,
         text: validated.data.text,
         image: validated.data.image,
+        clientMessageId: validated.data.clientMessageId ?? null,
       });
 
       if (result.success) {
@@ -155,15 +160,22 @@ export async function sendFoodChatMessage(formData: FormData): Promise<ServerAct
       return serverActionError("Too many messages. Please wait a moment.", "RATE_LIMIT");
     }
 
-    // Insert message
+    // Insert message. `client_message_id` is the idempotency key: the partial
+    // unique index (room_id, profile_id, client_message_id) collapses a replay
+    // of the same key to one row, and 23505 below maps that replay to success.
     const { error: messageError } = await supabase.from("room_participants").insert({
       room_id: validated.data.roomId,
       profile_id: user.id,
       text: validated.data.text.trim(),
       image: validated.data.image || null,
+      client_message_id: validated.data.clientMessageId ?? null,
     });
 
     if (messageError) {
+      if (messageError.code === "23505" && validated.data.clientMessageId) {
+        // Idempotent ACK: the first attempt committed; the retry is a replay.
+        return successVoid();
+      }
       console.error("Failed to send message:", messageError);
       return serverActionError(messageError.message, "DATABASE_ERROR");
     }
