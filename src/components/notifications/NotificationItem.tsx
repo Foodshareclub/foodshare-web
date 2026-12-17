@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn, formatDate } from "@/lib/utils";
 import type { NotificationType, UserNotification } from "@/types/notifications.types";
-import { Bell, Check, Clock, MapPin, MessageSquare, ShieldCheck, ShoppingBag, Star, Trash2 } from "lucide-react";
+import { Bell, Check, Clock, MapPin, MessageSquare, ShieldCheck, ShoppingBag, Star, Trash2, X } from "lucide-react";
 import { MoreHorizontal } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -31,6 +31,9 @@ const notificationIcons: Record<NotificationType, typeof Bell> = {
   new_message: MessageSquare,
   post_claimed: ShoppingBag,
   post_arranged: Check,
+  arrangement_request: ShoppingBag,
+  arrangement_confirmed: Check,
+  arrangement_cancelled: X,
   review_received: Star,
   review_reminder: Star,
   post_expiring: Clock,
@@ -45,6 +48,9 @@ const notificationColors: Record<NotificationType, string> = {
   new_message: "bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400",
   post_claimed: "bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400",
   post_arranged: "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400",
+  arrangement_request: "bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400",
+  arrangement_confirmed: "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400",
+  arrangement_cancelled: "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400",
   review_received: "bg-yellow-100 text-yellow-600 dark:bg-yellow-900/30 dark:text-yellow-400",
   review_reminder: "bg-orange-100 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400",
   post_expiring: "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400",
@@ -61,6 +67,9 @@ function getNotificationLink(notification: UserNotification): string | null {
       return notification.room_id ? `/chat/${notification.room_id}` : "/chat";
     case "post_claimed":
     case "post_arranged":
+    case "arrangement_request":
+    case "arrangement_confirmed":
+    case "arrangement_cancelled":
     case "post_expiring":
     case "nearby_post":
       return notification.post_id ? `/listing/${notification.post_id}` : null;
@@ -79,7 +88,9 @@ export function NotificationItem({ notification, onRead, onDelete }: Notificatio
   const Icon = notificationIcons[notification.type] || Bell;
   const colorClass = notificationColors[notification.type] || notificationColors.system;
   const link = getNotificationLink(notification);
-  const timeAgo = formatDate(notification.created_at, { format: "relative-short" });
+  const timeAgo = formatDate(notification.created_at, {
+    format: "relative-short",
+  });
 
   const handleMarkAsRead = async () => {
     if (isRead) return;
