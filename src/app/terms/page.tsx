@@ -75,7 +75,7 @@ export default async function TermsPage() {
                     fragments. */}
                 {t.rich("privacy_link", {
                   privacy: (chunks) => (
-                    <Link href="/privacy" className="text-[#FF2D55] hover:underline">
+                    <Link href="/privacy" className="text-primary hover:underline">
                       {chunks}
                     </Link>
                   ),

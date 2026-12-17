@@ -168,7 +168,7 @@ export default async function HelpPage() {
                   </Link>
                   <Link
                     href="/guides"
-                    className="p-3 bg-[#FF2D55]/10 rounded-lg hover:bg-[#FF2D55]/20 transition text-sm font-medium text-[#FF2D55]"
+                    className="p-3 bg-primary/10 rounded-lg hover:bg-primary/20 transition text-sm font-medium text-primary"
                   >
                     {t("viewAllGuides")}
                   </Link>
@@ -180,7 +180,7 @@ export default async function HelpPage() {
                 <p className="text-foreground/80 mb-4">
                   {t.rich("cantFind", {
                     accountSettings: (chunks) => (
-                      <Link href="/settings" className="text-[#FF2D55] hover:underline">
+                      <Link href="/settings" className="text-primary hover:underline">
                         {chunks}
                       </Link>
                     ),
@@ -189,12 +189,12 @@ export default async function HelpPage() {
                 <p className="text-foreground/80">
                   {t.rich("alsoReview", {
                     terms: (chunks) => (
-                      <Link href="/terms" className="text-[#FF2D55] hover:underline">
+                      <Link href="/terms" className="text-primary hover:underline">
                         {chunks}
                       </Link>
                     ),
                     privacy: (chunks) => (
-                      <Link href="/privacy" className="text-[#FF2D55] hover:underline">
+                      <Link href="/privacy" className="text-primary hover:underline">
                         {chunks}
                       </Link>
                     ),
