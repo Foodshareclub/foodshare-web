@@ -35,7 +35,12 @@ type UseUnifiedChatOptions = {
   onTypingChange?: (users: TypingUser[]) => void;
   onPresenceChange?: (users: PresenceUser[]) => void;
   onMessageRead?: (messageId: string, readBy: string) => void;
+  /** Degraded-mode polling interval; tests inject a short value. */
+  fallbackPollMs?: number;
 };
+
+/** How often the degraded-mode fallback re-fetches the room while Realtime is down. */
+export const CHAT_FALLBACK_POLL_MS = 15_000;
 
 /**
  * Hook for real-time chat subscriptions
@@ -50,6 +55,7 @@ export function useUnifiedChat({
   onTypingChange,
   onPresenceChange,
   onMessageRead,
+  fallbackPollMs = CHAT_FALLBACK_POLL_MS,
 }: UseUnifiedChatOptions) {
   const channelRef = useRef<RealtimeChannel | null>(null);
   const presenceChannelRef = useRef<RealtimeChannel | null>(null);
@@ -64,6 +70,10 @@ export function useUnifiedChat({
   const [connectionStatus, setConnectionStatus] = useState<"connected" | "disconnected" | "reconnecting">(
     "disconnected",
   );
+  // Message-channel health, tracked separately from the presence channel:
+  // when the postgres_changes channel degrades, the fallback poller below
+  // keeps messages flowing (see docs/03-features/chat/README.md).
+  const [isRealtimeDegraded, setIsRealtimeDegraded] = useState(false);
 
   const { addMessage, setNewMessage, updateRoomInList } = useChatStore();
 
@@ -83,6 +93,60 @@ export function useUnifiedChat({
       supabase.removeChannel(channelRef.current);
     }
 
+    // Delivered-message ids + the degraded-mode window. The poller only
+    // delivers rows newer than `degradedSince` that it has not delivered
+    // before: rows from before the outage are already on screen (initial
+    // fetch or pre-degradation realtime), so re-delivering them would
+    // duplicate. The container appends blindly, so dedupe lives here.
+    const deliveredIds = new Set<string>();
+    let degradedSince: string | null = null;
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+    const deliver = (message: RoomParticipantsType) => {
+      if (!message.id || deliveredIds.has(message.id)) return;
+      deliveredIds.add(message.id);
+      addMessage(message);
+      setNewMessage(message);
+      onNewFoodMessage?.(message);
+    };
+
+    const pollOnce = async () => {
+      if (!degradedSince) return;
+      const { data, error } = await supabase
+        .from("room_participants")
+        .select("*")
+        .eq("room_id", roomId)
+        .gt("timestamp", degradedSince)
+        .order("timestamp", { ascending: true })
+        .limit(50);
+      if (error || !data) return;
+      for (const row of data as RoomParticipantsType[]) {
+        // Mirror the realtime path: never re-deliver our own messages.
+        if (row.profile_id === userId) continue;
+        deliver(row);
+      }
+    };
+
+    const startPolling = () => {
+      // Small overlap window: clock skew between client and DB must not make
+      // the fallback miss messages that were in flight when Realtime dropped.
+      // deliveredIds keeps any overlap from duplicating.
+      degradedSince = degradedSince ?? new Date(Date.now() - 10_000).toISOString();
+      setIsRealtimeDegraded(true);
+      void pollOnce();
+      if (!pollTimer) {
+        pollTimer = setInterval(() => void pollOnce(), fallbackPollMs);
+      }
+    };
+
+    const stopPolling = () => {
+      setIsRealtimeDegraded(false);
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    };
+
     const channel = supabase
       .channel(`room:${roomId}`)
       .on(
@@ -98,23 +162,28 @@ export function useUnifiedChat({
 
           // Only process messages from other users
           if (newMessage.profile_id !== userId) {
-            addMessage(newMessage);
-            setNewMessage(newMessage);
-            onNewFoodMessage?.(newMessage);
+            deliver(newMessage);
           }
         },
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          stopPolling();
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          startPolling();
+        }
+      });
 
     channelRef.current = channel;
 
     return () => {
+      if (pollTimer) clearInterval(pollTimer);
       if (channelRef.current) {
         supabase.removeChannel(channelRef.current);
         channelRef.current = null;
       }
     };
-  }, [userId, roomId, addMessage, setNewMessage, onNewFoodMessage]);
+  }, [userId, roomId, addMessage, setNewMessage, onNewFoodMessage, fallbackPollMs]);
 
   // Subscribe to presence and typing indicators
   useEffect(() => {
@@ -330,6 +399,7 @@ export function useUnifiedChat({
     onlineUsers,
     isTyping,
     connectionStatus,
+    isRealtimeDegraded,
     sendTypingIndicator,
     sendReadReceipt,
   };
