@@ -1,4 +1,5 @@
 {
+  "0": "{0}",
   "Appeals": {
     "meta_title": "Einspruch gegen eine Moderationsentscheidung",
     "meta_description": "Jede FoodShare-Maßnahme lässt sich anfechten — reichen Sie einen Einspruch ein; ihn prüft eine Moderatorin oder ein Moderator, der nicht über die ursprüngliche Entscheidung befunden hat.",
@@ -28,7 +29,6 @@
     "within_km": "Im Umkreis von {distance} km",
     "location_error": "Der Standort ist nicht verfügbar. Erlaube den Standortzugriff und versuche es erneut oder wähle eine beliebige Entfernung."
   },
-  "0": "{0}",
   "categories": {
     "food": "Essen",
     "things": "Sachen",
@@ -219,7 +219,7 @@
   "failed_to_load_dashboard_statistics": "Dashboard-Statistiken konnten nicht geladen werden",
   "failed_to_load_this_section_please_refresh_the_page": "Dieser Abschnitt konnte nicht geladen werden. Bitte aktualisieren Sie die Seite.",
   "failover": "Failover",
-  "file_size_exceeds_limit": "Dateigröße überschreitet Limit",
+  "file_size_exceeds_limit": "Dateigröße ({0} MB) überschreitet das Limit von {MAX_FILE_SIZE_MB} MB",
   "filtering_by": "Filtern nach:",
   "first_name": "Vorname",
   "flag_for_review": "Zur Überprüfung markieren",
@@ -274,7 +274,7 @@
   "make_sure_to_download_or_write_down_these_codes_before_continuing": "Stellen Sie sicher, dass Sie diese Codes herunterladen oder aufschreiben, bevor Sie fortfahren",
   "manage_users": "Benutzer verwalten",
   "mark_as_best": "Als beste markieren",
-  "max_images_reached": "Maximale Bildanzahl erreicht",
+  "max_images_reached": "Maximal {MAX_IMAGES} Bilder erlaubt",
   "meet_our_team": "Lernen Sie unser Team kennen",
   "memoryonly_mode": "Nur-Speicher-Modus",
   "message": "Nachricht",

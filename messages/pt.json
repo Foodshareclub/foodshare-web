@@ -1,4 +1,5 @@
 {
+  "0": "{0}",
   "Appeals": {
     "meta_title": "Recorrer de uma decisão de moderação",
     "meta_description": "Toda decisão da FoodShare pode ser contestada — envie um recurso, analisado por um moderador que não tomou a decisão original.",
@@ -28,7 +29,6 @@
     "within_km": "Num raio de {distance} km",
     "location_error": "A localização não está disponível. Permita o acesso à localização e tente novamente, ou escolha qualquer distância."
   },
-  "0": "{0}",
   "categories": {
     "food": "Comida",
     "things": "Coisas",
@@ -219,7 +219,7 @@
   "failed_to_load_dashboard_statistics": "Falha ao carregar estatísticas do painel",
   "failed_to_load_this_section_please_refresh_the_page": "Falha ao carregar esta seção. Por favor, atualize a página.",
   "failover": "Failover",
-  "file_size_exceeds_limit": "O tamanho do arquivo excede o limite",
+  "file_size_exceeds_limit": "O tamanho do arquivo ({0} MB) excede o limite de {MAX_FILE_SIZE_MB} MB",
   "filtering_by": "Filtrando por:",
   "first_name": "Primeiro nome",
   "flag_for_review": "Marcar para revisão",
@@ -274,7 +274,7 @@
   "make_sure_to_download_or_write_down_these_codes_before_continuing": "Certifique-se de baixar ou anotar esses códigos antes de continuar",
   "manage_users": "Gerenciar usuários",
   "mark_as_best": "Marcar como melhor",
-  "max_images_reached": "Máximo de imagens atingido",
+  "max_images_reached": "Máximo de {MAX_IMAGES} imagens permitidas",
   "meet_our_team": "Conheça nossa equipe",
   "memoryonly_mode": "Modo somente memória",
   "message": "Mensagem",
