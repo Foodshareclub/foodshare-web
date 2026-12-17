@@ -17,7 +17,7 @@ export default async function MaintenancePage(): Promise<React.ReactElement> {
       <div className="max-w-md w-full text-center space-y-6">
         {/* Animated icon */}
         <div className="relative mx-auto w-24 h-24">
-          <div className="absolute inset-0 bg-amber-500/20 rounded-full animate-ping" />
+          <div className="absolute inset-0 bg-amber-500/20 rounded-full animate-ping motion-reduce:animate-none" />
           <div className="relative flex items-center justify-center w-24 h-24 bg-amber-500 rounded-full">
             <svg
               className="w-12 h-12 text-white"
@@ -38,10 +38,8 @@ export default async function MaintenancePage(): Promise<React.ReactElement> {
         </div>
 
         <div className="space-y-2">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-            {t("title", { fallback: "Under Maintenance" })}
-          </h1>
-          <p className="text-gray-600 dark:text-gray-300">
+          <h1 className="text-3xl font-bold text-foreground">{t("title", { fallback: "Under Maintenance" })}</h1>
+          <p className="text-muted-foreground">
             {t("description", {
               fallback: "We are performing scheduled maintenance to improve your experience. Please check back soon.",
             })}
@@ -50,7 +48,7 @@ export default async function MaintenancePage(): Promise<React.ReactElement> {
 
         <MaintenanceStatus />
 
-        <div className="pt-4 text-sm text-gray-500 dark:text-gray-400">
+        <div className="pt-4 text-sm text-muted-foreground">
           <p>
             {t("contact", {
               fallback: "Need help? Contact us at support@foodshare.club",
