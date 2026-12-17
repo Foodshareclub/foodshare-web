@@ -8,12 +8,7 @@
 
 import type { ActionResult } from "@/lib/errors";
 import { apiDelete, apiPost, apiPut } from "./client";
-import type {
-  CreateProductRequest,
-  ListingPostType,
-  ProductResponse,
-  UpdateProductRequest,
-} from "./types";
+import type { CreateProductRequest, ListingPostType, ProductResponse, UpdateProductRequest } from "./types";
 
 // =============================================================================
 // Types for Web App (matches existing form data)
@@ -154,10 +149,7 @@ export async function createProductAPI(input: WebCreateProductInput): Promise<
 > {
   const request = toCreateRequest(input);
 
-  const result = await apiPost<ProductResponse, CreateProductRequest>(
-    "api-v1-products",
-    request,
-  );
+  const result = await apiPost<ProductResponse, CreateProductRequest>("api-v1-products", request);
 
   if (!result.success) {
     return result;
@@ -182,13 +174,9 @@ export async function updateProductAPI(
 ): Promise<ActionResult<undefined>> {
   const request = toUpdateRequest(input);
 
-  const result = await apiPut<ProductResponse, UpdateProductRequest>(
-    "api-v1-products",
-    request,
-    {
-      id: productId,
-    },
-  );
+  const result = await apiPut<ProductResponse, UpdateProductRequest>("api-v1-products", request, {
+    id: productId,
+  });
 
   if (!result.success) {
     return result;
@@ -203,9 +191,7 @@ export async function updateProductAPI(
 /**
  * Delete a product via Edge Function (soft delete)
  */
-export async function deleteProductAPI(
-  productId: number,
-): Promise<ActionResult<undefined>> {
+export async function deleteProductAPI(productId: number): Promise<ActionResult<undefined>> {
   const result = await apiDelete("api-v1-products", { id: productId });
 
   if (!result.success) {

@@ -95,17 +95,11 @@ export function PostDetailContent({
   const [likeCount, setLikeCount] = useState(post.post_like_counter || 0);
   const [isPendingSave, startSaveTransition] = useTransition();
   const rawImages = Array.isArray(post.images) ? post.images : [];
-  const validImages = [
-    ...new Set(
-      rawImages.map(normalizeImageUrl).filter((url): url is string => !!url),
-    ),
-  ];
+  const validImages = [...new Set(rawImages.map(normalizeImageUrl).filter((url): url is string => !!url))];
   const coverCredit = getCoverCredit(post.metadata);
 
   // Rating and review count summary
-  const hasRating =
-    (post.five_star != null && post.five_star > 0) ||
-    (post.four_star != null && post.four_star > 0);
+  const hasRating = (post.five_star != null && post.five_star > 0) || (post.four_star != null && post.four_star > 0);
   const totalReviews = (post.five_star ?? 0) + (post.four_star ?? 0);
   const ratingScore = hasRating
     ? (
@@ -153,55 +147,28 @@ export function PostDetailContent({
     router.push(`/food/${post.id}/edit`);
   };
 
-  const isOrg =
-    post.post_type === "fridge" ||
-    post.post_type === "foodbank" ||
-    post.post_type === "pantry";
-  const isCommunitySite =
-    post.post_type === "pantry" || post.post_type === "fridge";
+  const isOrg = post.post_type === "fridge" || post.post_type === "foodbank" || post.post_type === "pantry";
+  const isCommunitySite = post.post_type === "pantry" || post.post_type === "fridge";
   const isExactLocation = hasExactPublicLocation(post.post_type);
   const metadata = post.metadata as Record<string, unknown> | undefined;
   const pointPerson = post.point_person_name || metadata?.point_person_name;
-  const address = standardizeDisplayAddress(
-    post.post_stripped_address || post.post_address,
-  );
+  const address = standardizeDisplayAddress(post.post_stripped_address || post.post_address);
   const safeCoords = getSafeDisplayCoordinates(post);
-  const neighborhoodMapHref = buildNeighborhoodMapHref(
-    post.post_type,
-    safeCoords,
-  );
+  const neighborhoodMapHref = buildNeighborhoodMapHref(post.post_type, safeCoords);
   const directionsHref = buildDirectionsHref(safeCoords);
-  const availableHoursText =
-    typeof post.available_hours === "string" ? post.available_hours.trim() : "";
-  const hasMeaningfulHours = Boolean(
-    availableHoursText.replace(/[-–—.\s]/g, ""),
-  );
-  const displayHours = hasMeaningfulHours
-    ? availableHoursText
-    : post.partner_status
-      ? "See hours & notes"
-      : "Anytime";
+  const availableHoursText = typeof post.available_hours === "string" ? post.available_hours.trim() : "";
+  const hasMeaningfulHours = Boolean(availableHoursText.replace(/[-–—.\s]/g, ""));
+  const displayHours = hasMeaningfulHours ? availableHoursText : post.partner_status ? "See hours & notes" : "Anytime";
   const detailPath = getProductDetailUrl(post.post_type, post.id);
   const shareUrl = `${siteConfig.url}${detailPath}`;
-  const descriptionText =
-    typeof post.post_description === "string"
-      ? post.post_description.trim()
-      : "";
-  const transportationText =
-    typeof post.transportation === "string" ? post.transportation.trim() : "";
+  const descriptionText = typeof post.post_description === "string" ? post.post_description.trim() : "";
+  const transportationText = typeof post.transportation === "string" ? post.transportation.trim() : "";
   const section = "border-t border-border py-6 sm:py-8";
 
   const primaryAction = canEdit ? (
     <>
-      <Button
-        onClick={handleEditPost}
-        variant="brand"
-        size="xl"
-        className="min-w-0 flex-1 font-semibold"
-      >
-        {isAdmin && !isOwner
-          ? `${t("edit_listing")} (Admin)`
-          : t("edit_listing")}
+      <Button onClick={handleEditPost} variant="brand" size="xl" className="min-w-0 flex-1 font-semibold">
+        {isAdmin && !isOwner ? `${t("edit_listing")} (Admin)` : t("edit_listing")}
       </Button>
       {isOwner && (
         <Button asChild variant="outline" size="xl" className="shrink-0">
@@ -242,18 +209,11 @@ export function PostDetailContent({
     <div className={cn(!isModal && "pb-6 lg:pb-0")}>
       {/* Title block */}
       <header
-        className={cn(
-          "flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between",
-          isModal && "px-6 pt-6",
-        )}
+        className={cn("flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between", isModal && "px-6 pt-6")}
       >
         <div className="min-w-0 flex-1 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <PostTypeBadge
-              postType={post.post_type}
-              variant="subtle"
-              size="sm"
-            />
+            <PostTypeBadge postType={post.post_type} variant="subtle" size="sm" />
             <span
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
@@ -262,12 +222,7 @@ export function PostDetailContent({
                   : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
               )}
             >
-              <span
-                className={cn(
-                  "size-1.5 rounded-full",
-                  post.is_arranged ? "bg-amber-500" : "bg-emerald-500",
-                )}
-              />
+              <span className={cn("size-1.5 rounded-full", post.is_arranged ? "bg-amber-500" : "bg-emerald-500")} />
               {post.is_arranged ? "Reserved" : "Available"}
             </span>
           </div>
@@ -280,20 +235,12 @@ export function PostDetailContent({
           </h1>
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-muted-foreground">
             <span className="flex items-center gap-1 font-medium text-foreground">
-              <Star
-                className="size-3.5 fill-amber-400 text-amber-400"
-                aria-hidden="true"
-              />
-              <span>
-                {ratingScore ? `${ratingScore} (${totalReviews})` : "New"}
-              </span>
+              <Star className="size-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+              <span>{ratingScore ? `${ratingScore} (${totalReviews})` : "New"}</span>
             </span>
             <span aria-hidden="true">·</span>
             <span className="flex min-w-0 items-center gap-1">
-              <MapPin
-                className="size-3.5 shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
+              <MapPin className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="truncate">{address}</span>
             </span>
             {safeCoords && !isModal && (
@@ -311,12 +258,7 @@ export function PostDetailContent({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <ShareButton
-            url={shareUrl}
-            title={post.post_name}
-            description={post.post_description}
-            variant="default"
-          />
+          <ShareButton url={shareUrl} title={post.post_name} description={post.post_description} variant="default" />
           <Button
             type="button"
             variant="outline"
@@ -326,10 +268,7 @@ export function PostDetailContent({
             className="h-10 gap-2 rounded-full px-4 font-medium active:scale-[0.98]"
             aria-label={isSaved ? "Saved to wishlist" : "Save to wishlist"}
           >
-            <Heart
-              className={cn(isSaved && "fill-brand text-brand")}
-              aria-hidden="true"
-            />
+            <Heart className={cn(isSaved && "fill-brand text-brand")} aria-hidden="true" />
             <span>{isSaved ? "Saved" : "Save"}</span>
           </Button>
         </div>
@@ -342,11 +281,7 @@ export function PostDetailContent({
         images={validImages}
         coverCredit={coverCredit}
         isModal={isModal}
-        emptyLabel={
-          post.post_type === "food" || post.post_type === "vegan"
-            ? "Community Food"
-            : "Community Listing"
-        }
+        emptyLabel={post.post_type === "food" || post.post_type === "vegan" ? "Community Food" : "Community Listing"}
         badge={
           post.is_active === false ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-xs font-medium text-foreground shadow-sm backdrop-blur-xs">
@@ -376,35 +311,22 @@ export function PostDetailContent({
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-muted-foreground">
-                  {post.post_type === "foodbank"
-                    ? "Food Bank Entity"
-                    : "Hosted by"}
+                  {post.post_type === "foodbank" ? "Food Bank Entity" : "Hosted by"}
                 </p>
                 <p className="truncate text-base font-semibold text-foreground">
                   {isOrg
                     ? post.host_entity ||
                       (metadata?.host_company as string | undefined) ||
-                      (post.post_type === "foodbank" ||
-                      post.post_type === "pantry"
-                        ? post.post_name
-                        : "Community Host")
-                    : formatListingAuthorLabel(
-                        post.post_type,
-                        post.author_name,
-                      )}
+                      (post.post_type === "foodbank" || post.post_type === "pantry" ? post.post_name : "Community Host")
+                    : formatListingAuthorLabel(post.post_type, post.author_name)}
                 </p>
                 {Boolean(pointPerson) && (
                   <p className="truncate text-sm text-muted-foreground">{`Contact: ${String(pointPerson)}`}</p>
                 )}
               </div>
             </div>
-            <Badge
-              variant="outline"
-              className="hidden shrink-0 rounded-full text-xs font-medium sm:inline-flex"
-            >
-              {isOrg
-                ? DETAIL_LABELS.communityOrgBadge
-                : DETAIL_LABELS.communitySharerBadge}
+            <Badge variant="outline" className="hidden shrink-0 rounded-full text-xs font-medium sm:inline-flex">
+              {isOrg ? DETAIL_LABELS.communityOrgBadge : DETAIL_LABELS.communitySharerBadge}
             </Badge>
           </div>
 
@@ -415,16 +337,11 @@ export function PostDetailContent({
                 <Clock className="size-4 text-primary" aria-hidden="true" />
                 <span>{DETAIL_LABELS.pickupWindowTitle}</span>
               </div>
-              <p className="mt-1.5 text-sm font-semibold text-foreground [text-wrap:pretty]">
-                {displayHours}
-              </p>
+              <p className="mt-1.5 text-sm font-semibold text-foreground [text-wrap:pretty]">{displayHours}</p>
             </div>
             <div className="rounded-2xl border border-border/70 bg-muted/30 p-3.5">
               <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <HeartHandshake
-                  className="size-4 text-emerald-600 dark:text-emerald-400"
-                  aria-hidden="true"
-                />
+                <HeartHandshake className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                 <span>{DETAIL_LABELS.freeShareTitle}</span>
               </div>
               <p className="mt-1.5 text-sm font-semibold text-foreground [text-wrap:pretty]">
@@ -462,16 +379,9 @@ export function PostDetailContent({
           {descriptionText && (
             <section className={section} aria-labelledby="pd-about">
               <div
-                className={
-                  isCommunitySite
-                    ? "rounded-2xl border border-primary/15 bg-primary/5 p-5 sm:p-6"
-                    : undefined
-                }
+                className={isCommunitySite ? "rounded-2xl border border-primary/15 bg-primary/5 p-5 sm:p-6" : undefined}
               >
-                <h2
-                  id="pd-about"
-                  className="mb-3 font-display text-xl font-semibold"
-                >
+                <h2 id="pd-about" className="mb-3 font-display text-xl font-semibold">
                   {t("description")}
                 </h2>
                 <p className="max-w-prose whitespace-pre-line text-base leading-relaxed text-foreground/90 [text-wrap:pretty] [overflow-wrap:anywhere]">
@@ -488,38 +398,25 @@ export function PostDetailContent({
               className={cn(section, "scroll-mt-48")}
               aria-labelledby="pd-food-safety-heading"
             >
-              <h2
-                id="pd-food-safety-heading"
-                className="mb-3 font-display text-xl font-semibold"
-              >
+              <h2 id="pd-food-safety-heading" className="mb-3 font-display text-xl font-semibold">
                 {t("food_safety")}
               </h2>
               <dl className="space-y-2 text-base">
                 {post.prepared_at ? (
                   <div className="flex gap-2">
-                    <dt className="shrink-0 text-muted-foreground">
-                      {t("prepared_at")}
-                    </dt>
-                    <dd className="font-medium text-foreground">
-                      {formatFoodSafetyDate(post.prepared_at)}
-                    </dd>
+                    <dt className="shrink-0 text-muted-foreground">{t("prepared_at")}</dt>
+                    <dd className="font-medium text-foreground">{formatFoodSafetyDate(post.prepared_at)}</dd>
                   </div>
                 ) : null}
                 {post.use_by ? (
                   <div className="flex gap-2">
-                    <dt className="shrink-0 text-muted-foreground">
-                      {t("use_by")}
-                    </dt>
-                    <dd className="font-medium text-foreground">
-                      {formatFoodSafetyDate(post.use_by)}
-                    </dd>
+                    <dt className="shrink-0 text-muted-foreground">{t("use_by")}</dt>
+                    <dd className="font-medium text-foreground">{formatFoodSafetyDate(post.use_by)}</dd>
                   </div>
                 ) : null}
                 {post.storage_instructions ? (
                   <div className="flex gap-2">
-                    <dt className="shrink-0 text-muted-foreground">
-                      {t("storage_instructions")}
-                    </dt>
+                    <dt className="shrink-0 text-muted-foreground">{t("storage_instructions")}</dt>
                     <dd className="whitespace-pre-line text-foreground/90 [overflow-wrap:anywhere]">
                       {post.storage_instructions}
                     </dd>
@@ -530,18 +427,11 @@ export function PostDetailContent({
           ) : null}
 
           {/* Location & Embedded Interactive Map (Non-tabbed) */}
-          <section
-            id="pd-where"
-            className={cn(section, "scroll-mt-48")}
-            aria-labelledby="pd-where-heading"
-          >
+          <section id="pd-where" className={cn(section, "scroll-mt-48")} aria-labelledby="pd-where-heading">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h2
-                    id="pd-where-heading"
-                    className="font-display text-xl font-semibold"
-                  >
+                  <h2 id="pd-where-heading" className="font-display text-xl font-semibold">
                     {t("address")}
                   </h2>
                   {isExactLocation ? (
@@ -557,44 +447,25 @@ export function PostDetailContent({
                   )}
                 </div>
                 <p className="mt-2 flex items-center gap-2 text-base font-medium text-foreground">
-                  <MapPin
-                    className="size-4 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
+                  <MapPin className="size-4 shrink-0 text-primary" aria-hidden="true" />
                   <span>{address}</span>
                 </p>
                 <p className="mt-1.5 text-sm text-muted-foreground [text-wrap:pretty]">
-                  {isExactLocation
-                    ? DETAIL_LABELS.exactLocationDetail
-                    : t("location_approximate_disclaimer")}
+                  {isExactLocation ? DETAIL_LABELS.exactLocationDetail : t("location_approximate_disclaimer")}
                 </p>
               </div>
 
               {safeCoords && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    asChild
-                    variant="outline"
-                    size="sm"
-                    className="h-9 rounded-full px-3.5"
-                  >
+                  <Button asChild variant="outline" size="sm" className="h-9 rounded-full px-3.5">
                     <Link href={neighborhoodMapHref}>
                       <Compass className="size-3.5" aria-hidden="true" />
                       <span>{DETAIL_LABELS.openFullMap}</span>
                     </Link>
                   </Button>
                   {directionsHref && (
-                    <Button
-                      asChild
-                      variant="default"
-                      size="sm"
-                      className="h-9 rounded-full px-3.5"
-                    >
-                      <a
-                        href={directionsHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
+                    <Button asChild variant="default" size="sm" className="h-9 rounded-full px-3.5">
+                      <a href={directionsHref} target="_blank" rel="noopener noreferrer">
                         <Navigation className="size-3.5" aria-hidden="true" />
                         <span>{DETAIL_LABELS.getDirections}</span>
                       </a>
@@ -611,17 +482,10 @@ export function PostDetailContent({
             ) : safeCoords ? (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/80 bg-muted/40 p-4">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-foreground">
-                    {address}
-                  </p>
+                  <p className="text-sm font-medium text-foreground">{address}</p>
                   <p className="text-xs text-muted-foreground">{`${safeCoords.lat.toFixed(4)}, ${safeCoords.lng.toFixed(4)}`}</p>
                 </div>
-                <Button
-                  asChild
-                  variant="outline"
-                  size="sm"
-                  className="shrink-0 rounded-full"
-                >
+                <Button asChild variant="outline" size="sm" className="shrink-0 rounded-full">
                   <Link href={neighborhoodMapHref}>
                     <MapPin className="size-3.5" aria-hidden="true" />
                     {t("Home.nav_map")}
@@ -630,17 +494,10 @@ export function PostDetailContent({
               </div>
             ) : (
               <div className="mt-4 flex items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/30 p-5 text-sm">
-                <MapPin
-                  className="size-5 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
+                <MapPin className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <div>
-                  <p className="font-medium text-foreground">
-                    {DETAIL_LABELS.mapEmptyTitle}
-                  </p>
-                  <p className="text-muted-foreground">
-                    {DETAIL_LABELS.mapEmptyDescription}
-                  </p>
+                  <p className="font-medium text-foreground">{DETAIL_LABELS.mapEmptyTitle}</p>
+                  <p className="text-muted-foreground">{DETAIL_LABELS.mapEmptyDescription}</p>
                 </div>
               </div>
             )}
@@ -650,16 +507,10 @@ export function PostDetailContent({
           <section className={cn(section, "space-y-6")}>
             <ul className="flex flex-wrap gap-x-8 gap-y-2 text-sm text-muted-foreground">
               <li>
-                <span className="font-semibold text-foreground">
-                  {likeCount}
-                </span>{" "}
-                likes
+                <span className="font-semibold text-foreground">{likeCount}</span> likes
               </li>
               <li>
-                <span className="font-semibold text-foreground">
-                  {post.post_views || 0}
-                </span>{" "}
-                views
+                <span className="font-semibold text-foreground">{post.post_views || 0}</span> views
               </li>
               <li>
                 {t("posted")}{" "}
@@ -673,17 +524,10 @@ export function PostDetailContent({
             </ul>
             {!isOwner && (
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span
-                  id="pd-rate"
-                  className="text-sm font-medium text-foreground"
-                >
+                <span id="pd-rate" className="text-sm font-medium text-foreground">
                   Rate this listing:
                 </span>
-                <div
-                  className="flex items-center"
-                  role="group"
-                  aria-labelledby="pd-rate"
-                >
+                <div className="flex items-center" role="group" aria-labelledby="pd-rate">
                   {STAR_VALUES.map((star) => (
                     <button
                       key={star}
@@ -696,9 +540,7 @@ export function PostDetailContent({
                       <Star
                         className={cn(
                           "size-5 transition-colors",
-                          star <= rating
-                            ? "fill-amber-400 text-amber-400"
-                            : "text-muted-foreground/40",
+                          star <= rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40",
                         )}
                       />
                     </button>
@@ -717,17 +559,13 @@ export function PostDetailContent({
           data-detail-dock={!isModal ? "" : undefined}
           className={cn(
             "z-40 border-t border-border/80 bg-background/95 p-4 backdrop-blur-lg shadow-[0_-8px_30px_rgba(0,0,0,0.08)] pb-[max(0.875rem,env(safe-area-inset-bottom))]",
-            isModal
-              ? "sticky bottom-0 -mx-6 lg:static lg:mx-0"
-              : "fixed inset-x-0 bottom-0 lg:static lg:inset-auto",
+            isModal ? "sticky bottom-0 -mx-6 lg:static lg:mx-0" : "fixed inset-x-0 bottom-0 lg:static lg:inset-auto",
             "lg:sticky lg:top-48 lg:rounded-2xl lg:border lg:border-border/80 lg:bg-card/95 lg:p-6 lg:pb-6 lg:shadow-lg lg:backdrop-blur-md",
           )}
         >
           <div className="hidden space-y-3.5 pb-5 lg:block">
             <div className="flex items-center justify-between gap-2">
-              <p className="font-display text-xl font-semibold text-foreground">
-                {t("available")}
-              </p>
+              <p className="font-display text-xl font-semibold text-foreground">{t("available")}</p>
               <span
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
@@ -736,28 +574,17 @@ export function PostDetailContent({
                     : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
                 )}
               >
-                <span
-                  className={cn(
-                    "size-1.5 rounded-full",
-                    post.is_arranged ? "bg-amber-500" : "bg-emerald-500",
-                  )}
-                />
+                <span className={cn("size-1.5 rounded-full", post.is_arranged ? "bg-amber-500" : "bg-emerald-500")} />
                 {post.is_arranged ? "Reserved" : "Open"}
               </span>
             </div>
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Clock
-                className="size-4 shrink-0 text-primary"
-                aria-hidden="true"
-              />
+              <Clock className="size-4 shrink-0 text-primary" aria-hidden="true" />
               <span>{displayHours}</span>
             </p>
             <div className="flex items-start justify-between gap-2 text-sm text-muted-foreground">
               <p className="flex min-w-0 items-center gap-2">
-                <MapPin
-                  className="size-4 shrink-0 text-primary"
-                  aria-hidden="true"
-                />
+                <MapPin className="size-4 shrink-0 text-primary" aria-hidden="true" />
                 <span className="truncate">{address}</span>
               </p>
               {safeCoords && !isModal && (
@@ -773,9 +600,7 @@ export function PostDetailContent({
           <div className="flex items-center gap-3">{primaryAction}</div>
           {!isModal && (
             <p className="mt-3.5 hidden text-center text-xs text-muted-foreground lg:block [text-wrap:pretty]">
-              {isExactLocation
-                ? DETAIL_LABELS.exactLocationDetail
-                : t("location_approximate_disclaimer")}
+              {isExactLocation ? DETAIL_LABELS.exactLocationDetail : t("location_approximate_disclaimer")}
             </p>
           )}
         </aside>
@@ -784,13 +609,7 @@ export function PostDetailContent({
   );
 }
 
-function AboutPostCard({
-  post,
-  className,
-}: {
-  post: InitialProductStateType;
-  className?: string;
-}) {
+function AboutPostCard({ post, className }: { post: InitialProductStateType; className?: string }) {
   const t = useTranslations();
 
   return (
@@ -802,11 +621,7 @@ function AboutPostCard({
         <div className="flex items-center justify-between py-3">
           <dt className="text-muted-foreground">{t("category")}</dt>
           <dd>
-            <PostTypeBadge
-              postType={post.post_type}
-              variant="subtle"
-              size="sm"
-            />
+            <PostTypeBadge postType={post.post_type} variant="subtle" size="sm" />
           </dd>
         </div>
         <div className="flex items-center justify-between py-3">

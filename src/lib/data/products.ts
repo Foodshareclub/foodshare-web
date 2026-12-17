@@ -34,17 +34,11 @@
 
 import { PAGINATION } from "@/lib/constants";
 import { createCachedClient, createClient } from "@/lib/supabase/server";
-import type {
-  InitialProductStateType,
-  LocationType,
-} from "@/types/product.types";
+import type { InitialProductStateType, LocationType } from "@/types/product.types";
 import { approximateGeoJSON, parsePostGISPoint } from "@/utils/postgis";
 import { hasExactPublicLocation } from "@/utils/publicPlaces";
 import { cacheLife, cacheTag } from "next/cache";
-import {
-  enrichPostsWithAuthors,
-  enrichSinglePostWithAuthor,
-} from "./author-enrichment";
+import { enrichPostsWithAuthors, enrichSinglePostWithAuthor } from "./author-enrichment";
 import { CACHE_TAGS } from "./cache-keys";
 
 // Re-export types for consumers
@@ -60,15 +54,15 @@ export type { InitialProductStateType, LocationType };
  * based on the post ID (consistent across requests).
  * Fridges and food banks are public places and keep their exact point.
  */
-function applyLocationPrivacy<
-  T extends { id: number; post_type?: string; location_json?: unknown },
->(products: T[]): T[] {
+function applyLocationPrivacy<T extends { id: number; post_type?: string; location_json?: unknown }>(
+  products: T[],
+): T[] {
   return products.map(approximateProductLocation);
 }
 
-function approximateProductLocation<
-  T extends { id: number; post_type?: string; location_json?: unknown },
->(product: T): T {
+function approximateProductLocation<T extends { id: number; post_type?: string; location_json?: unknown }>(
+  product: T,
+): T {
   if (hasExactPublicLocation(product.post_type)) return product;
   const locationJson = approximateGeoJSON(product.location_json, product.id);
   const coordinates = parsePostGISPoint(locationJson);
@@ -76,21 +70,17 @@ function approximateProductLocation<
     ...product,
     location_json: locationJson,
     ...("location" in product ? { location: null } : {}),
-    ...("latitude" in product
-      ? { latitude: coordinates?.latitude ?? null }
-      : {}),
-    ...("longitude" in product
-      ? { longitude: coordinates?.longitude ?? null }
-      : {}),
+    ...("latitude" in product ? { latitude: coordinates?.latitude ?? null } : {}),
+    ...("longitude" in product ? { longitude: coordinates?.longitude ?? null } : {}),
   };
 }
 
 /**
  * Apply location approximation to a single product
  */
-function applyLocationPrivacySingle<
-  T extends { id: number; post_type?: string; location_json?: unknown },
->(product: T | null): T | null {
+function applyLocationPrivacySingle<T extends { id: number; post_type?: string; location_json?: unknown }>(
+  product: T | null,
+): T | null {
   if (!product) return null;
   return approximateProductLocation(product);
 }
@@ -119,10 +109,7 @@ export interface PaginationOptions {
 /**
  * Cached first page of products by type
  */
-async function getProductsFirstPageCached(
-  normalizedType: string,
-  limit: number,
-): Promise<InitialProductStateType[]> {
+async function getProductsFirstPageCached(normalizedType: string, limit: number): Promise<InitialProductStateType[]> {
   "use cache";
   cacheLife("products");
   cacheTag(CACHE_TAGS.PRODUCTS);
@@ -140,9 +127,7 @@ async function getProductsFirstPageCached(
     .limit(limit);
 
   if (error) throw new Error(error.message);
-  const enriched = await enrichPostsWithAuthors(
-    (data ?? []) as InitialProductStateType[],
-  );
+  const enriched = await enrichPostsWithAuthors((data ?? []) as InitialProductStateType[]);
   // Apply location privacy (~200m approximation) for user safety
   return applyLocationPrivacy(enriched);
 }
@@ -188,9 +173,7 @@ export async function getProducts(
     .limit(limit);
 
   if (error) throw new Error(error.message);
-  const enriched = await enrichPostsWithAuthors(
-    (data ?? []) as InitialProductStateType[],
-  );
+  const enriched = await enrichPostsWithAuthors((data ?? []) as InitialProductStateType[]);
   // Apply location privacy (~200m approximation) for user safety
   return applyLocationPrivacy(enriched);
 }
@@ -223,32 +206,21 @@ export async function getProductsPaginated(
     });
     if (cursor) params.set("cursor", String(cursor));
     if (options?.searchTerm?.trim()) params.set("q", options.searchTerm.trim());
-    const { data, error } = await supabase.functions.invoke(
-      `api-v1-pantries?${params}`,
-      { method: "GET" },
-    );
-    if (error || !Array.isArray(data?.data))
-      throw new Error("Failed to fetch pantry directory");
+    const { data, error } = await supabase.functions.invoke(`api-v1-pantries?${params}`, { method: "GET" });
+    if (error || !Array.isArray(data?.data)) throw new Error("Failed to fetch pantry directory");
     items = data.data as InitialProductStateType[];
   } else {
     // Order by id DESC for stable cursor pagination; only include geopositioned items
-    let query = supabase
-      .from("posts_with_location")
-      .select("*")
-      .eq("is_active", true);
+    let query = supabase.from("posts_with_location").select("*").eq("is_active", true);
 
     if (typeof query.not === "function") {
       query = query.not("location_json", "is", null);
     }
 
     if (normalizedType !== "all")
-      query = query.eq(
-        "post_type",
-        normalizedType === "organisation" ? "business" : normalizedType,
-      );
+      query = query.eq("post_type", normalizedType === "organisation" ? "business" : normalizedType);
 
-    const searchTerm =
-      typeof options?.searchTerm === "string" ? options.searchTerm.trim() : "";
+    const searchTerm = typeof options?.searchTerm === "string" ? options.searchTerm.trim() : "";
     if (searchTerm) {
       // Treat user-entered wildcard characters literally, including on later pages.
       const pattern = searchTerm.replace(/[\\%_]/g, "\\$&");
@@ -259,9 +231,7 @@ export async function getProductsPaginated(
       query = query.lt("id", cursor);
     }
 
-    const { data, error } = await query
-      .order("id", { ascending: false })
-      .limit(limit + 1);
+    const { data, error } = await query.order("id", { ascending: false }).limit(limit + 1);
 
     if (error) throw new Error(error.message);
 
@@ -269,10 +239,7 @@ export async function getProductsPaginated(
   }
   const hasMore = items.length > limit;
   const resultItems = hasMore ? items.slice(0, limit) : items;
-  const nextCursor =
-    hasMore && resultItems.length > 0
-      ? resultItems[resultItems.length - 1].id
-      : null;
+  const nextCursor = hasMore && resultItems.length > 0 ? resultItems[resultItems.length - 1].id : null;
 
   const enrichedItems = await enrichPostsWithAuthors(resultItems);
 
@@ -297,9 +264,7 @@ export async function getAllProducts(): Promise<InitialProductStateType[]> {
     .order("created_at", { ascending: false });
 
   if (error) throw new Error(error.message);
-  const enriched = await enrichPostsWithAuthors(
-    (data ?? []) as InitialProductStateType[],
-  );
+  const enriched = await enrichPostsWithAuthors((data ?? []) as InitialProductStateType[]);
   // Apply location privacy (~200m approximation) for user safety
   return applyLocationPrivacy(enriched);
 }
@@ -313,9 +278,7 @@ export async function getAllProducts(): Promise<InitialProductStateType[]> {
  * — was pure payload on the most-trafficked route in the app. Ratings
  * come from `getPostRating` instead, which aggregates in the database.
  */
-export async function getProductById(
-  productId: number,
-): Promise<InitialProductStateType | null> {
+export async function getProductById(productId: number): Promise<InitialProductStateType | null> {
   "use cache";
   cacheLife("product-detail");
   cacheTag(CACHE_TAGS.PRODUCTS);
@@ -360,9 +323,7 @@ export interface PostRatingCounts {
  * real numbers. Returns an empty result (not a throw) when unavailable: a
  * missing rating must not take a product page down.
  */
-export async function getPostRating(
-  productId: number,
-): Promise<PostRatingCounts> {
+export async function getPostRating(productId: number): Promise<PostRatingCounts> {
   "use cache";
   cacheLife("product-detail");
   // Shares the product tag: a review changes the rating, and the same mutation
@@ -397,9 +358,7 @@ export async function getPostRating(
 /**
  * Get product locations for map with caching
  */
-export async function getProductLocations(
-  productType: string,
-): Promise<LocationType[]> {
+export async function getProductLocations(productType: string): Promise<LocationType[]> {
   const normalizedType = productType.toLowerCase();
   const supabase = createCachedClient();
 
@@ -467,9 +426,7 @@ const OWN_LISTING_COLUMNS =
  * list-level field; the owner's exact location is fetched per-row via
  * the `get_post_exact_location` RPC where a screen needs it.
  */
-export async function getUserProducts(
-  userId: string,
-): Promise<InitialProductStateType[]> {
+export async function getUserProducts(userId: string): Promise<InitialProductStateType[]> {
   if (!userId) return [];
 
   const supabase = await createClient();
@@ -509,9 +466,7 @@ export async function searchProducts(
   const { data, error } = await query;
 
   if (error) throw new Error(error.message);
-  const enriched = await enrichPostsWithAuthors(
-    (data ?? []) as InitialProductStateType[],
-  );
+  const enriched = await enrichPostsWithAuthors((data ?? []) as InitialProductStateType[]);
   // Apply location privacy (~200m approximation) for user safety
   return applyLocationPrivacy(enriched);
 }
@@ -538,10 +493,7 @@ export async function getPopularProductIds(limit = 50): Promise<number[]> {
  * Get recent active product IDs for a given set of database post_type values.
  * Used by category detail routes (`/[category]/[id]`) for Cache Components static params.
  */
-export async function getPopularProductIdsByType(
-  postTypes: readonly string[],
-  limit = 25,
-): Promise<number[]> {
+export async function getPopularProductIdsByType(postTypes: readonly string[], limit = 25): Promise<number[]> {
   if (postTypes.length === 0) return [];
   const supabase = createCachedClient();
 

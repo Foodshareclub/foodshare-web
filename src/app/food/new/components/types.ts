@@ -97,13 +97,7 @@ export const POST_TYPE_OPTIONS = [
   { value: "vegan", label: "Vegan", Icon: Leaf, iconClass: "text-lime-500" },
 ] as const;
 
-export const ALLOWED_IMAGE_TYPES = [
-  "image/png",
-  "image/jpeg",
-  "image/jpg",
-  "image/webp",
-  "image/gif",
-];
+export const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"];
 export const MAX_FILE_SIZE_MB = 10;
 export const MAX_IMAGES = 4;
 
@@ -126,13 +120,7 @@ export interface NewListingFormData {
  * Listing types where food-safety metadata (prepared-at / use-by / storage)
  * applies. Non-food types keep the form clean and never send these fields.
  */
-export const FOOD_SAFETY_POST_TYPES = new Set([
-  "food",
-  "vegan",
-  "zerowaste",
-  "foodbank",
-  "fridge",
-]);
+export const FOOD_SAFETY_POST_TYPES = new Set(["food", "vegan", "zerowaste", "foodbank", "fridge"]);
 
 export function isFoodSafetyType(postType: string): boolean {
   return FOOD_SAFETY_POST_TYPES.has(postType);
