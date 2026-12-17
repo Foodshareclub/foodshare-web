@@ -1131,5 +1131,31 @@
   "prepared_at": "Připraveno",
   "use_by": "Spotřebuj do",
   "storage_instructions": "Pokyny k skladování",
-  "use_by_date": "Spotřebuj do {date}"
+  "use_by_date": "Spotřebuj do {date}",
+  "moderation_queue": "Front moderace",
+  "ModerationQueue": {
+    "title": "Front moderace",
+    "subtitle": "Nová hlášení se zde zobrazují automaticky — bez obnovení stránky.",
+    "empty": "Žádná čekající hlášení",
+    "connected": "Živě",
+    "reconnecting": "Obnovování připojení…",
+    "disconnected": "Offline",
+    "reporter": "Oznamovatel",
+    "reason": "Důvod",
+    "trusted": "Důvěryhodný oznamovatel",
+    "severity": "Závažnost",
+    "statusAiReviewed": "Zkontrolováno AI",
+    "statusUnderReview": "V kontrole",
+    "resolve": "Vyřídit",
+    "cancel": "Zrušit",
+    "notesLabel": "Poznámky moderátora",
+    "notesPlaceholder": "Přidat poznámky do auditního deníku…",
+    "actionLabel": "Akce",
+    "actionDismissed": "Zamítnout",
+    "actionWarningSent": "Odeslat varování",
+    "actionPostHidden": "Skrýt příspěvek",
+    "actionPostRemoved": "Odebrat příspěvek",
+    "actionUserBanned": "Zablokovat uživatele",
+    "resolveError": "Hlášení se nepodařilo vyřídit"
+  }
 }

@@ -1027,5 +1027,31 @@
   "prepared_at": "ทำเมื่อ",
   "use_by": "บริโภติก่อนวัน",
   "storage_instructions": "คำแนะนำการเก็บรักษา",
-  "use_by_date": "บริโภติก่อน {date}"
+  "use_by_date": "บริโภติก่อน {date}",
+  "moderation_queue": "คิวตรวจสอบเนื้อหา",
+  "ModerationQueue": {
+    "title": "คิวตรวจสอบเนื้อหา",
+    "subtitle": "รายงานใหม่จะปรากฏที่นี่โดยอัตโนมัติ — ไม่ต้องรีเฟรช",
+    "empty": "ไม่มีรายงานที่รอดำเนินการ",
+    "connected": "สด",
+    "reconnecting": "กำลังเชื่อมต่อใหม่…",
+    "disconnected": "ออฟไลน์",
+    "reporter": "ผู้รายงาน",
+    "reason": "เหตุผล",
+    "trusted": "ผู้รายงานที่เชื่อถือได้",
+    "severity": "ความร้ายแรง",
+    "statusAiReviewed": "ตรวจสอบด้วยปัญญาประดิษฐ์",
+    "statusUnderReview": "อยู่ระหว่างการตรวจสอบ",
+    "resolve": "ดำเนินการ",
+    "cancel": "ยกเลิก",
+    "notesLabel": "หมายเหตุจากผู้ตรวจ",
+    "notesPlaceholder": "เพิ่มหมายเหตุในบันทึกการตรวจสอบ…",
+    "actionLabel": "การดำเนินการ",
+    "actionDismissed": "ละเว้น",
+    "actionWarningSent": "ส่งคำเตือน",
+    "actionPostHidden": "ซ่อนโพสต์",
+    "actionPostRemoved": "ลบโพสต์",
+    "actionUserBanned": "แบนผู้ใช้",
+    "resolveError": "ไม่สามารถดำเนินการรายงานนี้ได้"
+  }
 }

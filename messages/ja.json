@@ -1027,5 +1027,31 @@
   "prepared_at": "調理日",
   "use_by": "消費期限",
   "storage_instructions": "保管方法",
-  "use_by_date": "消費期限 {date}"
+  "use_by_date": "消費期限 {date}",
+  "moderation_queue": "モデレーションキュー",
+  "ModerationQueue": {
+    "title": "モデレーションキュー",
+    "subtitle": "新しい報告は自動でここに表示されます — 更新は不要です。",
+    "empty": "保留中の報告はありません",
+    "connected": "ライブ",
+    "reconnecting": "再接続中…",
+    "disconnected": "オフライン",
+    "reporter": "報告者",
+    "reason": "理由",
+    "trusted": "信頼できる報告者",
+    "severity": "深刻度",
+    "statusAiReviewed": "人工知能レビュー済み",
+    "statusUnderReview": "審査中",
+    "resolve": "処理",
+    "cancel": "キャンセル",
+    "notesLabel": "モデレーターメモ",
+    "notesPlaceholder": "監査ログにメモを追加…",
+    "actionLabel": "対処",
+    "actionDismissed": "却下",
+    "actionWarningSent": "警告を送る",
+    "actionPostHidden": "投稿を非表示",
+    "actionPostRemoved": "投稿を削除",
+    "actionUserBanned": "ユーザーを停止",
+    "resolveError": "報告を処理できませんでした"
+  }
 }

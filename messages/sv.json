@@ -1027,5 +1027,31 @@
   "prepared_at": "Tillagad",
   "use_by": "Konsumera före",
   "storage_instructions": "Förvaringsanvisningar",
-  "use_by_date": "Konsumera före {date}"
+  "use_by_date": "Konsumera före {date}",
+  "moderation_queue": "Modereringskö",
+  "ModerationQueue": {
+    "title": "Modereringskö",
+    "subtitle": "Nyare rapporter visas här automatiskt — utan omladdning.",
+    "empty": "Inga väntande rapporter",
+    "connected": "Live",
+    "reconnecting": "Ansluter igen…",
+    "disconnected": "Offline",
+    "reporter": "Anmälare",
+    "reason": "Anledning",
+    "trusted": "Pålitlig anmälare",
+    "severity": "Allvarlighetsgrad",
+    "statusAiReviewed": "Granskad av AI",
+    "statusUnderReview": "Under granskning",
+    "resolve": "Lös",
+    "cancel": "Avbryt",
+    "notesLabel": "Moderatorns anteckningar",
+    "notesPlaceholder": "Lägg till anteckningar i revisionsloggen…",
+    "actionLabel": "Åtgärd",
+    "actionDismissed": "Avvisa",
+    "actionWarningSent": "Skicka varning",
+    "actionPostHidden": "Dölj inlägget",
+    "actionPostRemoved": "Ta bort inlägget",
+    "actionUserBanned": "Blockera användare",
+    "resolveError": "Kunde inte lösa rapporten"
+  }
 }

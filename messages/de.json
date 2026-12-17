@@ -953,5 +953,31 @@
   "prepared_at": "Zubereitet am",
   "use_by": "Verbrauchen bis",
   "storage_instructions": "Lagerungshinweise",
-  "use_by_date": "Verbrauchen bis {date}"
+  "use_by_date": "Verbrauchen bis {date}",
+  "moderation_queue": "Moderations-Warteschlange",
+  "ModerationQueue": {
+    "title": "Moderations-Warteschlange",
+    "subtitle": "Neue Meldungen erscheinen hier automatisch — ohne Neuladen.",
+    "empty": "Keine ausstehenden Meldungen",
+    "connected": "Live",
+    "reconnecting": "Verbindung wird wiederhergestellt…",
+    "disconnected": "Offline",
+    "reporter": "Meldende Person",
+    "reason": "Grund",
+    "trusted": "Vertrauenswürdige Meldeperson",
+    "severity": "Schweregrad",
+    "statusAiReviewed": "KI-geprüft",
+    "statusUnderReview": "In Prüfung",
+    "resolve": "Bearbeiten",
+    "cancel": "Abbrechen",
+    "notesLabel": "Moderationsnotizen",
+    "notesPlaceholder": "Notizen für das Prüfprotokoll hinzufügen…",
+    "actionLabel": "Maßnahme",
+    "actionDismissed": "Verwerfen",
+    "actionWarningSent": "Verwarnung senden",
+    "actionPostHidden": "Beitrag ausblenden",
+    "actionPostRemoved": "Beitrag entfernen",
+    "actionUserBanned": "Nutzer sperren",
+    "resolveError": "Meldung konnte nicht bearbeitet werden"
+  }
 }

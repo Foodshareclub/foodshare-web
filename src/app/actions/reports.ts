@@ -1,7 +1,7 @@
 "use server";
 
 import { invalidateTag } from "@/lib/data/cache-invalidation";
-import { checkUserIsAdmin } from "@/lib/data/admin-check";
+import { checkUserIsAdmin, logAdminAction } from "@/lib/data/admin-check";
 import { CACHE_TAGS } from "@/lib/data/cache-keys";
 import { type ActionResult, validateWithSchema, withErrorHandling } from "@/lib/errors";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -217,6 +217,15 @@ export async function resolvePostReport(input: z.infer<typeof resolveReportSchem
     }
 
     invalidateTag(CACHE_TAGS.ADMIN);
+
+    // Audit leg: every moderator resolution lands in admin_audit_log
+    // (append-only; admins SELECT + INSERT only). Same pattern as
+    // admin-listings.ts resolution logging.
+    await logAdminAction("resolve_post_report", "post_report", validation.data.report_id, user.id, {
+      action: validation.data.action,
+      post_id: report.post_id,
+      prior_status: report.status,
+    });
 
     return undefined;
   }, "resolvePostReport");

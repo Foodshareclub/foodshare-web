@@ -43,6 +43,12 @@ export const foodSendMessageSchema = z.object({
   roomId: uuidSchema,
   text: z.string().min(1).max(5000),
   image: z.url().optional().nullable(),
+  // Idempotency key (t_743b04fa): stable per logical message across the
+  // client outbox's retries, so an ambiguous failure (insert committed,
+  // response lost) collapses into one row via the partial unique index on
+  // (room_id, profile_id, client_message_id). Optional: legacy clients and
+  // server-generated sends keep NULL and are outside the index.
+  clientMessageId: uuidSchema.optional(),
 });
 
 export const foodUpdateRoomSchema = z.object({
@@ -376,11 +382,37 @@ export async function foodSendMessage(
       profile_id: userId,
       text: encryptedText,
       image: body.image || "",
+      ...(body.clientMessageId ? { client_message_id: body.clientMessageId } : {}),
     })
     .select("id,room_id,profile_id,text,image,timestamp")
     .single();
 
   if (messageError) {
+    // Idempotent ACK (t_743b04fa): the partial unique index on
+    // (room_id, profile_id, client_message_id) rejected this insert because an
+    // earlier attempt with the same key already committed — the ambiguous
+    // "insert committed, response lost" window the client outbox retries
+    // through. Re-read the stored row and ACK with it. The room's
+    // last_message was already updated by that first attempt, so no further
+    // writes happen on this path.
+    if (messageError.code === "23505" && body.clientMessageId) {
+      const { data: existing, error: existingError } = await supabase
+        .from("room_participants")
+        .select("id,room_id,profile_id,text,image,timestamp")
+        .eq("room_id", body.roomId)
+        .eq("profile_id", userId)
+        .eq("client_message_id", body.clientMessageId)
+        .single();
+      if (!existingError && existing) {
+        logger.info("Food message duplicate suppressed (idempotent ACK)", {
+          messageId: existing.id,
+          roomId: body.roomId,
+          userId,
+        });
+        const decryptedMessage = { ...existing, text: await decryptMessage(existing.text) };
+        return ok(transformFoodMessage(decryptedMessage), ctx);
+      }
+    }
     logger.error("Failed to send message", new Error(messageError.message));
     throw messageError;
   }

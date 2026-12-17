@@ -1027,5 +1027,31 @@
   "prepared_at": "Dimasak pada",
   "use_by": "Gunakan sebelum",
   "storage_instructions": "Petunjuk penyimpanan",
-  "use_by_date": "Gunakan sebelum {date}"
+  "use_by_date": "Gunakan sebelum {date}",
+  "moderation_queue": "Antrean moderasi",
+  "ModerationQueue": {
+    "title": "Antrean moderasi",
+    "subtitle": "Laporan baru muncul di sini secara otomatis — tanpa muat ulang.",
+    "empty": "Tidak ada laporan yang tertunda",
+    "connected": "Langsung",
+    "reconnecting": "Menyambung ulang…",
+    "disconnected": "Offline",
+    "reporter": "Pelapor",
+    "reason": "Alasan",
+    "trusted": "Pelapor terpercaya",
+    "severity": "Keparahan",
+    "statusAiReviewed": "Ditinjau AI",
+    "statusUnderReview": "Sedang ditinjau",
+    "resolve": "Selesaikan",
+    "cancel": "Batal",
+    "notesLabel": "Catatan moderator",
+    "notesPlaceholder": "Tambahkan catatan ke log audit…",
+    "actionLabel": "Tindakan",
+    "actionDismissed": "Tolak",
+    "actionWarningSent": "Kirim peringatan",
+    "actionPostHidden": "Sembunyikan pos",
+    "actionPostRemoved": "Hapus pos",
+    "actionUserBanned": "Blokir pengguna",
+    "resolveError": "Gagal menyelesaikan laporan"
+  }
 }

@@ -1027,5 +1027,31 @@
   "prepared_at": "制作于",
   "use_by": "食用截止",
   "storage_instructions": "储存说明",
-  "use_by_date": "食用截止 {date}"
+  "use_by_date": "食用截止 {date}",
+  "moderation_queue": "审核队列",
+  "ModerationQueue": {
+    "title": "审核队列",
+    "subtitle": "新举报会自动显示在这里，无需刷新。",
+    "empty": "没有待处理的举报",
+    "connected": "实时",
+    "reconnecting": "重新连接中…",
+    "disconnected": "离线",
+    "reporter": "举报人",
+    "reason": "理由",
+    "trusted": "可信举报人",
+    "severity": "严重程度",
+    "statusAiReviewed": "人工智能已审核",
+    "statusUnderReview": "审核中",
+    "resolve": "处理",
+    "cancel": "取消",
+    "notesLabel": "审核员备注",
+    "notesPlaceholder": "添加备注到审计日志…",
+    "actionLabel": "操作",
+    "actionDismissed": "驳回",
+    "actionWarningSent": "发送警告",
+    "actionPostHidden": "隐藏帖子",
+    "actionPostRemoved": "移除帖子",
+    "actionUserBanned": "封禁用户",
+    "resolveError": "无法处理该举报"
+  }
 }

@@ -929,5 +929,31 @@
   "prepared_at": "Приготовано",
   "use_by": "Вжити до",
   "storage_instructions": "Умови зберігання",
-  "use_by_date": "Вжити до {date}"
+  "use_by_date": "Вжити до {date}",
+  "moderation_queue": "Черга модерації",
+  "ModerationQueue": {
+    "title": "Черга модерації",
+    "subtitle": "Нові скарги з’являються тут автоматично — без оновлення.",
+    "empty": "Немає очікуваних скарг",
+    "connected": "Наживо",
+    "reconnecting": "Перепідключення…",
+    "disconnected": "Офлайн",
+    "reporter": "Заявник",
+    "reason": "Причина",
+    "trusted": "Довірений заявник",
+    "severity": "Серйозність",
+    "statusAiReviewed": "Перевірено ШІ",
+    "statusUnderReview": "На розгляді",
+    "resolve": "Вирішити",
+    "cancel": "Скасувати",
+    "notesLabel": "Примітки модератора",
+    "notesPlaceholder": "Додати примітки до журналу аудиту…",
+    "actionLabel": "Дія",
+    "actionDismissed": "Відхилити",
+    "actionWarningSent": "Надіслати попередження",
+    "actionPostHidden": "Приховати допис",
+    "actionPostRemoved": "Видалити допис",
+    "actionUserBanned": "Заблокувати користувача",
+    "resolveError": "Не вдалося вирішити скаргу"
+  }
 }

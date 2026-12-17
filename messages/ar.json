@@ -929,5 +929,31 @@
   "prepared_at": "تم تحضيره في",
   "use_by": "استهلك قبل",
   "storage_instructions": "تعليمات التخزين",
-  "use_by_date": "استهلك قبل {date}"
+  "use_by_date": "استهلك قبل {date}",
+  "moderation_queue": "قائمة الإشراف",
+  "ModerationQueue": {
+    "title": "قائمة الإشراف",
+    "subtitle": "تظهر التقارير الجديدة هنا تلقائيًا — دون حاجة للتحديث.",
+    "empty": "لا توجد تقارير معلقة",
+    "connected": "مباشر",
+    "reconnecting": "إعادة الاتصال…",
+    "disconnected": "غير متصل",
+    "reporter": "المُبلِّغ",
+    "reason": "السبب",
+    "trusted": "مُبلِّغ موثوق",
+    "severity": "الخطورة",
+    "statusAiReviewed": "تمت المراجعة بالذكاء الاصطناعي",
+    "statusUnderReview": "قيد المراجعة",
+    "resolve": "معالجة",
+    "cancel": "إلغاء",
+    "notesLabel": "ملاحظات المشرف",
+    "notesPlaceholder": "أضف ملاحظات إلى سجل التدقيق…",
+    "actionLabel": "الإجراء",
+    "actionDismissed": "تجاهل",
+    "actionWarningSent": "إرسال تحذير",
+    "actionPostHidden": "إخفاء المنشور",
+    "actionPostRemoved": "إزالة المنشور",
+    "actionUserBanned": "حظر المستخدم",
+    "resolveError": "تعذّرت معالجة التقرير"
+  }
 }

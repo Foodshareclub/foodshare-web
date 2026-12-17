@@ -1289,5 +1289,31 @@
   "prepared_at": "Prepared on",
   "use_by": "Use by",
   "storage_instructions": "Storage instructions",
-  "use_by_date": "Use by {date}"
+  "use_by_date": "Use by {date}",
+  "moderation_queue": "Moderation Queue",
+  "ModerationQueue": {
+    "title": "Moderation Queue",
+    "subtitle": "New reports appear here automatically — no refresh needed.",
+    "empty": "No pending reports",
+    "connected": "Live",
+    "reconnecting": "Reconnecting…",
+    "disconnected": "Offline",
+    "reporter": "Reporter",
+    "reason": "Reason",
+    "trusted": "Trusted flagger",
+    "severity": "Severity",
+    "statusAiReviewed": "AI reviewed",
+    "statusUnderReview": "Under review",
+    "resolve": "Resolve",
+    "cancel": "Cancel",
+    "notesLabel": "Moderator notes",
+    "notesPlaceholder": "Add notes for the audit log…",
+    "actionLabel": "Resolution action",
+    "actionDismissed": "Dismiss",
+    "actionWarningSent": "Send warning",
+    "actionPostHidden": "Hide post",
+    "actionPostRemoved": "Remove post",
+    "actionUserBanned": "Ban user",
+    "resolveError": "Could not resolve the report"
+  }
 }
