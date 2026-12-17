@@ -19,7 +19,6 @@ export async function GET() {
             "/login-callback",
             // Content routes
             "/food/*",
-            "/product/*",
             "/profile/*",
             "/messages/*",
             "/challenge/*",
