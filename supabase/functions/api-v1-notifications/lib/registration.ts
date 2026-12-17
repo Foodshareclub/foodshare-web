@@ -743,27 +743,220 @@ function withTimeout<T>(value: PromiseLike<T>, timeoutMs: number): Promise<T> {
   });
 }
 
+export interface RegistrationAuthSnapshot {
+  metadata: RegistrationMetadata;
+  /** External OAuth provider from GoTrue's `app_metadata.provider`, if any. */
+  oauthProvider: string | null;
+}
+
+export interface OAuthSignupContext {
+  clientIp: string | null;
+  userAgent: string | null;
+  provider: string | null;
+}
+
+const OAUTH_CONTEXT_POLL_ATTEMPTS = 5;
+const OAUTH_CONTEXT_POLL_INTERVAL_MS = 250;
+const OAUTH_CONTEXT_BUDGET_MS = 1500;
+const OAUTH_CONTEXT_RPC_TIMEOUT_MS = 750;
+
+function oauthProviderFromAppMetadata(value: unknown): string | null {
+  const provider = stringValue(value)?.toLowerCase() ?? null;
+  if (!provider) return null;
+  if (provider === "email" || provider === "phone" || provider === "anonymous") {
+    return null;
+  }
+  return provider.slice(0, 64);
+}
+
+export function hasSignupClientMetadata(
+  metadata: RegistrationMetadata,
+): boolean {
+  return Object.keys(objectValue(metadata.signup_client)).length > 0;
+}
+
 /**
- * Reads the auth user's metadata with the service-role client that already
- * backs the notification function. Failures are non-fatal: the notification
- * still goes out with whatever the profile row contains.
+ * True when an OAuth provider registration lacks the gateway-captured network
+ * fields. A partial signup_client (for example platform only) still needs the
+ * callback context so the notifier can fill the missing IP and User-Agent.
  */
-export async function fetchRegistrationMetadata(
+export function needsOAuthSignupContext(
+  metadata: RegistrationMetadata,
+  oauthProvider: string | null,
+): boolean {
+  if (!oauthProvider) return false;
+  const client = objectValue(metadata.signup_client);
+  return !stringValue(client.user_agent) || !stringValue(client.ip);
+}
+
+/**
+ * Reads the auth user's metadata and provider with the service-role client
+ * that already backs the notification function. Failures are non-fatal: the
+ * notification still goes out with whatever the profile row contains.
+ */
+export async function fetchRegistrationAuthData(
   context: Pick<NotificationContext, "supabase">,
   userId: string | undefined,
-): Promise<RegistrationMetadata> {
-  if (!userId) return {};
+): Promise<RegistrationAuthSnapshot> {
+  if (!userId) return { metadata: {}, oauthProvider: null };
   try {
     const admin = context.supabase?.auth?.admin;
-    if (!admin?.getUserById) return {};
+    if (!admin?.getUserById) return { metadata: {}, oauthProvider: null };
     const { data, error } = await withTimeout(
       admin.getUserById(userId),
       ADMIN_CALL_TIMEOUT_MS,
     );
-    if (error || !data?.user?.user_metadata) return {};
-    return { ...data.user.user_metadata };
+    const user = data?.user as
+      | {
+        user_metadata?: Record<string, unknown>;
+        app_metadata?: Record<string, unknown>;
+      }
+      | undefined;
+    const oauthProvider = oauthProviderFromAppMetadata(
+      objectValue(user?.app_metadata).provider,
+    );
+    if (error || !user?.user_metadata) {
+      return { metadata: {}, oauthProvider };
+    }
+    return { metadata: { ...user.user_metadata }, oauthProvider };
   } catch {
-    return {};
+    return { metadata: {}, oauthProvider: null };
+  }
+}
+
+export async function fetchRegistrationMetadata(
+  context: Pick<NotificationContext, "supabase">,
+  userId: string | undefined,
+): Promise<RegistrationMetadata> {
+  return (await fetchRegistrationAuthData(context, userId)).metadata;
+}
+
+function parseOAuthSignupContext(data: unknown): OAuthSignupContext | null {
+  let value = data;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const rawIp = stringValue(record.client_ip);
+  const clientIp = rawIp && isValidIpLiteral(rawIp) ? rawIp : null;
+  const userAgent = rawStringValue(record.user_agent)
+    ?.slice(0, MAX_USER_AGENT_LENGTH) ?? null;
+  if (!clientIp && !userAgent) return null;
+  const provider = stringValue(record.provider)?.toLowerCase().slice(0, 64) ??
+    null;
+  return { clientIp, userAgent, provider };
+}
+
+/**
+ * Reads the gateway-captured OAuth context linked by GoTrue's
+ * after-user-created hook. The profile trigger can race the hook, so poll a
+ * few times inside a bounded budget. A delayed context does not hold the
+ * notification open past the budget; it is still cleared after delivery.
+ */
+export async function fetchOAuthSignupContext(
+  context: Pick<NotificationContext, "supabase">,
+  userId: string | undefined,
+  options: {
+    attempts?: number;
+    intervalMs?: number;
+    budgetMs?: number;
+    rpcTimeoutMs?: number;
+  } = {},
+): Promise<OAuthSignupContext | null> {
+  if (!userId) return null;
+  if (typeof context.supabase?.rpc !== "function") return null;
+  const attempts = Math.max(
+    1,
+    Math.min(Math.floor(options.attempts ?? OAUTH_CONTEXT_POLL_ATTEMPTS), 10),
+  );
+  const intervalMs = Math.max(0, options.intervalMs ?? OAUTH_CONTEXT_POLL_INTERVAL_MS);
+  const budgetMs = Math.max(50, options.budgetMs ?? OAUTH_CONTEXT_BUDGET_MS);
+  const rpcTimeoutMs = Math.max(
+    25,
+    options.rpcTimeoutMs ?? OAUTH_CONTEXT_RPC_TIMEOUT_MS,
+  );
+  const deadline = Date.now() + budgetMs;
+
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    try {
+      const { data, error } = await withTimeout(
+        context.supabase.rpc("get_oauth_signup_context", {
+          p_user_id: userId,
+        }),
+        Math.min(rpcTimeoutMs, remaining),
+      );
+      if (!error) {
+        const parsed = parseOAuthSignupContext(data);
+        if (parsed) return parsed;
+      }
+    } catch {
+      // The hook may not have committed yet; keep polling until the budget.
+    }
+    if (attempt + 1 >= attempts) break;
+    const wait = Math.min(intervalMs, deadline - Date.now());
+    if (wait > 0) {
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+  return null;
+}
+
+/**
+ * Folds the gateway-captured OAuth context into an in-memory metadata copy for
+ * rendering only. The auth record itself never receives these raw values.
+ */
+export function mergeOAuthSignupContext(
+  metadata: RegistrationMetadata,
+  oauthContext: OAuthSignupContext,
+): RegistrationMetadata {
+  const client = { ...objectValue(metadata.signup_client) };
+  let changed = false;
+  let capturedDevice = false;
+  const userAgent = oauthContext.userAgent
+    ?.slice(0, MAX_USER_AGENT_LENGTH) ?? null;
+  if (!stringValue(client.user_agent) && userAgent) {
+    client.user_agent = userAgent;
+    changed = true;
+    capturedDevice = true;
+  }
+  if (!stringValue(client.ip) && oauthContext.clientIp) {
+    client.ip = oauthContext.clientIp;
+    changed = true;
+    capturedDevice = true;
+  }
+  if (!stringValue(client.gateway_ip) && oauthContext.clientIp) {
+    client.gateway_ip = oauthContext.clientIp;
+    changed = true;
+  }
+  if (capturedDevice && !stringValue(client.source)) {
+    client.source = "gateway";
+    changed = true;
+  }
+  return changed ? { ...metadata, signup_client: client } : metadata;
+}
+
+/** Best effort: removes the raw captured context after notification delivery. */
+export async function clearOAuthSignupContext(
+  context: Pick<NotificationContext, "supabase">,
+  userId: string | undefined,
+): Promise<void> {
+  if (!userId || typeof context.supabase?.rpc !== "function") return;
+  try {
+    await withTimeout(
+      context.supabase.rpc("clear_oauth_signup_context", {
+        p_user_id: userId,
+      }),
+      ADMIN_CALL_TIMEOUT_MS,
+    );
+  } catch {
+    // The notification was already delivered; clearing is best effort.
   }
 }
 

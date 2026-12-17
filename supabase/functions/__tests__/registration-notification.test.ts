@@ -9,13 +9,20 @@ import {
   handleTrigger,
   handleTriggerNewUser,
   handleTriggerUserVerified,
+  isRegistrationDeliveryProbe,
   renderNewUserTelegramMessage,
 } from "../api-v1-notifications/lib/handlers/triggers.ts";
 import { getLocationFromIP, ipApiCircuitBreaker } from "../api-v1-geocoding/lib/geocoding.ts";
 import { getClientIp } from "../_shared/request-ip.ts";
 import {
+  clearOAuthSignupContext,
+  fetchOAuthSignupContext,
+  fetchRegistrationAuthData,
   fetchRegistrationMetadata,
+  hasSignupClientMetadata,
+  mergeOAuthSignupContext,
   modelFromUserAgent,
+  needsOAuthSignupContext,
   parseUserAgent,
   resolveRegistrationDevice,
   resolveRegistrationLocation,
@@ -1343,7 +1350,7 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
         id: "user-1",
         first_name: "Ada",
         second_name: "Lovelace",
-        email: "ada@example.com",
+        email: "success+signup-native-capture-20261217024902@simulator.amazonses.com",
       },
     }, context);
 
@@ -1357,7 +1364,10 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
     assertEquals(result.enrichment?.locationAvailable, true);
     const proof = result.enrichment?.text ?? "";
     assertStringIncludes(proof, "Name:</b> Ada Lovelace");
-    assertStringIncludes(proof, "Email:</b> <code>ada@example.com</code>");
+    assertStringIncludes(
+      proof,
+      "Email:</b> <code>success+signup-native-capture-20261217024902@simulator.amazonses.com</code>",
+    );
     assertStringIncludes(proof, "Device:</b> iPhone · Safari");
     assertStringIncludes(proof, "OS:</b> iOS");
     assertStringIncludes(proof, "Client:</b> Safari");
@@ -1499,15 +1509,25 @@ interface RegistrationDeliveryHarness {
   requestedUrls: string[];
   geoIps: string[];
   scrubbedMetadata: Record<string, unknown>[];
+  rpcCalls: { fn: string; params: Record<string, unknown> }[];
   deliver(
     record: Record<string, unknown>,
   ): Promise<Awaited<ReturnType<typeof handleTrigger>>>;
+}
+
+interface RegistrationHarnessOptions {
+  appMetadata?: Record<string, unknown>;
+  rpc?: (
+    fn: string,
+    params: Record<string, unknown>,
+  ) => Promise<{ data: unknown; error: { message: string } | null }>;
 }
 
 async function withRegistrationDeliveryHarness(
   metadata: Record<string, unknown>,
   geoResponse: GeoStub,
   run: (harness: RegistrationDeliveryHarness) => Promise<void>,
+  options: RegistrationHarnessOptions = {},
 ): Promise<void> {
   const previousChat = Deno.env.get("ADMIN_CHAT_ID");
   const previousToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
@@ -1527,6 +1547,7 @@ async function withRegistrationDeliveryHarness(
   const requestedUrls: string[] = [];
   const geoIps: string[] = [];
   const scrubbedMetadata: Record<string, unknown>[] = [];
+  const rpcCalls: { fn: string; params: Record<string, unknown> }[] = [];
 
   globalThis.fetch = (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
@@ -1558,26 +1579,41 @@ async function withRegistrationDeliveryHarness(
     return Promise.reject(new Error(`Unexpected network request: ${url}`));
   };
 
-  const context = {
-    requestId: "test-request-id",
-    supabase: {
-      auth: {
-        admin: {
-          getUserById: () =>
-            Promise.resolve({
-              data: { user: { user_metadata: metadata } },
-              error: null,
-            }),
-          updateUserById: (
-            _id: string,
-            attributes: { user_metadata?: Record<string, unknown> },
-          ) => {
-            scrubbedMetadata.push(attributes.user_metadata ?? {});
-            return Promise.resolve({ data: { user: {} }, error: null });
-          },
+  const supabase: Record<string, unknown> = {
+    auth: {
+      admin: {
+        getUserById: () =>
+          Promise.resolve({
+            data: {
+              user: {
+                user_metadata: metadata,
+                app_metadata: options.appMetadata ?? {},
+              },
+            },
+            error: null,
+          }),
+        updateUserById: (
+          _id: string,
+          attributes: { user_metadata?: Record<string, unknown> },
+        ) => {
+          scrubbedMetadata.push(attributes.user_metadata ?? {});
+          return Promise.resolve({ data: { user: {} }, error: null });
         },
       },
     },
+  };
+  if (options.rpc) {
+    supabase.rpc = async (
+      fn: string,
+      params: Record<string, unknown>,
+    ) => {
+      rpcCalls.push({ fn, params });
+      return await options.rpc!(fn, params);
+    };
+  }
+  const context = {
+    requestId: "test-request-id",
+    supabase,
   } as unknown as NotificationContext;
 
   try {
@@ -1586,6 +1622,7 @@ async function withRegistrationDeliveryHarness(
       requestedUrls,
       geoIps,
       scrubbedMetadata,
+      rpcCalls,
       deliver: (record) => handleTrigger("new-user", { record }, context),
     });
   } finally {
@@ -2027,6 +2064,343 @@ Deno.test("handleTriggerNewUser: private client IP skips lookup and still delive
   );
 });
 
+Deno.test("handleTriggerNewUser: OAuth signup polls the captured callback context and clears it after delivery", async () => {
+  const capturedContext = {
+    client_ip: "8.8.8.8",
+    user_agent: WINDOWS_CHROME_UA,
+    provider: "google",
+    captured_at: "2026-12-16T09:00:00Z",
+  };
+  let getAttempts = 0;
+  let clearCalls = 0;
+  let clearUserId: unknown = null;
+
+  await withRegistrationDeliveryHarness(
+    {
+      name: "OAuth User",
+      full_name: "OAuth User",
+      delivery_proof: true,
+    },
+    {
+      payload: {
+        success: true,
+        latitude: 37.386,
+        longitude: -122.0838,
+        city: "Mountain View",
+        region: "California",
+        country: "United States",
+        country_code: "US",
+      },
+    },
+    async (harness) => {
+      const result = await harness.deliver({
+        id: "user-oauth",
+        first_name: "OAuth",
+        second_name: "User",
+        email: "oauth@example.com",
+        email_verified: true,
+        created_time: "2026-12-16T09:00:00Z",
+      });
+
+      assertEquals(result.success, true);
+      assertEquals(result.enrichment?.device, "Windows · Chrome");
+      assertEquals(result.enrichment?.deviceInferred, true);
+      assertEquals(
+        result.enrichment?.location,
+        "Mountain View, California, United States",
+      );
+      assertEquals(result.enrichment?.locationAvailable, true);
+      // The first RPC sees a null context (profile trigger raced the hook);
+      // the second poll returns the linked callback context.
+      assertEquals(getAttempts, 2);
+      assertEquals(
+        harness.rpcCalls.filter((call) => call.fn === "get_oauth_signup_context")
+          .length,
+        2,
+      );
+      assertEquals(clearCalls, 1);
+      assertEquals(clearUserId, "user-oauth");
+      assertEquals(harness.sentTexts.length, 1);
+      const message = harness.sentTexts[0];
+      assertDeliveredNotification(message, {
+        name: "OAuth User",
+        device: "Windows · Chrome",
+        os: "Windows",
+        client: "Chrome",
+        deviceType: "Desktop",
+        userAgent: WINDOWS_CHROME_UA,
+        location: "Mountain View, California, United States (approx. from IP)",
+        city: "Mountain View",
+        region: "California",
+        country: "United States (US)",
+        coordinates: "37.39, -122.08 (approx.)",
+        source: "IP lookup",
+      });
+      assertStringIncludes(
+        message,
+        "Device:</b> Windows · Chrome (inferred from signup request)",
+      );
+      assert(!message.includes("8.8.8.8"));
+      assertEquals(harness.geoIps, ["8.8.8.8"]);
+      // OAuth context is never written back to auth metadata: the original
+      // snapshot has no raw fields, so only the context row is cleared.
+      assertEquals(harness.scrubbedMetadata, []);
+      assertEquals(harness.rpcCalls.at(-1), {
+        fn: "clear_oauth_signup_context",
+        params: { p_user_id: "user-oauth" },
+      });
+    },
+    {
+      appMetadata: { provider: "google", providers: ["google"] },
+      rpc: (fn, params) => {
+        if (fn === "get_oauth_signup_context") {
+          assertEquals(params, { p_user_id: "user-oauth" });
+          getAttempts += 1;
+          return Promise.resolve({
+            data: getAttempts === 1 ? null : capturedContext,
+            error: null,
+          });
+        }
+        if (fn === "clear_oauth_signup_context") {
+          clearCalls += 1;
+          clearUserId = params.p_user_id;
+          return Promise.resolve({ data: 1, error: null });
+        }
+        return Promise.reject(new Error(`Unexpected RPC: ${fn}`));
+      },
+    },
+  );
+});
+
+Deno.test("registration OAuth helpers: provider detection, bounded polling and in-memory merge", async () => {
+  const authData = await fetchRegistrationAuthData({
+    supabase: {
+      auth: {
+        admin: {
+          getUserById: () =>
+            Promise.resolve({
+              data: {
+                user: {
+                  app_metadata: { provider: "apple" },
+                  user_metadata: { full_name: "Apple User" },
+                },
+              },
+              error: null,
+            }),
+        },
+      },
+    },
+  } as unknown as NotificationContext, "apple-user");
+  assertEquals(authData.oauthProvider, "apple");
+  assertEquals(authData.metadata.full_name, "Apple User");
+  assertEquals(hasSignupClientMetadata(authData.metadata), false);
+  assertEquals(needsOAuthSignupContext(authData.metadata, "apple"), true);
+  assertEquals(
+    needsOAuthSignupContext({ signup_client: { platform: "ios" } }, "google"),
+    true,
+  );
+  assertEquals(
+    needsOAuthSignupContext(
+      { signup_client: { ip: "8.8.8.8", user_agent: "FoodShare/9.9.9" } },
+      "google",
+    ),
+    false,
+  );
+  assertEquals(needsOAuthSignupContext({}, null), false);
+  assertEquals(
+    (await fetchRegistrationAuthData({
+      supabase: {
+        auth: {
+          admin: {
+            getUserById: () =>
+              Promise.resolve({
+                data: {
+                  user: {
+                    app_metadata: { provider: "email" },
+                    user_metadata: { email: "a@example.com" },
+                  },
+                },
+                error: null,
+              }),
+          },
+        },
+      },
+    } as unknown as NotificationContext, "email-user")).oauthProvider,
+    null,
+  );
+
+  let attempts = 0;
+  const polled = await fetchOAuthSignupContext(
+    {
+      supabase: {
+        rpc: (fn: string) => {
+          assertEquals(fn, "get_oauth_signup_context");
+          attempts += 1;
+          return Promise.resolve({
+            data: attempts === 1 ? null : {
+              client_ip: "8.8.4.4",
+              user_agent: "<script> ignored? no, raw UA </script>",
+              provider: "google",
+            },
+            error: null,
+          });
+        },
+      },
+    } as unknown as NotificationContext,
+    "oauth-user",
+    {
+      attempts: 2,
+      intervalMs: 1,
+      budgetMs: 200,
+      rpcTimeoutMs: 50,
+    },
+  );
+  assertEquals(attempts, 2);
+  assertEquals(polled, {
+    clientIp: "8.8.4.4",
+    userAgent: "<script> ignored? no, raw UA </script>",
+    provider: "google",
+  });
+
+  let missingAttempts = 0;
+  const missing = await fetchOAuthSignupContext(
+    {
+      supabase: {
+        rpc: () => {
+          missingAttempts += 1;
+          return Promise.resolve({ data: null, error: null });
+        },
+      },
+    } as unknown as NotificationContext,
+    "oauth-user",
+    {
+      attempts: 3,
+      intervalMs: 1,
+      budgetMs: 200,
+      rpcTimeoutMs: 50,
+    },
+  );
+  assertEquals(missing, null);
+  assertEquals(missingAttempts, 3);
+
+  const original = { name: "OAuth" };
+  const merged = mergeOAuthSignupContext(original, {
+    clientIp: "8.8.4.4",
+    userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/126.0.0.0 Safari/537.36",
+    provider: "google",
+  });
+  assertEquals(original, { name: "OAuth" });
+  assertEquals(hasSignupClientMetadata(merged), true);
+  assertEquals(merged.signup_client, {
+    user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/126.0.0.0 Safari/537.36",
+    ip: "8.8.4.4",
+    gateway_ip: "8.8.4.4",
+    source: "gateway",
+  });
+  // Existing client-supplied fields are never overwritten.
+  const preserved = mergeOAuthSignupContext({
+    signup_client: { platform: "ios", user_agent: "FoodShare/9.9.9" },
+  }, {
+    clientIp: "8.8.4.4",
+    userAgent: "Mozilla/5.0",
+    provider: "google",
+  });
+  assertEquals(
+    (preserved.signup_client as Record<string, unknown>).user_agent,
+    "FoodShare/9.9.9",
+  );
+
+  // Clearing a missing/failed context is best effort and never throws.
+  await clearOAuthSignupContext({
+    supabase: {
+      rpc: () => Promise.reject(new Error("rpc down")),
+    },
+  } as unknown as NotificationContext, "oauth-user");
+});
+
+Deno.test("kong/compose/migration: OAuth signup capture is wired end to end", async () => {
+  const handler = await Deno.readTextFile(
+    new URL("../../../volumes/api/plugins/oauth-signup-capture/handler.lua", import.meta.url),
+  );
+  const schema = await Deno.readTextFile(
+    new URL("../../../volumes/api/plugins/oauth-signup-capture/schema.lua", import.meta.url),
+  );
+  const kongYml = await Deno.readTextFile(
+    new URL("../../../volumes/api/kong.yml", import.meta.url),
+  );
+  const compose = await Deno.readTextFile(
+    new URL("../../../compose.yaml", import.meta.url),
+  );
+  const migration = await Deno.readTextFile(
+    new URL(
+      "../../../supabase/migrations/20261216050000_oauth_signup_context.sql",
+      import.meta.url,
+    ),
+  );
+
+  assert(schema.includes('name = "oauth-signup-capture"'));
+  assert(schema.includes("http://functions:9000/api-v1-auth/oauth-context"));
+  assert(handler.includes("/auth/v1/callback$"));
+  assert(handler.includes("/auth/v1/token$"));
+  assert(handler.includes('query_value("grant_type") ~= "id_token"'));
+  assert(handler.includes('header_ip("cf-connecting-ip")'));
+  assert(handler.includes('header_ip("true-client-ip")'));
+  assert(handler.includes('header_ip("x-real-ip")'));
+  assert(handler.includes('forwarded_ip(kong.request.get_header("x-forwarded-for"))'));
+  assert(handler.includes("if #ua > 500 then ua = string.sub(ua, 1, 500) end"));
+  assert(handler.includes("local service_key = config.service_key"));
+  assert(schema.includes("service_key = {"));
+  assert(kongYml.includes("service_key: $SUPABASE_SERVICE_KEY"));
+  assert(handler.includes("keepalive = false"));
+  assert(handler.includes("pcall(function()"));
+  assert(handler.includes("token_subject(body.id_token)"));
+
+  const callbackSection = kongYml.slice(
+    kongYml.indexOf("name: auth-v1-open-callback"),
+    kongYml.indexOf("name: auth-v1-open-authorize"),
+  );
+  assert(callbackSection.includes("- name: oauth-signup-capture"));
+  assert(callbackSection.includes("/auth/v1/callback"));
+  const secureAuthSection = kongYml.slice(
+    kongYml.indexOf("name: auth-v1\n"),
+    kongYml.indexOf("- name: key-auth"),
+  );
+  assert(secureAuthSection.includes("- name: oauth-signup-capture"));
+  assert(secureAuthSection.includes("endpoint: http://functions:9000/api-v1-auth/oauth-context"));
+
+  assert(
+    compose.includes(
+      "./volumes/api/plugins/oauth-signup-capture:/usr/local/share/lua/5.1/kong/plugins/oauth-signup-capture:ro,z",
+    ),
+  );
+  assert(compose.includes("prometheus,oauth-signup-capture"));
+  assert(compose.includes('GOTRUE_HOOK_AFTER_USER_CREATED_ENABLED: "true"'));
+  assert(
+    compose.includes(
+      'GOTRUE_HOOK_AFTER_USER_CREATED_URI: "pg-functions://postgres/public/link_oauth_signup_context"',
+    ),
+  );
+
+  assert(migration.includes("CREATE TABLE IF NOT EXISTS public.oauth_signup_context"));
+  assert(migration.includes("ENABLE ROW LEVEL SECURITY"));
+  assert(
+    migration.includes(
+      "REVOKE ALL ON TABLE public.oauth_signup_context FROM PUBLIC, anon, authenticated",
+    ),
+  );
+  assert(migration.includes("FUNCTION public.record_oauth_signup_context"));
+  assert(migration.includes("EXISTS (SELECT 1 FROM auth.flow_state WHERE id = $1)"));
+  assert(migration.includes("GRANT USAGE ON SCHEMA public TO supabase_auth_admin"));
+  assert(migration.includes("FUNCTION public.link_oauth_signup_context(p_input jsonb)"));
+  assert(migration.includes("RETURNS json"));
+  assert(migration.includes("to_regclass('auth.flow_state')"));
+  assert(migration.includes("ident->>'id'"));
+  assert(migration.includes("FUNCTION public.get_oauth_signup_context(p_user_id uuid)"));
+  assert(migration.includes("FUNCTION public.clear_oauth_signup_context(p_user_id uuid)"));
+  assert(migration.includes("FUNCTION public.prune_oauth_signup_context()"));
+  assert(migration.includes("oauth-signup-context-prune"));
+});
+
 Deno.test("kong.yml: signup capture selects edge headers and the nearest forwarded hop", async () => {
   const src = await Deno.readTextFile(
     new URL("../../../volumes/api/kong.yml", import.meta.url),
@@ -2073,4 +2447,16 @@ Deno.test("kong.yml: signup capture selects edge headers and the nearest forward
   assert(
     preFunction.includes("client.user_agent = string.sub(client.user_agent, 1, 500)"),
   );
+});
+
+Deno.test("signup delivery proofs are limited to the deployment simulator addresses", () => {
+  for (const mode of ["", "native-", "web-"]) {
+    const address = `success+signup-${mode}capture-20261217024902@simulator.amazonses.com`;
+    assert(isRegistrationDeliveryProbe(address, true));
+    assert(isRegistrationDeliveryProbe(address, "true"));
+    assert(!isRegistrationDeliveryProbe(address, false));
+    assert(!isRegistrationDeliveryProbe(`${address}.example.org`, true));
+  }
+  assert(!isRegistrationDeliveryProbe("member@example.org", true));
+  assert(!isRegistrationDeliveryProbe(undefined, true));
 });

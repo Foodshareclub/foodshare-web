@@ -36,9 +36,17 @@ export const createProductSchema = z.object({
   condition: z.string().max(200).optional(),
   categoryId: positiveIntSchema.optional(),
   expiresAt: datetimeSchema.optional(),
+  // Food-safety fields (t_ca445aa1): date-only semantics, ISO YYYY-MM-DD.
+  preparedAt: z.iso.date().optional(),
+  useBy: z.iso.date().optional(),
+  storageInstructions: z.string().max(2000).optional(),
 }).refine((body) => (body.latitude === undefined) === (body.longitude === undefined), {
   message: "Latitude and longitude must be provided together",
-});
+}).refine(
+  (body) =>
+    body.preparedAt === undefined || body.useBy === undefined || body.useBy >= body.preparedAt,
+  { message: "useBy must not be earlier than preparedAt", path: ["useBy"] },
+);
 
 export const updateProductSchema = z.object({
   postType: postTypeSchema.optional(),
@@ -51,8 +59,17 @@ export const updateProductSchema = z.object({
   categoryId: positiveIntSchema.optional(),
   expiresAt: datetimeSchema.optional(),
   isActive: z.boolean().optional(),
+  // Food-safety fields (t_ca445aa1). Ordering against stored dates is checked
+  // in the handler; the schema only validates the shapes present in the body.
+  preparedAt: z.iso.date().optional(),
+  useBy: z.iso.date().optional(),
+  storageInstructions: z.string().max(2000).optional(),
   version: positiveIntSchema.max(Number.MAX_SAFE_INTEGER), // Required for optimistic locking
-});
+}).refine(
+  (body) =>
+    body.preparedAt === undefined || body.useBy === undefined || body.useBy >= body.preparedAt,
+  { message: "useBy must not be earlier than preparedAt", path: ["useBy"] },
+);
 
 // Search is intentionally strict: unsupported filters must not silently disappear.
 export const listingSearchQuerySchema = z.object({
