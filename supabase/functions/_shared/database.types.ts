@@ -7021,6 +7021,7 @@ export type Database = {
       posts: {
         Row: {
         admin_notes: string | null;
+        allergens: Array<string> | null;
         available_hours: string;
         category_id: number | null;
         condition: string;
@@ -7036,6 +7037,7 @@ export type Database = {
         has_pantry: boolean;
         id: number;
         images: Array<string> | null;
+        ingredients_uncertain: boolean;
         is_active: boolean;
         is_arranged: boolean;
         label: string | null;
@@ -7044,6 +7046,7 @@ export type Database = {
         location: unknown | null;
         location_json: Json | null;
         location_type: string;
+        may_contain: Array<string> | null;
         metadata: Json | null;
         network: string | null;
         network_key: string | null;
@@ -7079,6 +7082,7 @@ export type Database = {
         };
         Insert: {
         admin_notes?: string;
+        allergens?: Array<string>;
         available_hours?: string;
         category_id?: number;
         condition?: string;
@@ -7094,6 +7098,7 @@ export type Database = {
         has_pantry?: boolean;
         id: number;
         images?: Array<string>;
+        ingredients_uncertain?: boolean;
         is_active?: boolean;
         is_arranged?: boolean;
         label?: string;
@@ -7102,6 +7107,7 @@ export type Database = {
         location?: unknown;
         location_json?: Json;
         location_type?: string;
+        may_contain?: Array<string>;
         metadata?: Json;
         network?: string;
         network_key?: string;
@@ -7137,6 +7143,7 @@ export type Database = {
         };
         Update: {
         admin_notes?: string | null;
+        allergens?: Array<string> | null;
         available_hours?: string;
         category_id?: number | null;
         condition?: string;
@@ -7152,6 +7159,7 @@ export type Database = {
         has_pantry?: boolean;
         id?: number;
         images?: Array<string> | null;
+        ingredients_uncertain?: boolean;
         is_active?: boolean;
         is_arranged?: boolean;
         label?: string | null;
@@ -7160,6 +7168,7 @@ export type Database = {
         location?: unknown | null;
         location_json?: Json | null;
         location_type?: string;
+        may_contain?: Array<string> | null;
         metadata?: Json | null;
         network?: string | null;
         network_key?: string | null;
@@ -9009,6 +9018,7 @@ export type Database = {
       // shape is identical to a table's so the client treats it as one.,
       posts_with_location: {
         Row: {
+        allergens: Array<string> | null;
         author_avatar_url: string | null;
         author_name: string | null;
         available_hours: string | null;
@@ -9022,6 +9032,7 @@ export type Database = {
         has_pantry: boolean | null;
         id: number | null;
         images: Array<string> | null;
+        ingredients_uncertain: boolean | null;
         is_active: boolean | null;
         is_arranged: boolean | null;
         latitude: number | null;
@@ -9029,6 +9040,7 @@ export type Database = {
         location_json: Json | null;
         location_type: string | null;
         longitude: number | null;
+        may_contain: Array<string> | null;
         metadata: Json | null;
         network_key: string | null;
         opening_hours: Json | null;
@@ -9056,6 +9068,7 @@ export type Database = {
         version: number | null;
         };
         Insert: {
+        allergens?: Array<string>;
         author_avatar_url?: string;
         author_name?: string;
         available_hours?: string;
@@ -9069,6 +9082,7 @@ export type Database = {
         has_pantry?: boolean;
         id?: number;
         images?: Array<string>;
+        ingredients_uncertain?: boolean;
         is_active?: boolean;
         is_arranged?: boolean;
         latitude?: number;
@@ -9076,6 +9090,7 @@ export type Database = {
         location_json?: Json;
         location_type?: string;
         longitude?: number;
+        may_contain?: Array<string>;
         metadata?: Json;
         network_key?: string;
         opening_hours?: Json;
@@ -9103,6 +9118,7 @@ export type Database = {
         version?: number;
         };
         Update: {
+        allergens?: Array<string> | null;
         author_avatar_url?: string | null;
         author_name?: string | null;
         available_hours?: string | null;
@@ -9116,6 +9132,7 @@ export type Database = {
         has_pantry?: boolean | null;
         id?: number | null;
         images?: Array<string> | null;
+        ingredients_uncertain?: boolean | null;
         is_active?: boolean | null;
         is_arranged?: boolean | null;
         latitude?: number | null;
@@ -9123,6 +9140,7 @@ export type Database = {
         location_json?: Json | null;
         location_type?: string | null;
         longitude?: number | null;
+        may_contain?: Array<string> | null;
         metadata?: Json | null;
         network_key?: string | null;
         opening_hours?: Json | null;
@@ -11892,6 +11910,10 @@ export type Database = {
         limit_count?: number | null;
       };
         Returns: Array<Record<string, unknown>>;
+      },
+      notify_arrangement_cancelled: {
+        Args: Record<never, never>;
+        Returns: unknown;
       },
       notify_forum_post_telegram: {
         Args: Record<never, never>;

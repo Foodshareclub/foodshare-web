@@ -206,6 +206,9 @@ export async function createProduct(
         storage_instructions: body.storageInstructions
           ? sanitizeHtml(body.storageInstructions)
           : undefined,
+        allergens: body.allergens,
+        may_contain: body.mayContain,
+        ingredients_uncertain: body.ingredientsUncertain,
         is_active: classification.postType !== "volunteer",
         metadata: {
           classification: { ...classification, decidedAt: new Date().toISOString() },

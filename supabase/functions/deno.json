@@ -16,7 +16,7 @@
     "hono/body-limit": "npm:hono@^5/body-limit",
     "jose": "npm:jose@6.3.1",
     "zod": "npm:zod@4.6.7",
-    "@sentry/deno": "npm:@sentry/deno@^11",
+    "@sentry/deno": "npm:@sentry/deno@^8",
     "@supabase/supabase-js": "npm:@supabase/supabase-js@2.120.1",
     "standardwebhooks": "npm:standardwebhooks@^1.4.2",
     "exifreader": "npm:exifreader@4.58.0",
