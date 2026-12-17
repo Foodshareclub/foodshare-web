@@ -1131,5 +1131,31 @@
   "prepared_at": "Préparé le",
   "use_by": "À consommer avant",
   "storage_instructions": "Instructions de conservation",
-  "use_by_date": "À consommer avant {date}"
+  "use_by_date": "À consommer avant {date}",
+  "moderation_queue": "File de modération",
+  "ModerationQueue": {
+    "title": "File de modération",
+    "subtitle": "Les nouveaux signalements apparaissent ici automatiquement, sans actualisation.",
+    "empty": "Aucun signalement en attente",
+    "connected": "En direct",
+    "reconnecting": "Reconnexion…",
+    "disconnected": "Hors ligne",
+    "reporter": "Signaleur",
+    "reason": "Motif",
+    "trusted": "Signaleur de confiance",
+    "severity": "Gravité",
+    "statusAiReviewed": "Examiné par IA",
+    "statusUnderReview": "En cours d’examen",
+    "resolve": "Traiter",
+    "cancel": "Annuler",
+    "notesLabel": "Notes de modération",
+    "notesPlaceholder": "Ajouter des notes au journal d’audit…",
+    "actionLabel": "Mesure",
+    "actionDismissed": "Rejeter",
+    "actionWarningSent": "Envoyer un avertissement",
+    "actionPostHidden": "Masquer la publication",
+    "actionPostRemoved": "Supprimer la publication",
+    "actionUserBanned": "Bannir l’utilisateur",
+    "resolveError": "Impossible de traiter le signalement"
+  }
 }

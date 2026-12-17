@@ -928,5 +928,31 @@
   "prepared_at": "Приготовлено",
   "use_by": "Употребить до",
   "storage_instructions": "Условия хранения",
-  "use_by_date": "Употребить до {date}"
+  "use_by_date": "Употребить до {date}",
+  "moderation_queue": "Очередь модерации",
+  "ModerationQueue": {
+    "title": "Очередь модерации",
+    "subtitle": "Новые жалобы появляются здесь автоматически — без обновления.",
+    "empty": "Нет ожидающих жалоб",
+    "connected": "Онлайн",
+    "reconnecting": "Переподключение…",
+    "disconnected": "Не в сети",
+    "reporter": "Заявитель",
+    "reason": "Причина",
+    "trusted": "Надёжный заявитель",
+    "severity": "Серьёзность",
+    "statusAiReviewed": "Проверено ИИ",
+    "statusUnderReview": "На рассмотрении",
+    "resolve": "Разрешить",
+    "cancel": "Отмена",
+    "notesLabel": "Примечания модератора",
+    "notesPlaceholder": "Добавить примечания в журнал аудита…",
+    "actionLabel": "Действие",
+    "actionDismissed": "Отклонить",
+    "actionWarningSent": "Отправить предупреждение",
+    "actionPostHidden": "Скрыть пост",
+    "actionPostRemoved": "Удалить пост",
+    "actionUserBanned": "Заблокировать пользователя",
+    "resolveError": "Не удалось обработать жалобу"
+  }
 }

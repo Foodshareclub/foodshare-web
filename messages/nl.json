@@ -929,5 +929,31 @@
   "prepared_at": "Bereid op",
   "use_by": "Verbruiken vóór",
   "storage_instructions": "Bewaarinstructies",
-  "use_by_date": "Verbruiken vóór {date}"
+  "use_by_date": "Verbruiken vóór {date}",
+  "moderation_queue": "Moderatiewachtrij",
+  "ModerationQueue": {
+    "title": "Moderatiewachtrij",
+    "subtitle": "Nieuwe meldingen verschijnen hier automatisch, zonder verversen.",
+    "empty": "Geen openstaande meldingen",
+    "connected": "Live",
+    "reconnecting": "Verbinding herstellen…",
+    "disconnected": "Offline",
+    "reporter": "Melder",
+    "reason": "Reden",
+    "trusted": "Vertrouwde melder",
+    "severity": "Ernst",
+    "statusAiReviewed": "Beoordeeld door AI",
+    "statusUnderReview": "In beoordeling",
+    "resolve": "Afhandelen",
+    "cancel": "Annuleren",
+    "notesLabel": "Moderatornotities",
+    "notesPlaceholder": "Notities toevoegen aan het auditlogboek…",
+    "actionLabel": "Actie",
+    "actionDismissed": "Afwijzen",
+    "actionWarningSent": "Waarschuwing versturen",
+    "actionPostHidden": "Bericht verbergen",
+    "actionPostRemoved": "Bericht verwijderen",
+    "actionUserBanned": "Gebruiker blokkeren",
+    "resolveError": "Melding kon niet worden verwerkt"
+  }
 }

@@ -929,5 +929,31 @@
   "prepared_at": "बनाने की तिथि",
   "use_by": "इस तिथि तक उपयोग करें",
   "storage_instructions": "भंडारण निर्देश",
-  "use_by_date": "{date} तक उपयोग करें"
+  "use_by_date": "{date} तक उपयोग करें",
+  "moderation_queue": "मॉडरेशन कतार",
+  "ModerationQueue": {
+    "title": "मॉडरेशन कतार",
+    "subtitle": "नई रिपोर्ट यहां स्वतः दिखाई देती हैं — रीफ्रेश की ज़रूरत नहीं।",
+    "empty": "कोई लंबित रिपोर्ट नहीं",
+    "connected": "लाइव",
+    "reconnecting": "पुनः कनेक्ट हो रहा है…",
+    "disconnected": "ऑफ़लाइन",
+    "reporter": "रिपोर्टकर्ता",
+    "reason": "कारण",
+    "trusted": "विश्वस्त रिपोर्टकर्ता",
+    "severity": "गंभीरता",
+    "statusAiReviewed": "एआई द्वारा समीक्षित",
+    "statusUnderReview": "समीक्षा में",
+    "resolve": "हल करें",
+    "cancel": "रद्द करें",
+    "notesLabel": "मॉडरेटर टिप्पणियाँ",
+    "notesPlaceholder": "ऑडिट लॉग में टिप्पणियाँ जोड़ें…",
+    "actionLabel": "कार्रवाई",
+    "actionDismissed": "खारिज करें",
+    "actionWarningSent": "चेतावनी भेजें",
+    "actionPostHidden": "पोस्ट छिपाएँ",
+    "actionPostRemoved": "पोस्ट हटाएँ",
+    "actionUserBanned": "उपयोगकर्ता को प्रतिबंधित करें",
+    "resolveError": "रिपोर्ट हल नहीं की जा सकी"
+  }
 }

@@ -953,5 +953,31 @@
   "prepared_at": "Preparado el",
   "use_by": "Consumir antes de",
   "storage_instructions": "Instrucciones de conservación",
-  "use_by_date": "Consumir antes de {date}"
+  "use_by_date": "Consumir antes de {date}",
+  "moderation_queue": "Cola de moderación",
+  "ModerationQueue": {
+    "title": "Cola de moderación",
+    "subtitle": "Los nuevos reportes aparecen aquí automáticamente, sin necesidad de actualizar.",
+    "empty": "No hay reportes pendientes",
+    "connected": "En vivo",
+    "reconnecting": "Reconectando…",
+    "disconnected": "Sin conexión",
+    "reporter": "Denunciante",
+    "reason": "Motivo",
+    "trusted": "Denunciante de confianza",
+    "severity": "Gravedad",
+    "statusAiReviewed": "Revisado por IA",
+    "statusUnderReview": "En revisión",
+    "resolve": "Resolver",
+    "cancel": "Cancelar",
+    "notesLabel": "Notas de moderación",
+    "notesPlaceholder": "Agregar notas al registro de auditoría…",
+    "actionLabel": "Acción",
+    "actionDismissed": "Descartar",
+    "actionWarningSent": "Enviar advertencia",
+    "actionPostHidden": "Ocultar publicación",
+    "actionPostRemoved": "Eliminar publicación",
+    "actionUserBanned": "Bloquear usuario",
+    "resolveError": "No se pudo resolver el reporte"
+  }
 }

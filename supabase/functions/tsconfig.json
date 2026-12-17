@@ -19,6 +19,7 @@
   },
   "include": [
     "./**/*.ts",
+    "../types/node-shims.d.ts",
     "../../types/deno.d.ts",
     "../../types/std-assert.d.ts",
     "../../types/std-testing-bdd.d.ts"

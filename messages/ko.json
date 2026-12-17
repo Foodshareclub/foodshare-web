@@ -929,5 +929,31 @@
   "prepared_at": "조리일",
   "use_by": "소비 기한",
   "storage_instructions": "보관 방법",
-  "use_by_date": "소비 기한 {date}"
+  "use_by_date": "소비 기한 {date}",
+  "moderation_queue": "모더레이션 큐",
+  "ModerationQueue": {
+    "title": "모더레이션 큐",
+    "subtitle": "새 신고는 새로 고침 없이 여기에 자동으로 표시됩니다.",
+    "empty": "대기 중인 신고가 없습니다",
+    "connected": "라이브",
+    "reconnecting": "다시 연결 중…",
+    "disconnected": "오프라인",
+    "reporter": "신고자",
+    "reason": "사유",
+    "trusted": "신뢰 신고자",
+    "severity": "심각도",
+    "statusAiReviewed": "인공지능 검토됨",
+    "statusUnderReview": "검토 중",
+    "resolve": "해결",
+    "cancel": "취소",
+    "notesLabel": "모더레이터 메모",
+    "notesPlaceholder": "감사 기록에 메모 추가…",
+    "actionLabel": "조치",
+    "actionDismissed": "반려",
+    "actionWarningSent": "경고 보내기",
+    "actionPostHidden": "게시물 숨기기",
+    "actionPostRemoved": "게시물 삭제",
+    "actionUserBanned": "사용자 차단",
+    "resolveError": "신고를 해결할 수 없습니다"
+  }
 }

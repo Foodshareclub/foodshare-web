@@ -929,5 +929,31 @@
   "prepared_at": "Przygotowano",
   "use_by": "Zużyć do",
   "storage_instructions": "Instrukcje przechowywania",
-  "use_by_date": "Zużyć do {date}"
+  "use_by_date": "Zużyć do {date}",
+  "moderation_queue": "Kolejka moderacji",
+  "ModerationQueue": {
+    "title": "Kolejka moderacji",
+    "subtitle": "Nowe zgłoszenia pojawiają się tutaj automatycznie — bez odświeżania.",
+    "empty": "Brak oczekujących zgłoszeń",
+    "connected": "Na żywo",
+    "reconnecting": "Ponowne łączenie…",
+    "disconnected": "Offline",
+    "reporter": "Zgłaszający",
+    "reason": "Powód",
+    "trusted": "Zaufany zgłaszający",
+    "severity": "Powaga",
+    "statusAiReviewed": "Sprawdzone przez AI",
+    "statusUnderReview": "W trakcie przeglądu",
+    "resolve": "Rozpatrz",
+    "cancel": "Anuluj",
+    "notesLabel": "Notatki moderatora",
+    "notesPlaceholder": "Dodaj notatki do dziennika audytu…",
+    "actionLabel": "Działanie",
+    "actionDismissed": "Odrzuć",
+    "actionWarningSent": "Wyślij ostrzeżenie",
+    "actionPostHidden": "Ukryj post",
+    "actionPostRemoved": "Usuń post",
+    "actionUserBanned": "Zablokuj użytkownika",
+    "resolveError": "Nie udało się rozpatrzeć zgłoszenia"
+  }
 }

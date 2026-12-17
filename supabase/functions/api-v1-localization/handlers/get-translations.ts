@@ -268,7 +268,12 @@ export default async function getTranslationsHandler(
           .gt("expires_at", new Date().toISOString());
 
         if (dbError) {
-          logger.warn("Failed to batch-load translations", dbError);
+          logger.warn("Failed to batch-load translations", {
+            error: dbError.message,
+            code: dbError.code,
+            details: dbError.details,
+            hint: dbError.hint,
+          });
         } else {
           for (const row of dbTranslations ?? []) {
             const record = row as {

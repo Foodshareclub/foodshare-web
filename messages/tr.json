@@ -929,5 +929,31 @@
   "prepared_at": "Hazırlanma tarihi",
   "use_by": "Tüketim son tarihi",
   "storage_instructions": "Saklama talimatları",
-  "use_by_date": "Tüketim son tarihi {date}"
+  "use_by_date": "Tüketim son tarihi {date}",
+  "moderation_queue": "Moderasyon kuyruğu",
+  "ModerationQueue": {
+    "title": "Moderasyon kuyruğu",
+    "subtitle": "Yeni bildirimler burada otomatik olarak görünür — yenileme gerekmez.",
+    "empty": "Bekleyen bildirim yok",
+    "connected": "Canlı",
+    "reconnecting": "Yeniden bağlanıyor…",
+    "disconnected": "Çevrimdışı",
+    "reporter": "Bildiren",
+    "reason": "Gerekçe",
+    "trusted": "Güvenilir bildiren",
+    "severity": "Önem",
+    "statusAiReviewed": "YZ ile incelendi",
+    "statusUnderReview": "İnceleme altında",
+    "resolve": "Çöz",
+    "cancel": "İptal",
+    "notesLabel": "Moderatör notları",
+    "notesPlaceholder": "Denetim kaydına not ekle…",
+    "actionLabel": "İşlem",
+    "actionDismissed": "Reddet",
+    "actionWarningSent": "Uyarı gönder",
+    "actionPostHidden": "Gönderiyi gizle",
+    "actionPostRemoved": "Gönderiyi kaldır",
+    "actionUserBanned": "Kullanıcıyı engelle",
+    "resolveError": "Bildirim çözülemedi"
+  }
 }

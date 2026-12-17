@@ -223,7 +223,12 @@ export default async function translateContentHandler(
     );
 
     if (dbError) {
-      logger.warn("Database cache lookup error", dbError);
+      logger.warn("Database cache lookup error", {
+        error: dbError.message,
+        code: dbError.code,
+        details: dbError.details,
+        hint: dbError.hint,
+      });
       // Continue to LLM if database fails
     }
 

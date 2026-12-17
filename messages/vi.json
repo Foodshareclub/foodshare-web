@@ -1027,5 +1027,31 @@
   "prepared_at": "Chế biến vào",
   "use_by": "Sử dụng trước",
   "storage_instructions": "Hướng dẫn bảo quản",
-  "use_by_date": "Sử dụng trước {date}"
+  "use_by_date": "Sử dụng trước {date}",
+  "moderation_queue": "Hàng đợi kiểm duyệt",
+  "ModerationQueue": {
+    "title": "Hàng đợi kiểm duyệt",
+    "subtitle": "Báo cáo mới xuất hiện ở đây tự động — không cần tải lại.",
+    "empty": "Không có báo cáo nào đang chờ",
+    "connected": "Trực tiếp",
+    "reconnecting": "Đang kết nối lại…",
+    "disconnected": "Ngoại tuyến",
+    "reporter": "Người báo cáo",
+    "reason": "Lý do",
+    "trusted": "Người báo cáo đáng tin",
+    "severity": "Mức độ nghiêm trọng",
+    "statusAiReviewed": "Đã xem xét bằng AI",
+    "statusUnderReview": "Đang xem xét",
+    "resolve": "Xử lý",
+    "cancel": "Hủy",
+    "notesLabel": "Ghi chú kiểm duyệt viên",
+    "notesPlaceholder": "Thêm ghi chú vào nhật ký kiểm toán…",
+    "actionLabel": "Hành động",
+    "actionDismissed": "Bác bỏ",
+    "actionWarningSent": "Gửi cảnh báo",
+    "actionPostHidden": "Ẩn bài đăng",
+    "actionPostRemoved": "Xóa bài đăng",
+    "actionUserBanned": "Cấm người dùng",
+    "resolveError": "Không thể xử lý báo cáo"
+  }
 }
