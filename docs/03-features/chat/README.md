@@ -582,6 +582,34 @@ The 10-second overlap window absorbs client/DB clock skew; the id dedupe makes a
 overlap harmless. Coverage note: the fallback covers messages sent _after_ degradation
 began; a room re-open (fresh initial fetch) is the recovery path for anything earlier.
 
+### Reconnect with backoff (connection lifecycle)
+
+Degradation is not terminal: both the message channel and the presence channel are
+rebuilt with exponential backoff (`src/lib/realtime/reconnect.ts` — 1s doubling to a
+30s ceiling, jittered to avoid synchronised reconnect storms). A browser `online`
+event resets the attempt counter and retries immediately, so a device that comes back
+online does not wait out the current backoff slot. `SUBSCRIBED` on the rebuilt channel
+clears the degraded state and stops the poller. (The presence channel previously
+removed itself on error and never re-subscribed; that dead path is gone.)
+
+### Offline outbox (send resilience)
+
+Sends that cannot complete — device offline, or a retryable failure (rate limit,
+database error, transport throw) — park in a persistent outbox
+(`src/lib/chat/offlineOutbox.ts`, localStorage, 50-entry cap, 7-day TTL) instead of
+being lost. `useChatOutbox` drains it on the next `online` event, on mount (survives
+reload), and on manual retry; the drain is single-flight, so concurrent triggers can
+never double-send. Every message carries a stable `clientId` generated at compose
+time: the optimistic bubble, the queue entry, and every retry share it, and the queue
+dedupes on it. Permanent rejections (validation/auth/forbidden/not-found) drop the
+entry rather than retrying forever.
+
+Known residual: if the server committed the insert but the response was lost
+(ambiguous failure), the retry re-sends the same `clientId` and the row could duplicate
+until a server-side idempotency column (`client_message_id` + unique index) lands —
+tracked as a follow-up card. The client-side guarantees above eliminate every
+client-caused duplicate path (double-tap, concurrent flush, retry races).
+
 ### App client
 
 - **iOS** subscribes to the same `room_participants` INSERT channel via
@@ -605,6 +633,13 @@ began; a room re-open (fresh initial fetch) is the recovery path for anything ea
   participant RLS both directions, non-participant isolation, re-apply idempotence).
 - Web: `src/__tests__/hooks/useUnifiedChat.realtime-fallback.test.ts` (dedupe, own-message
   skip, fallback start/stop, room + timestamp scoping of the poll query).
+- Web: `src/__tests__/hooks/useUnifiedChat.reconnect.test.ts` (backoff rebuild of both
+  channels, immediate retry on `online`, healthy-channel no-churn).
+- Web: `src/__tests__/hooks/useChatOutbox.network-loss.test.ts` (the network-loss
+  scenario: queue offline → drain online exactly once, reload survival, single-flight,
+  same-clientId retry, drop-on-permanent-rejection).
+- Web: `src/__tests__/lib/chat/offlineOutbox.test.ts` + `src/__tests__/lib/realtime/reconnect.test.ts`
+  (storage semantics, backoff curve).
 
 ## API Routes
 
