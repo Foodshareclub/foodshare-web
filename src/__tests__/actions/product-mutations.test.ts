@@ -226,3 +226,86 @@ describe("listing mutation actions", () => {
     expect(updateProductAPI.mock.calls[0]).toEqual([42, { post_name: "Fresh tomatoes", images: [], version: 25 }]);
   });
 });
+
+describe("allergen capture (t_cbde6ef3)", () => {
+  const baseCreateForm = () => {
+    const form = new FormData();
+    for (const [key, value] of Object.entries({
+      post_name: "Apples",
+      post_description: "Fresh apples",
+      post_type: "food",
+      profile_id: owner,
+      images: "[]",
+      latitude: "0",
+      longitude: "-0.12",
+    }))
+      form.set(key, value);
+    return form;
+  };
+
+  it("carries declared allergens, may-contain traces and the uncertain flag to the API", async () => {
+    const form = baseCreateForm();
+    form.set("allergens", '["milk","peanut"]');
+    form.set("may_contain", '["sesame"]');
+    form.set("ingredients_uncertain", "true");
+    expect((await createProduct(form)).success).toBe(true);
+    expect(createProductAPI.mock.calls[0][0]).toMatchObject({
+      allergens: ["milk", "peanut"],
+      may_contain: ["sesame"],
+      ingredients_uncertain: true,
+    });
+  });
+
+  it("leaves the allergen fields absent when nothing is declared", async () => {
+    expect((await createProduct(baseCreateForm())).success).toBe(true);
+    const sent = createProductAPI.mock.calls[0][0] as Record<string, unknown>;
+    expect(sent.allergens).toBeUndefined();
+    expect(sent.may_contain).toBeUndefined();
+    expect(sent.ingredients_uncertain).toBeUndefined();
+  });
+
+  it("rejects tokens outside the closed vocabulary before any write", async () => {
+    const form = baseCreateForm();
+    form.set("allergens", '["gluten"]');
+    const result = await createProduct(form);
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.code).toBe("VALIDATION_ERROR");
+    expect(createProductAPI).not.toHaveBeenCalled();
+    expect(state.writes).toHaveLength(0);
+  });
+
+  it("rejects malformed allergen JSON with VALIDATION_ERROR", async () => {
+    const form = baseCreateForm();
+    form.set("allergens", "not-json");
+    const result = await createProduct(form);
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.code).toBe("VALIDATION_ERROR");
+    expect(createProductAPI).not.toHaveBeenCalled();
+  });
+
+  it("edits carry parsed allergen fields into the persisted payload; omitted fields stay absent", async () => {
+    const form = new FormData();
+    form.set("post_name", "Green apples");
+    form.set("version", "25");
+    form.set("allergens", '["egg"]');
+    form.set("ingredients_uncertain", "false");
+    expect((await updateProduct(42, form)).success).toBe(true);
+    expect(state.writes[0].data).toMatchObject({
+      post_name: "Green apples",
+      allergens: ["egg"],
+      ingredients_uncertain: false,
+    });
+    expect((state.writes[0].data as Record<string, unknown>).may_contain).toBeUndefined();
+  });
+
+  it("edits reject unknown allergen tokens before any write", async () => {
+    const form = new FormData();
+    form.set("post_name", "Green apples");
+    form.set("version", "25");
+    form.set("may_contain", '["durian"]');
+    const result = await updateProduct(42, form);
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.code).toBe("VALIDATION_ERROR");
+    expect(state.writes).toHaveLength(0);
+  });
+});
