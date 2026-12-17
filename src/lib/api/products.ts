@@ -27,6 +27,8 @@ export interface WebCreateProductInput {
   profile_id: string;
   latitude?: number;
   longitude?: number;
+  /** ISO use-by instant; the listing auto-hides past it (t_b4e78ae8). */
+  expires_at?: string;
 }
 
 export interface WebUpdateProductInput {
@@ -39,6 +41,7 @@ export interface WebUpdateProductInput {
   condition?: string;
   images?: string[];
   is_active?: boolean;
+  expires_at?: string;
   version: number;
 }
 
@@ -62,6 +65,7 @@ function toCreateRequest(input: WebCreateProductInput): CreateProductRequest {
     pickupTime: input.available_hours || undefined,
     transportation: input.transportation,
     condition: input.condition,
+    expiresAt: input.expires_at,
   };
 }
 
@@ -77,6 +81,7 @@ function toUpdateRequest(input: WebUpdateProductInput): UpdateProductRequest {
     pickupAddress: input.post_address,
     pickupTime: input.available_hours,
     isActive: input.is_active,
+    expiresAt: input.expires_at,
     version: input.version,
   };
 }

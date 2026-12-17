@@ -193,6 +193,20 @@ export function StandardListingFields({
         />
       </div>
 
+      {/* Best before — optional use-by; the listing auto-hides from feeds past it (t_b4e78ae8) */}
+      <div className="mb-6">
+        <Label htmlFor="expires_at" className="text-base font-semibold mb-2 block text-foreground">
+          {t("best_before")}
+        </Label>
+        <Input
+          id="expires_at"
+          type="datetime-local"
+          value={formData.expires_at}
+          onChange={(e) => onInputChange("expires_at", e.target.value)}
+          className="w-full h-12 rounded-xl border-border/80 bg-background/60 hover:border-foreground/30 focus:border-brand focus:ring-2 focus:ring-brand/20 text-sm"
+        />
+      </div>
+
       {/* Transportation */}
       <div className="mb-6">
         <Label htmlFor="transportation" className="text-base font-semibold mb-2 block text-foreground">

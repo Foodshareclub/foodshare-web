@@ -61,6 +61,8 @@ export interface NewListingFormData {
   post_description: string;
   post_type: string;
   available_hours: string;
+  /** Optional use-by (datetime-local string); sent as expires_at when set. */
+  expires_at: string;
   transportation: string;
   post_address: string;
   post_stripped_address: string;

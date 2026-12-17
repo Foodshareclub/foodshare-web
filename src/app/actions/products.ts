@@ -93,6 +93,8 @@ const createProductSchema = z.object({
   transportation: z.string().optional(),
   condition: z.string().optional(),
   images: z.array(z.string()).optional().default([]),
+  /** ISO use-by instant (normalized from the form's datetime-local value). */
+  expires_at: z.string().datetime().optional(),
   profile_id: z.string().uuid("Invalid user ID"),
   // Location coordinates (optional - when provided, enables Edge Function path)
   latitude: z.number().min(-90).max(90).optional(),
@@ -106,6 +108,13 @@ const updateProductSchema = createProductSchema.partial().extend({
   is_active: z.boolean().optional(),
   version: z.number().int().positive().safe(),
 });
+
+/** Normalize a form datetime-local value to an ISO instant; invalid/empty -> undefined. */
+function normalizeExpiresAt(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+}
 
 /**
  * Create a new product
@@ -153,6 +162,7 @@ export async function createProduct(formData: FormData): Promise<ActionResult<{ 
     profile_id: getString("profile_id"),
     latitude: getOptionalNumber("latitude"),
     longitude: getOptionalNumber("longitude"),
+    expires_at: normalizeExpiresAt(getOptionalString("expires_at")),
   };
 
   logger.debug("Parsed form data", {
@@ -246,6 +256,7 @@ export async function updateProduct(id: number, formData: FormData): Promise<Act
     "transportation",
     "condition",
     "is_active",
+    "expires_at",
   ];
 
   for (const field of fields) {
@@ -253,6 +264,9 @@ export async function updateProduct(id: number, formData: FormData): Promise<Act
     if (value !== null) {
       rawData[field] = field === "is_active" ? value === "true" : value;
     }
+  }
+  if (typeof rawData.expires_at === "string") {
+    rawData.expires_at = normalizeExpiresAt(rawData.expires_at);
   }
 
   const imagesStr = formData.get("images");

@@ -5,10 +5,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [t, locale] = await Promise.all([
-    getTranslations("Appeals"),
-    getLocale(),
-  ]);
+  const [t, locale] = await Promise.all([getTranslations("Appeals"), getLocale()]);
 
   return generatePageMetadata({
     title: t("meta_title"),
@@ -26,13 +23,7 @@ interface PageProps {
 // The enforcement classes the appeal form accepts — the same vocabulary the
 // action schema validates. A query value outside this set is ignored, never
 // trusted (the form field remains the rule).
-const APPEAL_ACTIONS = new Set([
-  "content_removal",
-  "content_hidden",
-  "suspension",
-  "account_closure",
-  "other",
-]);
+const APPEAL_ACTIONS = new Set(["content_removal", "content_hidden", "suspension", "account_closure", "other"]);
 
 /**
  * Public appeal form — the remedy path for every enforcement action
@@ -60,13 +51,8 @@ export default async function AppealPage({ searchParams }: PageProps) {
 
       <div className="container mx-auto max-w-2xl py-8 px-4">
         <div className="bg-card rounded-2xl shadow-sm p-8 md:p-10">
-          <AppealForm
-            initialAction={initialAction}
-            initialReference={initialReference}
-          />
-          <p className="mt-6 text-xs text-muted-foreground">
-            {t("privacy_note")}
-          </p>
+          <AppealForm initialAction={initialAction} initialReference={initialReference} />
+          <p className="mt-6 text-xs text-muted-foreground">{t("privacy_note")}</p>
         </div>
       </div>
     </div>

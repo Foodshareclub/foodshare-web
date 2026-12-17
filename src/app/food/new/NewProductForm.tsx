@@ -78,6 +78,7 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
     post_description: "",
     post_type: initialType,
     available_hours: "",
+    expires_at: "",
     transportation: "pickup",
     post_address: "",
     post_stripped_address: "",
@@ -199,6 +200,9 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
         serverFormData.set("post_type", formData.post_type);
         serverFormData.set("post_address", formData.post_address.trim());
         serverFormData.set("available_hours", formData.available_hours.trim());
+        if (formData.expires_at.trim()) {
+          serverFormData.set("expires_at", formData.expires_at.trim());
+        }
         serverFormData.set("transportation", formData.transportation);
         serverFormData.set("images", JSON.stringify(imageUrls));
         serverFormData.set("profile_id", userId);

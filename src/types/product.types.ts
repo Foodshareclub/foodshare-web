@@ -51,6 +51,8 @@ export type InitialProductStateType = {
   /** IANA zone the hours are evaluated in. */
   timezone?: string | null;
   is_active: boolean;
+  /** Optional use-by instant; expired listings auto-hide from the feed (t_b4e78ae8). */
+  expires_at?: string | null;
   post_views: number;
   profile_id: string;
   author_name?: string | null;

@@ -213,6 +213,10 @@ function stripPhysicalIdioms(source: string): string {
  * deliberate decision, so a reader can challenge it.
  */
 const ALLOWLIST: Record<string, string> = {
+  // Direction-aware entrance slide (t_9a2157dc): the translate sign flips
+  // with the reading direction, so the X axis is deliberately physical —
+  // a logical `translate` would defeat the locale-awareness.
+  "src/app/user-listings/UserListingsClient.tsx": "locale-flipped entrance slide; X axis is physical by design",
   // The challenge-reveal card deck. A card stack is positioned by a touch
   // gesture: `dragX` comes from `offset.x`, and a card is thrown left or right
   // by the finger. The deck's geometry — the stack's offsets, the swipe

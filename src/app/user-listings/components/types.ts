@@ -48,4 +48,5 @@ export const USER_LISTINGS_COPY = {
   emptyNoMatchesTitle: "No matches found",
   emptyNoMatchesBody: "Try adjusting your filters to find what you're looking for.",
   inactiveBadge: "⏸️ Inactive",
+  expiredBadge: "⏰ Expired",
 } as const;

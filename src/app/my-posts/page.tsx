@@ -1,8 +1,5 @@
 import { getUser } from "@/app/actions/auth";
-import {
-  getListingModerationNotices,
-  indexNoticesByPost,
-} from "@/lib/data/moderation-notices";
+import { getListingModerationNotices, indexNoticesByPost } from "@/lib/data/moderation-notices";
 import { getUserProducts } from "@/lib/data/products";
 import { generateNoIndexMetadata } from "@/lib/metadata";
 import { redirect } from "next/navigation";
@@ -32,9 +29,7 @@ export default async function MyPostsPage() {
   // owner's own restricted listings render the statement bundle + human-review
   // appeal path. Owner-scoped inside the RPC; degrades to no notice on error.
   const inactiveIds = posts.filter((p) => !p.is_active).map((p) => p.id);
-  const notices = indexNoticesByPost(
-    await getListingModerationNotices(inactiveIds),
-  );
+  const notices = indexNoticesByPost(await getListingModerationNotices(inactiveIds));
 
   return (
     <Suspense fallback={<MyPostsSkeleton />}>
