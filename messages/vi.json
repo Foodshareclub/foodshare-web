@@ -1022,5 +1022,10 @@
     "evidence_label": "Loại bằng chứng",
     "appeal_cta": "Yêu cầu con người xem xét lại",
     "human_review_note": "Một người kiểm duyệt sẽ xem xét khiếu nại của bạn."
-  }
+  },
+  "food_safety": "An toàn thực phẩm",
+  "prepared_at": "Chế biến vào",
+  "use_by": "Sử dụng trước",
+  "storage_instructions": "Hướng dẫn bảo quản",
+  "use_by_date": "Sử dụng trước {date}"
 }

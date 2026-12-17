@@ -1126,5 +1126,10 @@
     "evidence_label": "Catégorie de preuve",
     "appeal_cta": "Demander un examen humain",
     "human_review_note": "Un modérateur humain examinera votre recours."
-  }
+  },
+  "food_safety": "Sécurité alimentaire",
+  "prepared_at": "Préparé le",
+  "use_by": "À consommer avant",
+  "storage_instructions": "Instructions de conservation",
+  "use_by_date": "À consommer avant {date}"
 }

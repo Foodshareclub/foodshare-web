@@ -2,18 +2,34 @@
 
 import { trackEvent } from "@/app/actions/analytics";
 import { logPostActivity as _logPostActivity } from "@/app/actions/post-activity";
-import { createProductAPI, deleteProductAPI, updateProductAPI } from "@/lib/api/products";
-import { invalidatePostActivityCaches, invalidateTag } from "@/lib/data/cache-invalidation";
+import {
+  createProductAPI,
+  deleteProductAPI,
+  updateProductAPI,
+} from "@/lib/api/products";
+import {
+  invalidatePostActivityCaches,
+  invalidateTag,
+} from "@/lib/data/cache-invalidation";
 import { CACHE_TAGS, getProductTags } from "@/lib/data/cache-keys";
 import { embedProduct } from "@/lib/embeddings";
-import { type ActionResult, validateWithSchema, withErrorHandling } from "@/lib/errors";
-import { type ProductSearchDocument, indexProduct, removeProductFromSearch } from "@/lib/storage/search";
+import {
+  type ActionResult,
+  validateWithSchema,
+  withErrorHandling,
+} from "@/lib/errors";
+import {
+  type ProductSearchDocument,
+  indexProduct,
+  removeProductFromSearch,
+} from "@/lib/storage/search";
 import { createActionLogger } from "@/lib/structured-logger";
 import { createClient } from "@/lib/supabase/server";
 import { z } from "zod";
 
 // Feature flag for Edge Function migration (set to true to enable)
-const USE_EDGE_FUNCTIONS = process.env.USE_EDGE_FUNCTIONS_FOR_PRODUCTS === "true";
+const USE_EDGE_FUNCTIONS =
+  process.env.USE_EDGE_FUNCTIONS_FOR_PRODUCTS === "true";
 
 // NOTE: Data functions (getProducts, getAllProducts, etc.) should be imported
 // directly from '@/lib/data/products' - they cannot be re-exported from a
@@ -53,7 +69,9 @@ async function indexProductForSearch(
 
     const success = await indexProduct(searchDoc);
     if (!success) {
-      console.warn("[indexProductForSearch] Failed to index product", { id: productId });
+      console.warn("[indexProductForSearch] Failed to index product", {
+        id: productId,
+      });
     }
   } catch (error) {
     // Non-blocking - log and continue
@@ -64,7 +82,11 @@ async function indexProductForSearch(
 /**
  * Batch invalidate product-related caches
  */
-function invalidateProductCaches(productId?: number, postType?: string, profileId?: string): void {
+function invalidateProductCaches(
+  productId?: number,
+  postType?: string,
+  profileId?: string,
+): void {
   // Use helper for consistent tag invalidation
   for (const tag of getProductTags(productId, postType)) invalidateTag(tag);
 
@@ -97,6 +119,10 @@ const createProductSchema = z.object({
   // Location coordinates (optional - when provided, enables Edge Function path)
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
+  // Food-safety fields (t_ca445aa1): date-only ISO strings, free-text storage notes.
+  prepared_at: z.iso.date().optional(),
+  use_by: z.iso.date().optional(),
+  storage_instructions: z.string().max(2000).optional(),
 });
 
 const updateProductSchema = createProductSchema.partial().extend({
@@ -113,12 +139,15 @@ const updateProductSchema = createProductSchema.partial().extend({
  * Every new listing passes through the shared Edge Function classifier.
  * Missing coordinates remain absent; they never become a fictional (0, 0) location.
  */
-export async function createProduct(formData: FormData): Promise<ActionResult<{ id: number; post_type: string }>> {
+export async function createProduct(
+  formData: FormData,
+): Promise<ActionResult<{ id: number; post_type: string }>> {
   const logger = await createActionLogger("createProduct");
   logger.info("Starting product creation");
 
   // Parse form data - convert null to undefined for optional fields
-  const getString = (key: string): string => (formData.get(key) as string) ?? "";
+  const getString = (key: string): string =>
+    (formData.get(key) as string) ?? "";
   const getOptionalString = (key: string): string | undefined => {
     const value = formData.get(key);
     return value ? (value as string) : undefined;
@@ -153,13 +182,17 @@ export async function createProduct(formData: FormData): Promise<ActionResult<{ 
     profile_id: getString("profile_id"),
     latitude: getOptionalNumber("latitude"),
     longitude: getOptionalNumber("longitude"),
+    prepared_at: getOptionalString("prepared_at"),
+    use_by: getOptionalString("use_by"),
+    storage_instructions: getOptionalString("storage_instructions"),
   };
 
   logger.debug("Parsed form data", {
     post_name: rawData.post_name,
     post_type: rawData.post_type,
     images_count: rawData.images?.length,
-    has_location: rawData.latitude !== undefined && rawData.longitude !== undefined,
+    has_location:
+      rawData.latitude !== undefined && rawData.longitude !== undefined,
   });
 
   // Validate with standard helper
@@ -169,7 +202,10 @@ export async function createProduct(formData: FormData): Promise<ActionResult<{ 
     return validation;
   }
 
-  if ((validation.data.latitude === undefined) !== (validation.data.longitude === undefined)) {
+  if (
+    (validation.data.latitude === undefined) !==
+    (validation.data.longitude === undefined)
+  ) {
     return {
       success: false,
       error: {
@@ -179,50 +215,75 @@ export async function createProduct(formData: FormData): Promise<ActionResult<{ 
     };
   }
 
-  return withErrorHandling<ActionResult<{ id: number; post_type: string }>>(async () => {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user || user.id !== validation.data.profile_id) {
-      throw new Error("You must be signed in as the listing owner");
-    }
+  // Food-safety ordering (t_ca445aa1): the use-by date cannot precede the prepared date.
+  if (
+    validation.data.prepared_at !== undefined &&
+    validation.data.use_by !== undefined &&
+    validation.data.use_by < validation.data.prepared_at
+  ) {
+    return {
+      success: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Use-by date cannot be earlier than the prepared date",
+      },
+    };
+  }
 
-    const result = await createProductAPI(validation.data);
-    if (!result.success) return result;
+  return withErrorHandling<ActionResult<{ id: number; post_type: string }>>(
+    async () => {
+      const supabase = await createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user || user.id !== validation.data.profile_id) {
+        throw new Error("You must be signed in as the listing owner");
+      }
 
-    // Use the saved category everywhere; classification may have corrected the form's default.
-    const savedType = result.data.post_type;
-    invalidateProductCaches(result.data.id, savedType, user.id);
-    if (savedType !== validation.data.post_type) {
-      invalidateProductCaches(result.data.id, validation.data.post_type, user.id);
-    }
-    Promise.all([
-      trackEvent("Listing Created", {
-        listingId: result.data.id,
-        type: savedType,
-        via: "edge-function",
-      }),
-      indexProductForSearch(result.data.id, {
-        post_name: validation.data.post_name,
-        post_description: validation.data.post_description,
-        post_type: savedType,
-        post_address: validation.data.post_address,
-        profile_id: user.id,
-        is_active: result.data.is_active,
-      }),
-      embedProduct({
+      const result = await createProductAPI(validation.data);
+      if (!result.success) return result;
+
+      // Use the saved category everywhere; classification may have corrected the form's default.
+      const savedType = result.data.post_type;
+      invalidateProductCaches(result.data.id, savedType, user.id);
+      if (savedType !== validation.data.post_type) {
+        invalidateProductCaches(
+          result.data.id,
+          validation.data.post_type,
+          user.id,
+        );
+      }
+      Promise.all([
+        trackEvent("Listing Created", {
+          listingId: result.data.id,
+          type: savedType,
+          via: "edge-function",
+        }),
+        indexProductForSearch(result.data.id, {
+          post_name: validation.data.post_name,
+          post_description: validation.data.post_description,
+          post_type: savedType,
+          post_address: validation.data.post_address,
+          profile_id: user.id,
+          is_active: result.data.is_active,
+        }),
+        embedProduct({
+          id: result.data.id,
+          title: validation.data.post_name,
+          description: validation.data.post_description,
+          type: savedType,
+          location: validation.data.post_address || undefined,
+          userId: user.id,
+        }),
+      ]).catch(() => {});
+      logger.info("Product created via Edge Function", {
         id: result.data.id,
-        title: validation.data.post_name,
-        description: validation.data.post_description,
-        type: savedType,
-        location: validation.data.post_address || undefined,
-        userId: user.id,
-      }),
-    ]).catch(() => {});
-    logger.info("Product created via Edge Function", { id: result.data.id, postType: savedType });
-    return result;
-  }, "createProduct").then((result) => (result.success ? result.data : result));
+        postType: savedType,
+      });
+      return result;
+    },
+    "createProduct",
+  ).then((result) => (result.success ? result.data : result));
 }
 
 /**
@@ -231,12 +292,17 @@ export async function createProduct(formData: FormData): Promise<ActionResult<{ 
  * Uses the revision loaded by the edit form so concurrent web and mobile
  * updates cannot silently overwrite each other.
  */
-export async function updateProduct(id: number, formData: FormData): Promise<ActionResult<undefined>> {
+export async function updateProduct(
+  id: number,
+  formData: FormData,
+): Promise<ActionResult<undefined>> {
   const logger = await createActionLogger("updateProduct");
   logger.info("Starting product update", { id });
 
   // Parse form data
-  const rawData: Record<string, unknown> = { version: Number(formData.get("version")) };
+  const rawData: Record<string, unknown> = {
+    version: Number(formData.get("version")),
+  };
   const fields = [
     "post_name",
     "post_description",
@@ -246,6 +312,9 @@ export async function updateProduct(id: number, formData: FormData): Promise<Act
     "transportation",
     "condition",
     "is_active",
+    "prepared_at",
+    "use_by",
+    "storage_instructions",
   ];
 
   for (const field of fields) {
@@ -274,6 +343,24 @@ export async function updateProduct(id: number, formData: FormData): Promise<Act
     return validation;
   }
 
+  // Food-safety ordering (t_ca445aa1): when both dates are supplied in one
+  // edit, the use-by date cannot precede the prepared date. Body-only check so
+  // it is safe before the columns exist in production; the edge update handler
+  // additionally validates against the stored dates.
+  if (
+    validation.data.prepared_at !== undefined &&
+    validation.data.use_by !== undefined &&
+    validation.data.use_by < validation.data.prepared_at
+  ) {
+    return {
+      success: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Use-by date cannot be earlier than the prepared date",
+      },
+    };
+  }
+
   return withErrorHandling<ActionResult<undefined>>(async () => {
     const supabase = await createClient();
 
@@ -294,7 +381,10 @@ export async function updateProduct(id: number, formData: FormData): Promise<Act
 
     if (fetchError) throw new Error(fetchError.message);
     if (!currentProduct) {
-      return { success: false, error: { code: "NOT_FOUND", message: "Listing not found" } };
+      return {
+        success: false,
+        error: { code: "NOT_FOUND", message: "Listing not found" },
+      };
     }
 
     // Verify ownership
@@ -302,7 +392,11 @@ export async function updateProduct(id: number, formData: FormData): Promise<Act
       throw new Error("Unauthorized: You can only edit your own listings");
     }
 
-    const { version, category_mode: _categoryMode, ...fields } = validation.data;
+    const {
+      version,
+      category_mode: _categoryMode,
+      ...fields
+    } = validation.data;
     if (Array.isArray(fields.images) && fields.images.length === 0) {
       const apiResult = await updateProductAPI(id, {
         ...fields,
@@ -317,7 +411,10 @@ export async function updateProduct(id: number, formData: FormData): Promise<Act
       if (fields.post_type && fields.post_type !== currentProduct.post_type) {
         updates.category_id = null;
         updates.metadata = {
-          ...(currentProduct.metadata && typeof currentProduct.metadata === "object" ? currentProduct.metadata : {}),
+          ...(currentProduct.metadata &&
+          typeof currentProduct.metadata === "object"
+            ? currentProduct.metadata
+            : {}),
           classification: {
             version: "2026-09-19.1",
             source: "manual",
@@ -350,15 +447,23 @@ export async function updateProduct(id: number, formData: FormData): Promise<Act
           success: false,
           error: {
             code: "CONFLICT",
-            message: "This listing changed while you were editing. Please refresh and try again.",
+            message:
+              "This listing changed while you were editing. Please refresh and try again.",
           },
         };
       }
     }
 
     // Batch invalidate caches - handles both old and new type
-    invalidateProductCaches(id, currentProduct?.post_type, currentProduct?.profile_id);
-    if (validation.data.post_type && validation.data.post_type !== currentProduct?.post_type) {
+    invalidateProductCaches(
+      id,
+      currentProduct?.post_type,
+      currentProduct?.profile_id,
+    );
+    if (
+      validation.data.post_type &&
+      validation.data.post_type !== currentProduct?.post_type
+    ) {
       invalidateProductCaches(id, validation.data.post_type);
     }
 
@@ -393,7 +498,9 @@ export async function updateProduct(id: number, formData: FormData): Promise<Act
  *
  * Routes to Edge Function when USE_EDGE_FUNCTIONS is enabled.
  */
-export async function deleteProduct(id: number): Promise<ActionResult<undefined>> {
+export async function deleteProduct(
+  id: number,
+): Promise<ActionResult<undefined>> {
   const logger = await createActionLogger("deleteProduct");
   logger.info("Starting soft delete", { id });
 
@@ -455,7 +562,11 @@ export async function deleteProduct(id: number): Promise<ActionResult<undefined>
     // statement into an unconditional write by id. `updateProduct` already
     // filters by `profile_id` here; this one relied on RLS to be the real
     // check while reading as though it were the first.
-    const { error } = await supabase.from("posts").update({ is_active: false }).eq("id", id).eq("profile_id", user.id);
+    const { error } = await supabase
+      .from("posts")
+      .update({ is_active: false })
+      .eq("id", id)
+      .eq("profile_id", user.id);
 
     if (error) {
       throw new Error(error.message);
@@ -481,7 +592,9 @@ export async function deleteProduct(id: number): Promise<ActionResult<undefined>
  * damage is bounded (it is a cache miss, not a data leak) but "bounded damage
  * from an unchecked argument" is still an unchecked argument.
  */
-export async function refreshUserListingsCache(): Promise<ActionResult<undefined>> {
+export async function refreshUserListingsCache(): Promise<
+  ActionResult<undefined>
+> {
   return withErrorHandling(async () => {
     const supabase = await createClient();
     const {

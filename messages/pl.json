@@ -924,5 +924,10 @@
     "evidence_label": "Kategoria dowodów",
     "appeal_cta": "Poproś o przegląd przez człowieka",
     "human_review_note": "Człowiek moderator sprawdzi odwołanie."
-  }
+  },
+  "food_safety": "Bezpieczeństwo żywności",
+  "prepared_at": "Przygotowano",
+  "use_by": "Zużyć do",
+  "storage_instructions": "Instrukcje przechowywania",
+  "use_by_date": "Zużyć do {date}"
 }

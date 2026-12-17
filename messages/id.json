@@ -1022,5 +1022,10 @@
     "evidence_label": "Kategori bukti",
     "appeal_cta": "Minta peninjauan manusia",
     "human_review_note": "Moderator manusia akan meninjau banding Anda."
-  }
+  },
+  "food_safety": "Keamanan pangan",
+  "prepared_at": "Dimasak pada",
+  "use_by": "Gunakan sebelum",
+  "storage_instructions": "Petunjuk penyimpanan",
+  "use_by_date": "Gunakan sebelum {date}"
 }

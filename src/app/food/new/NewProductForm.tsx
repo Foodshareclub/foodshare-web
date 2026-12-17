@@ -13,6 +13,7 @@ import { StandardListingFields } from "./components/StandardListingFields";
 import { VolunteerApplicationFields } from "./components/VolunteerApplicationFields";
 import {
   ALLOWED_IMAGE_TYPES,
+  isFoodSafetyType,
   MAX_FILE_SIZE_MB,
   MAX_IMAGES,
   type NewListingFormData,
@@ -42,29 +43,49 @@ const FORM_COPY = {
   listingSubtitle: "Share food items or services with your community",
 } as const;
 
-function validateNewListing(formData: NewListingFormData, selectedImagesCount: number): string | null {
+function validateNewListing(
+  formData: NewListingFormData,
+  selectedImagesCount: number,
+): string | null {
   const isVolunteer = formData.post_type === "volunteer";
   const name = formData.post_name.trim();
   const description = formData.post_description.trim();
 
-  if (!name) return isVolunteer ? "Please enter your name/title" : "Please enter a title";
+  if (!name)
+    return isVolunteer
+      ? "Please enter your name/title"
+      : "Please enter a title";
   if (name.length < 3)
-    return isVolunteer ? "Name must be at least 3 characters" : "Title must be at least 3 characters";
-  if (!description) return isVolunteer ? "Please tell us about yourself" : "Please enter a description";
+    return isVolunteer
+      ? "Name must be at least 3 characters"
+      : "Title must be at least 3 characters";
+  if (!description)
+    return isVolunteer
+      ? "Please tell us about yourself"
+      : "Please enter a description";
   if (description.length < 20) {
     return isVolunteer
       ? "Please write at least 20 characters about yourself"
       : "Description must be at least 20 characters";
   }
-  if (!isVolunteer && selectedImagesCount === 0) return "Please add at least one image";
+  if (!isVolunteer && selectedImagesCount === 0)
+    return "Please add at least one image";
   if (!formData.available_hours.trim()) {
-    return isVolunteer ? "Please select your availability" : "Please enter availability hours";
+    return isVolunteer
+      ? "Please select your availability"
+      : "Please enter availability hours";
   }
-  if (!formData.post_address.trim()) return isVolunteer ? "Please enter your location" : "Please enter an address";
+  if (!formData.post_address.trim())
+    return isVolunteer
+      ? "Please enter your location"
+      : "Please enter an address";
   return null;
 }
 
-export function NewProductForm({ userId, initialType = "food" }: NewProductFormProps) {
+export function NewProductForm({
+  userId,
+  initialType = "food",
+}: NewProductFormProps) {
   const router = useRouter();
 
   const [isSubmitting, startSubmitTransition] = useTransition();
@@ -82,10 +103,17 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
     post_address: "",
     post_stripped_address: "",
     volunteer_skills: [],
+    prepared_at: "",
+    use_by: "",
+    storage_instructions: "",
   });
 
   useEffect(() => {
-    setFormData((prev) => (prev.post_type === initialType ? prev : { ...prev, post_type: initialType }));
+    setFormData((prev) =>
+      prev.post_type === initialType
+        ? prev
+        : { ...prev, post_type: initialType },
+    );
   }, [initialType]);
 
   const isVolunteerForm = formData.post_type === "volunteer";
@@ -99,7 +127,10 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
     }));
   };
 
-  const handleInputChange = (field: keyof NewListingFormData, value: string) => {
+  const handleInputChange = (
+    field: keyof NewListingFormData,
+    value: string,
+  ) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     setError(null);
   };
@@ -118,11 +149,15 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
 
       for (const file of files) {
         if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-          setError(`Invalid file type: ${file.name}. Please use PNG, JPEG, or WebP.`);
+          setError(
+            `Invalid file type: ${file.name}. Please use PNG, JPEG, or WebP.`,
+          );
           continue;
         }
         if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
-          setError(`File ${file.name} is too large. Maximum size is ${MAX_FILE_SIZE_MB}MB.`);
+          setError(
+            `File ${file.name} is too large. Maximum size is ${MAX_FILE_SIZE_MB}MB.`,
+          );
           continue;
         }
         validFiles.push(file);
@@ -155,7 +190,10 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
 
     try {
       const base64Images = await resizeImagesForAI(selectedImages);
-      const result = await generateListingDraft(base64Images, formData.post_type);
+      const result = await generateListingDraft(
+        base64Images,
+        formData.post_type,
+      );
 
       if (!result.success) {
         setError(result.error?.message || "Failed to generate draft");
@@ -195,7 +233,10 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
 
         const serverFormData = new FormData();
         serverFormData.set("post_name", formData.post_name.trim());
-        serverFormData.set("post_description", formData.post_description.trim());
+        serverFormData.set(
+          "post_description",
+          formData.post_description.trim(),
+        );
         serverFormData.set("post_type", formData.post_type);
         serverFormData.set("post_address", formData.post_address.trim());
         serverFormData.set("available_hours", formData.available_hours.trim());
@@ -203,9 +244,24 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
         serverFormData.set("images", JSON.stringify(imageUrls));
         serverFormData.set("profile_id", userId);
 
+        // Food-safety fields (t_ca445aa1): only for food-related types, only when filled.
+        if (isFoodSafetyType(formData.post_type)) {
+          if (formData.prepared_at)
+            serverFormData.set("prepared_at", formData.prepared_at);
+          if (formData.use_by) serverFormData.set("use_by", formData.use_by);
+          if (formData.storage_instructions.trim())
+            serverFormData.set(
+              "storage_instructions",
+              formData.storage_instructions.trim(),
+            );
+        }
+
         if (isVolunteerForm && formData.volunteer_skills.length > 0) {
           const skillLabels = formData.volunteer_skills
-            .map((skillId) => VOLUNTEER_SKILLS.find((s) => s.id === skillId)?.label)
+            .map(
+              (skillId) =>
+                VOLUNTEER_SKILLS.find((s) => s.id === skillId)?.label,
+            )
             .filter(Boolean);
           serverFormData.set("condition", skillLabels.join(","));
         }
@@ -246,23 +302,33 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
               <PlusCircle className="size-6 text-brand" aria-hidden="true" />
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground font-display">
-              {isVolunteerForm ? FORM_COPY.volunteerTitle : FORM_COPY.listingTitle}
+              {isVolunteerForm
+                ? FORM_COPY.volunteerTitle
+                : FORM_COPY.listingTitle}
             </h1>
           </div>
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            {isVolunteerForm ? FORM_COPY.volunteerSubtitle : FORM_COPY.listingSubtitle}
+            {isVolunteerForm
+              ? FORM_COPY.volunteerSubtitle
+              : FORM_COPY.listingSubtitle}
           </p>
         </div>
 
         <form onSubmit={handleSubmit}>
           <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-card/95 backdrop-blur-2xl shadow-xl p-6 sm:p-10 space-y-6">
             {error && (
-              <div role="alert" className="p-4 bg-destructive/10 border border-destructive/30 rounded-2xl">
+              <div
+                role="alert"
+                className="p-4 bg-destructive/10 border border-destructive/30 rounded-2xl"
+              >
                 <p className="text-destructive text-sm font-medium">{error}</p>
               </div>
             )}
 
-            <ListingTypeSelect value={formData.post_type} onChange={(value) => handleInputChange("post_type", value)} />
+            <ListingTypeSelect
+              value={formData.post_type}
+              onChange={(value) => handleInputChange("post_type", value)}
+            />
 
             {isVolunteerForm ? (
               <VolunteerApplicationFields

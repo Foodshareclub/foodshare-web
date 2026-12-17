@@ -39,20 +39,71 @@ export const AVAILABILITY_OPTIONS = [
 ] as const;
 
 export const POST_TYPE_OPTIONS = [
-  { value: "food", label: "Food", Icon: AvocadoIcon, iconClass: "text-emerald-600 dark:text-emerald-400" },
+  {
+    value: "food",
+    label: "Food",
+    Icon: AvocadoIcon,
+    iconClass: "text-emerald-600 dark:text-emerald-400",
+  },
   { value: "thing", label: "Things", Icon: Gift, iconClass: "text-purple-500" },
-  { value: "borrow", label: "Borrow", Icon: Wrench, iconClass: "text-blue-500" },
-  { value: "wanted", label: "Wanted", Icon: HandHelping, iconClass: "text-amber-500" },
-  { value: "fridge", label: "Fridges", Icon: Refrigerator, iconClass: "text-cyan-500" },
-  { value: "foodbank", label: "Food Banks", Icon: Landmark, iconClass: "text-indigo-500" },
-  { value: "business", label: "Organisations", Icon: Building2, iconClass: "text-slate-500" },
-  { value: "volunteer", label: "Volunteers", Icon: Users, iconClass: "text-emerald-500" },
-  { value: "challenge", label: "Challenges", Icon: Trophy, iconClass: "text-yellow-500" },
-  { value: "zerowaste", label: "Zero Waste", Icon: Recycle, iconClass: "text-green-500" },
+  {
+    value: "borrow",
+    label: "Borrow",
+    Icon: Wrench,
+    iconClass: "text-blue-500",
+  },
+  {
+    value: "wanted",
+    label: "Wanted",
+    Icon: HandHelping,
+    iconClass: "text-amber-500",
+  },
+  {
+    value: "fridge",
+    label: "Fridges",
+    Icon: Refrigerator,
+    iconClass: "text-cyan-500",
+  },
+  {
+    value: "foodbank",
+    label: "Food Banks",
+    Icon: Landmark,
+    iconClass: "text-indigo-500",
+  },
+  {
+    value: "business",
+    label: "Organisations",
+    Icon: Building2,
+    iconClass: "text-slate-500",
+  },
+  {
+    value: "volunteer",
+    label: "Volunteers",
+    Icon: Users,
+    iconClass: "text-emerald-500",
+  },
+  {
+    value: "challenge",
+    label: "Challenges",
+    Icon: Trophy,
+    iconClass: "text-yellow-500",
+  },
+  {
+    value: "zerowaste",
+    label: "Zero Waste",
+    Icon: Recycle,
+    iconClass: "text-green-500",
+  },
   { value: "vegan", label: "Vegan", Icon: Leaf, iconClass: "text-lime-500" },
 ] as const;
 
-export const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"];
+export const ALLOWED_IMAGE_TYPES = [
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+  "image/gif",
+];
 export const MAX_FILE_SIZE_MB = 10;
 export const MAX_IMAGES = 4;
 
@@ -65,4 +116,24 @@ export interface NewListingFormData {
   post_address: string;
   post_stripped_address: string;
   volunteer_skills: string[];
+  /** Food-safety fields (t_ca445aa1): ISO dates YYYY-MM-DD (date-only) + free text. */
+  prepared_at: string;
+  use_by: string;
+  storage_instructions: string;
+}
+
+/**
+ * Listing types where food-safety metadata (prepared-at / use-by / storage)
+ * applies. Non-food types keep the form clean and never send these fields.
+ */
+export const FOOD_SAFETY_POST_TYPES = new Set([
+  "food",
+  "vegan",
+  "zerowaste",
+  "foodbank",
+  "fridge",
+]);
+
+export function isFoodSafetyType(postType: string): boolean {
+  return FOOD_SAFETY_POST_TYPES.has(postType);
 }

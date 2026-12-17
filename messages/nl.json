@@ -924,5 +924,10 @@
     "evidence_label": "Bewijscategorie",
     "appeal_cta": "Menselijke beoordeling vragen",
     "human_review_note": "Een menselijke moderator beoordeelt het beroep."
-  }
+  },
+  "food_safety": "Voedselveiligheid",
+  "prepared_at": "Bereid op",
+  "use_by": "Verbruiken vóór",
+  "storage_instructions": "Bewaarinstructies",
+  "use_by_date": "Verbruiken vóór {date}"
 }

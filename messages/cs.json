@@ -1126,5 +1126,10 @@
     "evidence_label": "Kategorie důkazu",
     "appeal_cta": "Požádat o lidské posouzení",
     "human_review_note": "Lidský moderátor posoudí vaše odvolání."
-  }
+  },
+  "food_safety": "Bezpečnost potravin",
+  "prepared_at": "Připraveno",
+  "use_by": "Spotřebuj do",
+  "storage_instructions": "Pokyny k skladování",
+  "use_by_date": "Spotřebuj do {date}"
 }

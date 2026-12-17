@@ -1022,5 +1022,10 @@
     "evidence_label": "Beviskategori",
     "appeal_cta": "Begär mänsklig granskning",
     "human_review_note": "En mänsklig moderator granskar ditt överklagande."
-  }
+  },
+  "food_safety": "Livsmedelssäkerhet",
+  "prepared_at": "Tillagad",
+  "use_by": "Konsumera före",
+  "storage_instructions": "Förvaringsanvisningar",
+  "use_by_date": "Konsumera före {date}"
 }

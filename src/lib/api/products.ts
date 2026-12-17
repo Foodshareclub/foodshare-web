@@ -8,7 +8,12 @@
 
 import type { ActionResult } from "@/lib/errors";
 import { apiDelete, apiPost, apiPut } from "./client";
-import type { CreateProductRequest, ListingPostType, ProductResponse, UpdateProductRequest } from "./types";
+import type {
+  CreateProductRequest,
+  ListingPostType,
+  ProductResponse,
+  UpdateProductRequest,
+} from "./types";
 
 // =============================================================================
 // Types for Web App (matches existing form data)
@@ -27,6 +32,10 @@ export interface WebCreateProductInput {
   profile_id: string;
   latitude?: number;
   longitude?: number;
+  /** Food-safety fields (t_ca445aa1): ISO dates YYYY-MM-DD, date-only. */
+  prepared_at?: string;
+  use_by?: string;
+  storage_instructions?: string;
 }
 
 export interface WebUpdateProductInput {
@@ -39,6 +48,9 @@ export interface WebUpdateProductInput {
   condition?: string;
   images?: string[];
   is_active?: boolean;
+  prepared_at?: string;
+  use_by?: string;
+  storage_instructions?: string;
   version: number;
 }
 
@@ -62,6 +74,9 @@ function toCreateRequest(input: WebCreateProductInput): CreateProductRequest {
     pickupTime: input.available_hours || undefined,
     transportation: input.transportation,
     condition: input.condition,
+    preparedAt: input.prepared_at,
+    useBy: input.use_by,
+    storageInstructions: input.storage_instructions,
   };
 }
 
@@ -77,6 +92,9 @@ function toUpdateRequest(input: WebUpdateProductInput): UpdateProductRequest {
     pickupAddress: input.post_address,
     pickupTime: input.available_hours,
     isActive: input.is_active,
+    preparedAt: input.prepared_at,
+    useBy: input.use_by,
+    storageInstructions: input.storage_instructions,
     version: input.version,
   };
 }
@@ -97,6 +115,9 @@ export function fromProductResponse(product: ProductResponse): {
   updated_at: string | null;
   version: number;
   sync_version: number;
+  prepared_at: string | null;
+  use_by: string | null;
+  storage_instructions: string | null;
 } {
   return {
     id: product.id,
@@ -111,6 +132,9 @@ export function fromProductResponse(product: ProductResponse): {
     updated_at: product.updated_at,
     version: product.version,
     sync_version: product.sync_version,
+    prepared_at: product.prepared_at ?? null,
+    use_by: product.use_by ?? null,
+    storage_instructions: product.storage_instructions ?? null,
   };
 }
 
@@ -130,7 +154,10 @@ export async function createProductAPI(input: WebCreateProductInput): Promise<
 > {
   const request = toCreateRequest(input);
 
-  const result = await apiPost<ProductResponse, CreateProductRequest>("api-v1-products", request);
+  const result = await apiPost<ProductResponse, CreateProductRequest>(
+    "api-v1-products",
+    request,
+  );
 
   if (!result.success) {
     return result;
@@ -155,9 +182,13 @@ export async function updateProductAPI(
 ): Promise<ActionResult<undefined>> {
   const request = toUpdateRequest(input);
 
-  const result = await apiPut<ProductResponse, UpdateProductRequest>("api-v1-products", request, {
-    id: productId,
-  });
+  const result = await apiPut<ProductResponse, UpdateProductRequest>(
+    "api-v1-products",
+    request,
+    {
+      id: productId,
+    },
+  );
 
   if (!result.success) {
     return result;
@@ -172,7 +203,9 @@ export async function updateProductAPI(
 /**
  * Delete a product via Edge Function (soft delete)
  */
-export async function deleteProductAPI(productId: number): Promise<ActionResult<undefined>> {
+export async function deleteProductAPI(
+  productId: number,
+): Promise<ActionResult<undefined>> {
   const result = await apiDelete("api-v1-products", { id: productId });
 
   if (!result.success) {

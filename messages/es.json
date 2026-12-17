@@ -948,5 +948,10 @@
     "evidence_label": "Categoría de evidencia",
     "appeal_cta": "Solicitar revisión humana",
     "human_review_note": "Un moderador humano revisará la apelación."
-  }
+  },
+  "food_safety": "Seguridad alimentaria",
+  "prepared_at": "Preparado el",
+  "use_by": "Consumir antes de",
+  "storage_instructions": "Instrucciones de conservación",
+  "use_by_date": "Consumir antes de {date}"
 }

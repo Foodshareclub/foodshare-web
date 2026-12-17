@@ -3,12 +3,18 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { LISTING } from "@/constants/validation";
 import { ImagePlus, Loader2, Sparkles, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { MAX_IMAGES, type NewListingFormData } from "./types";
+import { isFoodSafetyType, MAX_IMAGES, type NewListingFormData } from "./types";
 
 interface StandardListingFieldsProps {
   formData: NewListingFormData;
@@ -69,7 +75,11 @@ export function StandardListingFields({
                   className="relative group rounded-2xl overflow-hidden border border-border/80 shadow-xs hover:shadow-md transition-all"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- blob URLs for local previews */}
-                  <img src={preview} alt={`Preview ${index + 1}`} className="w-full aspect-square object-cover" />
+                  <img
+                    src={preview}
+                    alt={`Preview ${index + 1}`}
+                    className="w-full aspect-square object-cover"
+                  />
                   {index === 0 && (
                     <span className="absolute bottom-2 start-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-black/75 text-white backdrop-blur-xs shadow-xs">
                       {STANDARD_COPY.coverBadge}
@@ -127,23 +137,34 @@ export function StandardListingFields({
           >
             {isDrafting ? (
               <>
-                <Loader2 className="size-4 animate-spin text-brand" aria-hidden="true" />
+                <Loader2
+                  className="size-4 animate-spin text-brand"
+                  aria-hidden="true"
+                />
                 <span>{STANDARD_COPY.analyzingImages}</span>
               </>
             ) : (
               <>
-                <Sparkles className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                <Sparkles
+                  className="size-4 text-emerald-600 dark:text-emerald-400"
+                  aria-hidden="true"
+                />
                 <span>{STANDARD_COPY.draftWithAi}</span>
               </>
             )}
           </button>
-          <p className="text-xs text-muted-foreground mt-1.5">{STANDARD_COPY.draftHint}</p>
+          <p className="text-xs text-muted-foreground mt-1.5">
+            {STANDARD_COPY.draftHint}
+          </p>
         </div>
       )}
 
       {/* Title */}
       <div className="mb-6">
-        <Label htmlFor="post_name" className="text-base font-semibold mb-2 block text-foreground">
+        <Label
+          htmlFor="post_name"
+          className="text-base font-semibold mb-2 block text-foreground"
+        >
           {t("title")} <span className="text-destructive">{"*"}</span>
         </Label>
         <Input
@@ -162,7 +183,10 @@ export function StandardListingFields({
 
       {/* Description */}
       <div className="mb-6">
-        <Label htmlFor="post_description" className="text-base font-semibold mb-2 block text-foreground">
+        <Label
+          htmlFor="post_description"
+          className="text-base font-semibold mb-2 block text-foreground"
+        >
           {t("description")} <span className="text-destructive">{"*"}</span>
         </Label>
         <Textarea
@@ -180,7 +204,10 @@ export function StandardListingFields({
 
       {/* Available Hours */}
       <div className="mb-6">
-        <Label htmlFor="available_hours" className="text-base font-semibold mb-2 block text-foreground">
+        <Label
+          htmlFor="available_hours"
+          className="text-base font-semibold mb-2 block text-foreground"
+        >
           {t("available_hours")} <span className="text-destructive">{"*"}</span>
         </Label>
         <Input
@@ -195,10 +222,16 @@ export function StandardListingFields({
 
       {/* Transportation */}
       <div className="mb-6">
-        <Label htmlFor="transportation" className="text-base font-semibold mb-2 block text-foreground">
+        <Label
+          htmlFor="transportation"
+          className="text-base font-semibold mb-2 block text-foreground"
+        >
           {t("transportation")}
         </Label>
-        <Select value={formData.transportation} onValueChange={(value) => onInputChange("transportation", value)}>
+        <Select
+          value={formData.transportation}
+          onValueChange={(value) => onInputChange("transportation", value)}
+        >
           <SelectTrigger
             id="transportation"
             className="w-full h-12 rounded-xl border-border/80 bg-background/60 hover:border-foreground/30 focus:ring-2 focus:ring-primary/20 text-sm"
@@ -215,7 +248,10 @@ export function StandardListingFields({
 
       {/* Address */}
       <div className="mb-6">
-        <Label htmlFor="post_address" className="text-base font-semibold mb-2 block text-foreground">
+        <Label
+          htmlFor="post_address"
+          className="text-base font-semibold mb-2 block text-foreground"
+        >
           {t("address")} <span className="text-destructive">{"*"}</span>
         </Label>
         <Input
@@ -226,8 +262,70 @@ export function StandardListingFields({
           placeholder={STANDARD_COPY.addressPlaceholder}
           className="w-full h-12 rounded-xl border-border/80 bg-background/60 hover:border-foreground/30 focus:border-brand focus:ring-2 focus:ring-brand/20 text-sm"
         />
-        <p className="text-sm text-muted-foreground mt-1">{t("your_exact_address_wont_be_shared_publicly")}</p>
+        <p className="text-sm text-muted-foreground mt-1">
+          {t("your_exact_address_wont_be_shared_publicly")}
+        </p>
       </div>
+
+      {/* Food safety (t_ca445aa1) — food-related listing types only */}
+      {isFoodSafetyType(formData.post_type) && (
+        <div className="mb-6 space-y-4 rounded-2xl border border-border/80 bg-muted/20 p-4">
+          <p className="text-base font-semibold text-foreground">
+            {t("food_safety")}
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label
+                htmlFor="prepared_at"
+                className="mb-2 block text-sm font-medium text-foreground"
+              >
+                {t("prepared_at")}
+              </Label>
+              <Input
+                id="prepared_at"
+                type="date"
+                value={formData.prepared_at}
+                max={formData.use_by || undefined}
+                onChange={(e) => onInputChange("prepared_at", e.target.value)}
+                className="w-full h-12 rounded-xl border-border/80 bg-background/60 hover:border-foreground/30 focus:border-brand focus:ring-2 focus:ring-brand/20 text-sm"
+              />
+            </div>
+            <div>
+              <Label
+                htmlFor="use_by"
+                className="mb-2 block text-sm font-medium text-foreground"
+              >
+                {t("use_by")}
+              </Label>
+              <Input
+                id="use_by"
+                type="date"
+                value={formData.use_by}
+                min={formData.prepared_at || undefined}
+                onChange={(e) => onInputChange("use_by", e.target.value)}
+                className="w-full h-12 rounded-xl border-border/80 bg-background/60 hover:border-foreground/30 focus:border-brand focus:ring-2 focus:ring-brand/20 text-sm"
+              />
+            </div>
+          </div>
+          <div>
+            <Label
+              htmlFor="storage_instructions"
+              className="mb-2 block text-sm font-medium text-foreground"
+            >
+              {t("storage_instructions")}
+            </Label>
+            <Textarea
+              id="storage_instructions"
+              value={formData.storage_instructions}
+              onChange={(e) =>
+                onInputChange("storage_instructions", e.target.value)
+              }
+              className="w-full min-h-[80px] rounded-xl border-border/80 bg-background/60 hover:border-foreground/30 focus:border-brand focus:ring-2 focus:ring-brand/20 text-sm p-3.5"
+              maxLength={2000}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Submit */}
       <div className="flex flex-col-reverse sm:flex-row gap-3 pt-6 border-t border-border/40">

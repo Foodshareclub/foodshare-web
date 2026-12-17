@@ -1284,5 +1284,10 @@
     "evidence_label": "Evidence category",
     "appeal_cta": "Request human review",
     "human_review_note": "A human moderator will review your appeal."
-  }
+  },
+  "food_safety": "Food safety",
+  "prepared_at": "Prepared on",
+  "use_by": "Use by",
+  "storage_instructions": "Storage instructions",
+  "use_by_date": "Use by {date}"
 }
