@@ -929,5 +929,17 @@
   "prepared_at": "Hazırlanma tarihi",
   "use_by": "Tüketim son tarihi",
   "storage_instructions": "Saklama talimatları",
-  "use_by_date": "Tüketim son tarihi {date}"
+  "use_by_date": "Tüketim son tarihi {date}",
+  "allergens": "Alerjenler",
+  "may_contain": "İçerebilir",
+  "ingredients_uncertain": "Belirsiz içerikler",
+  "allergen_milk": "Süt",
+  "allergen_egg": "Yumurta",
+  "allergen_fish": "Balık",
+  "allergen_shellfish": "Kabuklu deniz ürünleri",
+  "allergen_treenut": "Sert kabuklu yemişler",
+  "allergen_wheat": "Buğday",
+  "allergen_peanut": "Yer fıstığı",
+  "allergen_soy": "Soya",
+  "allergen_sesame": "Susam"
 }

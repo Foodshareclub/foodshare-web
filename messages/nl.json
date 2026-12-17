@@ -929,5 +929,17 @@
   "prepared_at": "Bereid op",
   "use_by": "Verbruiken vóór",
   "storage_instructions": "Bewaarinstructies",
-  "use_by_date": "Verbruiken vóór {date}"
+  "use_by_date": "Verbruiken vóór {date}",
+  "allergens": "Allergenen",
+  "may_contain": "Kan bevatten",
+  "ingredients_uncertain": "Onzekere ingrediënten",
+  "allergen_milk": "Melk",
+  "allergen_egg": "Eieren",
+  "allergen_fish": "Vis",
+  "allergen_shellfish": "Schaal- en weekdieren",
+  "allergen_treenut": "Noten",
+  "allergen_wheat": "Tarwe",
+  "allergen_peanut": "Pinda's",
+  "allergen_soy": "Soja",
+  "allergen_sesame": "Sesam"
 }

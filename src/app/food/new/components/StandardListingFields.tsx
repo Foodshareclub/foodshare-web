@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { LISTING } from "@/constants/validation";
 import { ImagePlus, Loader2, Sparkles, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ALLERGEN_TOKENS } from "@/lib/allergens";
 import { isFoodSafetyType, MAX_IMAGES, type NewListingFormData } from "./types";
 
 interface StandardListingFieldsProps {
@@ -17,6 +18,9 @@ interface StandardListingFieldsProps {
   isDrafting: boolean;
   isSubmitting: boolean;
   onInputChange: (field: keyof NewListingFormData, value: string) => void;
+  /** Allergen capture (t_cbde6ef3): chip toggles for the closed 9-allergen vocabulary. */
+  onAllergenToggle: (field: "allergens" | "may_contain", token: string) => void;
+  onUncertainToggle: (value: boolean) => void;
   onImageSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onRemoveImage: (index: number) => void;
   onAIDraft: () => void;
@@ -46,6 +50,8 @@ export function StandardListingFields({
   isDrafting,
   isSubmitting,
   onInputChange,
+  onAllergenToggle,
+  onUncertainToggle,
   onImageSelect,
   onRemoveImage,
   onAIDraft,
@@ -273,6 +279,65 @@ export function StandardListingFields({
               maxLength={2000}
             />
           </div>
+
+          {/* Allergens (t_cbde6ef3): major-allergen multi-select + cross-contact + uncertainty */}
+          <fieldset>
+            <legend className="mb-2 block text-sm font-medium text-foreground">{t("allergens")}</legend>
+            <div className="flex flex-wrap gap-2">
+              {ALLERGEN_TOKENS.map((token) => {
+                const selected = formData.allergens.includes(token);
+                return (
+                  <button
+                    key={token}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => onAllergenToggle("allergens", token)}
+                    className={`rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
+                      selected
+                        ? "border-brand bg-brand/10 text-brand"
+                        : "border-border/80 bg-background/60 text-foreground hover:border-foreground/30"
+                    }`}
+                  >
+                    {t(`allergen_${token}`)}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="mb-2 block text-sm font-medium text-foreground">{t("may_contain")}</legend>
+            <div className="flex flex-wrap gap-2">
+              {ALLERGEN_TOKENS.map((token) => {
+                const selected = formData.may_contain.includes(token);
+                return (
+                  <button
+                    key={token}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => onAllergenToggle("may_contain", token)}
+                    className={`rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
+                      selected
+                        ? "border-brand bg-brand/10 text-brand"
+                        : "border-border/80 bg-background/60 text-foreground hover:border-foreground/30"
+                    }`}
+                  >
+                    {t(`allergen_${token}`)}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <label className="flex items-center gap-2 text-sm font-medium text-foreground">
+            <input
+              type="checkbox"
+              checked={formData.ingredients_uncertain}
+              onChange={(e) => onUncertainToggle(e.target.checked)}
+              className="size-4 rounded border-border/80 accent-brand"
+            />
+            {t("ingredients_uncertain")}
+          </label>
         </div>
       )}
 

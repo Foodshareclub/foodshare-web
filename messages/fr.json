@@ -1131,5 +1131,17 @@
   "prepared_at": "Préparé le",
   "use_by": "À consommer avant",
   "storage_instructions": "Instructions de conservation",
-  "use_by_date": "À consommer avant {date}"
+  "use_by_date": "À consommer avant {date}",
+  "allergens": "Allergènes",
+  "may_contain": "Peut contenir",
+  "ingredients_uncertain": "Ingrédients incertains",
+  "allergen_milk": "Lait",
+  "allergen_egg": "Œuf",
+  "allergen_fish": "Poisson",
+  "allergen_shellfish": "Crustacés",
+  "allergen_treenut": "Fruits à coque",
+  "allergen_wheat": "Blé",
+  "allergen_peanut": "Arachide",
+  "allergen_soy": "Soja",
+  "allergen_sesame": "Sésame"
 }

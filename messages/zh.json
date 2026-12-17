@@ -1027,5 +1027,17 @@
   "prepared_at": "制作于",
   "use_by": "食用截止",
   "storage_instructions": "储存说明",
-  "use_by_date": "食用截止 {date}"
+  "use_by_date": "食用截止 {date}",
+  "allergens": "过敏原",
+  "may_contain": "可能含有",
+  "ingredients_uncertain": "成分不确定",
+  "allergen_milk": "牛奶",
+  "allergen_egg": "鸡蛋",
+  "allergen_fish": "鱼类",
+  "allergen_shellfish": "贝类",
+  "allergen_treenut": "坚果",
+  "allergen_wheat": "小麦",
+  "allergen_peanut": "花生",
+  "allergen_soy": "大豆",
+  "allergen_sesame": "芝麻"
 }

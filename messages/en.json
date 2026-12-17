@@ -1289,5 +1289,17 @@
   "prepared_at": "Prepared on",
   "use_by": "Use by",
   "storage_instructions": "Storage instructions",
-  "use_by_date": "Use by {date}"
+  "use_by_date": "Use by {date}",
+  "allergens": "Allergens",
+  "may_contain": "May contain",
+  "ingredients_uncertain": "Uncertain ingredients",
+  "allergen_milk": "Milk",
+  "allergen_egg": "Egg",
+  "allergen_fish": "Fish",
+  "allergen_shellfish": "Shellfish",
+  "allergen_treenut": "Tree nuts",
+  "allergen_wheat": "Wheat",
+  "allergen_peanut": "Peanut",
+  "allergen_soy": "Soy",
+  "allergen_sesame": "Sesame"
 }

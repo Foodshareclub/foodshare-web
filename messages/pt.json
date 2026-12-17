@@ -928,5 +928,17 @@
   "prepared_at": "Preparado em",
   "use_by": "Consumir antes de",
   "storage_instructions": "Instruções de conservação",
-  "use_by_date": "Consumir antes de {date}"
+  "use_by_date": "Consumir antes de {date}",
+  "allergens": "Alergénios",
+  "may_contain": "Pode conter",
+  "ingredients_uncertain": "Ingredientes incertos",
+  "allergen_milk": "Leite",
+  "allergen_egg": "Ovo",
+  "allergen_fish": "Peixe",
+  "allergen_shellfish": "Crustáceos",
+  "allergen_treenut": "Frutos secos",
+  "allergen_wheat": "Trigo",
+  "allergen_peanut": "Amendoim",
+  "allergen_soy": "Soja",
+  "allergen_sesame": "Gergelim"
 }

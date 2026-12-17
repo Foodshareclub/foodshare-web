@@ -1027,5 +1027,17 @@
   "prepared_at": "調理日",
   "use_by": "消費期限",
   "storage_instructions": "保管方法",
-  "use_by_date": "消費期限 {date}"
+  "use_by_date": "消費期限 {date}",
+  "allergens": "アレルゲン",
+  "may_contain": "含まれる可能性",
+  "ingredients_uncertain": "成分不確か",
+  "allergen_milk": "牛乳",
+  "allergen_egg": "卵",
+  "allergen_fish": "魚",
+  "allergen_shellfish": "甲殻類",
+  "allergen_treenut": "木の実",
+  "allergen_wheat": "小麦",
+  "allergen_peanut": "ピーナッツ",
+  "allergen_soy": "大豆",
+  "allergen_sesame": "ごま"
 }

@@ -928,5 +928,17 @@
   "prepared_at": "Приготовлено",
   "use_by": "Употребить до",
   "storage_instructions": "Условия хранения",
-  "use_by_date": "Употребить до {date}"
+  "use_by_date": "Употребить до {date}",
+  "allergens": "Аллергены",
+  "may_contain": "Может содержать",
+  "ingredients_uncertain": "Неясный состав",
+  "allergen_milk": "Молоко",
+  "allergen_egg": "Яйца",
+  "allergen_fish": "Рыба",
+  "allergen_shellfish": "Ракообразные",
+  "allergen_treenut": "Орехи",
+  "allergen_wheat": "Пшеница",
+  "allergen_peanut": "Арахис",
+  "allergen_soy": "Соя",
+  "allergen_sesame": "Кунжут"
 }
