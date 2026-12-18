@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import SkeletonCard from "@/components/productCard/SkeletonCard";
 import { LISTING_CONTAINER, LISTING_GRID } from "@/components/productCard/listing-layout";
 import { MobileNav } from "@/components/ui/mobile-nav";
+import { OnboardingChecklistNudgeServer } from "@/components/onboarding/OnboardingChecklistNudgeServer";
 
 import { getNearbyPosts } from "@/lib/data/nearby-posts";
 import { getProductsPaginated } from "@/lib/data/products";
@@ -134,6 +135,7 @@ export default async function Home({ searchParams }: PageProps) {
   return (
     <>
       {generateJsonLdScripts()}
+      <OnboardingChecklistNudgeServer />
       <Suspense fallback={<HomePageSkeleton />}>
         {homeData.type === "nearby" ? (
           <HomeClient
