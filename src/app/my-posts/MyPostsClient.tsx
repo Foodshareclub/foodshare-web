@@ -6,13 +6,7 @@ import { ListingModerationNoticePanel } from "@/components/moderation/ListingMod
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLocale } from "next-intl";
 
 import { type Locale, getLocaleDirection } from "@/i18n/config";
@@ -22,16 +16,7 @@ import { isValidImageUrl } from "@/lib/image";
 import { cn } from "@/lib/utils";
 import type { InitialProductStateType } from "@/types/product.types";
 import { getProductDetailUrl } from "@/utils/categoryMapping";
-import {
-  Eye,
-  EyeOff,
-  Menu,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Eye, EyeOff, Menu, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -39,12 +24,9 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 // Lazy load the heavy modal
-const PublishListingModal = dynamic(
-  () => import("@/components/modals/PublishListingModal"),
-  {
-    ssr: false,
-  },
-);
+const PublishListingModal = dynamic(() => import("@/components/modals/PublishListingModal"), {
+  ssr: false,
+});
 
 interface MyPostsClientProps {
   posts: InitialProductStateType[];
@@ -60,8 +42,7 @@ export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
   // the panel there, and a physical `-translate-x-full` would slide it in from
   // the left whatever the anchor said — which is how the settings drawer ended
   // up with a logical border and a physical transform.
-  const offscreen =
-    getLocaleDirection(useLocale() as Locale) === "rtl" ? "100%" : "-100%";
+  const offscreen = getLocaleDirection(useLocale() as Locale) === "rtl" ? "100%" : "-100%";
 
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -70,10 +51,8 @@ export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
   const [filterType, setFilterType] = useState<string>("all");
   const [sortBy, setSortBy] = useState<SortOption>("newest");
-  const [editingPost, setEditingPost] =
-    useState<InitialProductStateType | null>(null);
-  const [deletingPost, setDeletingPost] =
-    useState<InitialProductStateType | null>(null);
+  const [editingPost, setEditingPost] = useState<InitialProductStateType | null>(null);
+  const [deletingPost, setDeletingPost] = useState<InitialProductStateType | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -94,10 +73,7 @@ export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
     .filter((post) => {
       if (searchQuery) {
         const query = searchQuery.toLowerCase();
-        if (
-          !post.post_name.toLowerCase().includes(query) &&
-          !post.post_description?.toLowerCase().includes(query)
-        ) {
+        if (!post.post_name.toLowerCase().includes(query) && !post.post_description?.toLowerCase().includes(query)) {
           return false;
         }
       }
@@ -109,13 +85,9 @@ export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
     .sort((a, b) => {
       switch (sortBy) {
         case "newest":
-          return (
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-          );
+          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
         case "oldest":
-          return (
-            new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-          );
+          return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
         case "name":
           return a.post_name.localeCompare(b.post_name);
         case "views":
@@ -163,9 +135,7 @@ export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
   // Category navigation content - reusable for mobile and desktop
   const categoryNavContent = (onSelect: (type: string) => void) => (
     <div className="glass rounded-xl p-4">
-      <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4">
-        Categories
-      </h3>
+      <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4">Categories</h3>
       <nav className="space-y-1">
         <button
           type="button"
@@ -173,9 +143,7 @@ export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
           className={cn(
             "w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
             "hover:bg-muted/80",
-            filterType === "all"
-              ? "bg-primary/10 text-primary border border-primary/30"
-              : "text-foreground/80",
+            filterType === "all" ? "bg-primary/10 text-primary border border-primary/30" : "text-foreground/80",
           )}
         >
           <span className="flex items-center gap-3">
@@ -200,19 +168,14 @@ export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
               className={cn(
                 "w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
                 "hover:bg-muted/80",
-                isActive
-                  ? cn("border", typeInfo.bgActive)
-                  : "text-foreground/80",
+                isActive ? cn("border", typeInfo.bgActive) : "text-foreground/80",
               )}
             >
               <span className="flex items-center gap-3">
                 <span className="text-lg">{typeInfo.emoji}</span>
                 <span>{typeInfo.label}</span>
               </span>
-              <Badge
-                variant="secondary"
-                className={cn("text-xs", isActive && typeInfo.color)}
-              >
+              <Badge variant="secondary" className={cn("text-xs", isActive && typeInfo.color)}>
                 {count}
               </Badge>
             </button>
@@ -225,10 +188,7 @@ export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
   return (
     <div className="min-h-screen bg-muted/30 dark:bg-background pt-24 pb-12">
       {actionError && (
-        <p
-          role="alert"
-          className="mx-auto mb-4 max-w-7xl px-6 text-destructive"
-        >
+        <p role="alert" className="mx-auto mb-4 max-w-7xl px-6 text-destructive">
           {actionError}
         </p>
       )}
@@ -239,11 +199,7 @@ export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
         className="lg:hidden fixed bottom-4 start-4 z-50 shadow-lg bg-background"
         onClick={() => setIsSidebarOpen(!isSidebarOpen)}
       >
-        {isSidebarOpen ? (
-          <X className="h-4 w-4" />
-        ) : (
-          <Menu className="h-4 w-4" />
-        )}
+        {isSidebarOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
         <span className="ms-2">Categories</span>
       </Button>
 
@@ -279,14 +235,9 @@ export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
           <div>
             <h1 className="text-2xl font-bold text-foreground">My Posts</h1>
-            <p className="text-muted-foreground mt-1">
-              Manage all your shared items and food listings
-            </p>
+            <p className="text-muted-foreground mt-1">Manage all your shared items and food listings</p>
           </div>
-          <Button
-            onClick={() => setIsCreateOpen(true)}
-            className="bg-emerald-600 hover:bg-emerald-700 gap-2"
-          >
+          <Button onClick={() => setIsCreateOpen(true)} className="bg-emerald-600 hover:bg-emerald-700 gap-2">
             <Plus className="h-4 w-4" />
             Create New Post
           </Button>
@@ -295,27 +246,19 @@ export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
         {/* Stats Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
           <div className="glass rounded-xl p-4">
-            <div className="text-3xl font-bold text-foreground">
-              {posts.length}
-            </div>
+            <div className="text-3xl font-bold text-foreground">{posts.length}</div>
             <div className="text-sm text-muted-foreground">Total Posts</div>
           </div>
           <div className="glass rounded-xl p-4">
-            <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">
-              {activeCount}
-            </div>
+            <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">{activeCount}</div>
             <div className="text-sm text-muted-foreground">Active</div>
           </div>
           <div className="glass rounded-xl p-4">
-            <div className="text-3xl font-bold text-muted-foreground">
-              {inactiveCount}
-            </div>
+            <div className="text-3xl font-bold text-muted-foreground">{inactiveCount}</div>
             <div className="text-sm text-muted-foreground">Inactive</div>
           </div>
           <div className="glass rounded-xl p-4">
-            <div className="text-3xl font-bold text-blue-600 dark:text-blue-400">
-              {totalViews}
-            </div>
+            <div className="text-3xl font-bold text-blue-600 dark:text-blue-400">{totalViews}</div>
             <div className="text-sm text-muted-foreground">Total Views</div>
           </div>
         </div>
@@ -341,10 +284,7 @@ export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
                     className="ps-10"
                   />
                 </div>
-                <Select
-                  value={filterStatus}
-                  onValueChange={(v) => setFilterStatus(v as FilterStatus)}
-                >
+                <Select value={filterStatus} onValueChange={(v) => setFilterStatus(v as FilterStatus)}>
                   <SelectTrigger className="w-full sm:w-[140px]">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
@@ -354,10 +294,7 @@ export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
                     <SelectItem value="inactive">Inactive</SelectItem>
                   </SelectContent>
                 </Select>
-                <Select
-                  value={sortBy}
-                  onValueChange={(v) => setSortBy(v as SortOption)}
-                >
+                <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
                   <SelectTrigger className="w-full sm:w-[140px]">
                     <SelectValue placeholder="Sort by" />
                   </SelectTrigger>
@@ -377,16 +314,11 @@ export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
                 Showing {filteredPosts.length} of {posts.length} posts
                 {filterType !== "all" && (
                   <span className="ms-1">
-                    in{" "}
-                    <span className="font-medium">
-                      {getPostTypeConfig(filterType).label}
-                    </span>
+                    in <span className="font-medium">{getPostTypeConfig(filterType).label}</span>
                   </span>
                 )}
               </p>
-              {(searchQuery ||
-                filterStatus !== "all" ||
-                filterType !== "all") && (
+              {(searchQuery || filterStatus !== "all" || filterType !== "all") && (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -404,11 +336,7 @@ export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
             {/* Posts Grid */}
             {filteredPosts.length === 0 ? (
               <EmptyState
-                hasFilters={
-                  searchQuery !== "" ||
-                  filterStatus !== "all" ||
-                  filterType !== "all"
-                }
+                hasFilters={searchQuery !== "" || filterStatus !== "all" || filterType !== "all"}
                 onCreateNew={() => setIsCreateOpen(true)}
               />
             ) : (
@@ -430,16 +358,9 @@ export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
         </div>
 
         {/* Modals */}
-        <PublishListingModal
-          isOpen={isCreateOpen}
-          onClose={() => setIsCreateOpen(false)}
-        />
+        <PublishListingModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} />
         {editingPost && (
-          <PublishListingModal
-            product={editingPost}
-            isOpen={!!editingPost}
-            onClose={() => setEditingPost(null)}
-          />
+          <PublishListingModal product={editingPost} isOpen={!!editingPost} onClose={() => setEditingPost(null)} />
         )}
         <DeleteConfirmationModal
           isOpen={!!deletingPost}
@@ -466,14 +387,7 @@ interface PostCardProps {
   isUpdating: boolean;
 }
 
-function PostCard({
-  post,
-  notice,
-  onEdit,
-  onDelete,
-  onToggleStatus,
-  isUpdating,
-}: PostCardProps) {
+function PostCard({ post, notice, onEdit, onDelete, onToggleStatus, isUpdating }: PostCardProps) {
   const typeInfo = getPostTypeConfig(post.post_type);
 
   const formattedDate = new Date(post.created_at).toLocaleDateString("en-US", {
@@ -489,10 +403,7 @@ function PostCard({
         !post.is_active && "opacity-60",
       )}
     >
-      <Link
-        href={getProductDetailUrl(post.post_type, post.id)}
-        className="block relative aspect-[4/3]"
-      >
+      <Link href={getProductDetailUrl(post.post_type, post.id)} className="block relative aspect-[4/3]">
         {post.images?.length > 0 && isValidImageUrl(post.images[0]) ? (
           <Image
             src={post.images[0]}
@@ -511,9 +422,7 @@ function PostCard({
             variant={post.is_active ? "default" : "secondary"}
             className={cn(
               "text-xs",
-              post.is_active
-                ? "bg-emerald-500/90 hover:bg-emerald-500"
-                : "bg-gray-500/90 hover:bg-gray-500",
+              post.is_active ? "bg-emerald-500/90 hover:bg-emerald-500" : "bg-gray-500/90 hover:bg-gray-500",
             )}
           >
             {post.is_active ? "Active" : "Inactive"}
@@ -526,9 +435,7 @@ function PostCard({
         </div>
       </Link>
       <div className="p-4">
-        <h3 className="font-semibold text-foreground line-clamp-1 mb-1">
-          {post.post_name}
-        </h3>
+        <h3 className="font-semibold text-foreground line-clamp-1 mb-1">{post.post_name}</h3>
         <p className="text-sm text-muted-foreground line-clamp-1 mb-2">
           {post.post_stripped_address || post.post_address}
         </p>
@@ -537,12 +444,7 @@ function PostCard({
           <span>{post.post_views || 0} views</span>
         </div>
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="flex-1 gap-1"
-            onClick={onEdit}
-          >
+          <Button variant="outline" size="sm" className="flex-1 gap-1" onClick={onEdit}>
             <Pencil className="h-3 w-3" />
             Edit
           </Button>
@@ -595,12 +497,9 @@ function EmptyState({ hasFilters, onCreateNew }: EmptyStateProps) {
     return (
       <div className="glass rounded-xl p-12 text-center">
         <div className="text-6xl mb-4">🔍</div>
-        <h2 className="text-xl font-semibold text-foreground mb-2">
-          No posts found
-        </h2>
+        <h2 className="text-xl font-semibold text-foreground mb-2">No posts found</h2>
         <p className="text-muted-foreground">
-          Try adjusting your search or filters to find what you&apos;re looking
-          for.
+          Try adjusting your search or filters to find what you&apos;re looking for.
         </p>
       </div>
     );
@@ -609,16 +508,9 @@ function EmptyState({ hasFilters, onCreateNew }: EmptyStateProps) {
   return (
     <div className="glass rounded-xl p-12 text-center">
       <div className="text-6xl mb-4">📦</div>
-      <h2 className="text-xl font-semibold text-foreground mb-2">
-        No posts yet
-      </h2>
-      <p className="text-muted-foreground mb-6">
-        Start sharing food or items with your community!
-      </p>
-      <Button
-        onClick={onCreateNew}
-        className="bg-emerald-600 hover:bg-emerald-700 gap-2"
-      >
+      <h2 className="text-xl font-semibold text-foreground mb-2">No posts yet</h2>
+      <p className="text-muted-foreground mb-6">Start sharing food or items with your community!</p>
+      <Button onClick={onCreateNew} className="bg-emerald-600 hover:bg-emerald-700 gap-2">
         <Plus className="h-4 w-4" />
         Create Your First Post
       </Button>

@@ -13,7 +13,8 @@ export type AlertType =
   | "vault_failures"
   | "connection_pool_exhaustion"
   | "service_unhealthy"
-  | "enrich_queue_pending_high";
+  | "enrich_queue_pending_high"
+  | "row_count_delta_anomaly";
 
 export type AlertSeverity = "critical" | "warning" | "info";
 
@@ -40,4 +41,8 @@ export interface AlertThresholds {
   connectionPoolPercent: number;
   vaultFailuresPerHour: number;
   enrichQueuePendingMax: number;
+  // Row-count delta anomaly detection (t_45aadfc3): |delta| between the two
+  // newest samples of one watched table inside the window, in rows.
+  rowCountDeltaMax: number;
+  rowCountWindowMinutes: number;
 }

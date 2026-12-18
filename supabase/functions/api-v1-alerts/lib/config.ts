@@ -6,7 +6,7 @@
  */
 
 export const CONFIG = {
-  version: "2.2.0",
+  version: "2.3.0",
   alertCooldownMinutes: 15,
   defaultThresholds: {
     // 1% per t_67a4341e: the Dec-2026 posting outage ran 12 days unseen at the
@@ -17,6 +17,13 @@ export const CONFIG = {
     connectionPoolPercent: 80,
     vaultFailuresPerHour: 5,
     enrichQueuePendingMax: 100,
+    // Row-count delta anomaly detection (t_45aadfc3). Prod ran ~0 rows/hr on
+    // every watched table in the quiet window probed 2026-12-17, so 250 rows
+    // in a 15-minute window is already an extreme outlier — it catches a
+    // runaway write loop or a mass delete without paging on normal traffic.
+    // Env ALERT_ROW_COUNT_DELTA_MAX / _WINDOW_MINUTES still override per deploy.
+    rowCountDeltaMax: 250,
+    rowCountWindowMinutes: 15,
   },
   // Sentry → GitHub auto-issues: only fire on new error/fatal issues to avoid spam.
   sentryGitHubEnabled: (Deno.env.get("SENTRY_GITHUB_REPO") || "") !== "" &&

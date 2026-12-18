@@ -382,6 +382,27 @@ export type Database = {
         };
         Relationships: [];
       },
+      deploy_windows: {
+        Row: {
+        ended_at: string | null;
+        id: number;
+        note: string | null;
+        started_at: string;
+        };
+        Insert: {
+        ended_at?: string;
+        id?: number;
+        note?: string;
+        started_at?: string;
+        };
+        Update: {
+        ended_at?: string | null;
+        id?: number;
+        note?: string | null;
+        started_at?: string;
+        };
+        Relationships: [];
+      },
       health_checks: {
         Row: {
         created_at: string;
@@ -409,6 +430,27 @@ export type Database = {
         response_time_ms?: number;
         service?: string;
         status?: string;
+        };
+        Relationships: [];
+      },
+      row_count_snapshots: {
+        Row: {
+        captured_at: string;
+        id: number;
+        row_count: number;
+        table_name: string;
+        };
+        Insert: {
+        captured_at?: string;
+        id?: number;
+        row_count: number;
+        table_name: string;
+        };
+        Update: {
+        captured_at?: string;
+        id?: number;
+        row_count?: number;
+        table_name?: string;
         };
         Relationships: [];
       },
@@ -9566,6 +9608,10 @@ export type Database = {
       };
         Returns: boolean;
       },
+      capture_row_count_snapshots: {
+        Args: Record<never, never>;
+        Returns: number;
+      },
       cast_poll_vote: {
         Args: {
         p_poll_id: string | null;
@@ -10681,6 +10727,12 @@ export type Database = {
         p_viewer_id?: string | null;
       };
         Returns: Json;
+      },
+      get_listing_moderation_notices: {
+        Args: {
+        p_post_ids: Array<number> | null;
+      };
+        Returns: Array<Record<string, unknown>>;
       },
       get_locations_in_viewport: {
         Args: {
@@ -12020,6 +12072,10 @@ export type Database = {
       };
         Returns: undefined;
       },
+      posts_feed_broadcast: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
       posts_in_view: {
         Args: {
         min_lat: number | null;
@@ -12179,6 +12235,12 @@ export type Database = {
         since: string | null;
       };
         Returns: Array<string>;
+      },
+      recent_deploy_windows: {
+        Args: {
+        p_since: string | null;
+      };
+        Returns: Array<Record<string, unknown>>;
       },
       reconcile_webhook_deliveries: {
         Args: {
@@ -12498,6 +12560,12 @@ export type Database = {
       route_ai_moderation_verdict: {
         Args: Record<never, never>;
         Returns: unknown;
+      },
+      row_count_snapshot_deltas: {
+        Args: {
+        p_window_minutes: number | null;
+      };
+        Returns: Array<Record<string, unknown>>;
       },
       save_forum_draft: {
         Args: {
@@ -13375,6 +13443,42 @@ export type Database = {
       notification_channel: "push" | "email" | "sms" | "telegram" | "in_app";
       post_activity_type: "created" | "updated" | "deleted" | "restored" | "activated" | "deactivated" | "expired" | "viewed" | "contacted" | "arranged" | "arrangement_cancelled" | "collected" | "not_collected" | "reported" | "flagged" | "unflagged" | "approved" | "rejected" | "hidden" | "unhidden" | "liked" | "unliked" | "shared" | "bookmarked" | "unbookmarked" | "admin_edited" | "admin_note_added" | "admin_status_changed" | "auto_expired" | "auto_deactivated" | "location_updated" | "images_updated";
     };
+    CompositeTypes: { [_ in never]: never; };
+  },
+  realtime: {
+    Tables: {
+      messages: {
+        Row: {
+        created_at: string | null;
+        event: string | null;
+        extension: string | null;
+        id: number;
+        payload: Json | null;
+        private: boolean | null;
+        topic: string | null;
+        };
+        Insert: {
+        created_at?: string;
+        event?: string;
+        extension?: string;
+        id: number;
+        payload?: Json;
+        private?: boolean;
+        topic?: string;
+        };
+        Update: {
+        created_at?: string | null;
+        event?: string | null;
+        extension?: string | null;
+        id?: number;
+        payload?: Json | null;
+        private?: boolean | null;
+        topic?: string | null;
+        };
+        Relationships: [];
+      }
+    };
+    Views: { [_ in never]: never; };
     CompositeTypes: { [_ in never]: never; };
   },
   security: {

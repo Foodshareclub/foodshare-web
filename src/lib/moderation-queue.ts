@@ -72,11 +72,14 @@ export function orderQueue(rows: PostReport[]): PostReport[] {
  * Returns the same array reference when nothing changes, so React can skip
  * re-renders on irrelevant events.
  */
-export function applyReportChange(rows: PostReport[], payload: {
-  eventType: "INSERT" | "UPDATE" | "DELETE";
-  new: Partial<PostReport> | null;
-  old?: Partial<PostReport> | null;
-}): PostReport[] {
+export function applyReportChange(
+  rows: PostReport[],
+  payload: {
+    eventType: "INSERT" | "UPDATE" | "DELETE";
+    new: Partial<PostReport> | null;
+    old?: Partial<PostReport> | null;
+  },
+): PostReport[] {
   if (payload.eventType === "DELETE") {
     const id = payload.old?.id;
     if (!id) return rows;

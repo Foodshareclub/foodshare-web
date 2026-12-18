@@ -43,7 +43,10 @@ export function UserListingsSidebar({
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl font-bold tracking-tight text-foreground">{USER_LISTINGS_COPY.title}</h1>
-                <Sparkles className="h-5 w-5 text-emerald-500 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+                <Sparkles
+                  className="h-5 w-5 text-emerald-500 animate-pulse motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
               </div>
               <Button
                 variant="ghost"

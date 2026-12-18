@@ -267,3 +267,104 @@ export async function checkEnrichQueueDepth(
     return null;
   }
 }
+
+/**
+ * Row-count delta anomaly detection (t_45aadfc3).
+ *
+ * A sudden jump or drop in a core table's row count is the signature of a
+ * runaway write loop, a broken backfill, or an accidental mass delete.
+ * Samples come from the pg_cron sampler (capture_row_count_snapshots);
+ * this check compares the newest consecutive pair per watched table and
+ * alerts when |delta| exceeds the threshold.
+ *
+ * Deploy-window correlation: migrations legitimately move row counts
+ * (backfills, cleanup, idempotency collapses), so any delta overlapping a
+ * recorded deploy window is suppressed — deploy.sh records the window
+ * around the migrate stage. An unclosed window counts as open for at most
+ * 2 hours (recent_deploy_windows), so a crashed deploy cannot suppress
+ * the check forever.
+ *
+ * Fails open: if the RPCs are unavailable (e.g. before the migration is
+ * applied) or there are fewer than two samples yet, no alert is raised.
+ */
+export async function checkRowCountDeltas(
+  supabase: Supabase,
+  thresholds: AlertThresholds,
+): Promise<AlertCondition | null> {
+  try {
+    const windowMinutes = thresholds.rowCountWindowMinutes;
+
+    // Deploy-window correlation first: a window overlapping the detection
+    // window suppresses the check entirely.
+    const since = new Date(Date.now() - windowMinutes * 60_000).toISOString();
+    const { data: windows, error: windowsError } = await supabase.rpc(
+      "recent_deploy_windows",
+      { p_since: since },
+    );
+    if (!windowsError && Array.isArray(windows) && windows.length > 0) {
+      logger.info("Row-count delta check suppressed by deploy window", {
+        windows: windows.length,
+      });
+      return null;
+    }
+
+    const { data: deltas, error } = await supabase.rpc("row_count_snapshot_deltas", {
+      p_window_minutes: windowMinutes,
+    });
+    if (error) {
+      // Fail open: the RPC is missing (migration not applied yet) or the
+      // read broke. A monitor that pages on its own outage is worse than
+      // no monitor.
+      logger.error("Error reading row-count deltas", { error });
+      return null;
+    }
+    if (!Array.isArray(deltas) || deltas.length === 0) return null;
+
+    interface DeltaRow {
+      table_name: string;
+      current_count: number | string;
+      previous_count: number | string;
+      delta: number | string;
+    }
+    const rows = deltas as unknown as DeltaRow[];
+    const breached = rows.filter(
+      (d) => Math.abs(Number(d.delta)) > thresholds.rowCountDeltaMax,
+    );
+    if (breached.length === 0) return null;
+
+    // One alert per check (the handler collects one condition per check):
+    // the largest |delta| leads, every breached table is listed in details.
+    const worst = breached.reduce((a, b) =>
+      Math.abs(Number(b.delta)) > Math.abs(Number(a.delta)) ? b : a
+    );
+    const worstDelta = Number(worst.delta);
+
+    return {
+      type: "row_count_delta_anomaly",
+      severity: Math.abs(worstDelta) > thresholds.rowCountDeltaMax * 5 ? "critical" : "warning",
+      message:
+        `${worst.table_name} row count delta ${
+          worstDelta > 0 ? "+" : ""
+        }${worstDelta} in ${windowMinutes}m ` +
+        `(${worst.previous_count} -> ${worst.current_count}); breached: ${
+          breached
+            .map((b) => b.table_name)
+            .join(", ")
+        }`,
+      value: Math.abs(worstDelta),
+      threshold: thresholds.rowCountDeltaMax,
+      details: {
+        window_minutes: windowMinutes,
+        breached: breached.map((b) => ({
+          table_name: b.table_name,
+          delta: Number(b.delta),
+          previous_count: Number(b.previous_count),
+          current_count: Number(b.current_count),
+        })),
+      },
+    };
+  } catch (error) {
+    logger.error("Error checking row-count deltas", { error });
+    return null;
+  }
+}
