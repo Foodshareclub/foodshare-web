@@ -95,19 +95,15 @@ async function fetchHomeData(locationParams: ResolvedServerLocation | null, radi
  * Immediately surfaces the responsive listing grid right under the header and category bar.
  */
 export default async function Home({ searchParams }: PageProps) {
-  const logger = await createRequestLogger({ action: "Home" });
-  const params = await searchParams;
-  const t = await getTranslations("Home");
-
-  const {
-    locationParams,
-    radiusMeters: effectiveRadiusMeters,
-    radiusSource,
-  } = await resolveListingSearchContext({ searchParams: params });
+  const [t, { locationParams, radiusMeters: effectiveRadiusMeters, radiusSource }] = await Promise.all([
+    getTranslations("Home"),
+    searchParams.then((params) => resolveListingSearchContext({ searchParams: params })),
+  ]);
 
   // Fetch data outside of JSX rendering
   const homeData = await fetchHomeData(locationParams, effectiveRadiusMeters);
   if (!homeData) {
+    const logger = await createRequestLogger({ action: "Home" });
     logger.error("Home data fetch failed");
     return <HomePageSkeleton />;
   }

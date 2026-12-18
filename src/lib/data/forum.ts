@@ -55,7 +55,6 @@ export interface ForumPageData {
   posts: ForumPost[];
   categories: ForumCategory[];
   tags: ForumTag[];
-  stats: ForumStats;
   leaderboard: LeaderboardUser[];
   trendingPosts: ForumPost[];
   recentActivity: ForumPost[];
@@ -278,12 +277,7 @@ export async function getForumTags(limit = FORUM_LIMITS.POPULAR_TAGS): Promise<F
  * Get all forum page data in parallel
  */
 export async function getForumPageData(options?: { categoryId?: number; sortBy?: SortOption }): Promise<ForumPageData> {
-  const [posts, categories, tags, stats] = await Promise.all([
-    getForumPosts(options),
-    getForumCategories(),
-    getForumTags(),
-    getForumStats(),
-  ]);
+  const [posts, categories, tags] = await Promise.all([getForumPosts(options), getForumCategories(), getForumTags()]);
 
   const leaderboard = computeLeaderboard(posts);
   const trendingPosts = getTrendingPosts(posts);
@@ -293,7 +287,6 @@ export async function getForumPageData(options?: { categoryId?: number; sortBy?:
     posts,
     categories,
     tags,
-    stats,
     leaderboard,
     trendingPosts,
     recentActivity,

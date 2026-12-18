@@ -5,7 +5,7 @@ import { ForumPostCard } from "@/components/forum/ForumPostCard";
 import { ForumSearchBar } from "@/components/forum/ForumSearchBar";
 import { ForumFiltersSidebar, ForumInsightsSidebar } from "@/components/forum/ForumSidebar";
 import { Button } from "@/components/ui/button";
-import type { ForumStats, LeaderboardUser, SortOption } from "@/lib/data/forum";
+import type { LeaderboardUser, SortOption } from "@/lib/data/forum";
 import { MessageCircle, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -15,7 +15,6 @@ interface ForumPageClientProps {
   posts: ForumPost[];
   categories: ForumCategory[];
   tags: ForumTag[];
-  stats: ForumStats;
   leaderboard: LeaderboardUser[];
   trendingPosts: ForumPost[];
   recentActivity: ForumPost[];
@@ -25,7 +24,6 @@ export function ForumPageClient({
   posts,
   categories,
   tags,
-  stats: _stats,
   leaderboard,
   trendingPosts,
   recentActivity,
