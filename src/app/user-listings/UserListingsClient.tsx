@@ -4,11 +4,9 @@ import { refreshUserListingsCache } from "@/app/actions/products";
 import { ListingModerationNoticePanel } from "@/components/moderation/ListingModerationNotice";
 import { ProductCard } from "@/components/productCard/ProductCard";
 import { Badge } from "@/components/ui/badge";
-import { type Locale, getLocaleDirection } from "@/i18n/config";
 import type { ListingModerationNotice } from "@/lib/data/moderation-notices";
 import { cn } from "@/lib/utils";
 import type { InitialProductStateType } from "@/types/product.types";
-import { useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { UserListingsEmptyState } from "./components/UserListingsEmptyState";
@@ -23,7 +21,6 @@ interface UserListingsClientProps {
 }
 
 export function UserListingsClient({ listings, notices }: UserListingsClientProps) {
-  const offscreen = getLocaleDirection(useLocale() as Locale) === "rtl" ? "translate-x-8" : "-translate-x-8";
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
@@ -101,7 +98,7 @@ export function UserListingsClient({ listings, notices }: UserListingsClientProp
           inactiveCount={inactiveCount}
           isRefreshing={isRefreshing}
           onRefresh={handleRefresh}
-          offscreenClass={isLoaded ? "translate-x-0 opacity-100" : `${offscreen} opacity-0`}
+          offscreenClass={isLoaded ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}
         />
 
         <section

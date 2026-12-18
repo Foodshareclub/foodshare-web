@@ -50,11 +50,17 @@ const defaultCRMStats = {
   totalRevenue: 0,
   avgOrderValue: 0,
   customerLifetimeValue: 0,
+  atRiskCustomers: 0,
+  newThisWeek: 0,
 };
 
 const defaultNewsletterStats = {
   totalSubscribers: 0,
   activeAutomations: 0,
+  totalCampaigns: 0,
+  totalSent: 0,
+  avgOpenRate: 0,
+  avgClickRate: 0,
 };
 
 async function fetchCRMData() {
@@ -89,19 +95,16 @@ async function fetchCRMData() {
 async function AdminDashboardData() {
   const { tags, customers, crmStats, campaigns, segments, automations, newsletterStats } = await fetchCRMData();
 
-  // Ensure data is serializable to prevent "Server Components render" errors
-  // This handles Date objects, undefined values, and other non-serializable types
-  const sanitizedProps = JSON.parse(
-    JSON.stringify({
-      customers,
-      tags,
-      stats: crmStats,
-      campaigns,
-      segments,
-      automations,
-      newsletterStats,
-    }),
-  );
+  // Deep-clone plain data objects for clean Server -> Client serialization
+  const sanitizedProps = structuredClone({
+    customers,
+    tags,
+    stats: crmStats,
+    campaigns,
+    segments,
+    automations,
+    newsletterStats,
+  });
 
   return <CRMDashboard {...sanitizedProps} />;
 }

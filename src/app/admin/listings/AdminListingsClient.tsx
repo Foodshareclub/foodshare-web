@@ -250,7 +250,7 @@ export function AdminListingsClient({
             disabled={isPending}
             aria-label="Refresh listings"
           >
-            <FiRefreshCw className={cn("h-4 w-4", isPending && "animate-spin")} />
+            <FiRefreshCw className={cn("h-4 w-4", isPending && "animate-spin motion-reduce:animate-none")} />
           </Button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
@@ -42,6 +42,12 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 // Use default metadata (fb:app_id is added directly in head with property attribute)
 export const metadata: Metadata = defaultMetadata;
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 type RootLayoutProps = Readonly<{
   children: React.ReactNode;
   modal?: React.ReactNode;
@@ -82,7 +88,7 @@ async function RequestContent({ children, modal }: RootLayoutProps) {
     <Providers initialLocale={locale} initialMessages={messages}>
       <MaintenanceBanner />
       <NavbarWrapper initialUser={session.user} initialIsAdmin={session.isAdmin} />
-      <main id="main-content" className="flex flex-1 flex-col min-h-0">
+      <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col min-h-0 focus:outline-none">
         {children}
       </main>
       {modal}
@@ -158,7 +164,7 @@ export default function RootLayout({ children, modal }: RootLayoutProps) {
         <Suspense fallback={null}>
           <GoogleAnalytics />
         </Suspense>
-        <Suspense fallback={<main id="main-content" className="flex-1" aria-busy="true" />}>
+        <Suspense fallback={<main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none" aria-busy="true" />}>
           <RequestContent modal={modal}>{children}</RequestContent>
         </Suspense>
       </body>

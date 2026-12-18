@@ -415,7 +415,7 @@ export function NotificationsSettingsClient({ user, initialData }: Notifications
                 {/* Telegram Channel Toggle */}
                 <div className="flex items-center justify-between pt-4">
                   <div className="flex items-start gap-3">
-                    <div className="p-2 rounded-xl bg-[#0088cc]/10 text-[#0088cc] mt-0.5">
+                    <div className="p-2 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 mt-0.5">
                       <Send className="w-4 h-4" />
                     </div>
                     <div>

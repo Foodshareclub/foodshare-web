@@ -1,6 +1,14 @@
 import { PageHeader } from "@/components/navigation/PageHeader";
 import { guides } from "@/lib/guides";
+import { generatePageMetadata } from "@/lib/metadata";
 import Link from "next/link";
+
+export const metadata = generatePageMetadata({
+  title: "Community Guides",
+  description: "Practical food sharing, safety, borrowing, and community guides from FoodShare.",
+  keywords: ["guides", "food safety", "community sharing", "documentation"],
+  path: "/guides",
+});
 
 const categoryLabels: Record<string, string> = {
   Safety: "Safety",

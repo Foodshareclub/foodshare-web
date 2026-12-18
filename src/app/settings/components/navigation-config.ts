@@ -47,8 +47,6 @@ export const preferenceItems: NavItem[] = [
     label: "Appearance",
     description: "Theme, display",
     href: "/settings/appearance",
-    badge: "Soon",
-    disabled: true,
     gradient: "from-pink-500 to-rose-500",
   },
 ];

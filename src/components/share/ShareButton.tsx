@@ -173,7 +173,7 @@ export function ShareButton({
           onClick={() => openShareLink("whatsapp")}
           className="cursor-pointer gap-3 rounded-xl p-2 focus:bg-muted/60 transition-colors"
         >
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#25D366]/10 text-[#25D366]">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
             <WhatsAppIcon className="size-4" />
           </div>
           <span className="text-xs font-medium text-foreground">WhatsApp</span>
@@ -184,7 +184,7 @@ export function ShareButton({
           onClick={() => openShareLink("telegram")}
           className="cursor-pointer gap-3 rounded-xl p-2 focus:bg-muted/60 transition-colors"
         >
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#0088cc]/10 text-[#0088cc]">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400">
             <TelegramIcon className="size-4" />
           </div>
           <span className="text-xs font-medium text-foreground">Telegram</span>
@@ -206,7 +206,7 @@ export function ShareButton({
           onClick={() => openShareLink("facebook")}
           className="cursor-pointer gap-3 rounded-xl p-2 focus:bg-muted/60 transition-colors"
         >
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#1877F2]/10 text-[#1877F2]">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-600/10 text-blue-600 dark:text-blue-400">
             <FacebookIcon className="size-4" />
           </div>
           <span className="text-xs font-medium text-foreground">Facebook</span>

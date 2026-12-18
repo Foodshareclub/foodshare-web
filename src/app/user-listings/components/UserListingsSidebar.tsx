@@ -30,8 +30,8 @@ export function UserListingsSidebar({
   return (
     <aside
       className={cn(
-        "hidden lg:block w-72 xl:w-80 lg:h-[calc(100vh-5rem)] lg:sticky lg:top-20 lg:overflow-hidden p-4 lg:p-6",
-        "transform transition-all duration-500",
+        "hidden lg:block w-72 xl:w-80 lg:h-[calc(100dvh-5rem)] lg:sticky lg:top-20 lg:overflow-hidden p-4 lg:p-6",
+        "transform transition-all duration-500 motion-reduce:transition-none",
         offscreenClass,
       )}
     >
@@ -57,7 +57,7 @@ export function UserListingsSidebar({
                 title={USER_LISTINGS_COPY.refreshTitle}
                 aria-label={USER_LISTINGS_COPY.refreshTitle}
               >
-                <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} aria-hidden="true" />
+                <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin motion-reduce:animate-none")} aria-hidden="true" />
               </Button>
             </div>
             <p className="text-sm text-muted-foreground">{USER_LISTINGS_COPY.subtitle}</p>
@@ -103,10 +103,10 @@ export function MobileListingsHeader({ totalCount, activeCount, inactiveCount }:
     <div className="lg:hidden mb-4 p-4 rounded-2xl border border-border/40 bg-card/80 backdrop-blur-xl">
       <div className="flex items-center justify-between mb-3">
         <div>
-          <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
+          <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
             {USER_LISTINGS_COPY.title}
             <Sparkles className="h-4 w-4 text-emerald-500" aria-hidden="true" />
-          </h1>
+          </h2>
           <p className="text-xs text-muted-foreground">{USER_LISTINGS_COPY.mobileSubtitle}</p>
         </div>
         <Badge variant="outline" className="tabular-nums">

@@ -79,7 +79,7 @@ export function StandardListingFields({
                     type="button"
                     onClick={() => onRemoveImage(index)}
                     aria-label={`${STANDARD_COPY.removePhotoAria} ${index + 1}`}
-                    className="absolute top-2 end-2 size-7 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-xs flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity shadow-xs"
+                    className="absolute top-2 end-2 size-7 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-xs flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity motion-reduce:transition-none shadow-xs"
                   >
                     <X className="size-3.5" aria-hidden="true" />
                   </button>
@@ -94,7 +94,7 @@ export function StandardListingFields({
                 accept="image/*"
                 multiple
                 onChange={onImageSelect}
-                className="hidden"
+                className="sr-only"
                 id="image-upload"
               />
               <label

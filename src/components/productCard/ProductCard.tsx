@@ -17,6 +17,7 @@ type ProductCardProps = {
   product: InitialProductStateType;
   coverUrl?: string;
   distanceLabel?: string;
+  index?: number;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
   onClick?: () => void;
@@ -32,6 +33,7 @@ export function ProductCard({
   product,
   coverUrl,
   distanceLabel,
+  index,
   onMouseEnter,
   onMouseLeave,
   onClick,
@@ -91,9 +93,14 @@ export function ProductCard({
   ]
     .filter(Boolean)
     .join(" · ");
+  const isPriorityLcp = index !== undefined && index < 4;
+  const deferOffscreen = index === undefined || index >= 8;
   const cardContent = (
     <article
-      className="listing-card-cv group/card relative flex h-full min-w-0 flex-col @container/card rounded-2xl focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
+      className={cn(
+        deferOffscreen && "listing-card-cv",
+        "group/card relative flex h-full min-w-0 flex-col @container/card rounded-2xl focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+      )}
       aria-label={product.post_name}
     >
       {/* 1. Media: photo first, shared ratio with the skeleton */}
@@ -112,6 +119,7 @@ export function ProductCard({
           postType={product.post_type}
           cover={getCoverCredit(product.metadata)}
           coverUrl={coverUrl}
+          priority={isPriorityLcp}
         />
       </div>
       {/* 2. Two lines of metadata */}

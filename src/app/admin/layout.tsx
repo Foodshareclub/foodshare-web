@@ -24,7 +24,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   return (
-    <div className="flex flex-col md:flex-row h-screen bg-muted/30 overflow-hidden">
+    <div className="flex flex-col md:flex-row h-dvh bg-muted/30 overflow-hidden">
       {/* Mobile header with drawer */}
       <AdminMobileHeader />
 

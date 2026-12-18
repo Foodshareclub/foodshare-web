@@ -138,16 +138,16 @@ export function LocalizationMonitoring() {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mb-4" />
-        <p className="text-gray-600">Loading analytics...</p>
+        <div className="animate-spin motion-reduce:animate-none rounded-full h-12 w-12 border-b-2 border-primary mb-4" />
+        <p className="text-muted-foreground">Loading analytics...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3">
-        <svg aria-hidden="true" className="w-5 h-5 text-red-500 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+      <div role="alert" className="bg-destructive/10 border border-destructive/30 rounded-lg p-4 flex items-start gap-3">
+        <svg aria-hidden="true" className="w-5 h-5 text-destructive mt-0.5" fill="currentColor" viewBox="0 0 20 20">
           <path
             fillRule="evenodd"
             d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
@@ -155,8 +155,8 @@ export function LocalizationMonitoring() {
           />
         </svg>
         <div>
-          <p className="font-bold text-red-900">Failed to load analytics</p>
-          <p className="text-sm text-red-700">{error}</p>
+          <p className="font-bold text-destructive">Failed to load analytics</p>
+          <p className="text-sm text-destructive/90">{error}</p>
         </div>
       </div>
     );
@@ -164,15 +164,15 @@ export function LocalizationMonitoring() {
 
   if (!data) {
     return (
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex items-center gap-3">
-        <svg aria-hidden="true" className="w-5 h-5 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
+      <div className="bg-muted/50 border border-border rounded-lg p-4 flex items-center gap-3">
+        <svg aria-hidden="true" className="w-5 h-5 text-primary" fill="currentColor" viewBox="0 0 20 20">
           <path
             fillRule="evenodd"
             d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
             clipRule="evenodd"
           />
         </svg>
-        <p className="text-blue-900">No analytics data available</p>
+        <p className="text-foreground">No analytics data available</p>
       </div>
     );
   }
@@ -182,17 +182,17 @@ export function LocalizationMonitoring() {
       <div className="flex flex-col gap-6">
         {/* Header */}
         <div>
-          <h2 className="text-2xl font-bold mb-2">Localization Monitoring</h2>
-          <p className="text-gray-600">Last 24 hours</p>
+          <h2 className="text-2xl font-bold mb-2 text-foreground">Localization Monitoring</h2>
+          <p className="text-muted-foreground">Last 24 hours</p>
         </div>
 
         {/* Overview Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">
-            <p className="text-sm text-gray-600 mb-1">Total Requests</p>
-            <p className="text-3xl font-bold">{data.totalRequests.toLocaleString()}</p>
-            <p className="text-sm text-gray-500 mt-2 flex items-center gap-1">
-              <svg aria-hidden="true" className="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+          <div className="bg-card p-4 rounded-md shadow-sm border border-border">
+            <p className="text-sm text-muted-foreground mb-1">Total Requests</p>
+            <p className="text-3xl font-bold tabular-nums text-foreground">{data.totalRequests.toLocaleString()}</p>
+            <p className="text-sm text-muted-foreground mt-2 flex items-center gap-1">
+              <svg aria-hidden="true" className="w-4 h-4 text-emerald-500" fill="currentColor" viewBox="0 0 20 20">
                 <path
                   fillRule="evenodd"
                   d="M5.293 9.707a1 1 0 010-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 01-1.414 1.414L11 7.414V15a1 1 0 11-2 0V7.414L6.707 9.707a1 1 0 01-1.414 0z"
@@ -203,36 +203,42 @@ export function LocalizationMonitoring() {
             </p>
           </div>
 
-          <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">
-            <p className="text-sm text-gray-600 mb-1">Avg Response Time</p>
-            <p className="text-3xl font-bold">{data.avgResponseTime.toFixed(0)}ms</p>
+          <div className="bg-card p-4 rounded-md shadow-sm border border-border">
+            <p className="text-sm text-muted-foreground mb-1">Avg Response Time</p>
+            <p className="text-3xl font-bold tabular-nums text-foreground">{data.avgResponseTime.toFixed(0)}ms</p>
             <span
               className={`inline-block px-2 py-1 text-xs font-semibold rounded mt-2 ${
-                data.avgResponseTime < 100 ? "bg-green-100 text-green-800" : "bg-orange-100 text-orange-800"
+                data.avgResponseTime < 100
+                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                  : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
               }`}
             >
               {data.avgResponseTime < 100 ? "Good" : "Slow"}
             </span>
           </div>
 
-          <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">
-            <p className="text-sm text-gray-600 mb-1">Cache Hit Rate</p>
-            <p className="text-3xl font-bold">{data.cacheHitRate.toFixed(1)}%</p>
+          <div className="bg-card p-4 rounded-md shadow-sm border border-border">
+            <p className="text-sm text-muted-foreground mb-1">Cache Hit Rate</p>
+            <p className="text-3xl font-bold tabular-nums text-foreground">{data.cacheHitRate.toFixed(1)}%</p>
             <span
               className={`inline-block px-2 py-1 text-xs font-semibold rounded mt-2 ${
-                data.cacheHitRate > 80 ? "bg-green-100 text-green-800" : "bg-orange-100 text-orange-800"
+                data.cacheHitRate > 80
+                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                  : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
               }`}
             >
               {data.cacheHitRate > 80 ? "Excellent" : "Needs Improvement"}
             </span>
           </div>
 
-          <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">
-            <p className="text-sm text-gray-600 mb-1">Error Rate</p>
-            <p className="text-3xl font-bold">{data.errorRate.toFixed(2)}%</p>
+          <div className="bg-card p-4 rounded-md shadow-sm border border-border">
+            <p className="text-sm text-muted-foreground mb-1">Error Rate</p>
+            <p className="text-3xl font-bold tabular-nums text-foreground">{data.errorRate.toFixed(2)}%</p>
             <span
               className={`inline-block px-2 py-1 text-xs font-semibold rounded mt-2 ${
-                data.errorRate < 1 ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
+                data.errorRate < 1
+                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                  : "bg-destructive/15 text-destructive"
               }`}
             >
               {data.errorRate < 1 ? "Healthy" : "Issues"}
@@ -241,21 +247,21 @@ export function LocalizationMonitoring() {
         </div>
 
         {/* Locale Stats Table */}
-        <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200 overflow-x-auto">
-          <h3 className="text-lg font-bold mb-4">Locale Performance</h3>
+        <div className="bg-card p-4 rounded-md shadow-sm border border-border overflow-x-auto" tabIndex={0} role="region" aria-labelledby="locale-performance-heading">
+          <h3 id="locale-performance-heading" className="text-lg font-bold mb-4 text-foreground">Locale Performance</h3>
           <table className="min-w-full text-sm">
             <thead>
-              <tr className="border-b border-gray-200">
-                <th className="text-start py-2 px-4 font-semibold text-gray-700">Locale</th>
-                <th className="text-end py-2 px-4 font-semibold text-gray-700">Requests</th>
-                <th className="text-end py-2 px-4 font-semibold text-gray-700">Avg Response (ms)</th>
-                <th className="text-end py-2 px-4 font-semibold text-gray-700">Cache Hit Rate</th>
-                <th className="text-end py-2 px-4 font-semibold text-gray-700">Errors</th>
+              <tr className="border-b border-border">
+                <th scope="col" className="text-start py-2 px-4 font-semibold text-muted-foreground">Locale</th>
+                <th scope="col" className="text-end py-2 px-4 font-semibold text-muted-foreground">Requests</th>
+                <th scope="col" className="text-end py-2 px-4 font-semibold text-muted-foreground">Avg Response (ms)</th>
+                <th scope="col" className="text-end py-2 px-4 font-semibold text-muted-foreground">Cache Hit Rate</th>
+                <th scope="col" className="text-end py-2 px-4 font-semibold text-muted-foreground">Errors</th>
               </tr>
             </thead>
             <tbody>
               {data.localeStats.map((stats) => (
-                <tr key={stats.locale} className="border-b border-gray-100 hover:bg-gray-50">
+                <tr key={stats.locale} className="border-b border-border/60 hover:bg-muted/40">
                   <td className="py-2 px-4">
                     <span className="inline-block px-2 py-1 text-xs font-semibold rounded bg-blue-100 text-blue-800">
                       {stats.locale.toUpperCase()}

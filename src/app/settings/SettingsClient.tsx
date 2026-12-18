@@ -10,8 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Glass } from "@/components/ui/glass";
 import { type Locale, getLocaleDirection } from "@/i18n/config";
 import { AnimatePresence, motion } from "framer-motion";
-import { HelpCircle, LogOut, Menu, Settings, Shield, Sparkles, User } from "lucide-react";
-import { useLocale } from "next-intl";
+import { HelpCircle, LogOut, Menu, Palette, Settings, Shield, User } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
@@ -21,7 +21,6 @@ import {
   ProfileCompletionCard,
   SettingsSidebar,
   UserProfileHeader,
-  preferenceItems,
 } from "./components";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 
@@ -34,6 +33,9 @@ export function SettingsClient() {
   const offscreen = getLocaleDirection(useLocale() as Locale) === "rtl" ? "100%" : "-100%";
 
   const pathname = usePathname();
+  const tCategories = useTranslations("categories");
+  const appearanceTitle = "Appearance";
+  const appearanceDescription = `Theme, contrast & ${tCategories("all").toLowerCase()} display`;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useKeyboardShortcuts();
@@ -161,30 +163,15 @@ export function SettingsClient() {
               />
             </div>
 
-            {/* Coming soon + Keyboard shortcuts row */}
+            {/* Appearance + Keyboard shortcuts row */}
             <div className="grid gap-4 sm:grid-cols-2">
-              <Glass variant="subtle" className="p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <Sparkles className="w-4 h-4 text-amber-500" />
-                  <span className="text-sm font-medium">Coming Soon</span>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {preferenceItems
-                    .filter((item) => item.disabled)
-                    .map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <div
-                          key={item.href}
-                          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/50 text-muted-foreground text-xs"
-                        >
-                          <Icon className="w-3 h-3" />
-                          <span>{item.label}</span>
-                        </div>
-                      );
-                    })}
-                </div>
-              </Glass>
+              <BentoCard
+                icon={Palette}
+                title={appearanceTitle}
+                description={appearanceDescription}
+                href="/settings/appearance"
+                gradient="from-pink-500 to-rose-500"
+              />
 
               <KeyboardShortcutsHint />
             </div>

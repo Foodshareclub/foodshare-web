@@ -100,7 +100,7 @@ export function ProductGrid({
         <div className={LISTING_GRID}>
           {isLoading
             ? SKELETON_ITEMS.map((i) => <SkeletonCard key={i} isLoaded={false} />)
-            : products.map((product) => {
+            : products.map((product, index) => {
                 let distanceLabel: string | undefined;
                 if (hydrated && userLocation?.latitude !== undefined && userLocation?.longitude !== undefined) {
                   const coords = getCoordinates(product);
@@ -122,6 +122,7 @@ export function ProductGrid({
                     product={product}
                     coverUrl={coverMap.get(product.id)}
                     distanceLabel={distanceLabel}
+                    index={index}
                     key={product.id}
                   />
                 );

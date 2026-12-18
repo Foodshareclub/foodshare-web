@@ -148,13 +148,13 @@ export function TelegramIntegrationCard({
       className={`relative overflow-hidden rounded-2xl border border-white/20 dark:border-white/10 bg-white/60 dark:bg-black/40 backdrop-blur-xl p-6 shadow-xl transition-all duration-300 ${className}`}
     >
       {/* Background ambient glow */}
-      <div className="absolute -top-24 -end-24 w-48 h-48 bg-[#229ED9]/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -top-24 -end-24 w-48 h-48 bg-sky-500/15 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-24 -start-24 w-48 h-48 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Header section */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/50">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-[#0088cc] to-[#229ED9] text-white shadow-lg shadow-[#0088cc]/25">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-sky-600 to-sky-400 text-white shadow-lg shadow-sky-500/25">
             <Send className="h-6 w-6 -translate-x-0.5 translate-y-0.5" />
           </div>
           <div>
@@ -208,7 +208,7 @@ export function TelegramIntegrationCard({
             {/* Features Enabled Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="p-3 rounded-xl bg-white/40 dark:bg-white/5 border border-white/10 flex items-start gap-2.5">
-                <MessageSquare className="h-4 w-4 text-[#0088cc] shrink-0 mt-0.5" />
+                <MessageSquare className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
                 <div>
                   <p className="text-xs font-semibold text-foreground">Direct Chats</p>
                   <p className="text-[11px] text-muted-foreground">Instant message alerts</p>
@@ -235,7 +235,7 @@ export function TelegramIntegrationCard({
               <Button
                 variant="outline"
                 size="sm"
-                className="gap-2 border-[#0088cc]/30 text-[#0088cc] hover:bg-[#0088cc]/10"
+                className="gap-2 border-sky-500/30 text-sky-600 dark:text-sky-400 hover:bg-sky-500/10"
                 onClick={() => window.open("https://t.me/foodshare_club_bot", "_blank")}
               >
                 <Send className="h-3.5 w-3.5" />
@@ -307,7 +307,7 @@ export function TelegramIntegrationCard({
                 <Button
                   onClick={handleConnect}
                   disabled={isPending}
-                  className="w-full sm:w-auto bg-gradient-to-r from-[#0088cc] to-[#229ED9] hover:opacity-90 text-white font-medium shadow-md shadow-[#0088cc]/20 gap-2"
+                  className="w-full sm:w-auto bg-gradient-to-r from-sky-600 to-sky-400 hover:opacity-90 text-white font-medium shadow-md shadow-sky-500/20 gap-2"
                 >
                   {isPending ? (
                     <>
@@ -340,10 +340,10 @@ export function TelegramIntegrationCard({
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
-                className="p-3.5 rounded-xl bg-[#0088cc]/10 border border-[#0088cc]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                className="p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
               >
                 <div className="flex items-center gap-2 text-foreground">
-                  <RefreshCw className="h-4 w-4 text-[#0088cc] animate-spin motion-reduce:animate-none shrink-0" />
+                  <RefreshCw className="h-4 w-4 text-sky-600 dark:text-sky-400 animate-spin motion-reduce:animate-none shrink-0" />
                   <span>
                     Waiting for you to tap <b>Start</b> in Telegram...
                   </span>
@@ -353,7 +353,7 @@ export function TelegramIntegrationCard({
                     variant="ghost"
                     size="sm"
                     onClick={handleCopyLink}
-                    className="h-7 px-2.5 text-xs text-[#0088cc] hover:bg-[#0088cc]/20 gap-1.5"
+                    className="h-7 px-2.5 text-xs text-sky-600 dark:text-sky-400 hover:bg-sky-500/20 gap-1.5"
                   >
                     {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                     {copied ? "Copied!" : "Copy Link"}
@@ -362,7 +362,7 @@ export function TelegramIntegrationCard({
                     variant="outline"
                     size="sm"
                     onClick={() => window.open(deepLink, "_blank")}
-                    className="h-7 px-2.5 text-xs border-[#0088cc]/30 text-[#0088cc] hover:bg-[#0088cc]/20"
+                    className="h-7 px-2.5 text-xs border-sky-500/30 text-sky-600 dark:text-sky-400 hover:bg-sky-500/20"
                   >
                     Open Bot
                   </Button>
