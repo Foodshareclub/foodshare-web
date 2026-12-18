@@ -19,6 +19,11 @@ export async function GET() {
             "/login-callback",
             // Content routes
             "/food/*",
+            // Listing-share deep links: /product/:id is the canonical web
+            // listing URL (/listing/* and /products/* redirect to it); the
+            // app's DeepLinkParser already maps these to .listing(id).
+            "/product/*",
+            "/listing/*",
             "/profile/*",
             "/messages/*",
             "/challenge/*",
