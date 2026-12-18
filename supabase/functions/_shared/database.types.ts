@@ -1537,6 +1537,63 @@ export type Database = {
         };
         Relationships: [];
       },
+      community_events: {
+        Row: {
+        address: string | null;
+        capacity: number | null;
+        created_at: string;
+        created_by: string;
+        description: string | null;
+        ends_at: string | null;
+        event_type: string;
+        id: string;
+        latitude: number | null;
+        location_name: string | null;
+        longitude: number | null;
+        organization_id: string;
+        starts_at: string;
+        status: string;
+        title: string;
+        updated_at: string;
+        };
+        Insert: {
+        address?: string;
+        capacity?: number;
+        created_at?: string;
+        created_by: string;
+        description?: string;
+        ends_at?: string;
+        event_type?: string;
+        id?: string;
+        latitude?: number;
+        location_name?: string;
+        longitude?: number;
+        organization_id: string;
+        starts_at: string;
+        status?: string;
+        title: string;
+        updated_at?: string;
+        };
+        Update: {
+        address?: string | null;
+        capacity?: number | null;
+        created_at?: string;
+        created_by?: string;
+        description?: string | null;
+        ends_at?: string | null;
+        event_type?: string;
+        id?: string;
+        latitude?: number | null;
+        location_name?: string | null;
+        longitude?: number | null;
+        organization_id?: string;
+        starts_at?: string;
+        status?: string;
+        title?: string;
+        updated_at?: string;
+        };
+        Relationships: [];
+      },
       community_fridges: {
         Row: {
         age_years: number | null;
@@ -3055,6 +3112,33 @@ export type Database = {
         updated_by?: string | null;
         variables?: Json | null;
         version?: number | null;
+        };
+        Relationships: [];
+      },
+      event_rsvps: {
+        Row: {
+        created_at: string;
+        event_id: string;
+        id: string;
+        profile_id: string;
+        response: string;
+        updated_at: string;
+        };
+        Insert: {
+        created_at?: string;
+        event_id: string;
+        id?: string;
+        profile_id: string;
+        response?: string;
+        updated_at?: string;
+        };
+        Update: {
+        created_at?: string;
+        event_id?: string;
+        id?: string;
+        profile_id?: string;
+        response?: string;
+        updated_at?: string;
         };
         Relationships: [];
       },
@@ -10133,6 +10217,10 @@ export type Database = {
         Args: Record<never, never>;
         Returns: number;
       },
+      dispatch_event_reminders: {
+        Args: Record<never, never>;
+        Returns: Array<string>;
+      },
       dispatch_notification_trigger: {
         Args: {
         p_path: string | null;
@@ -10154,6 +10242,10 @@ export type Database = {
         Returns: string;
       },
       enforce_chat_contact_gate: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
+      enforce_event_rsvp_integrity: {
         Args: Record<never, never>;
         Returns: unknown;
       },
@@ -10499,6 +10591,15 @@ export type Database = {
       get_comment_reactions: {
         Args: {
         p_comment_id: number | null;
+      };
+        Returns: Array<Record<string, unknown>>;
+      },
+      get_community_events_feed: {
+        Args: {
+        p_org_id?: string | null;
+        p_event_type?: string | null;
+        p_include_past?: boolean | null;
+        p_limit?: number | null;
       };
         Returns: Array<Record<string, unknown>>;
       },
@@ -13099,6 +13200,10 @@ export type Database = {
         Args: Record<never, never>;
         Returns: unknown;
       },
+      update_community_events_updated_at: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
       update_daily_stats: {
         Args: {
         p_date?: string | null;
@@ -13146,6 +13251,10 @@ export type Database = {
         Returns: unknown;
       },
       update_email_queue_updated_at: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
+      update_event_rsvps_updated_at: {
         Args: Record<never, never>;
         Returns: unknown;
       },
