@@ -1,6 +1,7 @@
 "use server";
 
 import { type ActionResult, createError, failure, success, unauthorizedError, validationError } from "@/lib/errors";
+import { buildDraftSystemPrompt, DRAFT_MODEL, findInventedClaims } from "@/lib/ai/listing-draft-guard";
 import { aiDraftLimiter } from "@/lib/security/sharedRateLimit";
 import { createClient } from "@/lib/supabase/server";
 import { z } from "zod";
@@ -25,53 +26,6 @@ const draftSchema = z.object({
     .max(4, "Maximum 4 images"),
   postType: z.string().min(1, "Post type is required"),
 });
-
-// ============================================================================
-// System Prompts
-// ============================================================================
-
-function getSystemPrompt(postType: string): string {
-  const base =
-    "You are a helpful listing assistant for a community sharing platform. " +
-    "Analyze the provided images and generate a title and description for the listing. " +
-    "Keep the title concise (under 60 characters). " +
-    "Keep the description informative but brief (2-4 sentences, under 300 characters). " +
-    "Be friendly and community-oriented. " +
-    'Respond in JSON format: { "title": "...", "description": "..." }';
-
-  const categoryGuidance: Record<string, string> = {
-    food:
-      "This is a food sharing listing. Mention freshness, quantity, dietary info (vegan, gluten-free, etc.), " +
-      "and whether it appears homemade or store-bought. Focus on appealing to people who could use free food.",
-    thing:
-      "This is a free item listing. Describe the item's condition, color, approximate size, and key features. " +
-      "Help the reader understand what they'd be getting.",
-    borrow:
-      "This is a borrowing listing. Describe the item available for borrowing, its condition, " +
-      "and suggest what it could be used for.",
-    wanted:
-      "This is a wanted listing. Based on the images, describe what the person is looking for " +
-      "and why they might need it.",
-    zerowaste:
-      "This is a zero-waste listing. Emphasize sustainability, reuse potential, and eco-friendly aspects. " +
-      "Mention how taking this item reduces waste.",
-    vegan:
-      "This is a vegan food listing. Highlight that the food is plant-based, mention key ingredients if visible, " +
-      "and note any nutritional highlights.",
-    fridge:
-      "This is a community fridge listing. Describe the food available, its condition, " +
-      "and any storage/freshness notes.",
-    foodbank:
-      "This is a food bank listing. Describe available items, quantities, " +
-      "and any relevant details for people in need.",
-    business: "This is an organisation listing. Describe the organisation and what they offer to the community.",
-    challenge:
-      "This is a community challenge listing. Describe what the challenge involves and how people can participate.",
-  };
-
-  const guidance = categoryGuidance[postType] || categoryGuidance.food;
-  return `${base}\n\n${guidance}`;
-}
 
 // ============================================================================
 // Server Action
@@ -132,9 +86,9 @@ export async function generateListingDraft(images: string[], postType: string): 
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "llama-3.2-11b-vision-preview",
+        model: DRAFT_MODEL,
         messages: [
-          { role: "system", content: getSystemPrompt(parsed.data.postType) },
+          { role: "system", content: buildDraftSystemPrompt(parsed.data.postType) },
           { role: "user", content },
         ],
         response_format: { type: "json_object" },
@@ -165,6 +119,29 @@ export async function generateListingDraft(images: string[], postType: string): 
     if (!parsed_response.title || !parsed_response.description) {
       console.error("[ai-draft] Invalid JSON structure from Groq:", messageContent);
       return failure(createError("INTERNAL_ERROR", "AI returned an unexpected format. Please try again."));
+    }
+
+    // Hallucination guard (t_00c2b8a3): the draft may only restate what the
+    // listing inputs (photos + author-declared category) support. Claims the
+    // model cannot verify from the photos — health, origin, freshness — fail
+    // closed: the author is asked to re-shoot or write the description, never
+    // served an invented one.
+    const claims = [
+      ...findInventedClaims(parsed_response.title, parsed.data.postType),
+      ...findInventedClaims(parsed_response.description, parsed.data.postType),
+    ];
+    if (claims.length > 0) {
+      console.warn(
+        "[ai-draft] rejected draft with unverifiable claims:",
+        claims.map((claim) => `${claim.category}:${claim.match}`).join(", "),
+      );
+      return failure(
+        createError(
+          "VALIDATION_ERROR",
+          "The AI draft described things the photos cannot show (such as health, origin, or freshness details). " +
+            "Please try again with clearer photos, or write the title and description yourself.",
+        ),
+      );
     }
 
     return success({
