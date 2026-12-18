@@ -334,13 +334,19 @@ export interface NewUserDeliveryProof {
   text?: string;
 }
 
+// Keep this in sync with cleanup_probe_registrations() and scripts/deploy.sh.
+export function isSyntheticRegistration(email: string | null | undefined): boolean {
+  return /^(?:success\+(?:notifier-check-|signup-(?:(?:native|web)-)?capture-)[0-9]+@simulator\.amazonses\.com|fs-probe-[0-9]+@example\.com|tamerlanium\+fsprobe[0-9]+@gmail\.com|canary-notify-[0-9]+@foodshare\.club)$/i
+    .test(email?.trim() ?? "");
+}
+
 export function isRegistrationDeliveryProbe(
   email: string | null | undefined,
   flag: unknown,
 ): boolean {
   return (flag === true || flag === "true") &&
-    /^success\+signup-(?:(?:native|web)-)?capture-[0-9]{14}@simulator\.amazonses\.com$/.test(
-      email ?? "",
+    /^success\+signup-(?:(?:native|web)-)?capture-[0-9]+@simulator\.amazonses\.com$/i.test(
+      email?.trim() ?? "",
     );
 }
 
@@ -382,7 +388,8 @@ export async function handleTriggerNewUser(
     return { success: false, error: "Missing record data" };
   }
 
-  const configError = missingTelegramConfig();
+  const synthetic = isSyntheticRegistration(record.email);
+  const configError = synthetic ? null : missingTelegramConfig();
   if (configError) {
     logger.error("New user trigger aborted", {
       requestId: context.requestId,
@@ -417,7 +424,7 @@ export async function handleTriggerNewUser(
   );
   const message = renderNewUserTelegramMessage(record, enrichment);
   let sentId: number | null = null;
-  if (probe) {
+  if (synthetic) {
     logger.info("Probe signup — admin registration notification suppressed", {
       requestId: context.requestId,
       profileId: record.id,
@@ -439,7 +446,7 @@ export async function handleTriggerNewUser(
     await clearOAuthSignupContext(context, record.id);
   }
 
-  if (!sent && !probe) {
+  if (!sent && !synthetic) {
     logger.error("New user notification was not delivered", {
       requestId: context.requestId,
       profileId: record.id,
@@ -469,8 +476,8 @@ export async function handleTriggerNewUser(
   });
 
   return {
-    success: probe ? true : sent,
-    message: probe
+    success: synthetic || sent,
+    message: synthetic
       ? "Probe signup — admin notification suppressed"
       : sent
       ? "Notification sent"

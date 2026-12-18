@@ -10,6 +10,7 @@ import {
   handleTriggerNewUser,
   handleTriggerUserVerified,
   isRegistrationDeliveryProbe,
+  isSyntheticRegistration,
   renderNewUserTelegramMessage,
 } from "../api-v1-notifications/lib/handlers/triggers.ts";
 import { getLocationFromIP, ipApiCircuitBreaker } from "../api-v1-geocoding/lib/geocoding.ts";
@@ -1303,6 +1304,7 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
   };
 
   let scrubbedMetadata: Record<string, unknown> | null = null;
+  let deliveryProof = true;
 
   try {
     const context = {
@@ -1315,7 +1317,7 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
                 data: {
                   user: {
                     user_metadata: {
-                      delivery_proof: true,
+                      delivery_proof: deliveryProof,
                       signup_client: {
                         platform: "ios",
                         user_agent: IPHONE_UA,
@@ -1404,6 +1406,18 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
       | undefined;
     assertEquals(scrubbedClient?.user_agent, undefined);
     assertEquals(scrubbedClient?.ip, undefined);
+
+    deliveryProof = false;
+    const unmarked = await handleTriggerNewUser({
+      record: {
+        id: "user-2",
+        email: "success+signup-capture-20261218062815@simulator.amazonses.com",
+      },
+    }, context);
+    assertEquals(unmarked.success, true);
+    assertEquals(unmarked.message, "Probe signup — admin notification suppressed");
+    assertEquals(unmarked.enrichment, undefined);
+    assertEquals(sentText, "");
   } finally {
     globalThis.fetch = originalFetch;
     if (previousChat === undefined) Deno.env.delete("ADMIN_CHAT_ID");
@@ -2457,6 +2471,13 @@ Deno.test("signup delivery proofs are limited to the deployment simulator addres
     assert(!isRegistrationDeliveryProbe(address, false));
     assert(!isRegistrationDeliveryProbe(`${address}.example.org`, true));
   }
+  const oauth = "success+signup-capture-202612170249022@simulator.amazonses.com";
+  assert(isRegistrationDeliveryProbe(oauth, true));
+  assert(isSyntheticRegistration(oauth.toUpperCase()));
+  assert(isSyntheticRegistration("success+notifier-check-123@simulator.amazonses.com"));
+  assert(isSyntheticRegistration("canary-notify-123@foodshare.club"));
+  assert(!isSyntheticRegistration("canary-notify-news@foodshare.club"));
+  assert(!isSyntheticRegistration(`${oauth}.example.org`));
   assert(!isRegistrationDeliveryProbe("member@example.org", true));
   assert(!isRegistrationDeliveryProbe(undefined, true));
 });
