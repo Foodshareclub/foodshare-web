@@ -167,28 +167,21 @@ export function useProductRealtime({
     let channel = supabase.channel("posts-feed", { config: { private: true } });
 
     // Subscribe to INSERT events (envelope record = new state)
-    channel = channel.on<PostsFeedEnvelope>(
-      "broadcast" as const,
-      { event: "INSERT" },
-      (msg) => handleChange("INSERT", { new: msg.payload.record ?? {}, old: {} }),
+    channel = channel.on<PostsFeedEnvelope>("broadcast" as const, { event: "INSERT" }, (msg) =>
+      handleChange("INSERT", { new: msg.payload.record ?? {}, old: {} }),
     );
 
     // Subscribe to UPDATE events (envelope record = new state, old_record = old)
-    channel = channel.on<PostsFeedEnvelope>(
-      "broadcast" as const,
-      { event: "UPDATE" },
-      (msg) =>
-        handleChange("UPDATE", {
-          new: msg.payload.record ?? {},
-          old: msg.payload.old_record ?? {},
-        }),
+    channel = channel.on<PostsFeedEnvelope>("broadcast" as const, { event: "UPDATE" }, (msg) =>
+      handleChange("UPDATE", {
+        new: msg.payload.record ?? {},
+        old: msg.payload.old_record ?? {},
+      }),
     );
 
     // Subscribe to DELETE events (envelope old_record = deleted row)
-    channel = channel.on<PostsFeedEnvelope>(
-      "broadcast" as const,
-      { event: "DELETE" },
-      (msg) => handleChange("DELETE", { new: {}, old: msg.payload.old_record ?? {} }),
+    channel = channel.on<PostsFeedEnvelope>("broadcast" as const, { event: "DELETE" }, (msg) =>
+      handleChange("DELETE", { new: {}, old: msg.payload.old_record ?? {} }),
     );
 
     channel.subscribe((status) => {
