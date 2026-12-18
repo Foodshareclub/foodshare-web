@@ -61,7 +61,8 @@ export const IDENTIFIER_KEYS = new Set(["trust_registered"]);
  * reported as untranslated in twenty locales.
  */
 export const isIdentifierKey = (key: string): boolean =>
-  IDENTIFIER_KEYS.has(key) || IDENTIFIER_KEYS.has(key.slice(key.lastIndexOf(".") + 1));
+  IDENTIFIER_KEYS.has(key) ||
+  IDENTIFIER_KEYS.has(key.slice(key.lastIndexOf(".") + 1));
 
 /** The script each locale's prose is expected to be written in. */
 export const SCRIPT: Record<string, RegExp> = {
@@ -128,6 +129,17 @@ export const ALLOWED_LATIN = new Set([
   "google",
   // A loanword Japanese has fully adopted; "Web" is not a transliteration there.
   "web",
+  // Added by the t_58154ca1 locale-coverage push: these render inside ar/hi/ko/th
+  // prose as-is because the target language has no native rendering a reader would
+  // recognise, exactly the case this list exists for.
+  "crm", // Customer Relationship Management; hi/ko/th admin + email UIs keep the acronym
+  "ai", // Artificial Intelligence; ko renders "AI 인사이트", not a transliteration
+  "wikimedia", // Wikimedia Commons image attribution (th cover_source_wikimedia)
+  "commons", // the "Commons" half of the Wikimedia Commons brand
+  "resend", // the transactional-email provider named in test_direct (ar/hi)
+  "jpg", // file-format acronyms in avatar.fileSizeLimit (ar/hi/ko/th)
+  "png",
+  "mb", // megabyte, a unit the SCRIPT-stripping unit list does not cover
 ]);
 
 /**
@@ -144,11 +156,13 @@ export const ALLOWED_LATIN = new Set([
  * stripped when a number is still in front of them.
  */
 const UNIT_ALWAYS = /\b(?:km|kg|mg|ml|cm|mm|°c|°f|%)\b/giu;
-const UNIT_AFTER_NUMBER = /\b\d[\d.,]*\s*(?:km|kg|mg|ml|cm|mm|m²|m³|m|t|g|l|°c|°f|%)\b/giu;
+const UNIT_AFTER_NUMBER =
+  /\b\d[\d.,]*\s*(?:km|kg|mg|ml|cm|mm|m²|m³|m|t|g|l|°c|°f|%)\b/giu;
 
 /** Email addresses and hostnames: `support@foodshare.club` is not prose. */
 const ADDRESS = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/gu;
-const HOSTNAME = /\b(?:www\.)?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:com|club|org|net|io|co|app|dev|kiwi)\b/gu;
+const HOSTNAME =
+  /\b(?:www\.)?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:com|club|org|net|io|co|app|dev|kiwi)\b/gu;
 
 /** The URL/placeholder forms that legitimately carry Latin inside any script. */
 const LATIN_RUN_OK = /^(?:https?|www|@|#)[^\s]*$/;
@@ -162,10 +176,15 @@ const LATIN_RUN_OK = /^(?:https?|www|@|#)[^\s]*$/;
  * eight times over — which is how a guard gets switched off.
  */
 const ICU_TAG = /<\/?[a-zA-Z][\w-]*>/g;
-const ICU_ARGUMENT = /\{[A-Za-z_][\w]*\s*(?:,\s*(?:plural|select|selectordinal|number|date|time)\b)?[^}]*\}/g;
+const ICU_ARGUMENT =
+  /\{[A-Za-z_][\w]*\s*(?:,\s*(?:plural|select|selectordinal|number|date|time)\b)?[^}]*\}/g;
 
 const markup = (value: string): string =>
-  value.replace(ICU_TAG, " ").replace(ICU_ARGUMENT, " ").replace(ADDRESS, " ").replace(HOSTNAME, " ");
+  value
+    .replace(ICU_TAG, " ")
+    .replace(ICU_ARGUMENT, " ")
+    .replace(ADDRESS, " ")
+    .replace(HOSTNAME, " ");
 
 export interface Finding {
   key: string;
@@ -176,7 +195,8 @@ export interface Finding {
 
 const HAS_LETTER = /\p{L}/u;
 
-const truncate = (value: string): string => (value.length > 72 ? `${value.slice(0, 72)}…` : value);
+const truncate = (value: string): string =>
+  value.length > 72 ? `${value.slice(0, 72)}…` : value;
 
 export function validate(ns: Namespace, label = ""): Finding[] {
   const findings: Finding[] = [];
@@ -211,10 +231,12 @@ export function validate(ns: Namespace, label = ""): Finding[] {
       // English and French — the loanword is standard — so a leaf test reported
       // two correct values. Nobody writes "edited" as a bug report, and everybody
       // has pasted "Chat.edited" by accident.
-      if (label && value === `${label}.${key}`) add(key, locale, "self-key", `value is "${value}"`);
+      if (label && value === `${label}.${key}`)
+        add(key, locale, "self-key", `value is "${value}"`);
     }
     for (const extra of Object.keys(row))
-      if (!LOCALES.includes(extra)) add(key, extra, "unknown-locale", "not a shipped locale");
+      if (!LOCALES.includes(extra))
+        add(key, extra, "unknown-locale", "not a shipped locale");
   }
 
   for (const [locale, script] of Object.entries(SCRIPT)) {
@@ -234,12 +256,23 @@ export function validate(ns: Namespace, label = ""): Finding[] {
           words.every((w) => ALLOWED_LATIN.has(core(w).toLowerCase())) &&
           !/[^\s\w.'’,;:!?&()/-]/u.test(value);
         if (onlyKnownTerms) continue;
-        add(key, locale, "wrong-script", `expected ${locale} script — "${value}"`);
+        add(
+          key,
+          locale,
+          "wrong-script",
+          `expected ${locale} script — "${value}"`,
+        );
         continue;
       }
-      const stripped = markup(value).replace(UNIT_AFTER_NUMBER, " ").replace(UNIT_ALWAYS, " ");
+      const stripped = markup(value)
+        .replace(UNIT_AFTER_NUMBER, " ")
+        .replace(UNIT_ALWAYS, " ");
       for (const run of stripped.match(/[A-Za-z][A-Za-z.'’-]*/g) ?? []) {
-        if (ALLOWED_LATIN.has(core(run).toLowerCase()) || LATIN_RUN_OK.test(run)) continue;
+        if (
+          ALLOWED_LATIN.has(core(run).toLowerCase()) ||
+          LATIN_RUN_OK.test(run)
+        )
+          continue;
         add(key, locale, "stray-latin", `"${run}" in "${value}"`);
       }
     }
@@ -250,7 +283,8 @@ export function validate(ns: Namespace, label = ""): Finding[] {
       if (isIdentifierKey(key)) continue;
       const value = str(key, locale);
       if (!value) continue;
-      if ((value.match(/[«»""„“”]/g) ?? []).length % 2 !== 0) add(key, locale, "unbalanced-quotes", value);
+      if ((value.match(/[«»""„“”]/g) ?? []).length % 2 !== 0)
+        add(key, locale, "unbalanced-quotes", value);
       // Brackets too. `,)mohon jangan gunakan` — a half-finished edit — is the
       // shape a truncated or spliced translation takes, and it is invisible to
       // every other check here because the text around it is perfectly valid
@@ -262,14 +296,25 @@ export function validate(ns: Namespace, label = ""): Finding[] {
       ] as const) {
         const a = (value.match(new RegExp(`\\${open}`, "g")) ?? []).length;
         const b = (value.match(new RegExp(`\\${close}`, "g")) ?? []).length;
-        if (a !== b) add(key, locale, "unbalanced-bracket", `${a} × "${open}" vs ${b} × "${close}" — "${value}"`);
+        if (a !== b)
+          add(
+            key,
+            locale,
+            "unbalanced-bracket",
+            `${a} × "${open}" vs ${b} × "${close}" — "${value}"`,
+          );
       }
       // An unterminated rich-text tag: `t.rich` throws at render time, which is
       // a 500 on a public page rather than a missing string.
       const open = value.match(/<([a-zA-Z][\w-]*)>/g) ?? [];
       const close = value.match(/<\/([a-zA-Z][\w-]*)>/g) ?? [];
       if (open.length !== close.length)
-        add(key, locale, "unbalanced-tag", `${open.length} open, ${close.length} close — "${value}"`);
+        add(
+          key,
+          locale,
+          "unbalanced-tag",
+          `${open.length} open, ${close.length} close — "${value}"`,
+        );
     }
   }
 
@@ -288,7 +333,8 @@ export function validate(ns: Namespace, label = ""): Finding[] {
       const value = str(key, locale);
       if (!value) continue;
       const match = value.match(FOREIGN);
-      if (match) add(key, locale, "foreign-script", `"${match[0]}" in "${value}"`);
+      if (match)
+        add(key, locale, "foreign-script", `"${match[0]}" in "${value}"`);
     }
   }
 
@@ -320,7 +366,8 @@ export function validate(ns: Namespace, label = ""): Finding[] {
     if (markup(source).trim().split(/\s+/).filter(Boolean).length < 2) continue;
     for (const locale of LOCALES) {
       if (locale === defaultLocale) continue;
-      if (str(key, locale) === source) add(key, locale, "identical-to-english", `"${truncate(source)}"`);
+      if (str(key, locale) === source)
+        add(key, locale, "identical-to-english", `"${truncate(source)}"`);
     }
   }
 
@@ -360,8 +407,8 @@ function nest(flat: Record<string, string>): Record<string, unknown> {
 export function paths(source: unknown, prefix = ""): string[] {
   if (typeof source === "string") return [prefix];
   if (!source || typeof source !== "object" || Array.isArray(source)) return [];
-  return Object.entries(source as Record<string, unknown>).flatMap(([key, value]) =>
-    paths(value, prefix ? `${prefix}.${key}` : key),
+  return Object.entries(source as Record<string, unknown>).flatMap(
+    ([key, value]) => paths(value, prefix ? `${prefix}.${key}` : key),
   );
 }
 
@@ -382,7 +429,8 @@ export function paths(source: unknown, prefix = ""): string[] {
 function spliceMember(raw: string, name: string, value: unknown): string {
   const marker = `\n  "${name}": `;
   const at = raw.indexOf(marker);
-  if (at < 0) throw new Error(`${name}: not found at the top level of the catalogue`);
+  if (at < 0)
+    throw new Error(`${name}: not found at the top level of the catalogue`);
 
   const open = raw.indexOf("{", at + marker.length - 1);
   if (open < 0) throw new Error(`${name}: no opening brace`);
@@ -442,7 +490,10 @@ function spliceMember(raw: string, name: string, value: unknown): string {
  * key-to-locale shape, so a batch of batches is a namespace deeper than the
  * one `validate` takes.
  */
-export async function install(ns: Record<string, Namespace>, dir = DIR): Promise<void> {
+export async function install(
+  ns: Record<string, Namespace>,
+  dir = DIR,
+): Promise<void> {
   for (const locale of LOCALES) {
     const path = join(dir, `${locale}.json`);
     const raw = await Bun.file(path).text();
@@ -453,7 +504,8 @@ export async function install(ns: Record<string, Namespace>, dir = DIR): Promise
       const values = Object.fromEntries(
         keys.map((key) => {
           const value = body[key]?.[locale];
-          if (typeof value !== "string") throw new Error(`${locale}/${name}.${key}: no value in the batch`);
+          if (typeof value !== "string")
+            throw new Error(`${locale}/${name}.${key}: no value in the batch`);
           return [key, value];
         }),
       );
@@ -477,7 +529,10 @@ export async function install(ns: Record<string, Namespace>, dir = DIR): Promise
             // wants `errors.rateLimited` to be one. That is a structural mistake
             // worth stopping for, and silently overwriting the string would hide
             // it until a reader saw the key path on screen.
-            if (child !== undefined && (typeof child !== "object" || Array.isArray(child)))
+            if (
+              child !== undefined &&
+              (typeof child !== "object" || Array.isArray(child))
+            )
               throw new Error(
                 `${locale}/${name}.${key}: "${segments[0]}" is a ${
                   Array.isArray(child) ? "list" : typeof child
@@ -507,7 +562,10 @@ export async function install(ns: Record<string, Namespace>, dir = DIR): Promise
       // `block` is a complete object; the catalogue already has one, so splice
       // in only the member — which `JSON.stringify` has already indented to the
       // right level for a two-space root.
-      const member = block.slice(block.indexOf("\n") + 1, block.lastIndexOf("\n"));
+      const member = block.slice(
+        block.indexOf("\n") + 1,
+        block.lastIndexOf("\n"),
+      );
       const next = `${raw.slice(0, close).trimEnd()},\n${member}\n}\n`;
       JSON.parse(next);
       await Bun.write(path, next);
