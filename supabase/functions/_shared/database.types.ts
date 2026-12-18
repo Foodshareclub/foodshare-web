@@ -5953,6 +5953,24 @@ export type Database = {
         };
         Relationships: [];
       },
+      listing_expiry_notifications: {
+        Row: {
+        notified_at: string;
+        post_id: number;
+        recipient_id: string;
+        };
+        Insert: {
+        notified_at?: string;
+        post_id: number;
+        recipient_id: string;
+        };
+        Update: {
+        notified_at?: string;
+        post_id?: number;
+        recipient_id?: string;
+        };
+        Relationships: [];
+      },
       listing_image_hashes: {
         Row: {
         created_at: string;
@@ -13160,6 +13178,10 @@ export type Database = {
         p_feedback?: string | null;
       };
         Returns: Json;
+      },
+      sweep_listing_expiry_notifications: {
+        Args: Record<never, never>;
+        Returns: number;
       },
       sync_email_provider_stats_internal: {
         Args: Record<never, never>;
