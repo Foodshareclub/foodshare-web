@@ -1315,5 +1315,17 @@
     "actionPostRemoved": "Remove post",
     "actionUserBanned": "Ban user",
     "resolveError": "Could not resolve the report"
+  },
+  "OnboardingChecklist": {
+    "title": "Finish setting up your account",
+    "aria_label": "Onboarding checklist",
+    "opt_out": "Hide onboarding checklist",
+    "opt_out_hint": "You can hide this checklist at any time.",
+    "step_profile": "Add your name",
+    "step_location": "Set your location",
+    "step_first_action": "Share your first listing",
+    "cta_profile": "Add name",
+    "cta_location": "Set location",
+    "cta_first_action": "Share food"
   }
 }
