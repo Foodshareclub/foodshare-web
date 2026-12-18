@@ -1,3 +1,4 @@
+// Test PR for kanban card t_1834135e: CODEOWNERS + required-review gate verification. No behavior change; PR is closed after verification.
 import { defaultLocale, isValidLocale } from "@/i18n/config";
 import { negotiateLocale, resolveRequestLocale } from "@/i18n/resolve";
 import {
