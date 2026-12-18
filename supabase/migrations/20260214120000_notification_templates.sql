@@ -27,6 +27,9 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+-- Idempotent: a replay (for example after a restored database whose tracking
+-- row is absent) must not fail on an already-present trigger.
+DROP TRIGGER IF EXISTS trg_notification_templates_updated_at ON notification_templates;
 CREATE TRIGGER trg_notification_templates_updated_at
   BEFORE UPDATE ON notification_templates
   FOR EACH ROW
