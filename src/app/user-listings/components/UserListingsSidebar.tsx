@@ -57,7 +57,10 @@ export function UserListingsSidebar({
                 title={USER_LISTINGS_COPY.refreshTitle}
                 aria-label={USER_LISTINGS_COPY.refreshTitle}
               >
-                <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin motion-reduce:animate-none")} aria-hidden="true" />
+                <RefreshCw
+                  className={cn("h-4 w-4", isRefreshing && "animate-spin motion-reduce:animate-none")}
+                  aria-hidden="true"
+                />
               </Button>
             </div>
             <p className="text-sm text-muted-foreground">{USER_LISTINGS_COPY.subtitle}</p>

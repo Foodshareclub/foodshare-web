@@ -133,9 +133,7 @@ export function AppearanceClient() {
                 </div>
                 <div>
                   <h2 className="text-sm font-semibold text-foreground">{APPEARANCE_COPY.highContrastTitle}</h2>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {APPEARANCE_COPY.highContrastDescription}
-                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{APPEARANCE_COPY.highContrastDescription}</p>
                 </div>
               </div>
               <button

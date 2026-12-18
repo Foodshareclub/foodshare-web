@@ -46,11 +46,7 @@ export function AdminEmailTestClient() {
     if (!trimmedTo) return;
 
     startTransition(async () => {
-      const safeBody = body
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/\n/g, "<br/>");
+      const safeBody = body.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br/>");
       const result = await sendManualEmail({
         to: trimmedTo,
         subject: subject.trim() || "FoodShare Diagnostic Test",
