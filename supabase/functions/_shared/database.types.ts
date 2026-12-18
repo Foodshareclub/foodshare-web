@@ -9696,6 +9696,12 @@ export type Database = {
         Args: Record<never, never>;
         Returns: undefined;
       },
+      ai_feature_enabled: {
+        Args: {
+        p_flag_key: string | null;
+      };
+        Returns: boolean;
+      },
       ai_moderation_tier: {
         Args: {
         p_confidence: number | null;
