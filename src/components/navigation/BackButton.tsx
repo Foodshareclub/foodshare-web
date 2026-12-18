@@ -15,7 +15,7 @@ interface BackButtonProps {
 export function BackButton({ className, label = "Go Back" }: BackButtonProps) {
   return (
     <Button variant="ghost" onClick={() => window.history.back()} className={cn("gap-2", className)}>
-      <span>←</span>
+      <span className="rtl:rotate-180">←</span>
       <span>{label}</span>
     </Button>
   );
