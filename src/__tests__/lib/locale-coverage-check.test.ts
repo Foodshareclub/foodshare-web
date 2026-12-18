@@ -242,12 +242,27 @@ describe("locale coverage — the shipped catalogues", () => {
     expect(measured.flatPresent + measured.nestedPresent).toBeGreaterThan(700);
   });
 
-  it("reports the nine untranslated locales and not the eleven translated ones", () => {
-    const at = (locale: string) => share(measure(load(locale), reference, leaves));
-    for (const locale of ["sv", "th", "ar", "hi", "it", "ko", "nl", "pl", "tr"])
-      expect(at(locale)).toBeGreaterThanOrEqual(0.5);
-    for (const locale of ["de", "es", "fr", "ja", "ru", "uk", "zh", "id", "pt", "vi", "cs"])
-      expect(at(locale)).toBeLessThan(0.5);
+  it("reports the untranslated locales and not the translated ones", async () => {
+    // Derive the split from the baseline the script gates on. A hardcoded
+    // locale list here went stale the moment the Events batch (t_34fb71eb)
+    // translated 44 keys into all twenty locales and moved ar/hi/it/ko/nl/pl/tr
+    // across the 50% majority threshold — the facts moved, the test follows.
+    const baseline = (await Bun.file(
+      join(import.meta.dir, "..", "..", "..", "scripts", "check-locale-coverage-baseline.json"),
+    ).json()) as Record<string, Coverage>;
+    const shareOf = (c: Coverage) => (c.flatIdentical + c.nestedIdentical) / (c.flatPresent + c.nestedPresent);
+    const untranslated = Object.entries(baseline).filter(([, c]) => shareOf(c) >= 0.5);
+    // The split must stay non-trivial, or the per-locale assertions prove nothing.
+    expect(untranslated.length).toBeGreaterThan(0);
+    expect(untranslated.length).toBeLessThan(LOCALES.length - 1);
+    for (const [locale, coverage] of Object.entries(baseline)) {
+      const at = share(measure(load(locale), reference, leaves));
+      if (shareOf(coverage) >= 0.5) {
+        expect(at).toBeGreaterThanOrEqual(0.5);
+      } else {
+        expect(at).toBeLessThan(0.5);
+      }
+    }
   });
 
   it("agrees with the baseline the script gates on", async () => {
