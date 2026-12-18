@@ -16,6 +16,7 @@ import {
   checkErrorRate,
   checkLatency,
   checkLoginSpike,
+  checkRowCountDeltas,
   checkVaultFailures,
 } from "./checks.ts";
 import { CONFIG } from "./config.ts";
@@ -74,6 +75,14 @@ export async function handleCheckAlerts(
       Deno.env.get("ALERT_ENRICH_QUEUE_PENDING_MAX") ||
         String(CONFIG.defaultThresholds.enrichQueuePendingMax),
     ),
+    rowCountDeltaMax: parseInt(
+      Deno.env.get("ALERT_ROW_COUNT_DELTA_MAX") ||
+        String(CONFIG.defaultThresholds.rowCountDeltaMax),
+    ),
+    rowCountWindowMinutes: parseInt(
+      Deno.env.get("ALERT_ROW_COUNT_WINDOW_MINUTES") ||
+        String(CONFIG.defaultThresholds.rowCountWindowMinutes),
+    ),
   };
 
   // Run all checks in parallel
@@ -85,6 +94,7 @@ export async function handleCheckAlerts(
     vaultFailuresAlert,
     connectionPoolAlert,
     enrichQueueAlert,
+    rowCountDeltaAlert,
   ] = await Promise.all([
     checkErrorRate(supabase, thresholds),
     checkLatency(supabase, thresholds),
@@ -93,6 +103,7 @@ export async function handleCheckAlerts(
     checkVaultFailures(supabase, thresholds),
     checkConnectionPool(supabase, thresholds),
     checkEnrichQueueDepth(supabase, thresholds),
+    checkRowCountDeltas(supabase, thresholds),
   ]);
 
   // Collect all triggered alerts
@@ -104,10 +115,11 @@ export async function handleCheckAlerts(
     vaultFailuresAlert,
     connectionPoolAlert,
     enrichQueueAlert,
+    rowCountDeltaAlert,
   ].filter((a): a is AlertCondition => a !== null);
 
   logger.info("Alert check complete", {
-    total: 7,
+    total: 8,
     triggered: alerts.length,
   });
 

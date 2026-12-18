@@ -199,6 +199,11 @@ export async function updateProduct(
       ? sanitizeHtml(body.storageInstructions)
       : null;
   }
+  if (body.allergens !== undefined) updates.allergens = body.allergens;
+  if (body.mayContain !== undefined) updates.may_contain = body.mayContain;
+  if (body.ingredientsUncertain !== undefined) {
+    updates.ingredients_uncertain = body.ingredientsUncertain;
+  }
   if (body.isActive !== undefined) updates.is_active = body.isActive;
   if (body.postType !== undefined && body.postType !== existing.post_type) {
     updates.post_type = body.postType;

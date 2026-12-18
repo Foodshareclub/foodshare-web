@@ -39,6 +39,8 @@ const baseThresholds: AlertThresholds = {
   connectionPoolPercent: 80,
   vaultFailuresPerHour: 5,
   enrichQueuePendingMax: 100,
+  rowCountDeltaMax: 250,
+  rowCountWindowMinutes: 15,
 };
 
 Deno.test("enrich queue depth alerts above the pending threshold", async () => {
