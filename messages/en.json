@@ -1,4 +1,5 @@
 {
+  "0": "{0}",
   "Appeals": {
     "meta_title": "Appeal a moderation decision",
     "meta_description": "Every FoodShare enforcement decision can be challenged — file an appeal and a moderator who did not make the original decision reviews it.",
@@ -29,7 +30,6 @@
     "within_km": "Within {distance} km",
     "location_error": "Location is unavailable. Allow location access and try again, or choose any distance."
   },
-  "0": "{0}",
   "categories": {
     "food": "Food",
     "things": "Things",
@@ -44,7 +44,8 @@
     "vegan": "Vegan",
     "challenges": "Challenges",
     "forum": "Forum",
-    "foodlytics": "Foodlytics"
+    "foodlytics": "Foodlytics",
+    "all": "All"
   },
   "profile": {
     "avatar": {
