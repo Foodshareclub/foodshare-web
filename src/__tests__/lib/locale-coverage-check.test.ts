@@ -14,7 +14,12 @@ import { join } from "bun:path";
  */
 import { describe, expect, it } from "bun:test";
 
-import { findRegressions, leavesOf, measure, share } from "../../../scripts/check-locale-coverage";
+import {
+  findRegressions,
+  leavesOf,
+  measure,
+  share,
+} from "../../../scripts/check-locale-coverage";
 import { LOCALES } from "../../../scripts/lib/catalogue-batch";
 
 const MESSAGES = join(import.meta.dir, "..", "..", "..", "messages");
@@ -29,12 +34,19 @@ const CATALOGUES = new Map<string, Record<string, unknown>>(
   await Promise.all(
     LOCALES.map(
       async (locale) =>
-        [locale, (await Bun.file(join(MESSAGES, `${locale}.json`)).json()) as Record<string, unknown>] as const,
+        [
+          locale,
+          (await Bun.file(join(MESSAGES, `${locale}.json`)).json()) as Record<
+            string,
+            unknown
+          >,
+        ] as const,
     ),
   ),
 );
 
-const load = (locale: string): Record<string, unknown> => CATALOGUES.get(locale) ?? {};
+const load = (locale: string): Record<string, unknown> =>
+  CATALOGUES.get(locale) ?? {};
 
 type Coverage = {
   flatPresent: number;
@@ -69,7 +81,9 @@ describe("locale coverage — leaves", () => {
     const leaves = leavesOf(reference);
     expect(leaves).toEqual([["Home", "hero"]]);
 
-    expect(measure({ Home: { hero: "Willkommen" } }, reference, leaves)).toEqual({
+    expect(
+      measure({ Home: { hero: "Willkommen" } }, reference, leaves),
+    ).toEqual({
       flatPresent: 0,
       flatIdentical: 0,
       nestedPresent: 1,
@@ -82,13 +96,21 @@ describe("locale coverage — leaves", () => {
     // earlier three-slot shape stored the *first* path segment where the
     // namespace belonged, so this was looked up as a top-level key named
     // `avatar`, and every nested leaf counted as absent.
-    const reference = { profile: { avatar: { upload: "Upload" }, name: "Name" } };
+    const reference = {
+      profile: { avatar: { upload: "Upload" }, name: "Name" },
+    };
     const leaves = leavesOf(reference);
     expect(leaves).toEqual([
       ["profile", "avatar.upload"],
       ["profile", "name"],
     ]);
-    expect(measure({ profile: { avatar: { upload: "Hochladen" }, name: "Ihr Name" } }, reference, leaves)).toEqual({
+    expect(
+      measure(
+        { profile: { avatar: { upload: "Hochladen" }, name: "Ihr Name" } },
+        reference,
+        leaves,
+      ),
+    ).toEqual({
       flatPresent: 0,
       flatIdentical: 0,
       nestedPresent: 2,
@@ -101,7 +123,9 @@ describe("locale coverage — leaves", () => {
     // returns undefined — so the flat half quietly reported 0 present while the
     // nested half looked perfectly healthy.
     const reference = { password: "Password" };
-    expect(measure({ password: "Passwort" }, reference, leavesOf(reference))).toEqual({
+    expect(
+      measure({ password: "Passwort" }, reference, leavesOf(reference)),
+    ).toEqual({
       flatPresent: 1,
       flatIdentical: 0,
       nestedPresent: 0,
@@ -110,7 +134,9 @@ describe("locale coverage — leaves", () => {
   });
 
   it("ignores non-string leaves", () => {
-    expect(leavesOf({ count: 3, flag: true, list: ["a"], ns: { ok: "Yes", n: 1 } })).toEqual([["ns", "ok"]]);
+    expect(
+      leavesOf({ count: 3, flag: true, list: ["a"], ns: { ok: "Yes", n: 1 } }),
+    ).toEqual([["ns", "ok"]]);
   });
 });
 
@@ -119,7 +145,13 @@ describe("locale coverage — measurement", () => {
   const leaves = leavesOf(reference);
 
   it("counts a byte-identical value in both the flat and nested halves", () => {
-    expect(measure({ password: "Password", Home: { hero: "Welcome" } }, reference, leaves)).toEqual({
+    expect(
+      measure(
+        { password: "Password", Home: { hero: "Welcome" } },
+        reference,
+        leaves,
+      ),
+    ).toEqual({
       flatPresent: 1,
       flatIdentical: 1,
       nestedPresent: 1,
@@ -128,7 +160,13 @@ describe("locale coverage — measurement", () => {
   });
 
   it("counts a translated value as present and not identical", () => {
-    expect(measure({ password: "Passwort", Home: { hero: "Willkommen" } }, reference, leaves)).toEqual({
+    expect(
+      measure(
+        { password: "Passwort", Home: { hero: "Willkommen" } },
+        reference,
+        leaves,
+      ),
+    ).toEqual({
       flatPresent: 1,
       flatIdentical: 0,
       nestedPresent: 1,
@@ -148,17 +186,29 @@ describe("locale coverage — measurement", () => {
   });
 
   it("skips a namespace the locale does not carry at all", () => {
-    expect(measure({ password: "Passwort" }, reference, leaves).nestedPresent).toBe(0);
+    expect(
+      measure({ password: "Passwort" }, reference, leaves).nestedPresent,
+    ).toBe(0);
   });
 
   it("reports 0 for a locale with nothing in it rather than dividing by zero", () => {
-    expect(share({ flatPresent: 0, flatIdentical: 0, nestedPresent: 0, nestedIdentical: 0 })).toBe(0);
+    expect(
+      share({
+        flatPresent: 0,
+        flatIdentical: 0,
+        nestedPresent: 0,
+        nestedIdentical: 0,
+      }),
+    ).toBe(0);
   });
 });
 
 describe("locale coverage — the gate", () => {
   it("passes when nothing changed", () => {
-    const baseline = { de: cover(), sv: cover({ flatIdentical: 9, nestedIdentical: 9 }) };
+    const baseline = {
+      de: cover(),
+      sv: cover({ flatIdentical: 9, nestedIdentical: 9 }),
+    };
     expect(findRegressions(baseline, structuredClone(baseline))).toEqual([]);
   });
 
@@ -189,7 +239,9 @@ describe("locale coverage — the gate", () => {
   });
 
   it("passes a new locale that is translated", () => {
-    expect(findRegressions({ de: cover() }, { de: cover(), zz: cover() })).toEqual([]);
+    expect(
+      findRegressions({ de: cover() }, { de: cover(), zz: cover() }),
+    ).toEqual([]);
   });
 
   it("fails when the catalogue improves without the baseline being rewritten", () => {
@@ -204,7 +256,11 @@ describe("locale coverage — the gate", () => {
   it("is not fooled by floating point", () => {
     const baseline = { de: cover({ flatIdentical: 3, nestedIdentical: 0 }) };
     // 3/20 vs 3/20 computed by different routes must not read as a change.
-    expect(findRegressions(baseline, { de: cover({ flatIdentical: 3, nestedIdentical: 0 }) })).toEqual([]);
+    expect(
+      findRegressions(baseline, {
+        de: cover({ flatIdentical: 3, nestedIdentical: 0 }),
+      }),
+    ).toEqual([]);
   });
 
   it("does not report a locale the baseline has never heard of when it is fine", () => {
@@ -222,7 +278,9 @@ describe("locale coverage — the shipped catalogues", () => {
     // every time a namespace is added — `AuthFlow` alone was 48 keys in Phase 25 —
     // and a test that has to be edited each time is a test that will eventually be
     // "fixed" by loosening it.
-    const flat = Object.entries(reference).filter(([, v]) => typeof v === "string").length;
+    const flat = Object.entries(reference).filter(
+      ([, v]) => typeof v === "string",
+    ).length;
     expect(leaves.filter((l) => l[1] === null)).toHaveLength(flat);
     expect(leaves.length).toBeGreaterThan(flat);
   });
@@ -235,7 +293,8 @@ describe("locale coverage — the shipped catalogues", () => {
     // Root strings grow with the catalogue; derive their count independently
     // from the objects so adding a translation cannot stale this assertion.
     const flatKeys = Object.keys(german).filter(
-      (key) => typeof german[key] === "string" && typeof reference[key] === "string",
+      (key) =>
+        typeof german[key] === "string" && typeof reference[key] === "string",
     );
     expect(measured.flatPresent).toBe(flatKeys.length);
     expect(measured.nestedPresent).toBeGreaterThan(200);
@@ -247,14 +306,25 @@ describe("locale coverage — the shipped catalogues", () => {
     // locale list here went stale the moment the Events batch (t_34fb71eb)
     // translated 44 keys into all twenty locales and moved ar/hi/it/ko/nl/pl/tr
     // across the 50% majority threshold — the facts moved, the test follows.
+    // The t_58154ca1 coverage push then translated the last nine locales
+    // (ar/hi/it/ko/nl/pl/sv/th/tr) across the threshold, so the shipped
+    // catalogues no longer contain an untranslated locale. The
+    // untranslated-classification path is pinned by the synthetic gate tests
+    // above ("fails when a locale's identical share rises", "fails when a new
+    // locale arrives untranslated"); what this test still proves on real data is
+    // that measure() agrees with the gated baseline for every shipped locale.
     const baseline = (await Bun.file(
-      join(import.meta.dir, "..", "..", "..", "scripts", "check-locale-coverage-baseline.json"),
+      join(
+        import.meta.dir,
+        "..",
+        "..",
+        "..",
+        "scripts",
+        "check-locale-coverage-baseline.json",
+      ),
     ).json()) as Record<string, Coverage>;
-    const shareOf = (c: Coverage) => (c.flatIdentical + c.nestedIdentical) / (c.flatPresent + c.nestedPresent);
-    const untranslated = Object.entries(baseline).filter(([, c]) => shareOf(c) >= 0.5);
-    // The split must stay non-trivial, or the per-locale assertions prove nothing.
-    expect(untranslated.length).toBeGreaterThan(0);
-    expect(untranslated.length).toBeLessThan(LOCALES.length - 1);
+    const shareOf = (c: Coverage) =>
+      (c.flatIdentical + c.nestedIdentical) / (c.flatPresent + c.nestedPresent);
     for (const [locale, coverage] of Object.entries(baseline)) {
       const at = share(measure(load(locale), reference, leaves));
       if (shareOf(coverage) >= 0.5) {
@@ -267,9 +337,21 @@ describe("locale coverage — the shipped catalogues", () => {
 
   it("agrees with the baseline the script gates on", async () => {
     const baseline = (await Bun.file(
-      join(import.meta.dir, "..", "..", "..", "scripts", "check-locale-coverage-baseline.json"),
+      join(
+        import.meta.dir,
+        "..",
+        "..",
+        "..",
+        "scripts",
+        "check-locale-coverage-baseline.json",
+      ),
     ).json()) as Record<string, Coverage>;
-    const actual = Object.fromEntries(others.map((locale) => [locale, measure(load(locale), reference, leaves)]));
+    const actual = Object.fromEntries(
+      others.map((locale) => [
+        locale,
+        measure(load(locale), reference, leaves),
+      ]),
+    );
     expect(findRegressions(baseline, actual)).toEqual([]);
   });
 });
