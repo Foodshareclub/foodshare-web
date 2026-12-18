@@ -1,4 +1,5 @@
 {
+  "0": "{0}",
   "Appeals": {
     "meta_title": "\u7533\u8bc9\u5ba1\u6838\u51b3\u5b9a",
     "meta_description": "FoodShare \u7684\u6bcf\u9879\u5904\u7406\u51b3\u5b9a\u90fd\u53ef\u4ee5\u7533\u8bc9\u2014\u2014\u63d0\u4ea4\u7533\u8bc9\u540e\uff0c\u5c06\u7531\u672a\u53c2\u4e0e\u539f\u51b3\u5b9a\u7684\u7248\u4e3b\u590d\u6838\u3002",
@@ -28,7 +29,6 @@
     "within_km": "{distance} \u516c\u91cc\u4ee5\u5185",
     "location_error": "\u65e0\u6cd5\u83b7\u53d6\u4f4d\u7f6e\u4fe1\u606f\u3002\u8bf7\u5141\u8bb8\u8bbf\u95ee\u4f4d\u7f6e\u540e\u91cd\u8bd5\uff0c\u6216\u9009\u62e9\u4e0d\u9650\u8ddd\u79bb\u3002"
   },
-  "0": "{0}",
   "categories": {
     "food": "\u98df\u7269",
     "things": "\u7269\u54c1",
@@ -43,7 +43,8 @@
     "vegan": "\u7d20\u98df",
     "challenges": "\u6311\u6218",
     "forum": "\u8bba\u575b",
-    "foodlytics": "Foodlytics"
+    "foodlytics": "Foodlytics",
+    "all": "\u5168\u90e8"
   },
   "0_views": "{0} \u6b21\u6d4f\u89c8",
   "buttonvalue": "{buttonValue}",

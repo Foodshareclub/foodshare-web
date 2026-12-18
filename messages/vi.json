@@ -1,4 +1,5 @@
 {
+  "0": "{0}",
   "Appeals": {
     "meta_title": "Khi\u1ebfu n\u1ea1i quy\u1ebft \u0111\u1ecbnh ki\u1ec3m duy\u1ec7t",
     "meta_description": "M\u1ecdi quy\u1ebft \u0111\u1ecbnh th\u1ef1c thi c\u1ee7a FoodShare \u0111\u1ec1u c\u00f3 th\u1ec3 ph\u1ea3n \u0111\u1ed1i \u2014 g\u1eedi khi\u1ebfu n\u1ea1i, m\u1ed9t \u0111i\u1ec1u ph\u1ed1i vi\u00ean kh\u00f4ng ra quy\u1ebft \u0111\u1ecbnh g\u1ed1c s\u1ebd xem x\u00e9t.",
@@ -28,7 +29,6 @@
     "within_km": "Trong v\u00f2ng {distance} km",
     "location_error": "Kh\u00f4ng th\u1ec3 x\u00e1c \u0111\u1ecbnh v\u1ecb tr\u00ed. H\u00e3y cho ph\u00e9p truy c\u1eadp v\u1ecb tr\u00ed v\u00e0 th\u1eed l\u1ea1i, ho\u1eb7c ch\u1ecdn m\u1ecdi kho\u1ea3ng c\u00e1ch."
   },
-  "0": "{0}",
   "categories": {
     "food": "Th\u1ef1c ph\u1ea9m",
     "things": "\u0110\u1ed3 v\u1eadt",
@@ -43,7 +43,8 @@
     "vegan": "Thu\u1ea7n chay",
     "challenges": "Th\u1eed th\u00e1ch",
     "forum": "Di\u1ec5n \u0111\u00e0n",
-    "foodlytics": "Foodlytics"
+    "foodlytics": "Foodlytics",
+    "all": "T\u1ea5t c\u1ea3"
   },
   "0_views": "{0} l\u01b0\u1ee3t xem",
   "buttonvalue": "{buttonValue}",
