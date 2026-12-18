@@ -63,8 +63,8 @@ source.
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url>
-cd foodshare
+git clone https://github.com/Foodshareclub/foodshare-web.git
+cd foodshare-web
 ```
 
 ### 2. Install dependencies
@@ -79,7 +79,10 @@ bun install
 cp .env.local.example .env.local
 ```
 
-Edit `.env.local` with your actual values. See the [Environment Variables](#environment-variables) section for details.
+The committed sample passes every local gate as-is — no values are needed to
+reach green (step 5). Fill in real values only before running the development
+server against a Supabase project (step 4); see the [Environment
+Variables](#environment-variables) section for details.
 
 ### 4. Start the development server
 
@@ -92,6 +95,31 @@ Open [http://localhost:3030](http://localhost:3030) to view the application.
 > [!NOTE]
 > This project uses `src/proxy.ts` and `src/instrumentation.ts` for core middleware and observability. The `proxy.ts` file handles routing, security, and session management.
 
+### 5. Prove the gates green locally
+
+The CI `validate` job runs these eight commands on every push and pull
+request; together they are the full local gate battery:
+
+```bash
+bun run lint            # route typegen + TSRS type-check + RTL check
+bun run format:check
+bun run check:no-docker
+bun run check:no-node
+bun run check:bun-modules
+bun run check:json
+bun run test:ci         # bun:test suite with coverage
+bun run test:order      # same suite in randomized order
+```
+
+All eight pass on a fresh clone with no env values set. Measured on
+2026-12-18 at origin tip `197bbf6d`: clone 33 s, `bun install` 2 s (warm
+package cache), gates ≈3 min total on a warm machine.
+
+CI-only legs a fresh clone cannot reproduce locally: the gitleaks history
+scan inside the `lint` leg, the `vendored` mirror gate (checks out
+foodshare-backend with a cross-repo token), and the `build`,
+`lighthouse-budget` and `e2e` lanes.
+
 ## Scripts
 
 | Command                     | Description                             |
@@ -100,7 +128,7 @@ Open [http://localhost:3030](http://localhost:3030) to view the application.
 | `bun run build`             | Build for production                    |
 | `bun run build:analyze`     | Build with bundle analyzer              |
 | `bun run start`             | Start production server                 |
-| `bun run lint:fix`          | Format source with Bun (legacy alias)  |
+| `bun run lint:fix`          | Format source with Bun (legacy alias)   |
 | `bun run type-check`        | TypeScript type checking (`bun check`)  |
 | `bun run test:ci`           | Run all tests with bun:test (CI)        |
 | `bun run e2e`               | Run the Playwright end-to-end suite     |
@@ -111,7 +139,7 @@ Open [http://localhost:3030](http://localhost:3030) to view the application.
 ## Project Structure
 
 ```
-foodshare/
+foodshare-web/
 ├── public/                 # Static assets
 │   ├── images/            # Image assets
 │   ├── telegram-webapp/   # Telegram Mini App files
@@ -155,6 +183,10 @@ Copy `.env.local.example` to `.env.local` and configure:
 | `NEXT_PUBLIC_SUPABASE_URL`      | Supabase project URL                    |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous key                  |
 | `SUPABASE_SERVICE_ROLE_KEY`     | Supabase service role key (server-side) |
+
+These three are needed to run the app against a Supabase project. The local
+gate battery (Getting Started step 5) passes without any of them — the
+committed `.env.local.example` sample as-is is enough for green gates.
 
 ### Optional Services
 
