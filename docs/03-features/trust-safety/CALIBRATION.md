@@ -100,7 +100,45 @@ frozen set, κ recorded per rater) is owned by the agreement-score leg of the
 moderator-training umbrella — card **t_73d0f1c9** (lead: 3 independent
 rating rounds + measured kappa baseline recorded).
 
-**Placeholder — not yet measured.** The baseline κ values are filled in on
-that card's record when the rounds run. Nothing in this document or the
-calibration set asserts a measured score; a number that has not been
-measured does not go in the record.
+**Measured 2026-12-18** — set v1.0.0 (35 items, frozen), three independent
+agent rating passes: isolated contexts, the Community Guidelines as the only
+authority, no gold labels and no cross-rater visibility during rating. All
+three passes ran the same base model, so the inter-rater figures below
+measure isolated-pass consistency, not a human-panel spread. Raw rater
+records (labels + per-item rationales) and the scored round file live under
+[`calibration/baselines/2026-12-18/`](./calibration/baselines/2026-12-18/);
+`round.json` is the scorer-format labels projection of the three raw files.
+
+Scorer command, from the repo root (the round was scored twice; exit 0 both
+runs, byte-identical output; `--self-test` 4/4 PASS, exit 0, before the
+round):
+
+    bun scripts/score-moderator-calibration.ts docs/03-features/trust-safety/calibration/baselines/2026-12-18/round.json
+
+| Comparison      |  N |  pₒ  |  pₑ  |   κ   | Verdict      |
+| --------------- | -- | ---- | ---- | ----- | ------------ |
+| rater-1 ↔ rater-2 | 35 | 0.857 | 0.304 | 0.795 | PASS |
+| rater-1 ↔ rater-3 | 35 | 0.943 | 0.318 | 0.916 | PASS |
+| rater-2 ↔ rater-3 | 35 | 0.914 | 0.307 | 0.876 | PASS |
+| rater-1 vs gold | 35 | 0.686 | 0.252 | 0.580 | CONDITIONAL |
+| rater-2 vs gold | 35 | 0.600 | 0.256 | 0.463 | CONDITIONAL |
+| rater-3 vs gold | 35 | 0.686 | 0.257 | 0.577 | CONDITIONAL |
+
+Mean pairwise κ (mean of the three printed pairwise values): **0.862**.
+
+**Round classification: CONDITIONAL.** §3 judges every rater-vs-gold κ
+individually: all three land in 0.40–0.59, none reaches the 0.60 PASS bar,
+and none falls below 0.40. The conditional path applies — targeted
+retraining on the disagreeing items (the scorer prints them per item) and
+retest within the quarter.
+
+Baseline finding: inter-rater agreement is high while gold agreement is only
+moderate, and the divergence is systematic. All three raters missed all six
+gold `post_hidden` items (cal-11, cal-14, cal-21, cal-22, cal-25, cal-32),
+reading them as removals/bans or as warnings instead of "hold pending human
+review"; every rater also diverged on gold `dismissed` (cal-15) and on the
+conduct items gold `post_removed` (cal-06, cal-08), and all three chose
+`post_removed` where gold reserves `user_banned` (cal-07). The hold-step
+semantics and single-instance proportionality are where the documented
+reading and agent judgment part ways; retraining should target exactly
+those.
