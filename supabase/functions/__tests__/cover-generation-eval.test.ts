@@ -7,12 +7,9 @@
  * test until the baseline is re-reviewed via
  * `deno run --allow-all __tests__/eval/run.ts --update-baseline --reason "..."`.
  */
-import { assertEquals, assert } from "@std/assert";
+import { assert, assertEquals } from "@std/assert";
 import { COVER_EVAL_BASELINE } from "./eval/baseline.ts";
-import {
-  evaluateGoldenSet,
-  type EvalReport,
-} from "./eval/scoring.ts";
+import { type EvalReport, evaluateGoldenSet } from "./eval/scoring.ts";
 import { GOLDEN_CASES } from "./eval/golden-set.ts";
 
 function failedChecks(report: EvalReport): string[] {
@@ -60,6 +57,6 @@ Deno.test("cover eval: quality floor and prompt/model fingerprint match the revi
     report.fingerprint,
     COVER_EVAL_BASELINE.promptFingerprint,
     "cover prompt surface changed (model pin, prompt template, or context builder); " +
-      "if intended, re-run __tests__/eval/run.ts --update-baseline --reason \"...\" and commit it",
+      'if intended, re-run __tests__/eval/run.ts --update-baseline --reason "..." and commit it',
   );
 });
