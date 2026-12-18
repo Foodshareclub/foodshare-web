@@ -12072,6 +12072,10 @@ export type Database = {
       };
         Returns: undefined;
       },
+      posts_feed_broadcast: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
       posts_in_view: {
         Args: {
         min_lat: number | null;
@@ -13439,6 +13443,42 @@ export type Database = {
       notification_channel: "push" | "email" | "sms" | "telegram" | "in_app";
       post_activity_type: "created" | "updated" | "deleted" | "restored" | "activated" | "deactivated" | "expired" | "viewed" | "contacted" | "arranged" | "arrangement_cancelled" | "collected" | "not_collected" | "reported" | "flagged" | "unflagged" | "approved" | "rejected" | "hidden" | "unhidden" | "liked" | "unliked" | "shared" | "bookmarked" | "unbookmarked" | "admin_edited" | "admin_note_added" | "admin_status_changed" | "auto_expired" | "auto_deactivated" | "location_updated" | "images_updated";
     };
+    CompositeTypes: { [_ in never]: never; };
+  },
+  realtime: {
+    Tables: {
+      messages: {
+        Row: {
+        created_at: string | null;
+        event: string | null;
+        extension: string | null;
+        id: number;
+        payload: Json | null;
+        private: boolean | null;
+        topic: string | null;
+        };
+        Insert: {
+        created_at?: string;
+        event?: string;
+        extension?: string;
+        id: number;
+        payload?: Json;
+        private?: boolean;
+        topic?: string;
+        };
+        Update: {
+        created_at?: string | null;
+        event?: string | null;
+        extension?: string | null;
+        id?: number;
+        payload?: Json | null;
+        private?: boolean | null;
+        topic?: string | null;
+        };
+        Relationships: [];
+      }
+    };
+    Views: { [_ in never]: never; };
     CompositeTypes: { [_ in never]: never; };
   },
   security: {
