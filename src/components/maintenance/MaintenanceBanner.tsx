@@ -16,13 +16,24 @@ interface HealthStatus {
 const INITIAL_POLL_INTERVAL = 300000; // 5 minutes (was 60s) - only check occasionally
 const MAX_POLL_INTERVAL = 600000; // 10 minutes max
 const CONSECUTIVE_FAILURES_THRESHOLD = 3; // Only show banner after 3 consecutive failures
+const INITIAL_DELAY_MS = 2000;
 
-export function MaintenanceBanner(): React.ReactElement | null {
+interface MaintenanceBannerProps {
+  /** Delay before the first health check; tests inject a short value. */
+  initialDelayMs?: number;
+  /** Poll interval baseline; tests inject a short value. */
+  initialPollIntervalMs?: number;
+}
+
+export function MaintenanceBanner({
+  initialDelayMs = INITIAL_DELAY_MS,
+  initialPollIntervalMs = INITIAL_POLL_INTERVAL,
+}: MaintenanceBannerProps = {}): React.ReactElement | null {
   const t = useTranslations();
   const [status, setStatus] = useState<HealthStatus | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
-  const [pollInterval, setPollInterval] = useState(INITIAL_POLL_INTERVAL);
+  const [pollInterval, setPollInterval] = useState(initialPollIntervalMs);
   const consecutiveFailures = useRef(0);
   const [showBanner, setShowBanner] = useState(false);
   const checkHealthRef = useRef<(() => Promise<void>) | null>(null);
@@ -65,7 +76,7 @@ export function MaintenanceBanner(): React.ReactElement | null {
           consecutiveFailures.current = 0;
           setShowBanner(false);
           setDismissed(false);
-          setPollInterval(INITIAL_POLL_INTERVAL);
+          setPollInterval(initialPollIntervalMs);
         } else {
           consecutiveFailures.current += 1;
           if (consecutiveFailures.current >= CONSECUTIVE_FAILURES_THRESHOLD) {
@@ -106,7 +117,7 @@ export function MaintenanceBanner(): React.ReactElement | null {
 
     const initialDelay = setTimeout(() => {
       poll();
-    }, 2000);
+    }, initialDelayMs);
 
     return () => {
       mounted = false;

@@ -9,6 +9,7 @@ import { DevTools } from "@/components/dev";
 import Footer from "@/components/footer/Footer";
 import { NavbarWrapper } from "@/components/header/navbar/NavbarWrapper";
 import { MaintenanceBanner } from "@/components/maintenance/MaintenanceBanner";
+import { OfflineIndicator } from "@/components/ui/offline-indicator";
 import { defaultLocale, getLocaleDirection, isValidLocale, locales } from "@/i18n/config";
 import { loadMessagesWithFallback } from "@/i18n/merge";
 import { getAuthSession } from "@/lib/data/auth";
@@ -87,6 +88,7 @@ async function RequestContent({ children, modal }: RootLayoutProps) {
   return (
     <Providers initialLocale={locale} initialMessages={messages}>
       <MaintenanceBanner />
+      <OfflineIndicator />
       <NavbarWrapper initialUser={session.user} initialIsAdmin={session.isAdmin} />
       <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col min-h-0 focus:outline-none">
         {children}
