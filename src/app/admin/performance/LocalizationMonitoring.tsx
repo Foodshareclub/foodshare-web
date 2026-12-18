@@ -146,7 +146,10 @@ export function LocalizationMonitoring() {
 
   if (error) {
     return (
-      <div role="alert" className="bg-destructive/10 border border-destructive/30 rounded-lg p-4 flex items-start gap-3">
+      <div
+        role="alert"
+        className="bg-destructive/10 border border-destructive/30 rounded-lg p-4 flex items-start gap-3"
+      >
         <svg aria-hidden="true" className="w-5 h-5 text-destructive mt-0.5" fill="currentColor" viewBox="0 0 20 20">
           <path
             fillRule="evenodd"
@@ -247,16 +250,33 @@ export function LocalizationMonitoring() {
         </div>
 
         {/* Locale Stats Table */}
-        <div className="bg-card p-4 rounded-md shadow-sm border border-border overflow-x-auto" tabIndex={0} role="region" aria-labelledby="locale-performance-heading">
-          <h3 id="locale-performance-heading" className="text-lg font-bold mb-4 text-foreground">Locale Performance</h3>
+        <div
+          className="bg-card p-4 rounded-md shadow-sm border border-border overflow-x-auto"
+          tabIndex={0}
+          role="region"
+          aria-labelledby="locale-performance-heading"
+        >
+          <h3 id="locale-performance-heading" className="text-lg font-bold mb-4 text-foreground">
+            Locale Performance
+          </h3>
           <table className="min-w-full text-sm">
             <thead>
               <tr className="border-b border-border">
-                <th scope="col" className="text-start py-2 px-4 font-semibold text-muted-foreground">Locale</th>
-                <th scope="col" className="text-end py-2 px-4 font-semibold text-muted-foreground">Requests</th>
-                <th scope="col" className="text-end py-2 px-4 font-semibold text-muted-foreground">Avg Response (ms)</th>
-                <th scope="col" className="text-end py-2 px-4 font-semibold text-muted-foreground">Cache Hit Rate</th>
-                <th scope="col" className="text-end py-2 px-4 font-semibold text-muted-foreground">Errors</th>
+                <th scope="col" className="text-start py-2 px-4 font-semibold text-muted-foreground">
+                  Locale
+                </th>
+                <th scope="col" className="text-end py-2 px-4 font-semibold text-muted-foreground">
+                  Requests
+                </th>
+                <th scope="col" className="text-end py-2 px-4 font-semibold text-muted-foreground">
+                  Avg Response (ms)
+                </th>
+                <th scope="col" className="text-end py-2 px-4 font-semibold text-muted-foreground">
+                  Cache Hit Rate
+                </th>
+                <th scope="col" className="text-end py-2 px-4 font-semibold text-muted-foreground">
+                  Errors
+                </th>
               </tr>
             </thead>
             <tbody>

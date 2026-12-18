@@ -164,7 +164,9 @@ export default function RootLayout({ children, modal }: RootLayoutProps) {
         <Suspense fallback={null}>
           <GoogleAnalytics />
         </Suspense>
-        <Suspense fallback={<main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none" aria-busy="true" />}>
+        <Suspense
+          fallback={<main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none" aria-busy="true" />}
+        >
           <RequestContent modal={modal}>{children}</RequestContent>
         </Suspense>
       </body>
