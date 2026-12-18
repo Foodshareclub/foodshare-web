@@ -8599,6 +8599,246 @@ export type Database = {
         };
         Relationships: [];
       },
+      user_events_2026_03: {
+        Row: {
+        created_at: string;
+        event_data: Json;
+        event_type: string;
+        id: string;
+        user_id: string;
+        };
+        Insert: {
+        created_at?: string;
+        event_data?: Json;
+        event_type: string;
+        id?: string;
+        user_id: string;
+        };
+        Update: {
+        created_at?: string;
+        event_data?: Json;
+        event_type?: string;
+        id?: string;
+        user_id?: string;
+        };
+        Relationships: [];
+      },
+      user_events_2026_04: {
+        Row: {
+        created_at: string;
+        event_data: Json;
+        event_type: string;
+        id: string;
+        user_id: string;
+        };
+        Insert: {
+        created_at?: string;
+        event_data?: Json;
+        event_type: string;
+        id?: string;
+        user_id: string;
+        };
+        Update: {
+        created_at?: string;
+        event_data?: Json;
+        event_type?: string;
+        id?: string;
+        user_id?: string;
+        };
+        Relationships: [];
+      },
+      user_events_2026_05: {
+        Row: {
+        created_at: string;
+        event_data: Json;
+        event_type: string;
+        id: string;
+        user_id: string;
+        };
+        Insert: {
+        created_at?: string;
+        event_data?: Json;
+        event_type: string;
+        id?: string;
+        user_id: string;
+        };
+        Update: {
+        created_at?: string;
+        event_data?: Json;
+        event_type?: string;
+        id?: string;
+        user_id?: string;
+        };
+        Relationships: [];
+      },
+      user_events_2026_06: {
+        Row: {
+        created_at: string;
+        event_data: Json;
+        event_type: string;
+        id: string;
+        user_id: string;
+        };
+        Insert: {
+        created_at?: string;
+        event_data?: Json;
+        event_type: string;
+        id?: string;
+        user_id: string;
+        };
+        Update: {
+        created_at?: string;
+        event_data?: Json;
+        event_type?: string;
+        id?: string;
+        user_id?: string;
+        };
+        Relationships: [];
+      },
+      user_events_2026_07: {
+        Row: {
+        created_at: string;
+        event_data: Json;
+        event_type: string;
+        id: string;
+        user_id: string;
+        };
+        Insert: {
+        created_at?: string;
+        event_data?: Json;
+        event_type: string;
+        id?: string;
+        user_id: string;
+        };
+        Update: {
+        created_at?: string;
+        event_data?: Json;
+        event_type?: string;
+        id?: string;
+        user_id?: string;
+        };
+        Relationships: [];
+      },
+      user_events_2026_08: {
+        Row: {
+        created_at: string;
+        event_data: Json;
+        event_type: string;
+        id: string;
+        user_id: string;
+        };
+        Insert: {
+        created_at?: string;
+        event_data?: Json;
+        event_type: string;
+        id?: string;
+        user_id: string;
+        };
+        Update: {
+        created_at?: string;
+        event_data?: Json;
+        event_type?: string;
+        id?: string;
+        user_id?: string;
+        };
+        Relationships: [];
+      },
+      user_events_2026_09: {
+        Row: {
+        created_at: string;
+        event_data: Json;
+        event_type: string;
+        id: string;
+        user_id: string;
+        };
+        Insert: {
+        created_at?: string;
+        event_data?: Json;
+        event_type: string;
+        id?: string;
+        user_id: string;
+        };
+        Update: {
+        created_at?: string;
+        event_data?: Json;
+        event_type?: string;
+        id?: string;
+        user_id?: string;
+        };
+        Relationships: [];
+      },
+      user_events_2026_10: {
+        Row: {
+        created_at: string;
+        event_data: Json;
+        event_type: string;
+        id: string;
+        user_id: string;
+        };
+        Insert: {
+        created_at?: string;
+        event_data?: Json;
+        event_type: string;
+        id?: string;
+        user_id: string;
+        };
+        Update: {
+        created_at?: string;
+        event_data?: Json;
+        event_type?: string;
+        id?: string;
+        user_id?: string;
+        };
+        Relationships: [];
+      },
+      user_events_2026_11: {
+        Row: {
+        created_at: string;
+        event_data: Json;
+        event_type: string;
+        id: string;
+        user_id: string;
+        };
+        Insert: {
+        created_at?: string;
+        event_data?: Json;
+        event_type: string;
+        id?: string;
+        user_id: string;
+        };
+        Update: {
+        created_at?: string;
+        event_data?: Json;
+        event_type?: string;
+        id?: string;
+        user_id?: string;
+        };
+        Relationships: [];
+      },
+      user_events_2026_12: {
+        Row: {
+        created_at: string;
+        event_data: Json;
+        event_type: string;
+        id: string;
+        user_id: string;
+        };
+        Insert: {
+        created_at?: string;
+        event_data?: Json;
+        event_type: string;
+        id?: string;
+        user_id: string;
+        };
+        Update: {
+        created_at?: string;
+        event_data?: Json;
+        event_type?: string;
+        id?: string;
+        user_id?: string;
+        };
+        Relationships: [];
+      },
       user_locale_preferences: {
         Row: {
         created_at: string | null;
@@ -10277,6 +10517,13 @@ export type Database = {
         p_profile_id: string | null;
       };
         Returns: undefined;
+      },
+      ensure_user_events_partitions: {
+        Args: {
+        p_from_month?: string | null;
+        p_through_month?: string | null;
+      };
+        Returns: Array<string>;
       },
       exchange_review_is_revealed: {
         Args: {
