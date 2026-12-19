@@ -1,0 +1,1119 @@
+{
+  "version": 1,
+  "endpoints": {
+    "products": {
+      "requests": {
+        "create": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 100
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "images": {
+              "default": [],
+              "maxItems": 3,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uri"
+              }
+            },
+            "postType": {
+              "type": "string",
+              "enum": [
+                "food",
+                "thing",
+                "borrow",
+                "wanted",
+                "foodbank",
+                "fridge",
+                "zerowaste",
+                "vegan",
+                "organisation",
+                "volunteer",
+                "challenge",
+                "forum"
+              ]
+            },
+            "categoryMode": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "manual"
+              ]
+            },
+            "latitude": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "longitude": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "pickupAddress": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "pickupTime": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "transportation": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "condition": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "categoryId": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "preparedAt": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "useBy": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "storageInstructions": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "allergens": {
+              "maxItems": 9,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "milk",
+                  "egg",
+                  "fish",
+                  "shellfish",
+                  "treenut",
+                  "wheat",
+                  "peanut",
+                  "soy",
+                  "sesame"
+                ]
+              }
+            },
+            "mayContain": {
+              "maxItems": 9,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "milk",
+                  "egg",
+                  "fish",
+                  "shellfish",
+                  "treenut",
+                  "wheat",
+                  "peanut",
+                  "soy",
+                  "sesame"
+                ]
+              }
+            },
+            "ingredientsUncertain": {
+              "type": "boolean"
+            },
+            "descriptionAiAssisted": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "title",
+            "postType"
+          ]
+        },
+        "update": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "postType": {
+              "type": "string",
+              "enum": [
+                "food",
+                "thing",
+                "borrow",
+                "wanted",
+                "foodbank",
+                "fridge",
+                "zerowaste",
+                "vegan",
+                "organisation",
+                "volunteer",
+                "challenge",
+                "forum"
+              ]
+            },
+            "title": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 100
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "images": {
+              "maxItems": 3,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uri"
+              }
+            },
+            "pickupAddress": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "pickupTime": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "categoryId": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "isActive": {
+              "type": "boolean"
+            },
+            "preparedAt": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "useBy": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "storageInstructions": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "allergens": {
+              "maxItems": 9,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "milk",
+                  "egg",
+                  "fish",
+                  "shellfish",
+                  "treenut",
+                  "wheat",
+                  "peanut",
+                  "soy",
+                  "sesame"
+                ]
+              }
+            },
+            "mayContain": {
+              "maxItems": 9,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "milk",
+                  "egg",
+                  "fish",
+                  "shellfish",
+                  "treenut",
+                  "wheat",
+                  "peanut",
+                  "soy",
+                  "sesame"
+                ]
+              }
+            },
+            "ingredientsUncertain": {
+              "type": "boolean"
+            },
+            "descriptionAiAssisted": {
+              "type": "boolean"
+            },
+            "version": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "version"
+          ]
+        },
+        "listQuery": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "feed",
+                "search"
+              ]
+            },
+            "q": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "sortBy": {
+              "type": "string",
+              "enum": [
+                "distance",
+                "newest",
+                "oldest",
+                "popular"
+              ]
+            },
+            "availableOnly": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "arrangedOnly": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "offset": {
+              "type": "string",
+              "pattern": "^\\d+$"
+            },
+            "id": {
+              "type": "string"
+            },
+            "include": {
+              "type": "string"
+            },
+            "postType": {
+              "type": "string",
+              "enum": [
+                "pantry",
+                "food",
+                "thing",
+                "borrow",
+                "wanted",
+                "foodbank",
+                "fridge",
+                "zerowaste",
+                "vegan",
+                "organisation",
+                "volunteer",
+                "challenge",
+                "forum"
+              ]
+            },
+            "categoryId": {
+              "type": "string",
+              "pattern": "^[1-9]\\d*$"
+            },
+            "lat": {
+              "type": "string"
+            },
+            "lng": {
+              "type": "string"
+            },
+            "radius": {
+              "type": "string"
+            },
+            "radiusKm": {
+              "type": "string"
+            },
+            "cursor": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "string"
+            },
+            "userId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        },
+        "searchQuery": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "search"
+            },
+            "q": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "lat": {
+              "type": "string"
+            },
+            "lng": {
+              "type": "string"
+            },
+            "radiusKm": {
+              "type": "string"
+            },
+            "categoryId": {
+              "type": "string",
+              "pattern": "^[1-9]\\d*$"
+            },
+            "postType": {
+              "type": "string",
+              "enum": [
+                "food",
+                "thing",
+                "borrow",
+                "wanted",
+                "foodbank",
+                "fridge",
+                "zerowaste",
+                "vegan",
+                "organisation",
+                "volunteer",
+                "challenge",
+                "forum",
+                "pantry"
+              ]
+            },
+            "availableOnly": {
+              "default": "true",
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "arrangedOnly": {
+              "default": "false",
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "sortBy": {
+              "default": "distance",
+              "type": "string",
+              "enum": [
+                "distance",
+                "newest",
+                "oldest",
+                "popular"
+              ]
+            },
+            "limit": {
+              "default": "50",
+              "type": "string",
+              "pattern": "^[1-9]\\d*$"
+            },
+            "offset": {
+              "default": "0",
+              "type": "string",
+              "pattern": "^\\d+$"
+            }
+          },
+          "required": [
+            "mode",
+            "lat",
+            "lng",
+            "radiusKm"
+          ],
+          "additionalProperties": false
+        },
+        "mutationQuery": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[1-9]\\d*$"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      },
+      "responses": {
+        "product": {
+          "keys": [
+            "canonicalSlug",
+            "canonicalUrl",
+            "canonical_slug",
+            "canonical_url",
+            "category_id",
+            "created_at",
+            "description_ai_assisted",
+            "expires_at",
+            "id",
+            "images",
+            "is_active",
+            "latitude",
+            "location_json",
+            "longitude",
+            "metadata",
+            "post_address",
+            "post_description",
+            "post_name",
+            "post_slug",
+            "post_type",
+            "profile_id",
+            "slug",
+            "sync_version",
+            "updated_at",
+            "version"
+          ],
+          "types": {
+            "canonicalSlug": "string",
+            "canonicalUrl": "string",
+            "canonical_slug": "string",
+            "canonical_url": "string",
+            "category_id": "number",
+            "created_at": "string",
+            "description_ai_assisted": "boolean",
+            "expires_at": "string",
+            "id": "number",
+            "images": "array",
+            "is_active": "boolean",
+            "latitude": "number",
+            "location_json": "object",
+            "longitude": "number",
+            "metadata": "object",
+            "post_address": "string",
+            "post_description": "string",
+            "post_name": "string",
+            "post_slug": "string",
+            "post_type": "string",
+            "profile_id": "string",
+            "slug": "string",
+            "sync_version": "number",
+            "updated_at": "string",
+            "version": "number"
+          }
+        }
+      }
+    },
+    "chat": {
+      "requests": {
+        "createRoom": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "postId": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "sharerId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "initialMessage": {
+              "type": "string",
+              "maxLength": 5000
+            }
+          },
+          "required": [
+            "postId",
+            "sharerId"
+          ]
+        },
+        "sendMessage": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "roomId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 5000
+            },
+            "image": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uri"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "clientMessageId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": [
+            "roomId",
+            "text"
+          ]
+        },
+        "updateRoom": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "accept",
+                "complete",
+                "archive"
+              ]
+            }
+          },
+          "required": [
+            "action"
+          ]
+        }
+      },
+      "responses": {
+        "foodRoom": {
+          "keys": [
+            "arrangedAt",
+            "createdAt",
+            "hasUnread",
+            "id",
+            "isArranged",
+            "isSharer",
+            "lastMessage",
+            "lastMessageTime",
+            "otherParticipant",
+            "post",
+            "postId"
+          ],
+          "types": {
+            "arrangedAt": "null",
+            "createdAt": "string",
+            "hasUnread": "boolean",
+            "id": "string",
+            "isArranged": "boolean",
+            "isSharer": "boolean",
+            "lastMessage": "string",
+            "lastMessageTime": "string",
+            "otherParticipant": "object",
+            "post": "object",
+            "postId": "number"
+          }
+        },
+        "foodMessage": {
+          "keys": [
+            "id",
+            "image",
+            "roomId",
+            "sender",
+            "senderId",
+            "text",
+            "timestamp"
+          ],
+          "types": {
+            "id": "string",
+            "image": "null",
+            "roomId": "string",
+            "sender": "object",
+            "senderId": "string",
+            "text": "string",
+            "timestamp": "string"
+          }
+        }
+      }
+    },
+    "reviews": {
+      "requests": {
+        "submit": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "revieweeId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "postId": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "roomId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "rating": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "feedback": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "rating"
+          ]
+        },
+        "query": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "userId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "postId": {
+              "type": "string"
+            },
+            "roomId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "cursor": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "responses": {
+        "review": {
+          "keys": [
+            "createdAt",
+            "feedback",
+            "id",
+            "postId",
+            "rating",
+            "revieweeId",
+            "reviewerId"
+          ],
+          "types": {
+            "createdAt": "string",
+            "feedback": "string",
+            "id": "string",
+            "postId": "number",
+            "rating": "number",
+            "revieweeId": "string",
+            "reviewerId": "string"
+          }
+        }
+      }
+    },
+    "profile": {
+      "requests": {
+        "update": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 50
+            },
+            "bio": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "phone": {
+              "type": "string",
+              "maxLength": 20
+            },
+            "location": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "isVolunteer": {
+              "type": "boolean"
+            },
+            "profileVisibility": {
+              "type": "string",
+              "enum": [
+                "public",
+                "friends_only",
+                "private"
+              ]
+            }
+          }
+        },
+        "updateAddress": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "addressLine1": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "addressLine2": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "addressLine3": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "city": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "stateProvince": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "postalCode": {
+              "type": "string",
+              "maxLength": 20
+            },
+            "country": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "lat": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "lng": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "radiusMeters": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "addressLine1",
+            "city",
+            "country"
+          ]
+        },
+        "uploadAvatar": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "imageData": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mimeType": {
+              "type": "string",
+              "enum": [
+                "image/jpeg",
+                "image/png",
+                "image/webp",
+                "image/gif"
+              ]
+            },
+            "fileName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "imageData",
+            "mimeType"
+          ]
+        },
+        "updateLocale": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "locale": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 35
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "locale"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "responses": {
+        "profile": {
+          "keys": [
+            "avatarUrl",
+            "bio",
+            "createdAt",
+            "firstName",
+            "id",
+            "isVolunteer",
+            "lastName",
+            "location",
+            "name",
+            "phone",
+            "profileVisibility",
+            "ratingAverage",
+            "ratingCount",
+            "updatedAt"
+          ],
+          "types": {
+            "avatarUrl": "null",
+            "bio": "string",
+            "createdAt": "string",
+            "firstName": "string",
+            "id": "string",
+            "isVolunteer": "null",
+            "lastName": "string",
+            "location": "string",
+            "name": "string",
+            "phone": "null",
+            "profileVisibility": "string",
+            "ratingAverage": "null",
+            "ratingCount": "null",
+            "updatedAt": "string"
+          }
+        }
+      }
+    },
+    "engagement": {
+      "requests": {
+        "toggle": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "postId": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "postId"
+          ]
+        },
+        "set": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "postId": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "active": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "postId",
+            "active"
+          ]
+        },
+        "share": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "postId": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "method": {
+              "default": "link",
+              "type": "string",
+              "enum": [
+                "link",
+                "social",
+                "email",
+                "other"
+              ]
+            }
+          },
+          "required": [
+            "postId"
+          ]
+        },
+        "batch": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "operations": {
+              "minItems": 1,
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "correlationId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "toggle_like",
+                      "toggle_bookmark",
+                      "mark_read",
+                      "archive_room"
+                    ]
+                  },
+                  "entityId": {
+                    "type": "string"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "correlationId",
+                  "type",
+                  "entityId"
+                ]
+              }
+            }
+          },
+          "required": [
+            "operations"
+          ]
+        },
+        "query": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "postId": {
+              "type": "string"
+            },
+            "postIds": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string",
+              "enum": [
+                "like",
+                "bookmark",
+                "set_like",
+                "set_bookmark",
+                "share",
+                "bookmarks"
+              ]
+            },
+            "limit": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "responses": {
+        "toggleLike": {
+          "keys": [
+            "isLiked",
+            "likeCount",
+            "postId"
+          ],
+          "types": {
+            "isLiked": "boolean",
+            "likeCount": "number",
+            "postId": "number"
+          }
+        },
+        "toggleBookmark": {
+          "keys": [
+            "isBookmarked",
+            "postId"
+          ],
+          "types": {
+            "isBookmarked": "boolean",
+            "postId": "number"
+          }
+        },
+        "status": {
+          "keys": [
+            "isBookmarked",
+            "isLiked",
+            "likeCount",
+            "postId"
+          ],
+          "types": {
+            "isBookmarked": "boolean",
+            "isLiked": "boolean",
+            "likeCount": "number",
+            "postId": "number"
+          }
+        }
+      }
+    }
+  },
+  "errorCodes": [
+    "AI_BUDGET_EXCEEDED",
+    "AUTHENTICATION_ERROR",
+    "AUTHORIZATION_ERROR",
+    "BAD_GATEWAY",
+    "CIRCUIT_OPEN",
+    "CONFIGURATION_ERROR",
+    "CONFLICT",
+    "DATABASE_ERROR",
+    "EXTERNAL_SERVICE_ERROR",
+    "FORBIDDEN",
+    "INTERNAL_ERROR",
+    "NOT_FOUND",
+    "PAYLOAD_TOO_LARGE",
+    "RATE_LIMIT_EXCEEDED",
+    "SERVER_ERROR",
+    "SERVICE_UNAVAILABLE",
+    "TIMEOUT",
+    "UNKNOWN_ERROR",
+    "UNPROCESSABLE_ENTITY",
+    "VALIDATION_ERROR"
+  ],
+  "generatedFrom": "8f4f1759"
+}
