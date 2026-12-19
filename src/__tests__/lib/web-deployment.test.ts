@@ -472,10 +472,13 @@ test("production rollout gives only Next.js caches bounded writable mounts", asy
   const result = await deploy({ MOCK_UNIT_GENERATION: "systemd", MOCK_SECRET_EXISTS: "1" });
   expect(result.code).toBe(0);
   expect(result.unit).toContain("ReadOnly=true");
-  expect(result.unit).toContain("Tmpfs=/app/.next/cache:rw,size=256m,mode=1777,nosuid,nodev,noexec");
-  expect(result.unit).toContain("Tmpfs=/app/.next/server/route-cache:rw,size=128m,mode=1777,nosuid,nodev,noexec");
+  expect(result.unit).toContain("Tmpfs=/app/.next/cache:rw,size=512m,mode=1777,nosuid,nodev,noexec");
+  expect(result.unit).toContain("Tmpfs=/app/.next/server/route-cache:rw,size=512m,mode=1777,nosuid,nodev,noexec");
   expect(result.unit.match(/^Tmpfs=\/app\/\.next\/cache:/gm)?.length).toBe(1);
   expect(result.unit).toContain("NoNewPrivileges=true");
+  expect(result.unit).toContain("MemoryMax=5G");
+  expect(result.unit).toContain("MemorySwapMax=1G");
+  expect(result.unit).toContain("HealthOnFailure=restart");
 });
 
 test("failed health restores the exact host unit including its original mounts", async () => {

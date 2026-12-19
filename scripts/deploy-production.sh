@@ -97,18 +97,7 @@ install_units() {
   local unit installed=0
   mkdir -p "$UNIT_DIR"
   for unit in $unit_names; do
-    if [ ! -f "$unit_source_dir/$unit" ]; then continue; fi
-    # The web unit is managed by this repository: a deployment must bring the
-    # host's copy up to date, not only install it when it is missing. Missing
-    # that left production on the old 2G memory cap and 256m cache mounts
-    # after the repository raised both. Other units (the tunnel) can carry
-    # host-specific settings, so they are installed only when absent.
-    if [ "$unit" = "foodshare-web.container" ]; then
-      if ! cmp -s "$unit_source_dir/$unit" "$UNIT_DIR/$unit"; then
-        install -m 644 "$unit_source_dir/$unit" "$UNIT_DIR/$unit"
-        installed=1
-      fi
-    elif [ ! -f "$UNIT_DIR/$unit" ]; then
+    if [ ! -f "$UNIT_DIR/$unit" ] && [ -f "$unit_source_dir/$unit" ]; then
       install -m 644 "$unit_source_dir/$unit" "$UNIT_DIR/$unit"
       installed=1
     fi
@@ -361,6 +350,15 @@ install_units
 unit_changed=1
 python3 - "$UNIT_DIR/foodshare-web.container" <<'CACHE_PY'
 import pathlib, sys
+
+# Managed settings. An existing host unit is not overwritten, because it can
+# carry host-specific settings and comments; the keys below are replaced in
+# place instead. Leaving them alone kept production on the old 2G memory cap:
+# the deploy only rewrote the cache mounts, so a memory cap raised in the
+# repository never reached the host. Without a swap cap the container grew to
+# 5G of swap and put the whole host into thrash. HealthOnFailure restarts the
+# rootless container when its own probe fails; the rootful autoheal sidecar
+# cannot see it.
 path = pathlib.Path(sys.argv[1])
 lines = path.read_text().splitlines()
 if "[Container]" not in lines:
@@ -369,18 +367,43 @@ mounts = [
     "Tmpfs=/app/.next/cache:rw,size=512m,mode=1777,nosuid,nodev,noexec",
     "Tmpfs=/app/.next/server/route-cache:rw,size=512m,mode=1777,nosuid,nodev,noexec",
 ]
+container_add = mounts + ["HealthOnFailure=restart"]
+service_add = [
+    "MemoryHigh=4G",
+    "MemoryMax=5G",
+    "MemorySwapMax=1G",
+]
+managed_service_keys = {"MemoryHigh", "MemoryMax", "MemorySwapMax"}
 output = []
-container = False
+section = None
+has_service = False
 for line in lines:
     if line.startswith("["):
-        container = line == "[Container]"
-    if container and line.startswith("Tmpfs=") and line.split("=", 1)[1].split(":", 1)[0] in {
-        "/app/.next/cache", "/app/.next/server/route-cache"
-    }:
+        section = line
+        if section == "[Service]":
+            has_service = True
+        output.append(line)
+        if section == "[Container]":
+            output.extend(container_add)
+        elif section == "[Service]":
+            output.extend(service_add)
+        continue
+    if section == "[Container]" and (
+        line.startswith("HealthOnFailure=")
+        or (
+            line.startswith("Tmpfs=")
+            and line.split("=", 1)[1].split(":", 1)[0]
+            in {"/app/.next/cache", "/app/.next/server/route-cache"}
+        )
+    ):
+        continue
+    if section == "[Service]" and line.split("=", 1)[0] in managed_service_keys:
         continue
     output.append(line)
-    if line == "[Container]":
-        output.extend(mounts)
+if not has_service:
+    output.append("")
+    output.append("[Service]")
+    output.extend(service_add)
 path.write_text("\n".join(output) + "\n")
 CACHE_PY
 
