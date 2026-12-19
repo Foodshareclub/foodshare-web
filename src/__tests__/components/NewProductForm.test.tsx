@@ -1,13 +1,15 @@
 import { describe, expect, it, mock } from "bun:test";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const mockBack = mock(() => {});
 const mockPush = mock(() => {});
+const mockRefresh = mock(() => {});
 
 mock.module("next/navigation", () => ({
   useRouter: () => ({
     back: mockBack,
     push: mockPush,
+    refresh: mockRefresh,
   }),
 }));
 
@@ -27,22 +29,51 @@ mock.module("next-intl", () => ({
       volunteer: "Volunteer / Skill",
       transportation: "Transportation",
       available_hours: "Available Hours",
+      title: "Title",
     };
     return translations[key] || key;
   },
 }));
 
+const mockCreateProduct = mock(async (_formData: FormData) => ({
+  success: true as const,
+  data: { id: 101, post_type: "food" },
+}));
+
 mock.module("@/app/actions/products", () => ({
-  createProduct: mock(() => Promise.resolve({ success: true })),
+  createProduct: mockCreateProduct,
 }));
 
 mock.module("@/app/actions/ai-draft", () => ({
   generateListingDraft: mock(() => Promise.resolve({ success: true, draft: {} })),
 }));
 
+const mockUploadBatch = mock(async (_files: File[]) => ({
+  data: {
+    success: true,
+    results: [
+      {
+        success: true,
+        data: { url: "https://cdn.example.com/posts/fresh-apples.jpg", path: "posts/fresh-apples.jpg" },
+        metadata: {
+          originalSize: 1000,
+          finalSize: 500,
+          savedBytes: 500,
+          savedPercent: 50,
+          format: "jpeg",
+          processingTime: 10,
+        },
+      },
+    ],
+    summary: { total: 1, succeeded: 1, failed: 0, totalSavedBytes: 500, processingTime: 10 },
+  },
+  error: null,
+}));
+
 mock.module("@/api/imageAPI", () => ({
   imageAPI: {
     uploadImage: mock(() => Promise.resolve("https://example.com/uploaded.jpg")),
+    uploadBatch: mockUploadBatch,
   },
 }));
 
@@ -53,21 +84,19 @@ mock.module("next/image", () => ({
 }));
 
 import { NewProductForm } from "@/app/food/new/NewProductForm";
+import { useUIStore } from "@/store/zustand/useUIStore";
 
 describe("NewProductForm - Airbnb Host Creation Form", () => {
   it("renders elevated host creation form with header and pill back button", () => {
     render(<NewProductForm userId="test-user-id" initialType="food" />);
 
-    // Header Back button
     const backButton = screen.getByRole("button", { name: /Back/i });
     expect(backButton).toBeDefined();
     expect(backButton.className).toContain("rounded-full");
 
-    // Title & description
     expect(screen.getByText("Create New Listing")).toBeDefined();
     expect(screen.getByText("Share food items or services with your community")).toBeDefined();
 
-    // Primary action submit button with Airbnb brand styling
     const submitBtn = screen.getByRole("button", { name: "Create Listing" });
     expect(submitBtn).toBeDefined();
     expect(submitBtn.className).toContain("bg-brand");
@@ -91,5 +120,118 @@ describe("NewProductForm - Airbnb Host Creation Form", () => {
     const volunteerSubmit = screen.getByRole("button", { name: "Submit My Volunteer Application" });
     expect(volunteerSubmit).toBeDefined();
     expect(volunteerSubmit.className).toContain("bg-brand");
+  });
+
+  it("posts a standard food listing with uploaded image URL and stored coordinates", async () => {
+    mockCreateProduct.mockClear();
+    mockUploadBatch.mockClear();
+    mockPush.mockClear();
+    useUIStore.setState({ userLocation: { latitude: 38.5816, longitude: -121.4944 } });
+
+    const { container } = render(<NewProductForm userId="11111111-1111-4111-8111-111111111111" initialType="food" />);
+
+    const fileInput = container.querySelector("#image-upload") as HTMLInputElement;
+    const file = new File(["img"], "apples.jpg", { type: "image/jpeg" });
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    fireEvent.change(container.querySelector("#post_name") as HTMLInputElement, {
+      target: { value: "Fresh Organic Apples" },
+    });
+    fireEvent.change(container.querySelector("#post_description") as HTMLTextAreaElement, {
+      target: { value: "Crisp red apples harvested this morning from our backyard tree." },
+    });
+    fireEvent.change(container.querySelector("#available_hours") as HTMLInputElement, {
+      target: { value: "Weekdays 5-7 PM" },
+    });
+    fireEvent.change(container.querySelector("#post_address") as HTMLInputElement, {
+      target: { value: "Sacramento, CA" },
+    });
+
+    await act(async () => {
+      fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+    });
+
+    await waitFor(() => expect(mockCreateProduct).toHaveBeenCalledTimes(1));
+    expect(mockUploadBatch).toHaveBeenCalledTimes(1);
+
+    const submitted = mockCreateProduct.mock.calls[0][0];
+    expect(submitted.get("post_type")).toBe("food");
+    expect(submitted.get("latitude")).toBe("38.5816");
+    expect(submitted.get("longitude")).toBe("-121.4944");
+    expect(submitted.get("images")).toBe('["https://cdn.example.com/posts/fresh-apples.jpg"]');
+    expect(mockPush).toHaveBeenCalledWith("/food");
+  });
+
+  it("posts a volunteer application without images without invoking imageAPI.uploadBatch", async () => {
+    mockCreateProduct.mockClear();
+    mockUploadBatch.mockClear();
+    mockPush.mockClear();
+    mockCreateProduct.mockResolvedValueOnce({
+      success: true,
+      data: { id: 202, post_type: "volunteer" },
+    });
+
+    const { container } = render(
+      <NewProductForm userId="11111111-1111-4111-8111-111111111111" initialType="volunteer" />,
+    );
+
+    fireEvent.change(container.querySelector("#post_name") as HTMLInputElement, {
+      target: { value: "Alex Rivera - Food Runner" },
+    });
+    fireEvent.change(container.querySelector("#post_description") as HTMLTextAreaElement, {
+      target: { value: "Happy to help deliver pantry surplus around Sacramento twice a week." },
+    });
+    fireEvent.click(container.querySelector("#weekdays") as HTMLElement);
+    fireEvent.change(container.querySelector("#post_address") as HTMLInputElement, {
+      target: { value: "Sacramento, CA" },
+    });
+
+    await act(async () => {
+      fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+    });
+
+    await waitFor(() => expect(mockCreateProduct).toHaveBeenCalledTimes(1));
+    expect(mockUploadBatch).not.toHaveBeenCalled();
+    expect(mockCreateProduct.mock.calls[0][0].get("images")).toBe("[]");
+    expect(mockPush).toHaveBeenCalledWith("/volunteer?submitted=true");
+  });
+
+  it("normalizes legacy business initialType to organisation and surfaces real server errors", async () => {
+    mockCreateProduct.mockClear();
+    mockUploadBatch.mockClear();
+    mockCreateProduct.mockResolvedValueOnce({
+      success: false,
+      error: { code: "VALIDATION_ERROR", message: "Location coordinates are required" },
+    } as never);
+
+    const { container } = render(
+      <NewProductForm userId="11111111-1111-4111-8111-111111111111" initialType="business" />,
+    );
+
+    const fileInput = container.querySelector("#image-upload") as HTMLInputElement;
+    fireEvent.change(fileInput, {
+      target: { files: [new File(["img"], "pantry.jpg", { type: "image/jpeg" })] },
+    });
+    fireEvent.change(container.querySelector("#post_name") as HTMLInputElement, {
+      target: { value: "Neighborhood Co-op" },
+    });
+    fireEvent.change(container.querySelector("#post_description") as HTMLTextAreaElement, {
+      target: { value: "Community food redistribution hub open every Saturday morning." },
+    });
+    fireEvent.change(container.querySelector("#available_hours") as HTMLInputElement, {
+      target: { value: "Saturdays 9-12" },
+    });
+    fireEvent.change(container.querySelector("#post_address") as HTMLInputElement, {
+      target: { value: "Sacramento, CA" },
+    });
+
+    await act(async () => {
+      fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+    });
+
+    await waitFor(() => expect(mockCreateProduct).toHaveBeenCalledTimes(1));
+    expect(mockCreateProduct.mock.calls[0][0].get("post_type")).toBe("organisation");
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Location coordinates are required");
   });
 });

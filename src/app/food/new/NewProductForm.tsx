@@ -5,6 +5,7 @@ import { generateListingDraft } from "@/app/actions/ai-draft";
 import { createProduct } from "@/app/actions/products";
 import { STORAGE_BUCKETS } from "@/constants/storage";
 import { resizeImagesForAI } from "@/lib/image/resize-for-ai";
+import { useUIStore } from "@/store/zustand/useUIStore";
 import { ArrowLeft, PlusCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
@@ -65,11 +66,19 @@ function validateNewListing(formData: NewListingFormData, selectedImagesCount: n
   return null;
 }
 
+function normalizeListingType(type: string): string {
+  return type === "business" ? "organisation" : type;
+}
+
 export function NewProductForm({ userId, initialType = "food" }: NewProductFormProps) {
   const router = useRouter();
+  const normalizedInitialType = normalizeListingType(initialType);
+  const storeUserLocation = useUIStore((state) => state.userLocation);
 
   const [isSubmitting, startSubmitTransition] = useTransition();
   const [isDrafting, setIsDrafting] = useState(false);
+  const [isLocating, setIsLocating] = useState(false);
+  const [coordinates, setCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
@@ -77,7 +86,7 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
   const [formData, setFormData] = useState<NewListingFormData>({
     post_name: "",
     post_description: "",
-    post_type: initialType,
+    post_type: normalizedInitialType,
     available_hours: "",
     transportation: "pickup",
     post_address: "",
@@ -89,8 +98,34 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
   });
 
   useEffect(() => {
-    setFormData((prev) => (prev.post_type === initialType ? prev : { ...prev, post_type: initialType }));
-  }, [initialType]);
+    setFormData((prev) =>
+      prev.post_type === normalizedInitialType ? prev : { ...prev, post_type: normalizedInitialType },
+    );
+  }, [normalizedInitialType]);
+
+  const handleUseCurrentLocation = useCallback(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setError("Geolocation is not supported in your browser. Please enter your address above.");
+      return;
+    }
+
+    setIsLocating(true);
+    setError(null);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setCoordinates({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        });
+        setIsLocating(false);
+      },
+      () => {
+        setIsLocating(false);
+        setError("Unable to read your device location. Make sure your pickup address includes city or street.");
+      },
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
+    );
+  }, []);
 
   const isVolunteerForm = formData.post_type === "volunteer";
 
@@ -135,6 +170,7 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
 
       setSelectedImages((prev) => [...prev, ...validFiles]);
       setImagePreviews((prev) => [...prev, ...newPreviews]);
+      e.target.value = "";
     },
     [selectedImages],
   );
@@ -189,23 +225,39 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
 
     startSubmitTransition(async () => {
       try {
-        const uploadResult = await imageAPI.uploadBatch(selectedImages, {
-          bucket: STORAGE_BUCKETS.POSTS,
-        });
-        if (uploadResult.error) {
-          throw uploadResult.error;
+        let imageUrls: string[] = [];
+        if (selectedImages.length > 0) {
+          const uploadResult = await imageAPI.uploadBatch(selectedImages, {
+            bucket: STORAGE_BUCKETS.POSTS,
+          });
+          if (uploadResult.error) {
+            throw uploadResult.error;
+          }
+          imageUrls = uploadResult.data.results.map((r) => r.data.url).filter(Boolean);
+          if (imageUrls.length === 0) {
+            throw new Error("Image upload did not return any image URLs. Please try again.");
+          }
         }
-        const imageUrls = uploadResult.data.results.map((r) => r.data.url);
+
+        const resolvedCoordinates =
+          coordinates ??
+          (storeUserLocation?.latitude !== undefined && storeUserLocation?.longitude !== undefined
+            ? { latitude: storeUserLocation.latitude, longitude: storeUserLocation.longitude }
+            : null);
 
         const serverFormData = new FormData();
         serverFormData.set("post_name", formData.post_name.trim());
         serverFormData.set("post_description", formData.post_description.trim());
-        serverFormData.set("post_type", formData.post_type);
+        serverFormData.set("post_type", normalizeListingType(formData.post_type));
         serverFormData.set("post_address", formData.post_address.trim());
         serverFormData.set("available_hours", formData.available_hours.trim());
         serverFormData.set("transportation", formData.transportation);
         serverFormData.set("images", JSON.stringify(imageUrls));
         serverFormData.set("profile_id", userId);
+        if (resolvedCoordinates) {
+          serverFormData.set("latitude", String(resolvedCoordinates.latitude));
+          serverFormData.set("longitude", String(resolvedCoordinates.longitude));
+        }
 
         // Food-safety fields (t_ca445aa1): only for food-related types, only when filled.
         if (isFoodSafetyType(formData.post_type)) {
@@ -231,12 +283,14 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
           volunteer: "/volunteer?submitted=true",
           challenge: "/challenge?submitted=true",
         };
-        const savedType = result.data.post_type;
+        const savedType = result.data?.post_type || normalizeListingType(formData.post_type);
         router.push(redirectMap[savedType] || `/${savedType}`);
         router.refresh();
       } catch (err) {
         console.error("Error creating product:", err);
-        setError("Failed to create listing. Please try again.");
+        const message =
+          err instanceof Error && err.message.trim() ? err.message : "Failed to create listing. Please try again.";
+        setError(message);
       }
     });
   };
@@ -281,6 +335,12 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
                 formData={formData}
                 imagePreviews={imagePreviews}
                 isSubmitting={isSubmitting}
+                isLocating={isLocating}
+                hasCoordinates={Boolean(
+                  coordinates ??
+                  (storeUserLocation?.latitude !== undefined && storeUserLocation?.longitude !== undefined),
+                )}
+                onLocateMe={handleUseCurrentLocation}
                 onInputChange={handleInputChange}
                 onSkillToggle={handleSkillToggle}
                 onImageSelect={handleImageSelect}
@@ -294,6 +354,12 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
                 imagePreviews={imagePreviews}
                 isDrafting={isDrafting}
                 isSubmitting={isSubmitting}
+                isLocating={isLocating}
+                hasCoordinates={Boolean(
+                  coordinates ??
+                  (storeUserLocation?.latitude !== undefined && storeUserLocation?.longitude !== undefined),
+                )}
+                onLocateMe={handleUseCurrentLocation}
                 onInputChange={handleInputChange}
                 onImageSelect={handleImageSelect}
                 onRemoveImage={handleRemoveImage}

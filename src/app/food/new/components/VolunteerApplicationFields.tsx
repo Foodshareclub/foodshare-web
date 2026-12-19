@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { LISTING } from "@/constants/validation";
-import { Camera, Loader2, X } from "lucide-react";
+import { Camera, Loader2, MapPin, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { AVAILABILITY_OPTIONS, type NewListingFormData, VOLUNTEER_SKILLS } from "./types";
 
@@ -15,6 +15,9 @@ interface VolunteerApplicationFieldsProps {
   formData: NewListingFormData;
   imagePreviews: string[];
   isSubmitting: boolean;
+  isLocating?: boolean;
+  hasCoordinates?: boolean;
+  onLocateMe?: () => void;
   onInputChange: (field: keyof NewListingFormData, value: string) => void;
   onSkillToggle: (skillId: string) => void;
   onImageSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -46,12 +49,18 @@ const VOLUNTEER_COPY = {
   submitCta: "Submit My Volunteer Application",
   reviewNote: "Your application will be reviewed by our team. We'll notify you once approved!",
   charactersSuffix: "characters",
+  useCurrentLocation: "Use my location",
+  locating: "Locating...",
+  locationPinned: "GPS pinned",
 } as const;
 
 export function VolunteerApplicationFields({
   formData,
   imagePreviews,
   isSubmitting,
+  isLocating = false,
+  hasCoordinates = false,
+  onLocateMe,
   onInputChange,
   onSkillToggle,
   onImageSelect,
@@ -215,12 +224,34 @@ export function VolunteerApplicationFields({
 
       {/* Location */}
       <div className="mb-6">
-        <Label htmlFor="post_address" className="text-base font-semibold mb-2 block">
-          {VOLUNTEER_COPY.locationLabel} <span className="text-red-500">{"*"}</span>
-        </Label>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <Label htmlFor="post_address" className="text-base font-semibold">
+            {VOLUNTEER_COPY.locationLabel} <span className="text-red-500">{"*"}</span>
+          </Label>
+          <div className="flex items-center gap-2">
+            {hasCoordinates && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                <MapPin className="size-3" aria-hidden="true" />
+                {VOLUNTEER_COPY.locationPinned}
+              </span>
+            )}
+            {onLocateMe && (
+              <button
+                type="button"
+                onClick={onLocateMe}
+                disabled={isLocating}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/80 bg-background/80 px-3 text-xs font-medium text-foreground hover:bg-muted/60 disabled:opacity-50"
+              >
+                <MapPin className="size-3.5 text-brand" aria-hidden="true" />
+                <span>{isLocating ? VOLUNTEER_COPY.locating : VOLUNTEER_COPY.useCurrentLocation}</span>
+              </button>
+            )}
+          </div>
+        </div>
         <Input
           id="post_address"
           type="text"
+          autoComplete="street-address"
           value={formData.post_address}
           onChange={(e) => onInputChange("post_address", e.target.value)}
           placeholder={VOLUNTEER_COPY.locationPlaceholder}

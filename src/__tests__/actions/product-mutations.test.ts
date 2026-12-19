@@ -225,4 +225,37 @@ describe("listing mutation actions", () => {
     expect(updateProductAPI).toHaveBeenCalledTimes(1);
     expect(updateProductAPI.mock.calls[0]).toEqual([42, { post_name: "Fresh tomatoes", images: [], version: 25 }]);
   });
+
+  it("geocodes post_address when coordinates are omitted and normalizes business -> organisation", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify([{ lat: "38.5816", lon: "-121.4944" }]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })) as unknown as typeof fetch;
+
+    try {
+      const form = new FormData();
+      for (const [key, value] of Object.entries({
+        post_name: "Community Co-op",
+        post_description: "Surplus produce bags available every weekend for neighbors.",
+        post_type: "business",
+        post_address: "Sacramento, CA",
+        profile_id: owner,
+        images: "[]",
+      })) {
+        form.set(key, value);
+      }
+
+      const result = await createProduct(form);
+      expect(result.success).toBe(true);
+      expect(createProductAPI.mock.calls[0][0]).toMatchObject({
+        post_type: "organisation",
+        latitude: 38.5816,
+        longitude: -121.4944,
+      });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
 });
