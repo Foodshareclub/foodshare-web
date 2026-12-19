@@ -67,6 +67,10 @@ export const createProductSchema = z.object({
   allergens: allergensSchema.optional(),
   mayContain: mayContainSchema.optional(),
   ingredientsUncertain: ingredientsUncertainSchema.optional(),
+  // AI Act Art. 50 disclosure (t_3fdc6f25): true when the description was
+  // produced with an AI drafting assist. Persisted as
+  // metadata.ai_description_assisted; absence = not AI-assisted.
+  descriptionAiAssisted: z.boolean().optional(),
 }).refine((body) => (body.latitude === undefined) === (body.longitude === undefined), {
   message: "Latitude and longitude must be provided together",
 }).refine(
@@ -95,6 +99,9 @@ export const updateProductSchema = z.object({
   allergens: allergensSchema.optional(),
   mayContain: mayContainSchema.optional(),
   ingredientsUncertain: ingredientsUncertainSchema.optional(),
+  // AI Act Art. 50 disclosure (t_3fdc6f25). Omitted = leave unchanged;
+  // true marks the stored description AI-assisted, false clears the mark.
+  descriptionAiAssisted: z.boolean().optional(),
   version: positiveIntSchema.max(Number.MAX_SAFE_INTEGER), // Required for optimistic locking
 }).refine(
   (body) =>

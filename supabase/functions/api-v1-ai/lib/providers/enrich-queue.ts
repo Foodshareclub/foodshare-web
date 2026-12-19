@@ -20,6 +20,7 @@
  * Card: t_5e01973c (create-path hook).
  */
 
+import { consumeAiBudget } from "../../../_shared/ai-budget.ts";
 import { enrichListing } from "./image-pipeline.ts";
 import { claimEnrichQueue } from "./claim-enrich-queue.ts";
 
@@ -65,6 +66,8 @@ export async function processEnrichQueue(
   supabase: any,
   batchSize = 10,
   dryRun = false,
+  // deno-lint-ignore no-explicit-any
+  budgetClient?: any,
 ): Promise<ProcessQueueResult> {
   const result: ProcessQueueResult = {
     processed: 0,
@@ -73,6 +76,15 @@ export async function processEnrichQueue(
     fellThrough: 0,
     failed: 0,
   };
+
+  // Budget gate (design doc t_06350342 §3.2-7): the `enrich` global counter
+  // is checked before a batch is claimed. Exhausted → {processed:0} and the
+  // rows stay pending (the queue-depth alert surfaces the backlog; the
+  // idempotent queue drains when the budget resets). dryRun previews only
+  // and spends nothing, so it skips the gate.
+  if (!dryRun && !await consumeAiBudget("enrich", null, 1, budgetClient)) {
+    return result;
+  }
 
   const claimed = await claimEnrichQueue(supabase, batchSize, dryRun);
   if (dryRun) return { ...result, processed: claimed.length };

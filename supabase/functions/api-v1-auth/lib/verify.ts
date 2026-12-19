@@ -19,6 +19,7 @@
 import { logger } from "../../_shared/logger.ts";
 import { getEmailService } from "../../_shared/email/index.ts";
 import type { AuthContext } from "./types.ts";
+import { enforcePlayIntegrity } from "../../_shared/play-integrity.ts";
 import type { VerifyConfirmBody, VerifyResendBody, VerifySendBody } from "./schemas.ts";
 
 // =============================================================================
@@ -257,6 +258,11 @@ export async function handleVerifyConfirm(
   ctx: AuthContext,
 ): Promise<Response> {
   const { supabase, corsHeaders } = ctx;
+
+  // t_0eb37326: signup completion is a high-risk action. Declaring Android
+  // clients must carry a Play Integrity verdict (fail-closed under enforce;
+  // see docs/play-integrity.md).
+  await enforcePlayIntegrity(ctx.request.headers, "signup", null);
   const email = body.email.toLowerCase().trim();
 
   // Look up profile
