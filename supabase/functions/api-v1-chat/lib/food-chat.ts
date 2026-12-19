@@ -22,6 +22,8 @@ import {
   ValidationError,
 } from "../../_shared/errors.ts";
 import { logger } from "../../_shared/logger.ts";
+import { enforcePlayIntegrity } from "../../_shared/play-integrity.ts";
+import { type AttestationSignal, enforceClaimFusion } from "../../_shared/claim-fusion.ts";
 import { decryptMessage, encryptMessage } from "../../_shared/message-encryption.ts";
 import {
   transformFoodMessage,
@@ -259,6 +261,20 @@ export async function foodCreateRoom(
     );
   }
 
+  // t_0eb37326: claiming a listing (creating the food request room) is a
+  // high-risk action. Declaring Android clients must carry a Play Integrity
+  // verdict (fail-closed under enforce; see docs/play-integrity.md).
+  // t_8b70ac9c: the verdict outcome feeds the claim-fusion gate below —
+  // attestation alone never blocks here; it is one signal among several.
+  const piOutcome = await enforcePlayIntegrity(ctx.headers, "claim", userId);
+  const attestationSignal: AttestationSignal = piOutcome.reason.startsWith("verified")
+    ? "verified"
+    : piOutcome.reason.startsWith("not-declared")
+    ? "not-declared"
+    : piOutcome.reason.startsWith("mode-off")
+    ? "mode-off"
+    : "failed";
+
   const { data: post, error: postError } = await supabase
     .from("posts")
     .select("id,profile_id,post_name")
@@ -306,6 +322,12 @@ export async function foodCreateRoom(
     .single();
 
   if (existingRoom) return ok({ roomId: existingRoom.id, created: false }, ctx);
+
+  // t_8b70ac9c: abuse-signal fusion — the attestation verdict (above) fused
+  // with behaviour signals (claim velocity, sharer breadth, account age,
+  // prior denials, spam reports) gates claim spam. Shadow mode measures;
+  // enforce refuses with appeal guidance (see docs/claim-fusion.md).
+  await enforceClaimFusion(userId, body.postId, body.sharerId, attestationSignal);
 
   // Encrypt initial message for storage
   const encryptedInitialMessage = body.initialMessage

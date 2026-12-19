@@ -350,26 +350,60 @@ install_units
 unit_changed=1
 python3 - "$UNIT_DIR/foodshare-web.container" <<'CACHE_PY'
 import pathlib, sys
+
+# Managed settings. An existing host unit is not overwritten, because it can
+# carry host-specific settings and comments; the keys below are replaced in
+# place instead. Leaving them alone kept production on the old 2G memory cap:
+# the deploy only rewrote the cache mounts, so a memory cap raised in the
+# repository never reached the host. Without a swap cap the container grew to
+# 5G of swap and put the whole host into thrash. HealthOnFailure restarts the
+# rootless container when its own probe fails; the rootful autoheal sidecar
+# cannot see it.
 path = pathlib.Path(sys.argv[1])
 lines = path.read_text().splitlines()
 if "[Container]" not in lines:
     raise ValueError("Web unit has no Container section")
 mounts = [
-    "Tmpfs=/app/.next/cache:rw,size=256m,mode=1777,nosuid,nodev,noexec",
-    "Tmpfs=/app/.next/server/route-cache:rw,size=128m,mode=1777,nosuid,nodev,noexec",
+    "Tmpfs=/app/.next/cache:rw,size=512m,mode=1777,nosuid,nodev,noexec",
+    "Tmpfs=/app/.next/server/route-cache:rw,size=512m,mode=1777,nosuid,nodev,noexec",
 ]
+container_add = mounts + ["HealthOnFailure=restart"]
+service_add = [
+    "MemoryHigh=4G",
+    "MemoryMax=5G",
+    "MemorySwapMax=1G",
+]
+managed_service_keys = {"MemoryHigh", "MemoryMax", "MemorySwapMax"}
 output = []
-container = False
+section = None
+has_service = False
 for line in lines:
     if line.startswith("["):
-        container = line == "[Container]"
-    if container and line.startswith("Tmpfs=") and line.split("=", 1)[1].split(":", 1)[0] in {
-        "/app/.next/cache", "/app/.next/server/route-cache"
-    }:
+        section = line
+        if section == "[Service]":
+            has_service = True
+        output.append(line)
+        if section == "[Container]":
+            output.extend(container_add)
+        elif section == "[Service]":
+            output.extend(service_add)
+        continue
+    if section == "[Container]" and (
+        line.startswith("HealthOnFailure=")
+        or (
+            line.startswith("Tmpfs=")
+            and line.split("=", 1)[1].split(":", 1)[0]
+            in {"/app/.next/cache", "/app/.next/server/route-cache"}
+        )
+    ):
+        continue
+    if section == "[Service]" and line.split("=", 1)[0] in managed_service_keys:
         continue
     output.append(line)
-    if line == "[Container]":
-        output.extend(mounts)
+if not has_service:
+    output.append("")
+    output.append("[Service]")
+    output.extend(service_add)
 path.write_text("\n".join(output) + "\n")
 CACHE_PY
 

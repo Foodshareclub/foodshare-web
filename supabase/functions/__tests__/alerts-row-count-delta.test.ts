@@ -65,6 +65,8 @@ const baseThresholds: AlertThresholds = {
   enrichQueuePendingMax: 100,
   rowCountDeltaMax: 250,
   rowCountWindowMinutes: 15,
+  aiBudgetWarnRatio: 0.8,
+  aiBudgetCriticalRatio: 1.0,
 };
 
 // details is Record<string, unknown> on AlertCondition; the check contract

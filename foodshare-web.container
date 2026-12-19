@@ -55,6 +55,10 @@ HealthTimeout=10s
 HealthRetries=5
 HealthStartPeriod=60s
 Label=autoheal=true
+# Restart the container when its own health probe fails. The rootless web
+# container is invisible to the rootful autoheal sidecar, so this label alone
+# never healed it: an unhealthy Next.js process stayed up for 12 hours.
+HealthOnFailure=restart
 
 [Service]
 # systemd cgroup memory controls belong to the service, not the container.
@@ -62,8 +66,13 @@ Label=autoheal=true
 # 2G cap and swapped ~3.2GB, so every render stalled past the health timeout.
 # The two 512m cache tmpfs mounts plus the Node/bun heap need ~4GB headroom;
 # the host has ~14GB available. MemoryHigh starts reclaim before the hard cap.
+# MemorySwapMax caps swap: without it the container grew to 5GB of swap and
+# pushed the whole host into swap thrash (load 42, every site request timed
+# out). With the cap, an over-limit container is OOM-killed and restarted by
+# Restart=always instead of taking the host down.
 MemoryHigh=4G
 MemoryMax=5G
+MemorySwapMax=1G
 MemoryMin=256M
 Restart=always
 TimeoutStartSec=120

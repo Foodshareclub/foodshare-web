@@ -10,6 +10,7 @@ import { logger } from "../../_shared/logger.ts";
 import { requireServiceAuth } from "../../_shared/service-auth.ts";
 import { getSupabaseClient } from "../../_shared/supabase.ts";
 import {
+  checkAiBudgets,
   checkCircuitBreakers,
   checkConnectionPool,
   checkEnrichQueueDepth,
@@ -75,6 +76,14 @@ export async function handleCheckAlerts(
       Deno.env.get("ALERT_ENRICH_QUEUE_PENDING_MAX") ||
         String(CONFIG.defaultThresholds.enrichQueuePendingMax),
     ),
+    aiBudgetWarnRatio: parseFloat(
+      Deno.env.get("ALERT_AI_BUDGET_WARN") ||
+        String(CONFIG.defaultThresholds.aiBudgetWarnRatio),
+    ),
+    aiBudgetCriticalRatio: parseFloat(
+      Deno.env.get("ALERT_AI_BUDGET_CRITICAL") ||
+        String(CONFIG.defaultThresholds.aiBudgetCriticalRatio),
+    ),
     rowCountDeltaMax: parseInt(
       Deno.env.get("ALERT_ROW_COUNT_DELTA_MAX") ||
         String(CONFIG.defaultThresholds.rowCountDeltaMax),
@@ -94,6 +103,7 @@ export async function handleCheckAlerts(
     vaultFailuresAlert,
     connectionPoolAlert,
     enrichQueueAlert,
+    aiBudgetAlerts,
     rowCountDeltaAlert,
   ] = await Promise.all([
     checkErrorRate(supabase, thresholds),
@@ -103,6 +113,7 @@ export async function handleCheckAlerts(
     checkVaultFailures(supabase, thresholds),
     checkConnectionPool(supabase, thresholds),
     checkEnrichQueueDepth(supabase, thresholds),
+    checkAiBudgets(supabase, thresholds),
     checkRowCountDeltas(supabase, thresholds),
   ]);
 
@@ -115,11 +126,12 @@ export async function handleCheckAlerts(
     vaultFailuresAlert,
     connectionPoolAlert,
     enrichQueueAlert,
+    ...aiBudgetAlerts,
     rowCountDeltaAlert,
   ].filter((a): a is AlertCondition => a !== null);
 
   logger.info("Alert check complete", {
-    total: 8,
+    total: 10,
     triggered: alerts.length,
   });
 
