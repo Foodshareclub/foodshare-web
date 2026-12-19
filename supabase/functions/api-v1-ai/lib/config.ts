@@ -12,7 +12,8 @@ export const VERSION = "1.0.0";
 export const getGroqKey = () => getSecretSync("GROQ_API_KEY") || "";
 export const getZaiKey = () => getSecretSync("ZAI_API_KEY") || "";
 export const getHfKey = () => getSecretSync("HUGGINGFACE_ACCESS_TOKEN") || "";
-export const getLocalAiBaseUrl = () => (getSecretSync("LOCAL_AI_BASE_URL") || "").replace(/\/+$/, "");
+export const getLocalAiBaseUrl = () =>
+  (getSecretSync("LOCAL_AI_BASE_URL") || "").replace(/\/+$/, "");
 export const getLocalAiApiKey = () => getSecretSync("LOCAL_AI_API_KEY") || "";
 export const getLocalAiModel = () => getSecretSync("LOCAL_AI_MODEL") || "";
 
