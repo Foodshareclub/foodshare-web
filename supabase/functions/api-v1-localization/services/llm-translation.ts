@@ -2290,9 +2290,16 @@ function createTranslationService(): LLMTranslationService {
     // Don't throw here - let the constructor handle validation
   }
 
+  const rawEndpoint = (
+    Deno.env.get("LLM_TRANSLATION_ENDPOINT") ||
+    "https://translate.foodshare.club/api/translate"
+  ).replace(/\/+$/, "");
+  const endpoint = rawEndpoint.endsWith("/api/translate")
+    ? rawEndpoint
+    : `${rawEndpoint}/api/translate`;
+
   return new LLMTranslationService({
-    endpoint: Deno.env.get("LLM_TRANSLATION_ENDPOINT") ||
-      "https://translate.foodshare.club/api/translate",
+    endpoint,
     apiKey: apiKey || "", // Will fail in constructor if empty
     cfAccessClientId: Deno.env.get("CF_ACCESS_CLIENT_ID") || "",
     cfAccessClientSecret: Deno.env.get("CF_ACCESS_CLIENT_SECRET") || "",

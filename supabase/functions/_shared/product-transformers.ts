@@ -33,6 +33,13 @@ export function transformProduct(data: Record<string, unknown>) {
       raw.longitude ??= longitude;
     }
   }
+  // AI Act Art. 50 disclosure (t_3fdc6f25): surface the stored
+  // metadata.ai_description_assisted mark as a first-class payload field so
+  // list, feed and detail clients can render the label without parsing the
+  // metadata blob. Always present: true = AI-assisted, false = unlabeled.
+  const productMeta = raw.metadata;
+  raw.description_ai_assisted = typeof productMeta === "object" && productMeta !== null &&
+    (productMeta as Record<string, unknown>).ai_description_assisted === true;
   const id = raw.id as number | string | undefined;
   const postSlug = (raw.post_slug as string) || (raw.slug as string) || "";
   const postName = (raw.post_name as string) || (raw.title as string) || "";
