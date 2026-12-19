@@ -21,7 +21,7 @@ import ExifReader from "exifreader";
 import { Buffer } from "node:buffer";
 import { generateCacheKey, getCachedResult, setCachedResult } from "../cache.ts";
 import { createListingCover, rasterType } from "../../../api-v1-products/lib/listing-cover.ts";
-import { generateListingCover } from "../../../api-v1-products/lib/listing-cover-generation.ts";
+import { routeCoverGeneration } from "../../../api-v1-products/lib/cover-model-routing.ts";
 import { isOwnStorageUrl } from "../../../_shared/storage-urls.ts";
 import { downloadImage } from "../../../_shared/image-utils.ts";
 import {
@@ -1433,7 +1433,7 @@ export async function enrichListing(
       {
         quota: () => Promise.resolve(true),
         // This existing queue tier has no interactive client waiting for creation.
-        generate: (input) => generateListingCover(input, { background: true, timeoutMs: 90_000 }),
+        generate: (input) => routeCoverGeneration(input, { background: true, timeoutMs: 90_000 }),
       },
     );
 

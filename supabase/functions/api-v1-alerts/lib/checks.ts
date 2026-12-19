@@ -5,6 +5,7 @@
  * vault, pool). Extracted from `api-v1-alerts/index.ts` — no logic changes.
  */
 
+import { AI_BUDGET_ZERO_UUID } from "../../_shared/ai-budget.ts";
 import { logger } from "../../_shared/logger.ts";
 import type { getSupabaseClient } from "../../_shared/supabase.ts";
 import type { AlertCondition, AlertSeverity, AlertThresholds, AlertType } from "./types.ts";
@@ -269,6 +270,98 @@ export async function checkEnrichQueueDepth(
 }
 
 /**
+ * AI budget battery (design doc t_06350342 §3.3): per feature, today's
+ * global counter vs its daily cap. ≥ warn ratio → `ai-budget: <feature> at
+ * <pct>%` (cooldown-respecting via the shared filter); ≥ critical ratio →
+ * critical + the feature's degrade flag flips on (edges read the
+ * degradation state from feature_flags without re-querying counters).
+ * Below the warn ratio an already-flipped flag flips back off (recovery).
+ */
+export async function checkAiBudgets(
+  supabase: Supabase,
+  thresholds: AlertThresholds,
+): Promise<AlertCondition[]> {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    const [
+      { data: configs, error: configErr },
+      { data: counters, error: counterErr },
+    ] = await Promise.all([
+      supabase
+        .from("ai_budget_config")
+        .select("feature, unit, global_daily_limit, enabled")
+        .eq("enabled", true),
+      supabase
+        .from("ai_budget_counters")
+        .select("feature, used")
+        .eq("subject", AI_BUDGET_ZERO_UUID)
+        .eq("bucket_date", today),
+    ]);
+    if (configErr || counterErr) return [];
+
+    const usedByFeature = new Map<string, number>();
+    for (const row of counters ?? []) {
+      usedByFeature.set(String(row.feature), Number(row.used) || 0);
+    }
+
+    const conditions: AlertCondition[] = [];
+    for (const cfg of configs ?? []) {
+      const limit = Number(cfg.global_daily_limit);
+      if (!Number.isFinite(limit) || limit <= 0) continue; // uncapped feature
+      const feature = String(cfg.feature);
+      const used = usedByFeature.get(feature) ?? 0;
+      const ratio = used / limit;
+
+      // Degrade flag: on at/above the critical ratio, off below the warn
+      // ratio (recovery). Never fatal to the battery.
+      const degraded = ratio >= thresholds.aiBudgetCriticalRatio;
+      const shouldHoldFlag = degraded || ratio < thresholds.aiBudgetWarnRatio;
+      if (shouldHoldFlag) {
+        try {
+          await supabase.from("feature_flags").upsert({
+            flag_key: `ai_budget_degraded_${feature}`,
+            display_name: `AI budget degraded: ${feature}`,
+            enabled: degraded,
+            metadata: {
+              used,
+              global_daily_limit: limit,
+              ratio: Number(ratio.toFixed(4)),
+              flipped_at: new Date().toISOString(),
+            },
+            updated_at: new Date().toISOString(),
+          }, { onConflict: "flag_key" });
+        } catch (error) {
+          logger.error(`AI budget degrade flag flip failed for ${feature}`, {
+            error,
+          });
+        }
+      }
+
+      if (ratio >= thresholds.aiBudgetWarnRatio) {
+        const pct = Math.round(ratio * 100);
+        conditions.push({
+          type: "ai_budget_high",
+          severity: (degraded ? "critical" : "warning") as AlertSeverity,
+          message: `ai-budget: ${feature} at ${pct}%`,
+          value: pct,
+          threshold: Math.round(thresholds.aiBudgetWarnRatio * 100),
+          details: {
+            feature,
+            used,
+            global_daily_limit: limit,
+            unit: cfg.unit,
+          },
+        });
+      }
+    }
+    return conditions;
+  } catch (error) {
+    logger.error("Error checking AI budgets", { error });
+    return [];
+  }
+}
+
+/**
  * Row-count delta anomaly detection (t_45aadfc3).
  *
  * A sudden jump or drop in a core table's row count is the signature of a
@@ -308,9 +401,12 @@ export async function checkRowCountDeltas(
       return null;
     }
 
-    const { data: deltas, error } = await supabase.rpc("row_count_snapshot_deltas", {
-      p_window_minutes: windowMinutes,
-    });
+    const { data: deltas, error } = await supabase.rpc(
+      "row_count_snapshot_deltas",
+      {
+        p_window_minutes: windowMinutes,
+      },
+    );
     if (error) {
       // Fail open: the RPC is missing (migration not applied yet) or the
       // read broke. A monitor that pages on its own outage is worse than
@@ -365,6 +461,66 @@ export async function checkRowCountDeltas(
     };
   } catch (error) {
     logger.error("Error checking row-count deltas", { error });
+    return null;
+  }
+}
+
+/**
+ * Retention violation check (t_17596f22).
+ *
+ * Reads public.retention_violations(): one row per table in the active
+ * retention schedule whose rows live past retention_days + grace_days.
+ * Any non-empty result means an enforcer is not keeping its promise —
+ * GDPR storage limitation — so the whole result pages as one alert.
+ *
+ * Fails open: if the RPC is unavailable (migration not applied yet) or the
+ * read breaks, no alert is raised. A monitor that pages on its own outage
+ * is worse than no monitor (house pattern, checkRowCountDeltas).
+ */
+export async function checkRetentionViolations(
+  supabase: Supabase,
+): Promise<AlertCondition | null> {
+  try {
+    const { data, error } = await supabase.rpc("retention_violations");
+    if (error) {
+      logger.error("Error reading retention violations", { error });
+      return null;
+    }
+    if (!Array.isArray(data) || data.length === 0) return null;
+
+    interface ViolationRow {
+      table_name: string;
+      overdue_rows: number | string;
+      window_days: number | string;
+    }
+    const rows = (data as unknown as ViolationRow[]).map((r) => ({
+      table_name: r.table_name,
+      overdue_rows: Number(r.overdue_rows),
+      window_days: Number(r.window_days),
+    }));
+
+    // One alert per check: the largest overdue count leads, every violating
+    // table is listed in details.
+    const worst = rows.reduce((
+      a,
+      b,
+    ) => (b.overdue_rows > a.overdue_rows ? b : a));
+    const totalOverdue = rows.reduce((sum, r) => sum + r.overdue_rows, 0);
+
+    return {
+      type: "retention_violation",
+      severity: "warning",
+      message: `${worst.table_name} has ${worst.overdue_rows} rows past its ` +
+        `${worst.window_days}d retention window; ${rows.length} table(s) ` +
+        `breaching, ${totalOverdue} rows overdue total`,
+      value: totalOverdue,
+      threshold: 0,
+      details: {
+        violations: rows,
+      },
+    };
+  } catch (error) {
+    logger.error("Error checking retention violations", { error });
     return null;
   }
 }
