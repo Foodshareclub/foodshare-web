@@ -487,15 +487,19 @@
             "location_json",
             "longitude",
             "metadata",
+            "pickup_time",
             "post_address",
             "post_description",
             "post_name",
             "post_slug",
             "post_type",
+            "prepared_at",
             "profile_id",
             "slug",
+            "storage_instructions",
             "sync_version",
             "updated_at",
+            "use_by",
             "version"
           ],
           "types": {
@@ -514,15 +518,19 @@
             "location_json": "object",
             "longitude": "number",
             "metadata": "object",
+            "pickup_time": "string",
             "post_address": "string",
             "post_description": "string",
             "post_name": "string",
             "post_slug": "string",
             "post_type": "string",
+            "prepared_at": "string",
             "profile_id": "string",
             "slug": "string",
+            "storage_instructions": "string",
             "sync_version": "number",
             "updated_at": "string",
+            "use_by": "string",
             "version": "number"
           }
         }
@@ -1115,5 +1123,5 @@
     "UNPROCESSABLE_ENTITY",
     "VALIDATION_ERROR"
   ],
-  "generatedFrom": "8f4f1759"
+  "generatedFrom": "36cf84255aa815517ef196206e2015ba1948a0ae"
 }
