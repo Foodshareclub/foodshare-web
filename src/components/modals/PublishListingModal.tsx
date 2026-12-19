@@ -121,7 +121,7 @@ function PublishListingModal({ product, isOpen, onClose, setOpenEdit, value }: P
   useEffect(() => {
     if (isOpen && id && !product) {
       fetchUserAddress().then((result) => {
-        if (result.success && result.data?.generated_full_address) {
+        if (result?.success && result.data?.generated_full_address) {
           setUserSavedAddress(result.data.generated_full_address);
         }
       });

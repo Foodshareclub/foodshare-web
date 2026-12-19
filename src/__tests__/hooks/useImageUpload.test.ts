@@ -63,4 +63,19 @@ describe("useImageUpload.replaceCover", () => {
     expect(result.current.images).toHaveLength(1);
     expect(result.current.images[0].url).toBe("https://cdn/cover.jpg");
   });
+
+  test("enforces MAX_IMAGES = 3 cap matching backend validation", async () => {
+    const { result } = renderHook(() => useImageUpload());
+    act(() => {
+      result.current.initializeFromProduct(["https://cdn/1.jpg", "https://cdn/2.jpg", "https://cdn/3.jpg"]);
+    });
+    expect(result.current.images).toHaveLength(3);
+
+    await act(async () => {
+      await result.current.addImage(jpeg("fourth.jpg"));
+    });
+
+    expect(result.current.images).toHaveLength(3);
+    expect(result.current.imageError).toBe("Maximum 3 images allowed");
+  });
 });

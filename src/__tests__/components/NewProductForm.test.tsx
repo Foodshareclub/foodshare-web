@@ -84,6 +84,7 @@ mock.module("next/image", () => ({
 }));
 
 import { NewProductForm } from "@/app/food/new/NewProductForm";
+import { MAX_IMAGES, POST_TYPE_OPTIONS } from "@/app/food/new/components/types";
 import { useUIStore } from "@/store/zustand/useUIStore";
 
 describe("NewProductForm - Airbnb Host Creation Form", () => {
@@ -233,5 +234,122 @@ describe("NewProductForm - Airbnb Host Creation Form", () => {
     expect(mockCreateProduct.mock.calls[0][0].get("post_type")).toBe("organisation");
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain("Location coordinates are required");
+  });
+
+  it("uses organisation (not legacy business) and aligns MAX_IMAGES = 3 with backend", () => {
+    expect(MAX_IMAGES).toBe(3);
+    const values = POST_TYPE_OPTIONS.map((o) => o.value);
+    expect(values).toContain("organisation");
+    expect(values).not.toContain("business");
+  });
+
+  it("pins device GPS coordinates via Use my location button and submits them", async () => {
+    mockCreateProduct.mockClear();
+    mockUploadBatch.mockClear();
+    useUIStore.setState({ userLocation: null });
+
+    const originalGeolocation = navigator.geolocation;
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition: (success: PositionCallback) =>
+          success({
+            coords: { latitude: 37.7749, longitude: -122.4194 },
+          } as GeolocationPosition),
+      },
+    });
+
+    try {
+      const { container } = render(<NewProductForm userId="11111111-1111-4111-8111-111111111111" initialType="food" />);
+      fireEvent.click(screen.getByRole("button", { name: /Use my location/i }));
+      expect(screen.getByText("GPS pinned")).toBeDefined();
+
+      fireEvent.change(container.querySelector("#image-upload") as HTMLInputElement, {
+        target: { files: [new File(["img"], "bread.jpg", { type: "image/jpeg" })] },
+      });
+      fireEvent.change(container.querySelector("#post_name") as HTMLInputElement, {
+        target: { value: "Sourdough Loaf" },
+      });
+      fireEvent.change(container.querySelector("#post_description") as HTMLTextAreaElement, {
+        target: { value: "Freshly baked country sourdough loaf ready for pickup today." },
+      });
+      fireEvent.change(container.querySelector("#available_hours") as HTMLInputElement, {
+        target: { value: "Today 4-6 PM" },
+      });
+      fireEvent.change(container.querySelector("#post_address") as HTMLInputElement, {
+        target: { value: "San Francisco, CA" },
+      });
+      fireEvent.change(container.querySelector("#prepared_at") as HTMLInputElement, {
+        target: { value: "2026-12-19" },
+      });
+      fireEvent.change(container.querySelector("#use_by") as HTMLInputElement, {
+        target: { value: "2026-12-21" },
+      });
+      fireEvent.change(container.querySelector("#storage_instructions") as HTMLTextAreaElement, {
+        target: { value: "Keep in paper bag at room temperature." },
+      });
+
+      await act(async () => {
+        fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+      });
+
+      await waitFor(() => expect(mockCreateProduct).toHaveBeenCalledTimes(1));
+      const submitted = mockCreateProduct.mock.calls[0][0];
+      expect(submitted.get("latitude")).toBe("37.7749");
+      expect(submitted.get("longitude")).toBe("-122.4194");
+      expect(submitted.get("prepared_at")).toBe("2026-12-19");
+      expect(submitted.get("use_by")).toBe("2026-12-21");
+      expect(submitted.get("storage_instructions")).toBe("Keep in paper bag at room temperature.");
+    } finally {
+      Object.defineProperty(navigator, "geolocation", {
+        configurable: true,
+        value: originalGeolocation,
+      });
+    }
+  });
+
+  it("rejects selecting more than 3 photos and invalid file types", () => {
+    const { container } = render(<NewProductForm userId="test-user-id" initialType="food" />);
+    const fileInput = container.querySelector("#image-upload") as HTMLInputElement;
+
+    const fourFiles = [1, 2, 3, 4].map((i) => new File(["x"], `p${i}.jpg`, { type: "image/jpeg" }));
+    fireEvent.change(fileInput, { target: { files: fourFiles } });
+    expect(screen.getByRole("alert").textContent).toContain("You can only upload up to 3 images");
+
+    const badFile = new File(["pdf"], "doc.pdf", { type: "application/pdf" });
+    fireEvent.change(fileInput, { target: { files: [badFile] } });
+    expect(screen.getByRole("alert").textContent).toContain("Invalid file type");
+  });
+
+  it("serializes selected volunteer skills into condition on volunteer submit", async () => {
+    mockCreateProduct.mockClear();
+    mockCreateProduct.mockResolvedValueOnce({
+      success: true,
+      data: { id: 303, post_type: "volunteer" },
+    });
+
+    const { container } = render(
+      <NewProductForm userId="11111111-1111-4111-8111-111111111111" initialType="volunteer" />,
+    );
+
+    fireEvent.click(container.querySelector("#driving") as HTMLElement);
+    fireEvent.click(container.querySelector("#cooking") as HTMLElement);
+    fireEvent.change(container.querySelector("#post_name") as HTMLInputElement, {
+      target: { value: "Sam Lee - Community Driver" },
+    });
+    fireEvent.change(container.querySelector("#post_description") as HTMLTextAreaElement, {
+      target: { value: "Available to help pick up and distribute neighborhood food donations." },
+    });
+    fireEvent.click(container.querySelector("#weekends") as HTMLElement);
+    fireEvent.change(container.querySelector("#post_address") as HTMLInputElement, {
+      target: { value: "Sacramento, CA" },
+    });
+
+    await act(async () => {
+      fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+    });
+
+    await waitFor(() => expect(mockCreateProduct).toHaveBeenCalledTimes(1));
+    expect(mockCreateProduct.mock.calls[0][0].get("condition")).toBe("Driving/Delivery,Cooking");
   });
 });
