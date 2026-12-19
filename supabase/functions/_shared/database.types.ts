@@ -1014,15 +1014,27 @@ export type Database = {
       },
       app_version_requirements: {
         Row: {
+        force_update_message: string | null;
+        min_version: string | null;
         platform: string;
+        recommended_version: string | null;
+        soft_update_message: string | null;
         updated_at: string;
         };
         Insert: {
+        force_update_message?: string;
+        min_version?: string;
         platform: string;
+        recommended_version?: string;
+        soft_update_message?: string;
         updated_at?: string;
         };
         Update: {
+        force_update_message?: string | null;
+        min_version?: string | null;
         platform?: string;
+        recommended_version?: string | null;
+        soft_update_message?: string | null;
         updated_at?: string;
         };
         Relationships: [];
@@ -1212,18 +1224,24 @@ export type Database = {
       },
       blocked_image_hashes: {
         Row: {
+        active: boolean;
+        added_by: string | null;
         created_at: string;
         phash: string;
         reason: string | null;
         source: string | null;
         };
         Insert: {
+        active?: boolean;
+        added_by?: string;
         created_at?: string;
         phash: string;
         reason?: string;
         source?: string;
         };
         Update: {
+        active?: boolean;
+        added_by?: string | null;
         created_at?: string;
         phash?: string;
         reason?: string | null;
@@ -9696,6 +9714,12 @@ export type Database = {
         Args: Record<never, never>;
         Returns: undefined;
       },
+      ai_feature_enabled: {
+        Args: {
+        p_flag_key: string | null;
+      };
+        Returns: boolean;
+      },
       ai_moderation_tier: {
         Args: {
         p_confidence: number | null;
@@ -10241,6 +10265,13 @@ export type Database = {
         p_lng: number | null;
         p_radius_km?: number | null;
         p_limit?: number | null;
+      };
+        Returns: Json;
+      },
+      compute_transparency_report: {
+        Args: {
+        p_start: string | null;
+        p_end: string | null;
       };
         Returns: Json;
       },
@@ -11458,6 +11489,12 @@ export type Database = {
       get_secrets: {
         Args: {
         secret_names: Array<string> | null;
+      };
+        Returns: Array<Record<string, unknown>>;
+      },
+      get_server_error_rate: {
+        Args: {
+        p_minutes?: number | null;
       };
         Returns: Array<Record<string, unknown>>;
       },
@@ -12787,6 +12824,13 @@ export type Database = {
       };
         Returns: undefined;
       },
+      record_transparency_snapshot: {
+        Args: {
+        p_start: string | null;
+        p_end: string | null;
+      };
+        Returns: Json;
+      },
       record_webhook_dispatch: {
         Args: {
         p_request_id: number | null;
@@ -13030,6 +13074,10 @@ export type Database = {
       };
         Returns: Array<Record<string, unknown>>;
       },
+      seed_image_blocklist_from_moderation_actions: {
+        Args: Record<never, never>;
+        Returns: Array<string>;
+      },
       send_chat_message: {
         Args: {
         p_room_id: string | null;
@@ -13183,9 +13231,17 @@ export type Database = {
         Args: Record<never, never>;
         Returns: number;
       },
+      sweep_listings_against_image_blocklist: {
+        Args: Record<never, never>;
+        Returns: Array<number>;
+      },
       sync_email_provider_stats_internal: {
         Args: Record<never, never>;
         Returns: undefined;
+      },
+      sync_image_blocklist: {
+        Args: Record<never, never>;
+        Returns: Json;
       },
       sync_provider_health: {
         Args: {

@@ -1223,7 +1223,6 @@ Deno.test("contract: no unreferenced column in the catalog has no live code refe
     "public.email_suppression_list.bounce_type",
     "public.experiment_assignments.variant_id",
     "public.experiments.end_date",
-    "public.feature_flags.enabled_at",
     "public.forum.reports_count",
     "public.forum.search_vector",
     "public.forum_announcement_analytics.page_url",

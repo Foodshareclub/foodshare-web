@@ -6,6 +6,7 @@
  */
 
 import { logger } from "../../_shared/logger.ts";
+import { getActivePrompt } from "../../_shared/prompts/registry.ts";
 import { getGroqKey } from "./edge-ai.ts";
 
 export interface EnhancedQuery {
@@ -32,8 +33,8 @@ export async function enhanceQueryWithGroq(queryText: string): Promise<EnhancedQ
         messages: [
           {
             role: "system",
-            content:
-              "You are a food search query optimizer. Given a user search term, output a concise expanded semantic search string (focusing on food ingredients, dishes, and categories) to maximize vector cosine similarity matching. Respond ONLY with the optimized search keywords string.",
+            // Prompt bytes come from the versioned registry (t_2097cb84).
+            content: getActivePrompt("search-query-expansion").content,
           },
           {
             role: "user",

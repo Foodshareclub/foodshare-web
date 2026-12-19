@@ -16,7 +16,7 @@ export async function checkErrorRate(
   thresholds: AlertThresholds,
 ): Promise<AlertCondition | null> {
   try {
-    const { data, error } = await supabase.rpc("get_error_rate", {
+    const { data, error } = await supabase.rpc("get_server_error_rate", {
       p_minutes: 5,
     });
     if (error || !data) return null;
@@ -24,7 +24,7 @@ export async function checkErrorRate(
     const metrics = Array.isArray(data) ? data[0] : data;
     if (!metrics) return null;
 
-    // `get_error_rate` returns one row with zeroes even when the client-request
+    // `get_server_error_rate` returns one row with zeroes even when the client-request
     // table has no rows. That zero is a fallback, not a measured 0% error
     // rate, so there is nothing to compare against the threshold.
     if ((Number(metrics.total_requests) || 0) === 0) return null;
@@ -35,9 +35,9 @@ export async function checkErrorRate(
       return {
         type: "error_rate_high",
         severity: errorRate > thresholds.errorRatePercent * 2 ? "critical" : "warning",
-        message: `Error rate ${
+        message: `Server error rate ${
           errorRate.toFixed(1)
-        }% exceeds threshold ${thresholds.errorRatePercent}%`,
+        }% exceeds threshold ${thresholds.errorRatePercent}% (${metrics.error_count}/${metrics.total_requests} requests in 5m)`,
         value: errorRate,
         threshold: thresholds.errorRatePercent,
         details: {
