@@ -225,4 +225,117 @@ describe("listing mutation actions", () => {
     expect(updateProductAPI).toHaveBeenCalledTimes(1);
     expect(updateProductAPI.mock.calls[0]).toEqual([42, { post_name: "Fresh tomatoes", images: [], version: 25 }]);
   });
+
+  it("geocodes post_address when coordinates are omitted and normalizes business -> organisation", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify([{ lat: "38.5816", lon: "-121.4944" }]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })) as unknown as typeof fetch;
+
+    try {
+      const form = new FormData();
+      for (const [key, value] of Object.entries({
+        post_name: "Community Co-op",
+        post_description: "Surplus produce bags available every weekend for neighbors.",
+        post_type: "business",
+        post_address: "Sacramento, CA",
+        profile_id: owner,
+        images: "[]",
+      })) {
+        form.set(key, value);
+      }
+
+      const result = await createProduct(form);
+      expect(result.success).toBe(true);
+      expect(createProductAPI.mock.calls[0][0]).toMatchObject({
+        post_type: "organisation",
+        latitude: 38.5816,
+        longitude: -121.4944,
+      });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("supports creating listings across all 11 web categories cleanly", async () => {
+    const categories = [
+      "food",
+      "thing",
+      "borrow",
+      "wanted",
+      "fridge",
+      "foodbank",
+      "organisation",
+      "volunteer",
+      "challenge",
+      "zerowaste",
+      "vegan",
+    ];
+
+    for (const postType of categories) {
+      createProductAPI.mockClear();
+      const form = new FormData();
+      form.set("post_name", `Sample ${postType}`);
+      form.set("post_description", `Valid community listing for ${postType} sharing.`);
+      form.set("post_type", postType);
+      form.set("profile_id", owner);
+      form.set("images", '["https://api.foodshare.club/storage/v1/object/public/posts/sample.jpg"]');
+      form.set("latitude", "38.5816");
+      form.set("longitude", "-121.4944");
+
+      const result = await createProduct(form);
+      expect(result.success).toBe(true);
+      expect(createProductAPI.mock.calls[0][0]).toMatchObject({
+        post_type: postType,
+        latitude: 38.5816,
+        longitude: -121.4944,
+      });
+    }
+  });
+
+  it("rejects food-safety dates where use_by precedes prepared_at", async () => {
+    const form = new FormData();
+    form.set("post_name", "Prepared Meal");
+    form.set("post_description", "Freshly prepared vegetable stew.");
+    form.set("post_type", "food");
+    form.set("profile_id", owner);
+    form.set("images", "[]");
+    form.set("prepared_at", "2026-12-20");
+    form.set("use_by", "2026-12-18");
+
+    const result = await createProduct(form);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.message).toContain("Use-by date cannot be earlier than the prepared date");
+    }
+    expect(createProductAPI).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed images JSON and unauthenticated profile mismatches", async () => {
+    const badImagesForm = new FormData();
+    badImagesForm.set("post_name", "Test Meal");
+    badImagesForm.set("post_description", "Tasty meal");
+    badImagesForm.set("post_type", "food");
+    badImagesForm.set("profile_id", owner);
+    badImagesForm.set("images", "{not-json");
+
+    const badJsonResult = await createProduct(badImagesForm);
+    expect(badJsonResult.success).toBe(false);
+    if (!badJsonResult.success) {
+      expect(badJsonResult.error.message).toBe("Invalid images format");
+    }
+
+    const mismatchForm = new FormData();
+    mismatchForm.set("post_name", "Test Meal");
+    mismatchForm.set("post_description", "Tasty meal");
+    mismatchForm.set("post_type", "food");
+    mismatchForm.set("profile_id", "22222222-2222-4222-8222-222222222222");
+    mismatchForm.set("images", "[]");
+
+    const authMismatch = await createProduct(mismatchForm);
+    expect(authMismatch.success).toBe(false);
+    expect(createProductAPI).not.toHaveBeenCalled();
+  });
 });

@@ -55,6 +55,11 @@ export function useImageUpload(options: UseImageUploadOptions = {}): UseImageUpl
   const [draggedImageId, setDraggedImageId] = useState<string | null>(null);
 
   const processImage = useCallback(async (fileToProcess: File): Promise<File | null> => {
+    if (fileToProcess.type && !fileToProcess.type.startsWith("image/")) {
+      setImageError(`Invalid file type: ${fileToProcess.name}. Only image uploads are accepted.`);
+      return null;
+    }
+
     const fileSizeMB = fileToProcess.size / (1024 * 1024);
 
     if (fileSizeMB > MAX_FILE_SIZE_MB) {
@@ -197,6 +202,7 @@ export function useImageUpload(options: UseImageUploadOptions = {}): UseImageUpl
         setImages((prev) => {
           const draggedIndex = prev.findIndex((img) => img.id === draggedImageId);
           const targetIndex = prev.findIndex((img) => img.id === targetId);
+          if (draggedIndex === -1 || targetIndex === -1) return prev;
           const newImages = [...prev];
           const [draggedImage] = newImages.splice(draggedIndex, 1);
           newImages.splice(targetIndex, 0, draggedImage);

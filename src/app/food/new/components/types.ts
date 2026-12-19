@@ -71,7 +71,7 @@ export const POST_TYPE_OPTIONS = [
     iconClass: "text-indigo-500",
   },
   {
-    value: "business",
+    value: "organisation",
     label: "Organisations",
     Icon: Building2,
     iconClass: "text-slate-500",
@@ -99,7 +99,7 @@ export const POST_TYPE_OPTIONS = [
 
 export const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"];
 export const MAX_FILE_SIZE_MB = 10;
-export const MAX_IMAGES = 4;
+export const MAX_IMAGES = 3;
 
 export interface NewListingFormData {
   post_name: string;
