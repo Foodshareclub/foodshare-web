@@ -2,7 +2,7 @@
 
 import { pretty } from "@/lib/logger";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DRAFT_KEY, MIN_DESCRIPTION_LENGTH, MIN_TITLE_LENGTH } from "../constants";
+import { DRAFT_KEY, MIN_DESCRIPTION_LENGTH, MIN_TITLE_LENGTH, normalizeListingCategory } from "../constants";
 
 export interface ListingFormData {
   category: string;
@@ -102,7 +102,7 @@ export function useListingForm(options: UseListingFormOptions): UseListingFormRe
   const { isOpen, initialCategory = "", imageCount, userAddress = "" } = options;
 
   // Form state
-  const [category, setCategory] = useState(initialCategory);
+  const [category, setCategory] = useState(normalizeListingCategory(initialCategory));
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [time, setTime] = useState("");
@@ -371,7 +371,7 @@ export function useListingForm(options: UseListingFormOptions): UseListingFormRe
       } | null,
     ) => {
       if (product) {
-        setCategory(product.post_type || "");
+        setCategory(normalizeListingCategory(product.post_type));
         setTitle(product.post_name || "");
         setDescription(product.post_description || "");
         setTime(product.available_hours || "");
@@ -385,7 +385,7 @@ export function useListingForm(options: UseListingFormOptions): UseListingFormRe
 
   // Reset form
   const resetForm = useCallback((initialCat?: string) => {
-    setCategory(initialCat || "");
+    setCategory(normalizeListingCategory(initialCat));
     setTitle("");
     setDescription("");
     setTime("");

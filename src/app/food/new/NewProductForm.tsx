@@ -3,7 +3,9 @@
 import { imageAPI } from "@/api/imageAPI";
 import { generateListingDraft } from "@/app/actions/ai-draft";
 import { createProduct } from "@/app/actions/products";
+import { fetchUserAddress } from "@/app/actions/profile";
 import { STORAGE_BUCKETS } from "@/constants/storage";
+import { LISTING } from "@/constants/validation";
 import { resizeImagesForAI } from "@/lib/image/resize-for-ai";
 import { useUIStore } from "@/store/zustand/useUIStore";
 import { ArrowLeft, PlusCircle } from "lucide-react";
@@ -50,13 +52,22 @@ function validateNewListing(formData: NewListingFormData, selectedImagesCount: n
   const description = formData.post_description.trim();
 
   if (!name) return isVolunteer ? "Please enter your name/title" : "Please enter a title";
-  if (name.length < 3)
-    return isVolunteer ? "Name must be at least 3 characters" : "Title must be at least 3 characters";
+  if (name.length < LISTING.title.minLength)
+    return isVolunteer
+      ? `Name must be at least ${LISTING.title.minLength} characters`
+      : `Title must be at least ${LISTING.title.minLength} characters`;
+  if (name.length > LISTING.title.maxLength)
+    return isVolunteer
+      ? `Name cannot exceed ${LISTING.title.maxLength} characters`
+      : `Title cannot exceed ${LISTING.title.maxLength} characters`;
   if (!description) return isVolunteer ? "Please tell us about yourself" : "Please enter a description";
   if (description.length < 20) {
     return isVolunteer
       ? "Please write at least 20 characters about yourself"
       : "Description must be at least 20 characters";
+  }
+  if (description.length > LISTING.description.maxLength) {
+    return `Description cannot exceed ${LISTING.description.maxLength} characters`;
   }
   if (!isVolunteer && selectedImagesCount === 0) return "Please add at least one image";
   if (!formData.available_hours.trim()) {
@@ -79,6 +90,7 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
   const [isDrafting, setIsDrafting] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
   const [coordinates, setCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [profileCoordinates, setProfileCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
@@ -102,6 +114,31 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
       prev.post_type === normalizedInitialType ? prev : { ...prev, post_type: normalizedInitialType },
     );
   }, [normalizedInitialType]);
+
+  useEffect(() => {
+    if (!userId) return;
+    fetchUserAddress()
+      .then((result) => {
+        if (!result?.success || !result.data) return;
+        const savedAddress = result.data.generated_full_address?.trim();
+        if (savedAddress) {
+          setFormData((prev) => (prev.post_address ? prev : { ...prev, post_address: savedAddress }));
+        }
+        if (Number.isFinite(result.data.lat) && Number.isFinite(result.data.long)) {
+          setProfileCoordinates({
+            latitude: Number(result.data.lat),
+            longitude: Number(result.data.long),
+          });
+        }
+      })
+      .catch(() => {});
+  }, [userId]);
+
+  const resolvedCoordinates =
+    coordinates ??
+    (storeUserLocation?.latitude !== undefined && storeUserLocation?.longitude !== undefined
+      ? { latitude: storeUserLocation.latitude, longitude: storeUserLocation.longitude }
+      : profileCoordinates);
 
   const handleUseCurrentLocation = useCallback(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -239,12 +276,6 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
           }
         }
 
-        const resolvedCoordinates =
-          coordinates ??
-          (storeUserLocation?.latitude !== undefined && storeUserLocation?.longitude !== undefined
-            ? { latitude: storeUserLocation.latitude, longitude: storeUserLocation.longitude }
-            : null);
-
         const serverFormData = new FormData();
         serverFormData.set("post_name", formData.post_name.trim());
         serverFormData.set("post_description", formData.post_description.trim());
@@ -336,10 +367,7 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
                 imagePreviews={imagePreviews}
                 isSubmitting={isSubmitting}
                 isLocating={isLocating}
-                hasCoordinates={Boolean(
-                  coordinates ??
-                  (storeUserLocation?.latitude !== undefined && storeUserLocation?.longitude !== undefined),
-                )}
+                hasCoordinates={Boolean(resolvedCoordinates)}
                 onLocateMe={handleUseCurrentLocation}
                 onInputChange={handleInputChange}
                 onSkillToggle={handleSkillToggle}
@@ -355,10 +383,7 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
                 isDrafting={isDrafting}
                 isSubmitting={isSubmitting}
                 isLocating={isLocating}
-                hasCoordinates={Boolean(
-                  coordinates ??
-                  (storeUserLocation?.latitude !== undefined && storeUserLocation?.longitude !== undefined),
-                )}
+                hasCoordinates={Boolean(resolvedCoordinates)}
                 onLocateMe={handleUseCurrentLocation}
                 onInputChange={handleInputChange}
                 onImageSelect={handleImageSelect}

@@ -312,4 +312,30 @@ describe("listing mutation actions", () => {
     }
     expect(createProductAPI).not.toHaveBeenCalled();
   });
+
+  it("rejects malformed images JSON and unauthenticated profile mismatches", async () => {
+    const badImagesForm = new FormData();
+    badImagesForm.set("post_name", "Test Meal");
+    badImagesForm.set("post_description", "Tasty meal");
+    badImagesForm.set("post_type", "food");
+    badImagesForm.set("profile_id", owner);
+    badImagesForm.set("images", "{not-json");
+
+    const badJsonResult = await createProduct(badImagesForm);
+    expect(badJsonResult.success).toBe(false);
+    if (!badJsonResult.success) {
+      expect(badJsonResult.error.message).toBe("Invalid images format");
+    }
+
+    const mismatchForm = new FormData();
+    mismatchForm.set("post_name", "Test Meal");
+    mismatchForm.set("post_description", "Tasty meal");
+    mismatchForm.set("post_type", "food");
+    mismatchForm.set("profile_id", "22222222-2222-4222-8222-222222222222");
+    mismatchForm.set("images", "[]");
+
+    const authMismatch = await createProduct(mismatchForm);
+    expect(authMismatch.success).toBe(false);
+    expect(createProductAPI).not.toHaveBeenCalled();
+  });
 });

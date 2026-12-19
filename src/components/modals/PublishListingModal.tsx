@@ -119,6 +119,7 @@ function PublishListingModal({ product, isOpen, onClose, setOpenEdit, value }: P
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
   const [gpsCoordinates, setGpsCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [profileCoordinates, setProfileCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
 
   const handleLocateMe = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -148,15 +149,24 @@ function PublishListingModal({ product, isOpen, onClose, setOpenEdit, value }: P
     gpsCoordinates ??
     (userLocation?.latitude !== undefined && userLocation?.longitude !== undefined
       ? { latitude: userLocation.latitude, longitude: userLocation.longitude }
-      : null);
+      : profileCoordinates);
 
   useEffect(() => {
     if (isOpen && id && !product) {
-      fetchUserAddress().then((result) => {
-        if (result?.success && result.data?.generated_full_address) {
-          setUserSavedAddress(result.data.generated_full_address);
-        }
-      });
+      fetchUserAddress()
+        .then((result) => {
+          if (!result?.success || !result.data) return;
+          if (result.data.generated_full_address) {
+            setUserSavedAddress(result.data.generated_full_address);
+          }
+          if (Number.isFinite(result.data.lat) && Number.isFinite(result.data.long)) {
+            setProfileCoordinates({
+              latitude: Number(result.data.lat),
+              longitude: Number(result.data.long),
+            });
+          }
+        })
+        .catch(() => {});
     }
   }, [isOpen, id, product]);
 

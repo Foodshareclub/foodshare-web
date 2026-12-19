@@ -28,8 +28,13 @@ mock.module("@/app/actions/products", () => ({
   updateProduct: mockUpdateProduct,
 }));
 
+const mockFetchUserAddress = mock(async () => ({
+  success: false,
+  error: { code: "NOT_FOUND", message: "No saved address" },
+}));
+
 mock.module("@/app/actions/profile", () => ({
-  fetchUserAddress: mock(async () => ({ success: false, error: { code: "NOT_FOUND", message: "No saved address" } })),
+  fetchUserAddress: mockFetchUserAddress,
 }));
 
 mock.module("@/hooks/useAuth", () => ({
@@ -283,5 +288,59 @@ describe("PublishListingModal (Navbar + Add listing flow)", () => {
     await waitFor(() => expect(mockUpdateProduct).toHaveBeenCalledTimes(1));
     expect(mockUpdateProduct.mock.calls[0][0]).toBe(77);
     expect(mockUpdateProduct.mock.calls[0][1].get("version")).toBe("4");
+  });
+
+  it("uses saved profile coordinates and normalizes business -> organisation on submit", async () => {
+    mockCreateProduct.mockClear();
+    useUIStore.setState({ userLocation: null });
+    mockFetchUserAddress.mockResolvedValueOnce({
+      success: true,
+      data: {
+        generated_full_address: "915 K St, Sacramento, CA",
+        lat: 38.5801,
+        long: -121.4952,
+      },
+    } as never);
+
+    render(<PublishListingModal isOpen onClose={() => {}} value="business" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("GPS pinned")).toBeDefined();
+    });
+
+    const fileInput = document.body.querySelector('input[type="file"]') as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(fileInput, {
+        target: { files: [new File(["photo"], "org.jpg", { type: "image/jpeg" })] },
+      });
+    });
+
+    const inputs = Array.from(document.body.querySelectorAll("input"));
+    const titleInput = inputs.find((el) =>
+      el.getAttribute("placeholder")?.includes("Neighborhood Food Pantry"),
+    ) as HTMLInputElement;
+    const descriptionArea = document.body.querySelector("textarea") as HTMLTextAreaElement;
+
+    fireEvent.change(titleInput, { target: { value: "Sac Pantry Co-op" } });
+    fireEvent.change(descriptionArea, {
+      target: { value: "Daily neighborhood food pantry distribution hub." },
+    });
+
+    const publishBtn = await waitFor(() => {
+      const btn = screen.getByRole("button", { name: /Publish Now/i });
+      expect((btn as HTMLButtonElement).disabled).toBe(false);
+      return btn;
+    });
+
+    await act(async () => {
+      fireEvent.click(publishBtn);
+    });
+
+    await waitFor(() => expect(mockCreateProduct).toHaveBeenCalledTimes(1));
+    const submitted = mockCreateProduct.mock.calls[0][0];
+    expect(submitted.get("post_type")).toBe("organisation");
+    expect(submitted.get("post_address")).toBe("915 K St, Sacramento, CA");
+    expect(submitted.get("latitude")).toBe("38.5801");
+    expect(submitted.get("longitude")).toBe("-121.4952");
   });
 });

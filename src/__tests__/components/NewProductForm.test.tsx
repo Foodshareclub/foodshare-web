@@ -40,6 +40,15 @@ const mockCreateProduct = mock(async (_formData: FormData) => ({
   data: { id: 101, post_type: "food" },
 }));
 
+const mockFetchUserAddress = mock(async () => ({
+  success: false,
+  error: { code: "NOT_FOUND", message: "No saved address" },
+}));
+
+mock.module("@/app/actions/profile", () => ({
+  fetchUserAddress: mockFetchUserAddress,
+}));
+
 mock.module("@/app/actions/products", () => ({
   createProduct: mockCreateProduct,
 }));
@@ -351,5 +360,87 @@ describe("NewProductForm - Airbnb Host Creation Form", () => {
 
     await waitFor(() => expect(mockCreateProduct).toHaveBeenCalledTimes(1));
     expect(mockCreateProduct.mock.calls[0][0].get("condition")).toBe("Driving/Delivery,Cooking");
+  });
+
+  it("prefills saved profile address and coordinates when browser geolocation is unset", async () => {
+    mockCreateProduct.mockClear();
+    mockUploadBatch.mockClear();
+    useUIStore.setState({ userLocation: null });
+    mockFetchUserAddress.mockResolvedValueOnce({
+      success: true,
+      data: {
+        generated_full_address: "420 Capitol Mall, Sacramento, CA",
+        lat: 38.579,
+        long: -121.503,
+      },
+    } as never);
+
+    const { container } = render(<NewProductForm userId="11111111-1111-4111-8111-111111111111" initialType="food" />);
+
+    await waitFor(() => {
+      expect((container.querySelector("#post_address") as HTMLInputElement).value).toBe(
+        "420 Capitol Mall, Sacramento, CA",
+      );
+      expect(screen.getByText("GPS pinned")).toBeDefined();
+    });
+
+    fireEvent.change(container.querySelector("#image-upload") as HTMLInputElement, {
+      target: { files: [new File(["img"], "bread.jpg", { type: "image/jpeg" })] },
+    });
+    fireEvent.change(container.querySelector("#post_name") as HTMLInputElement, {
+      target: { value: "Artisan Focaccia" },
+    });
+    fireEvent.change(container.querySelector("#post_description") as HTMLTextAreaElement, {
+      target: { value: "Warm rosemary focaccia baked fresh this afternoon." },
+    });
+    fireEvent.change(container.querySelector("#available_hours") as HTMLInputElement, {
+      target: { value: "Today 3-6 PM" },
+    });
+
+    await act(async () => {
+      fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+    });
+
+    await waitFor(() => expect(mockCreateProduct).toHaveBeenCalledTimes(1));
+    const submitted = mockCreateProduct.mock.calls[0][0];
+    expect(submitted.get("post_address")).toBe("420 Capitol Mall, Sacramento, CA");
+    expect(submitted.get("latitude")).toBe("38.579");
+    expect(submitted.get("longitude")).toBe("-121.503");
+  });
+
+  it("blocks overlong titles and descriptions (>100 / >500 chars) inline before submitting", async () => {
+    mockCreateProduct.mockClear();
+    const { container } = render(<NewProductForm userId="11111111-1111-4111-8111-111111111111" initialType="food" />);
+
+    fireEvent.change(container.querySelector("#image-upload") as HTMLInputElement, {
+      target: { files: [new File(["img"], "item.jpg", { type: "image/jpeg" })] },
+    });
+    fireEvent.change(container.querySelector("#post_name") as HTMLInputElement, {
+      target: { value: "A".repeat(101) },
+    });
+    fireEvent.change(container.querySelector("#post_description") as HTMLTextAreaElement, {
+      target: { value: "Fresh item with plenty of description text for validation." },
+    });
+    fireEvent.change(container.querySelector("#available_hours") as HTMLInputElement, {
+      target: { value: "Today 2-4 PM" },
+    });
+    fireEvent.change(container.querySelector("#post_address") as HTMLInputElement, {
+      target: { value: "Sacramento, CA" },
+    });
+
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+    expect(screen.getByRole("alert").textContent).toContain("Title cannot exceed 100 characters");
+    expect(mockCreateProduct).not.toHaveBeenCalled();
+
+    fireEvent.change(container.querySelector("#post_name") as HTMLInputElement, {
+      target: { value: "Valid Apples" },
+    });
+    fireEvent.change(container.querySelector("#post_description") as HTMLTextAreaElement, {
+      target: { value: "D".repeat(501) },
+    });
+
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+    expect(screen.getByRole("alert").textContent).toContain("Description cannot exceed 500 characters");
+    expect(mockCreateProduct).not.toHaveBeenCalled();
   });
 });
