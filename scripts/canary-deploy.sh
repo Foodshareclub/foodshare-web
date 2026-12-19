@@ -183,6 +183,19 @@ printf '[Container]\nImage=%s\n' "$DEPLOY_IMAGE" > "$CANARY_DROPIN_FILE"
 chmod 600 "$CANARY_DROPIN_FILE"
 
 # --- registry: login, pull, verify the candidate revision ---------------------
+# Deploy-time artifact verification (t_504625c4): the candidate must carry a
+# keyless sigstore signature + SLSA provenance attestation from the pinned
+# workflow identity before it is pulled or run here. Fail closed. The bin is
+# overridable for the offline battery (CANARY_VERIFY_IMAGE_BIN), never in prod.
+VERIFY_IMAGE="${CANARY_VERIFY_IMAGE_BIN:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/verify-deploy-image.sh}"
+if [ ! -x "$VERIFY_IMAGE" ]; then
+  echo "verify-deploy-image.sh is missing or not executable at $VERIFY_IMAGE" >&2
+  fail "image-signature-gate-missing"
+fi
+if ! "$VERIFY_IMAGE" "$DEPLOY_IMAGE"; then
+  fail "image-signature"
+fi
+
 if [ -n "${GITHUB_TOKEN:-}" ] && [ -n "${GITHUB_ACTOR:-}" ]; then
   printf '%s' "$GITHUB_TOKEN" | "$PODMAN" login ghcr.io --username "$GITHUB_ACTOR" --password-stdin >/dev/null 2>&1 || fail "registry-login"
 fi
