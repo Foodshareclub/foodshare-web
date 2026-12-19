@@ -443,4 +443,37 @@ describe("NewProductForm - Airbnb Host Creation Form", () => {
     expect(screen.getByRole("alert").textContent).toContain("Description cannot exceed 500 characters");
     expect(mockCreateProduct).not.toHaveBeenCalled();
   });
+
+  it("blocks invalid food-safety date order (use_by < prepared_at) client-side before uploading", () => {
+    mockCreateProduct.mockClear();
+    mockUploadBatch.mockClear();
+    const { container } = render(<NewProductForm userId="11111111-1111-4111-8111-111111111111" initialType="food" />);
+
+    fireEvent.change(container.querySelector("#image-upload") as HTMLInputElement, {
+      target: { files: [new File(["img"], "stew.jpg", { type: "image/jpeg" })] },
+    });
+    fireEvent.change(container.querySelector("#post_name") as HTMLInputElement, {
+      target: { value: "Lentil Stew" },
+    });
+    fireEvent.change(container.querySelector("#post_description") as HTMLTextAreaElement, {
+      target: { value: "Fresh homemade lentil stew portioned into glass jars." },
+    });
+    fireEvent.change(container.querySelector("#available_hours") as HTMLInputElement, {
+      target: { value: "Today 5-7 PM" },
+    });
+    fireEvent.change(container.querySelector("#post_address") as HTMLInputElement, {
+      target: { value: "Sacramento, CA" },
+    });
+    fireEvent.change(container.querySelector("#prepared_at") as HTMLInputElement, {
+      target: { value: "2026-12-20" },
+    });
+    fireEvent.change(container.querySelector("#use_by") as HTMLInputElement, {
+      target: { value: "2026-12-18" },
+    });
+
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+    expect(screen.getByRole("alert").textContent).toContain("Use-by date cannot be earlier than the prepared date");
+    expect(mockUploadBatch).not.toHaveBeenCalled();
+    expect(mockCreateProduct).not.toHaveBeenCalled();
+  });
 });

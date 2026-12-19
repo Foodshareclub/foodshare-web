@@ -19,11 +19,16 @@ test.describe("Listing Creation Entry Routes & Auth Guard", () => {
     await expect(page).toHaveURL(/\/auth\/login\?redirect=%2Fnew%3Ftype%3Dorganisation/);
   });
 
-  test("exposes accessible Add listing control from the primary navbar", async ({ page }) => {
+  test("exposes accessible Add listing control from the primary navbar that opens auth modal when signed out", async ({
+    page,
+  }) => {
     await page.goto("/food");
     await page.waitForLoadState("domcontentloaded");
 
     const addButton = page.getByRole("button", { name: /add listing|share food/i }).first();
     await expect(addButton).toBeVisible({ timeout: 15000 });
+    await addButton.click();
+
+    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 10000 });
   });
 });

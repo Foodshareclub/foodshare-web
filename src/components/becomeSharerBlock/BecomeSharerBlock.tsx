@@ -86,7 +86,7 @@ export function BecomeSharerBlock({ defaultOpen = false }: { defaultOpen?: boole
           <ListingMenuItem value="challenge" icon={photoObj.challenges} label="Challenge" />
           <ListingMenuItem value="vegan" icon={photoObj.vegan} label="Vegan" />
           <ListingMenuItem value="zerowaste" icon={photoObj["zero waste"]} label="Zero Waste" />
-          <ListingMenuItem value="business" icon={photoObj.business} label="Organisation" />
+          <ListingMenuItem value="organisation" icon={photoObj.business} label="Organisation" />
         </div>
       </DropdownMenuContent>
     </DropdownMenu>

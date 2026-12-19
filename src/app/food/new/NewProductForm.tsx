@@ -74,6 +74,14 @@ function validateNewListing(formData: NewListingFormData, selectedImagesCount: n
     return isVolunteer ? "Please select your availability" : "Please enter availability hours";
   }
   if (!formData.post_address.trim()) return isVolunteer ? "Please enter your location" : "Please enter an address";
+  if (
+    isFoodSafetyType(formData.post_type) &&
+    formData.prepared_at &&
+    formData.use_by &&
+    formData.use_by < formData.prepared_at
+  ) {
+    return "Use-by date cannot be earlier than the prepared date";
+  }
   return null;
 }
 
