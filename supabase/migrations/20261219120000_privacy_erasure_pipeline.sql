@@ -504,9 +504,18 @@ GRANT EXECUTE ON FUNCTION public.process_privacy_erasure_queue(integer) TO servi
 -- ============================================================================
 
 DO $$
+DECLARE job_id bigint;
 BEGIN
   IF to_regprocedure('cron.schedule(text, text)') IS NOT NULL THEN
-    PERFORM cron.unschedule('process-privacy-erasure-queue');
+    -- Unschedule-then-schedule, guarded by job existence: unschedule(text)
+    -- raises "could not find valid entry" when the job is absent (prod
+    -- first-apply) and only matches jobs owned by current_user, so the job
+    -- is cleared by jobid (house idiom: 20261126091000, 20261219060000).
+    FOR job_id IN
+      SELECT jobid FROM cron.job WHERE jobname = 'process-privacy-erasure-queue'
+    LOOP
+      PERFORM cron.unschedule(job_id);
+    END LOOP;
     PERFORM cron.schedule(
       'process-privacy-erasure-queue',
       '20 4 * * *',
