@@ -49,6 +49,7 @@
 
 ## Monitoring & Operations
 
+- [On-Call Rotation & Escalation Policy](./04-deployment/ON_CALL_AND_ESCALATION.md) - Lane-based rotation, P0/P1/P2 tiers, existing paging channels, monthly review
 - [Sentry Integration](./SENTRY_INTEGRATION.md) - Error tracking and performance monitoring
 
 ## Outreach & Growth
