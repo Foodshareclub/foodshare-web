@@ -137,9 +137,9 @@ type KeysUnion<T> = keyof T;
 const PRODUCT_KEYS = [
   "canonicalSlug", "canonicalUrl", "canonical_slug", "canonical_url", "category_id",
   "created_at", "description_ai_assisted", "expires_at", "id", "images", "is_active",
-  "latitude", "location_json", "longitude", "metadata", "post_address", "post_description",
-  "post_name", "post_slug", "post_type", "profile_id", "slug", "sync_version",
-  "updated_at", "version",
+  "latitude", "location_json", "longitude", "metadata", "pickup_time", "post_address",
+  "post_description", "post_name", "post_slug", "post_type", "prepared_at", "profile_id",
+  "slug", "storage_instructions", "sync_version", "updated_at", "use_by", "version",
 ] as const;
 const CHAT_ROOM_KEYS = [
   "arrangedAt", "createdAt", "hasUnread", "id", "isArranged", "isSharer", "lastMessage",
@@ -195,8 +195,6 @@ type _ToggleBookmarkExact = Expect<
     ? Exclude<(typeof TOGGLE_BOOKMARK_KEYS)[number], KeysUnion<ToggleBookmarkResponse>> extends never ? true : false
     : false) extends true ? true : false
 >;
-void 0 as unknown as [_ProductWebSubset, _ChatRoomExact, _ChatMessageExact, _ReviewProducerSubset,
-  _ProfileWebSubset, _EngagementExact, _ToggleLikeExact, _ToggleBookmarkExact];
 
 test("web response declarations agree with the pinned fixture key sets", () => {
   const responses = fixture.endpoints;
