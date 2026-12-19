@@ -39,6 +39,8 @@ const baseThresholds: AlertThresholds = {
   connectionPoolPercent: 80,
   vaultFailuresPerHour: 5,
   enrichQueuePendingMax: 100,
+  aiBudgetWarnRatio: 0.8,
+  aiBudgetCriticalRatio: 1.0,
   rowCountDeltaMax: 250,
   rowCountWindowMinutes: 15,
 };
