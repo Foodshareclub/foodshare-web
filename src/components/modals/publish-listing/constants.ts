@@ -17,7 +17,7 @@ import {
 export const MAX_DESCRIPTION_LENGTH = 500;
 export const MAX_FILE_SIZE_MB = 10;
 export const DRAFT_KEY = "foodshare_listing_draft";
-export const MAX_IMAGES = 4;
+export const MAX_IMAGES = 3;
 export const MAX_TAGS = 5;
 export const MIN_DESCRIPTION_LENGTH = 20;
 export const MIN_TITLE_LENGTH = 3;
