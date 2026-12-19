@@ -174,12 +174,14 @@ fi
 # carry a keyless sigstore signature and a SLSA provenance attestation from
 # the pinned web.yml workflow identity BEFORE the image is pulled or run.
 # Fail closed: an unsigned or digest-mismatched image stops the deployment
-# here, with the stable release untouched.
-if [ ! -x "$ROOT/scripts/verify-deploy-image.sh" ]; then
-  echo "scripts/verify-deploy-image.sh is missing or not executable — refusing rollout" >&2
+# here, with the stable release untouched. The bin is overridable for the
+# offline suite (DEPLOY_VERIFY_IMAGE_BIN), never in prod.
+VERIFY_IMAGE="${DEPLOY_VERIFY_IMAGE_BIN:-$ROOT/scripts/verify-deploy-image.sh}"
+if [ ! -x "$VERIFY_IMAGE" ]; then
+  echo "verify-deploy-image.sh is missing or not executable at $VERIFY_IMAGE — refusing rollout" >&2
   exit 1
 fi
-bash "$ROOT/scripts/verify-deploy-image.sh" "$DEPLOY_IMAGE"
+"$VERIFY_IMAGE" "$DEPLOY_IMAGE"
 
 umask 077
 snapshot=$(mktemp -d)
