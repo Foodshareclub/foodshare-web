@@ -14,13 +14,14 @@
 
 import { ServerError, ValidationError } from "../../../_shared/errors.ts";
 import { logger } from "../../../_shared/logger.ts";
+import { getActivePrompt } from "../../../_shared/prompts/registry.ts";
 import { fetchPinned, resolveAndValidateUrl } from "../../../_shared/url-validation.ts";
 import { getSecret } from "../../../_shared/vault.ts";
 import ExifReader from "exifreader";
 import { Buffer } from "node:buffer";
 import { generateCacheKey, getCachedResult, setCachedResult } from "../cache.ts";
 import { createListingCover, rasterType } from "../../../api-v1-products/lib/listing-cover.ts";
-import { generateListingCover } from "../../../api-v1-products/lib/listing-cover-generation.ts";
+import { routeCoverGeneration } from "../../../api-v1-products/lib/cover-model-routing.ts";
 import { isOwnStorageUrl } from "../../../_shared/storage-urls.ts";
 import { downloadImage } from "../../../_shared/image-utils.ts";
 import {
@@ -190,23 +191,9 @@ export async function imageSearch(
 // imageVerify — AI vision verification (OpenAI GPT-4V, Gemini fallback)
 // =============================================================================
 
-const VERIFY_PROMPT =
-  `You are verifying whether an image is a real photograph of a SPECIFIC community food-sharing facility.
-
-Listing: "{name}" ({type})
-Address: "{address}"
-
-Analyze the image and answer in JSON:
-{
-  "is_real_photo": boolean,     // true only if this is an authentic photograph (not illustration, 3D render, stock photo, or screenshot)
-  "matches_listing": boolean,   // true only if the image depicts THIS specific facility — signage, building, or street context identifiable as "{name}" at the listed location. A generic or merely similar facility is false.
-  "signage_matches_name": boolean, // true only if visible signage or text in the image matches or plausibly references "{name}"
-  "is_outdoor_physical": boolean, // true if it shows a physical outdoor/indoor facility (fridge, pantry, building)
-  "score": number,              // 0.0-1.0 confidence that this is a real photograph of THIS specific facility
-  "description": string         // one-sentence description of what the image shows
-}
-
-Be strict: reject stock photos, illustrations, logos, maps, screenshots, and any image that could equally depict a different, similar facility.`;
+// Prompt bytes come from the versioned registry (t_2097cb84); {name},
+// {type} and {address} are interpolated by the call site below.
+const VERIFY_PROMPT = getActivePrompt("facility-photo-verify").content;
 
 // Maps/social hosts: a photo hosted there only ties to the listing when the
 // image's own signage matches the listing name (the vision model's call).
@@ -1446,7 +1433,7 @@ export async function enrichListing(
       {
         quota: () => Promise.resolve(true),
         // This existing queue tier has no interactive client waiting for creation.
-        generate: (input) => generateListingCover(input, { background: true, timeoutMs: 90_000 }),
+        generate: (input) => routeCoverGeneration(input, { background: true, timeoutMs: 90_000 }),
       },
     );
 

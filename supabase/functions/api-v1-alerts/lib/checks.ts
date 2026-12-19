@@ -5,6 +5,7 @@
  * vault, pool). Extracted from `api-v1-alerts/index.ts` — no logic changes.
  */
 
+import { AI_BUDGET_ZERO_UUID } from "../../_shared/ai-budget.ts";
 import { logger } from "../../_shared/logger.ts";
 import type { getSupabaseClient } from "../../_shared/supabase.ts";
 import type { AlertCondition, AlertSeverity, AlertThresholds, AlertType } from "./types.ts";
@@ -16,7 +17,7 @@ export async function checkErrorRate(
   thresholds: AlertThresholds,
 ): Promise<AlertCondition | null> {
   try {
-    const { data, error } = await supabase.rpc("get_error_rate", {
+    const { data, error } = await supabase.rpc("get_server_error_rate", {
       p_minutes: 5,
     });
     if (error || !data) return null;
@@ -24,7 +25,7 @@ export async function checkErrorRate(
     const metrics = Array.isArray(data) ? data[0] : data;
     if (!metrics) return null;
 
-    // `get_error_rate` returns one row with zeroes even when the client-request
+    // `get_server_error_rate` returns one row with zeroes even when the client-request
     // table has no rows. That zero is a fallback, not a measured 0% error
     // rate, so there is nothing to compare against the threshold.
     if ((Number(metrics.total_requests) || 0) === 0) return null;
@@ -35,9 +36,9 @@ export async function checkErrorRate(
       return {
         type: "error_rate_high",
         severity: errorRate > thresholds.errorRatePercent * 2 ? "critical" : "warning",
-        message: `Error rate ${
+        message: `Server error rate ${
           errorRate.toFixed(1)
-        }% exceeds threshold ${thresholds.errorRatePercent}%`,
+        }% exceeds threshold ${thresholds.errorRatePercent}% (${metrics.error_count}/${metrics.total_requests} requests in 5m)`,
         value: errorRate,
         threshold: thresholds.errorRatePercent,
         details: {
@@ -265,6 +266,94 @@ export async function checkEnrichQueueDepth(
   } catch (error) {
     logger.error("Error checking enrich queue depth", { error });
     return null;
+  }
+}
+
+/**
+ * AI budget battery (design doc t_06350342 §3.3): per feature, today's
+ * global counter vs its daily cap. ≥ warn ratio → `ai-budget: <feature> at
+ * <pct>%` (cooldown-respecting via the shared filter); ≥ critical ratio →
+ * critical + the feature's degrade flag flips on (edges read the
+ * degradation state from feature_flags without re-querying counters).
+ * Below the warn ratio an already-flipped flag flips back off (recovery).
+ */
+export async function checkAiBudgets(
+  supabase: Supabase,
+  thresholds: AlertThresholds,
+): Promise<AlertCondition[]> {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    const [{ data: configs, error: configErr }, { data: counters, error: counterErr }] =
+      await Promise.all([
+        supabase
+          .from("ai_budget_config")
+          .select("feature, unit, global_daily_limit, enabled")
+          .eq("enabled", true),
+        supabase
+          .from("ai_budget_counters")
+          .select("feature, used")
+          .eq("subject", AI_BUDGET_ZERO_UUID)
+          .eq("bucket_date", today),
+      ]);
+    if (configErr || counterErr) return [];
+
+    const usedByFeature = new Map<string, number>();
+    for (const row of counters ?? []) {
+      usedByFeature.set(String(row.feature), Number(row.used) || 0);
+    }
+
+    const conditions: AlertCondition[] = [];
+    for (const cfg of configs ?? []) {
+      const limit = Number(cfg.global_daily_limit);
+      if (!Number.isFinite(limit) || limit <= 0) continue; // uncapped feature
+      const feature = String(cfg.feature);
+      const used = usedByFeature.get(feature) ?? 0;
+      const ratio = used / limit;
+
+      // Degrade flag: on at/above the critical ratio, off below the warn
+      // ratio (recovery). Never fatal to the battery.
+      const degraded = ratio >= thresholds.aiBudgetCriticalRatio;
+      const shouldHoldFlag = degraded || ratio < thresholds.aiBudgetWarnRatio;
+      if (shouldHoldFlag) {
+        try {
+          await supabase.from("feature_flags").upsert({
+            flag_key: `ai_budget_degraded_${feature}`,
+            display_name: `AI budget degraded: ${feature}`,
+            enabled: degraded,
+            metadata: {
+              used,
+              global_daily_limit: limit,
+              ratio: Number(ratio.toFixed(4)),
+              flipped_at: new Date().toISOString(),
+            },
+            updated_at: new Date().toISOString(),
+          }, { onConflict: "flag_key" });
+        } catch (error) {
+          logger.error(`AI budget degrade flag flip failed for ${feature}`, { error });
+        }
+      }
+
+      if (ratio >= thresholds.aiBudgetWarnRatio) {
+        const pct = Math.round(ratio * 100);
+        conditions.push({
+          type: "ai_budget_high",
+          severity: (degraded ? "critical" : "warning") as AlertSeverity,
+          message: `ai-budget: ${feature} at ${pct}%`,
+          value: pct,
+          threshold: Math.round(thresholds.aiBudgetWarnRatio * 100),
+          details: {
+            feature,
+            used,
+            global_daily_limit: limit,
+            unit: cfg.unit,
+          },
+        });
+      }
+    }
+    return conditions;
+  } catch (error) {
+    logger.error("Error checking AI budgets", { error });
+    return [];
   }
 }
 
