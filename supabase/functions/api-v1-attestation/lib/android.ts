@@ -8,179 +8,18 @@
  */
 
 import { logger } from "../../_shared/logger.ts";
-import type {
-  AccountVerdict,
-  AppVerdict,
-  DeviceVerdict,
-  PlayIntegrityPayload,
-  TrustLevel,
-} from "./types.ts";
+import type { AccountVerdict, AppVerdict, DeviceVerdict, TrustLevel } from "./types.ts";
 
 // =============================================================================
 // Environment Configuration
 // =============================================================================
 
-const getGoogleCloudProjectId = () => Deno.env.get("GOOGLE_CLOUD_PROJECT_ID") || "";
-const getGoogleApplicationCredentials = () => Deno.env.get("GOOGLE_SERVICE_ACCOUNT_KEY") || "";
+import { decodePlayIntegrityToken } from "../../_shared/play-integrity.ts";
+
 const getAndroidPackageName = () =>
   Deno.env.get("ANDROID_PACKAGE_NAME") || "com.flutterflow.foodshare";
 
 export { getAndroidPackageName };
-
-// Play Integrity API endpoint
-const PLAY_INTEGRITY_API_URL = "https://playintegrity.googleapis.com/v1";
-
-// =============================================================================
-// Google OAuth2 Token
-// =============================================================================
-
-let cachedAccessToken: { token: string; expiresAt: number } | null = null;
-
-async function getGoogleAccessToken(): Promise<string | null> {
-  if (cachedAccessToken && cachedAccessToken.expiresAt > Date.now() + 60000) {
-    return cachedAccessToken.token;
-  }
-
-  const credentialsJson = getGoogleApplicationCredentials();
-  if (!credentialsJson) {
-    logger.error("GOOGLE_SERVICE_ACCOUNT_KEY not configured");
-    return null;
-  }
-
-  try {
-    const credentials = JSON.parse(credentialsJson);
-
-    const header = { alg: "RS256", typ: "JWT" };
-    const now = Math.floor(Date.now() / 1000);
-    const payload = {
-      iss: credentials.client_email,
-      scope: "https://www.googleapis.com/auth/playintegrity",
-      aud: "https://oauth2.googleapis.com/token",
-      iat: now,
-      exp: now + 3600,
-    };
-
-    const headerBase64 = btoa(JSON.stringify(header)).replace(/\+/g, "-")
-      .replace(/\//g, "_")
-      .replace(/=/g, "");
-    const payloadBase64 = btoa(JSON.stringify(payload)).replace(/\+/g, "-")
-      .replace(/\//g, "_")
-      .replace(/=/g, "");
-
-    const signatureInput = `${headerBase64}.${payloadBase64}`;
-
-    const privateKeyPem = credentials.private_key;
-    const pemContents = privateKeyPem.replace("-----BEGIN PRIVATE KEY-----", "")
-      .replace(
-        "-----END PRIVATE KEY-----",
-        "",
-      ).replace(/\s/g, "");
-    const binaryKey = Uint8Array.from(
-      atob(pemContents),
-      (c) => c.charCodeAt(0),
-    );
-
-    const cryptoKey = await crypto.subtle.importKey(
-      "pkcs8",
-      binaryKey,
-      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-      false,
-      ["sign"],
-    );
-
-    const signatureBuffer = await crypto.subtle.sign(
-      "RSASSA-PKCS1-v1_5",
-      cryptoKey,
-      new TextEncoder().encode(signatureInput),
-    );
-
-    const signatureBase64 = btoa(
-      String.fromCharCode(...new Uint8Array(signatureBuffer)),
-    )
-      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
-
-    const jwt = `${signatureInput}.${signatureBase64}`;
-
-    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-        assertion: jwt,
-      }),
-    });
-
-    if (!tokenResponse.ok) {
-      logger.error(
-        "Google token exchange failed",
-        new Error(await tokenResponse.text()),
-      );
-      return null;
-    }
-
-    const tokenData = await tokenResponse.json();
-
-    cachedAccessToken = {
-      token: tokenData.access_token,
-      expiresAt: Date.now() + (tokenData.expires_in * 1000),
-    };
-
-    return cachedAccessToken.token;
-  } catch (error) {
-    logger.error(
-      "Failed to get Google access token",
-      error instanceof Error ? error : new Error(String(error)),
-    );
-    return null;
-  }
-}
-
-// =============================================================================
-// Play Integrity Token Decoding
-// =============================================================================
-
-async function decodeIntegrityToken(
-  integrityToken: string,
-): Promise<
-  { success: boolean; payload?: PlayIntegrityPayload; error?: string }
-> {
-  const accessToken = await getGoogleAccessToken();
-
-  if (!accessToken) {
-    return { success: false, error: "Failed to authenticate with Google" };
-  }
-
-  try {
-    const projectId = getGoogleCloudProjectId();
-    const response = await fetch(
-      `${PLAY_INTEGRITY_API_URL}/${projectId}:decodeIntegrityToken`,
-      {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ integrityToken }),
-      },
-    );
-
-    if (!response.ok) {
-      const error = await response.text();
-      logger.error("Play Integrity API error", new Error(error));
-      return { success: false, error: `API error: ${response.status}` };
-    }
-
-    const data = await response.json();
-    return { success: true, payload: data.tokenPayloadExternal };
-  } catch (error) {
-    logger.error(
-      "Failed to decode integrity token",
-      error instanceof Error ? error : new Error(String(error)),
-    );
-    return { success: false, error: "Token decoding failed" };
-  }
-}
-
 // =============================================================================
 // Play Integrity Verification
 // =============================================================================
@@ -209,7 +48,7 @@ export async function verifyPlayIntegrity(
     };
   }
 
-  const decodeResult = await decodeIntegrityToken(integrityToken);
+  const decodeResult = await decodePlayIntegrityToken(integrityToken);
 
   if (!decodeResult.success || !decodeResult.payload) {
     return {

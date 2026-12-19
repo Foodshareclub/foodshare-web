@@ -6,20 +6,25 @@
  */
 
 import { ServerError } from "../../../_shared/errors.ts";
-import { getGroqKey } from "../config.ts";
+import { getGroqKey, getLocalAiApiKey, getLocalAiBaseUrl, getLocalAiModel } from "../config.ts";
 
-export async function groqChat(
+async function callOpenAiCompatible(
+  url: string,
+  apiKey: string,
+  provider: string,
   messages: unknown[],
   model: string,
   temp: number,
   maxTokens?: number,
+  signal?: AbortSignal,
 ) {
-  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+
+  const res = await fetch(url, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${getGroqKey()}`,
-      "Content-Type": "application/json",
-    },
+    headers,
+    signal,
     body: JSON.stringify({
       model,
       messages,
@@ -28,7 +33,7 @@ export async function groqChat(
     }),
   });
 
-  if (!res.ok) throw new ServerError(`Groq error: ${res.status}`);
+  if (!res.ok) throw new ServerError(`${provider} error: ${res.status}`);
   // deno-lint-ignore no-explicit-any
   const data: any = await res.json();
 
@@ -41,10 +46,45 @@ export async function groqChat(
       finishReason: c.finish_reason,
     })),
     usage: {
-      promptTokens: data.usage.prompt_tokens,
-      completionTokens: data.usage.completion_tokens,
-      totalTokens: data.usage.total_tokens,
+      promptTokens: data.usage?.prompt_tokens ?? 0,
+      completionTokens: data.usage?.completion_tokens ?? 0,
+      totalTokens: data.usage?.total_tokens ?? 0,
     },
-    provider: "groq",
+    provider,
   };
+}
+
+export async function groqChat(
+  messages: unknown[],
+  model: string,
+  temp: number,
+  maxTokens?: number,
+) {
+  const localBaseUrl = getLocalAiBaseUrl();
+  if (localBaseUrl) {
+    try {
+      return await callOpenAiCompatible(
+        `${localBaseUrl}/chat/completions`,
+        getLocalAiApiKey(),
+        "local",
+        messages,
+        getLocalAiModel() || model,
+        temp,
+        maxTokens,
+        AbortSignal.timeout(10_000),
+      );
+    } catch {
+      // Fall back to Groq when the local Tailscale endpoint is unreachable or times out.
+    }
+  }
+
+  return await callOpenAiCompatible(
+    "https://api.groq.com/openai/v1/chat/completions",
+    getGroqKey(),
+    "groq",
+    messages,
+    model,
+    temp,
+    maxTokens,
+  );
 }
