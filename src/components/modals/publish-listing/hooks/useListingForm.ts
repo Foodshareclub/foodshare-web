@@ -226,10 +226,11 @@ export function useListingForm(options: UseListingFormOptions): UseListingFormRe
   }, [imageCount, category, title, description]);
 
   // Form validation
-  const isFormValid = category && title && description && imageCount > 0;
+  const isFormValid =
+    Boolean(category) && title.trim().length >= MIN_TITLE_LENGTH && description.trim().length > 0 && imageCount > 0;
   const showCategoryError = touched.category && !category;
-  const showTitleError = touched.title && !title;
-  const showDescriptionError = touched.description && !description;
+  const showTitleError = touched.title && title.trim().length < MIN_TITLE_LENGTH;
+  const showDescriptionError = touched.description && description.trim().length === 0;
 
   // Log validation state when it changes
   pretty.debug("[useListingForm] 📋 Validation state", {

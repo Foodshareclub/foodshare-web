@@ -258,4 +258,58 @@ describe("listing mutation actions", () => {
       globalThis.fetch = originalFetch;
     }
   });
+
+  it("supports creating listings across all 11 web categories cleanly", async () => {
+    const categories = [
+      "food",
+      "thing",
+      "borrow",
+      "wanted",
+      "fridge",
+      "foodbank",
+      "organisation",
+      "volunteer",
+      "challenge",
+      "zerowaste",
+      "vegan",
+    ];
+
+    for (const postType of categories) {
+      createProductAPI.mockClear();
+      const form = new FormData();
+      form.set("post_name", `Sample ${postType}`);
+      form.set("post_description", `Valid community listing for ${postType} sharing.`);
+      form.set("post_type", postType);
+      form.set("profile_id", owner);
+      form.set("images", '["https://api.foodshare.club/storage/v1/object/public/posts/sample.jpg"]');
+      form.set("latitude", "38.5816");
+      form.set("longitude", "-121.4944");
+
+      const result = await createProduct(form);
+      expect(result.success).toBe(true);
+      expect(createProductAPI.mock.calls[0][0]).toMatchObject({
+        post_type: postType,
+        latitude: 38.5816,
+        longitude: -121.4944,
+      });
+    }
+  });
+
+  it("rejects food-safety dates where use_by precedes prepared_at", async () => {
+    const form = new FormData();
+    form.set("post_name", "Prepared Meal");
+    form.set("post_description", "Freshly prepared vegetable stew.");
+    form.set("post_type", "food");
+    form.set("profile_id", owner);
+    form.set("images", "[]");
+    form.set("prepared_at", "2026-12-20");
+    form.set("use_by", "2026-12-18");
+
+    const result = await createProduct(form);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.message).toContain("Use-by date cannot be earlier than the prepared date");
+    }
+    expect(createProductAPI).not.toHaveBeenCalled();
+  });
 });

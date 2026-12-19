@@ -19,10 +19,13 @@ const mockCreateProduct = mock(async (_formData: FormData) => ({
   success: true as const,
   data: { id: 505, post_type: "food" },
 }));
+const mockUpdateProduct = mock(async (_id: number, _formData: FormData) => ({
+  success: true as const,
+}));
 
 mock.module("@/app/actions/products", () => ({
   createProduct: mockCreateProduct,
-  updateProduct: mock(async () => ({ success: true as const })),
+  updateProduct: mockUpdateProduct,
 }));
 
 mock.module("@/app/actions/profile", () => ({
@@ -174,5 +177,111 @@ describe("PublishListingModal (Navbar + Add listing flow)", () => {
     await waitFor(() => {
       expect(screen.getByText("Content validation failed")).toBeDefined();
     });
+  });
+
+  it("pins GPS coordinates via Use my location button when userLocation is absent", async () => {
+    mockCreateProduct.mockClear();
+    useUIStore.setState({ userLocation: null });
+
+    const originalGeolocation = navigator.geolocation;
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition: (success: PositionCallback) =>
+          success({
+            coords: { latitude: 38.575, longitude: -121.48 },
+          } as GeolocationPosition),
+      },
+    });
+
+    try {
+      render(<PublishListingModal isOpen onClose={() => {}} value="food" />);
+      fireEvent.click(screen.getByRole("button", { name: /Use my location/i }));
+      expect(screen.getByText("GPS pinned")).toBeDefined();
+
+      const fileInput = document.body.querySelector('input[type="file"]') as HTMLInputElement;
+      await act(async () => {
+        fireEvent.change(fileInput, {
+          target: { files: [new File(["photo"], "figs.jpg", { type: "image/jpeg" })] },
+        });
+      });
+
+      const inputs = Array.from(document.body.querySelectorAll("input"));
+      const titleInput = inputs.find((el) =>
+        el.getAttribute("placeholder")?.includes("Homemade Pasta"),
+      ) as HTMLInputElement;
+      const addressInput = screen.getByPlaceholderText("Address or general area...") as HTMLInputElement;
+      const descriptionArea = document.body.querySelector("textarea") as HTMLTextAreaElement;
+
+      fireEvent.change(titleInput, { target: { value: "Mission Figs" } });
+      fireEvent.change(descriptionArea, {
+        target: { value: "Fresh picked purple figs from our backyard tree today." },
+      });
+      fireEvent.change(addressInput, { target: { value: "Land Park, Sacramento" } });
+
+      const publishBtn = await waitFor(() => {
+        const btn = screen.getByRole("button", { name: /Publish Now/i });
+        expect((btn as HTMLButtonElement).disabled).toBe(false);
+        return btn;
+      });
+
+      await act(async () => {
+        fireEvent.click(publishBtn);
+      });
+
+      await waitFor(() => expect(mockCreateProduct).toHaveBeenCalledTimes(1));
+      const submitted = mockCreateProduct.mock.calls[0][0];
+      expect(submitted.get("latitude")).toBe("38.575");
+      expect(submitted.get("longitude")).toBe("-121.48");
+    } finally {
+      Object.defineProperty(navigator, "geolocation", {
+        configurable: true,
+        value: originalGeolocation,
+      });
+    }
+  });
+
+  it("blocks short < 3 character titles and supports updating an existing listing", async () => {
+    mockUpdateProduct.mockClear();
+    useUIStore.setState({ userLocation: { latitude: 38.58, longitude: -121.49 } });
+
+    render(
+      <PublishListingModal
+        isOpen
+        onClose={() => {}}
+        product={
+          {
+            id: 77,
+            post_name: "Hi",
+            post_description: "Initial listing description for editing",
+            post_type: "food",
+            images: ["https://cdn.example.com/posts/existing.jpg"],
+            post_stripped_address: "Sacramento, CA",
+            version: 4,
+          } as never
+        }
+      />,
+    );
+
+    const saveBtn = await waitFor(() => screen.getByRole("button", { name: /Save Changes/i }));
+    expect((saveBtn as HTMLButtonElement).disabled).toBe(true);
+
+    const inputs = Array.from(document.body.querySelectorAll("input"));
+    const titleInput = inputs.find((el) =>
+      el.getAttribute("placeholder")?.includes("Homemade Pasta"),
+    ) as HTMLInputElement;
+    fireEvent.change(titleInput, { target: { value: "Heirloom Apples" } });
+
+    await waitFor(() => {
+      expect((screen.getByRole("button", { name: /Save Changes/i }) as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Save Changes/i }));
+    });
+
+    await waitFor(() => expect(mockUpdateProduct).toHaveBeenCalledTimes(1));
+    expect(mockUpdateProduct.mock.calls[0][0]).toBe(77);
+    expect(mockUpdateProduct.mock.calls[0][1].get("version")).toBe("4");
   });
 });
