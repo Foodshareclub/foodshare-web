@@ -41,11 +41,7 @@ import { ERROR_CODE_MAP } from "@/lib/api/types";
 import type { MessageResponse, RoomResponse } from "@/lib/api/chat";
 import type { ReviewResponse } from "@/lib/api/reviews";
 import type { ProfileResponse } from "@/lib/api/profile";
-import type {
-  EngagementStatus,
-  ToggleBookmarkResponse,
-  ToggleLikeResponse,
-} from "@/lib/api/engagement";
+import type { EngagementStatus, ToggleBookmarkResponse, ToggleLikeResponse } from "@/lib/api/engagement";
 
 // --- bun runtime shims for the vendored chat import chain -------------------
 mock.module("@sentry/deno", () => ({
@@ -64,16 +60,17 @@ interface ResponseShape {
 }
 interface Contracts {
   version: number;
-  endpoints: Record<string, {
-    requests: Record<string, unknown>;
-    responses: Record<string, ResponseShape>;
-  }>;
+  endpoints: Record<
+    string,
+    {
+      requests: Record<string, unknown>;
+      responses: Record<string, ResponseShape>;
+    }
+  >;
   errorCodes: string[];
 }
 
-const derivation = await import(
-  join(VENDOR, "__tests__", "lib", "endpoint-contract-shapes.ts")
-) as {
+const derivation = (await import(join(VENDOR, "__tests__", "lib", "endpoint-contract-shapes.ts"))) as {
   buildEndpointContracts: () => Contracts;
   responseShape: (payload: Record<string, unknown>) => ResponseShape;
 };
@@ -101,14 +98,11 @@ test("vendored schemas/transformers reproduce the committed endpoint contract fi
   for (const [endpoint, spec] of Object.entries(fixture.endpoints)) {
     const liveEndpoint = live.endpoints[endpoint];
     expect(liveEndpoint, `fixture pins unknown endpoint "${endpoint}"`).toBeDefined();
-    expect(Object.keys(liveEndpoint!.requests).sort())
-      .toEqual(Object.keys(spec.requests).sort());
+    expect(Object.keys(liveEndpoint!.requests).sort()).toEqual(Object.keys(spec.requests).sort());
     for (const [name, expected] of Object.entries(spec.requests)) {
-      expect(canonical(liveEndpoint!.requests[name]))
-        .toBe(canonical(expected));
+      expect(canonical(liveEndpoint!.requests[name])).toBe(canonical(expected));
     }
-    expect(Object.keys(liveEndpoint!.responses).sort())
-      .toEqual(Object.keys(spec.responses).sort());
+    expect(Object.keys(liveEndpoint!.responses).sort()).toEqual(Object.keys(spec.responses).sort());
     for (const [name, expected] of Object.entries(spec.responses)) {
       expect(liveEndpoint!.responses[name]).toEqual(expected);
     }
@@ -135,25 +129,65 @@ type Expect<T extends true> = T;
 type KeysUnion<T> = keyof T;
 
 const PRODUCT_KEYS = [
-  "canonicalSlug", "canonicalUrl", "canonical_slug", "canonical_url", "category_id",
-  "created_at", "description_ai_assisted", "expires_at", "id", "images", "is_active",
-  "latitude", "location_json", "longitude", "metadata", "pickup_time", "post_address",
-  "post_description", "post_name", "post_slug", "post_type", "prepared_at", "profile_id",
-  "slug", "storage_instructions", "sync_version", "updated_at", "use_by", "version",
+  "canonicalSlug",
+  "canonicalUrl",
+  "canonical_slug",
+  "canonical_url",
+  "category_id",
+  "created_at",
+  "description_ai_assisted",
+  "expires_at",
+  "id",
+  "images",
+  "is_active",
+  "latitude",
+  "location_json",
+  "longitude",
+  "metadata",
+  "pickup_time",
+  "post_address",
+  "post_description",
+  "post_name",
+  "post_slug",
+  "post_type",
+  "prepared_at",
+  "profile_id",
+  "slug",
+  "storage_instructions",
+  "sync_version",
+  "updated_at",
+  "use_by",
+  "version",
 ] as const;
 const CHAT_ROOM_KEYS = [
-  "arrangedAt", "createdAt", "hasUnread", "id", "isArranged", "isSharer", "lastMessage",
-  "lastMessageTime", "otherParticipant", "post", "postId",
+  "arrangedAt",
+  "createdAt",
+  "hasUnread",
+  "id",
+  "isArranged",
+  "isSharer",
+  "lastMessage",
+  "lastMessageTime",
+  "otherParticipant",
+  "post",
+  "postId",
 ] as const;
-const CHAT_MESSAGE_KEYS = [
-  "id", "image", "roomId", "sender", "senderId", "text", "timestamp",
-] as const;
-const REVIEW_KEYS = [
-  "createdAt", "feedback", "id", "postId", "rating", "revieweeId", "reviewerId",
-] as const;
+const CHAT_MESSAGE_KEYS = ["id", "image", "roomId", "sender", "senderId", "text", "timestamp"] as const;
+const REVIEW_KEYS = ["createdAt", "feedback", "id", "postId", "rating", "revieweeId", "reviewerId"] as const;
 const PROFILE_KEYS = [
-  "avatarUrl", "bio", "createdAt", "firstName", "id", "isVolunteer", "lastName",
-  "location", "name", "phone", "profileVisibility", "ratingAverage", "ratingCount",
+  "avatarUrl",
+  "bio",
+  "createdAt",
+  "firstName",
+  "id",
+  "isVolunteer",
+  "lastName",
+  "location",
+  "name",
+  "phone",
+  "profileVisibility",
+  "ratingAverage",
+  "ratingCount",
   "updatedAt",
 ] as const;
 const ENGAGEMENT_STATUS_KEYS = ["isBookmarked", "isLiked", "likeCount", "postId"] as const;
@@ -166,12 +200,16 @@ type _ProductWebSubset = Expect<
 >;
 type _ChatRoomExact = Expect<
   Exclude<KeysUnion<RoomResponse>, (typeof CHAT_ROOM_KEYS)[number]> extends never
-    ? (Exclude<(typeof CHAT_ROOM_KEYS)[number], KeysUnion<RoomResponse>> extends never ? true : false)
+    ? Exclude<(typeof CHAT_ROOM_KEYS)[number], KeysUnion<RoomResponse>> extends never
+      ? true
+      : false
     : false
 >;
 type _ChatMessageExact = Expect<
   Exclude<KeysUnion<MessageResponse>, (typeof CHAT_MESSAGE_KEYS)[number]> extends never
-    ? (Exclude<(typeof CHAT_MESSAGE_KEYS)[number], KeysUnion<MessageResponse>> extends never ? true : false)
+    ? Exclude<(typeof CHAT_MESSAGE_KEYS)[number], KeysUnion<MessageResponse>> extends never
+      ? true
+      : false
     : false
 >;
 type _ReviewProducerSubset = Expect<
@@ -181,19 +219,37 @@ type _ProfileWebSubset = Expect<
   Exclude<KeysUnion<ProfileResponse>, (typeof PROFILE_KEYS)[number]> extends never ? true : false
 >;
 type _EngagementExact = Expect<
-  (Exclude<KeysUnion<EngagementStatus>, (typeof ENGAGEMENT_STATUS_KEYS)[number]> extends never
-    ? Exclude<(typeof ENGAGEMENT_STATUS_KEYS)[number], KeysUnion<EngagementStatus>> extends never ? true : false
-    : false) extends true ? true : false
+  (
+    Exclude<KeysUnion<EngagementStatus>, (typeof ENGAGEMENT_STATUS_KEYS)[number]> extends never
+      ? Exclude<(typeof ENGAGEMENT_STATUS_KEYS)[number], KeysUnion<EngagementStatus>> extends never
+        ? true
+        : false
+      : false
+  ) extends true
+    ? true
+    : false
 >;
 type _ToggleLikeExact = Expect<
-  (Exclude<KeysUnion<ToggleLikeResponse>, (typeof TOGGLE_LIKE_KEYS)[number]> extends never
-    ? Exclude<(typeof TOGGLE_LIKE_KEYS)[number], KeysUnion<ToggleLikeResponse>> extends never ? true : false
-    : false) extends true ? true : false
+  (
+    Exclude<KeysUnion<ToggleLikeResponse>, (typeof TOGGLE_LIKE_KEYS)[number]> extends never
+      ? Exclude<(typeof TOGGLE_LIKE_KEYS)[number], KeysUnion<ToggleLikeResponse>> extends never
+        ? true
+        : false
+      : false
+  ) extends true
+    ? true
+    : false
 >;
 type _ToggleBookmarkExact = Expect<
-  (Exclude<KeysUnion<ToggleBookmarkResponse>, (typeof TOGGLE_BOOKMARK_KEYS)[number]> extends never
-    ? Exclude<(typeof TOGGLE_BOOKMARK_KEYS)[number], KeysUnion<ToggleBookmarkResponse>> extends never ? true : false
-    : false) extends true ? true : false
+  (
+    Exclude<KeysUnion<ToggleBookmarkResponse>, (typeof TOGGLE_BOOKMARK_KEYS)[number]> extends never
+      ? Exclude<(typeof TOGGLE_BOOKMARK_KEYS)[number], KeysUnion<ToggleBookmarkResponse>> extends never
+        ? true
+        : false
+      : false
+  ) extends true
+    ? true
+    : false
 >;
 
 test("web response declarations agree with the pinned fixture key sets", () => {
@@ -209,8 +265,10 @@ test("web response declarations agree with the pinned fixture key sets", () => {
     [responses.engagement.responses.toggleBookmark!.keys, TOGGLE_BOOKMARK_KEYS, "engagement.toggleBookmark"],
   ];
   for (const [fixtureKeys, declared, label] of pinned) {
-    expect([...fixtureKeys].sort(), `${label}: fixture key set changed — update the pinned union intentionally`)
-      .toEqual([...declared].sort());
+    expect(
+      [...fixtureKeys].sort(),
+      `${label}: fixture key set changed — update the pinned union intentionally`,
+    ).toEqual([...declared].sort());
   }
 });
 
@@ -221,8 +279,14 @@ test("web error taxonomy covers every backend ERROR_CODES value", () => {
   // mapErrorCode() to INTERNAL_ERROR. A new backend code must extend this set
   // (a reviewed decision) or gain a mapping — it may not be dropped silently.
   const FALLBACK_EXCEPTIONS = [
-    "AI_BUDGET_EXCEEDED", "BAD_GATEWAY", "CONFIGURATION_ERROR", "DATABASE_ERROR",
-    "EXTERNAL_SERVICE_ERROR", "SERVER_ERROR", "UNPROCESSABLE_ENTITY", "UNKNOWN_ERROR",
+    "AI_BUDGET_EXCEEDED",
+    "BAD_GATEWAY",
+    "CONFIGURATION_ERROR",
+    "DATABASE_ERROR",
+    "EXTERNAL_SERVICE_ERROR",
+    "SERVER_ERROR",
+    "UNPROCESSABLE_ENTITY",
+    "UNKNOWN_ERROR",
   ] as const;
   const unmapped = fixture.errorCodes.filter((code) => !(code in ERROR_CODE_MAP));
   expect(unmapped.sort()).toEqual([...FALLBACK_EXCEPTIONS].sort());
@@ -230,7 +294,6 @@ test("web error taxonomy covers every backend ERROR_CODES value", () => {
   const webOnlyAliases = ["RATE_LIMITED", "UNAUTHORIZED"];
   for (const key of Object.keys(ERROR_CODE_MAP)) {
     const known = fixture.errorCodes.includes(key) || webOnlyAliases.includes(key);
-    expect(known, `ERROR_CODE_MAP key "${key}" matches no backend code and is not a documented web alias`)
-      .toBe(true);
+    expect(known, `ERROR_CODE_MAP key "${key}" matches no backend code and is not a documented web alias`).toBe(true);
   }
 });
