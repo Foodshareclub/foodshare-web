@@ -14,6 +14,7 @@
  */
 
 import { getSupabaseClient } from "../../_shared/supabase.ts";
+import { logAiUsage } from "../../_shared/ai-budget.ts";
 import { logger } from "../../_shared/logger.ts";
 import { llmTranslationService } from "../services/llm-translation.ts";
 
@@ -327,6 +328,14 @@ export default async function translateContentHandler(
           error: (err as any).message,
         });
       }
+      // AI budget metering (design doc t_06350342 §3.2-8): translate is
+      // self-hosted — ledger-only, no cap enforcement.
+      await logAiUsage({
+        feature: "translate",
+        amount: llmResult.tokensUsed ?? 1,
+        provider: "self-hosted",
+        client: supabase,
+      });
     })();
 
     // Return actual success status from LLM service

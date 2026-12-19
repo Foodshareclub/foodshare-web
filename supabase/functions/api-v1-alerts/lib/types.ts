@@ -14,6 +14,7 @@ export type AlertType =
   | "connection_pool_exhaustion"
   | "service_unhealthy"
   | "enrich_queue_pending_high"
+  | "ai_budget_high"
   | "row_count_delta_anomaly";
 
 export type AlertSeverity = "critical" | "warning" | "info";
@@ -41,6 +42,10 @@ export interface AlertThresholds {
   connectionPoolPercent: number;
   vaultFailuresPerHour: number;
   enrichQueuePendingMax: number;
+  /** Fraction of the daily global AI budget that fires a warning (0.8). */
+  aiBudgetWarnRatio: number;
+  /** Fraction at/above which the alert is critical and degrades (1.0). */
+  aiBudgetCriticalRatio: number;
   // Row-count delta anomaly detection (t_45aadfc3): |delta| between the two
   // newest samples of one watched table inside the window, in rows.
   rowCountDeltaMax: number;
