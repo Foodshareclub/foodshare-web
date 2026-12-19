@@ -97,7 +97,18 @@ install_units() {
   local unit installed=0
   mkdir -p "$UNIT_DIR"
   for unit in $unit_names; do
-    if [ ! -f "$UNIT_DIR/$unit" ] && [ -f "$unit_source_dir/$unit" ]; then
+    if [ ! -f "$unit_source_dir/$unit" ]; then continue; fi
+    # The web unit is managed by this repository: a deployment must bring the
+    # host's copy up to date, not only install it when it is missing. Missing
+    # that left production on the old 2G memory cap and 256m cache mounts
+    # after the repository raised both. Other units (the tunnel) can carry
+    # host-specific settings, so they are installed only when absent.
+    if [ "$unit" = "foodshare-web.container" ]; then
+      if ! cmp -s "$unit_source_dir/$unit" "$UNIT_DIR/$unit"; then
+        install -m 644 "$unit_source_dir/$unit" "$UNIT_DIR/$unit"
+        installed=1
+      fi
+    elif [ ! -f "$UNIT_DIR/$unit" ]; then
       install -m 644 "$unit_source_dir/$unit" "$UNIT_DIR/$unit"
       installed=1
     fi
@@ -355,8 +366,8 @@ lines = path.read_text().splitlines()
 if "[Container]" not in lines:
     raise ValueError("Web unit has no Container section")
 mounts = [
-    "Tmpfs=/app/.next/cache:rw,size=256m,mode=1777,nosuid,nodev,noexec",
-    "Tmpfs=/app/.next/server/route-cache:rw,size=128m,mode=1777,nosuid,nodev,noexec",
+    "Tmpfs=/app/.next/cache:rw,size=512m,mode=1777,nosuid,nodev,noexec",
+    "Tmpfs=/app/.next/server/route-cache:rw,size=512m,mode=1777,nosuid,nodev,noexec",
 ]
 output = []
 container = False

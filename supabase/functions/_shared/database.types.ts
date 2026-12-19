@@ -652,6 +652,87 @@ export type Database = {
         };
         Relationships: [];
       },
+      ai_budget_config: {
+        Row: {
+        enabled: boolean;
+        feature: string;
+        global_daily_limit: number | null;
+        unit: string;
+        user_daily_limit: number | null;
+        };
+        Insert: {
+        enabled?: boolean;
+        feature: string;
+        global_daily_limit?: number;
+        unit?: string;
+        user_daily_limit?: number;
+        };
+        Update: {
+        enabled?: boolean;
+        feature?: string;
+        global_daily_limit?: number | null;
+        unit?: string;
+        user_daily_limit?: number | null;
+        };
+        Relationships: [];
+      },
+      ai_budget_counters: {
+        Row: {
+        bucket_date: string;
+        feature: string;
+        subject: string;
+        used: number;
+        };
+        Insert: {
+        bucket_date?: string;
+        feature: string;
+        subject?: string;
+        used?: number;
+        };
+        Update: {
+        bucket_date?: string;
+        feature?: string;
+        subject?: string;
+        used?: number;
+        };
+        Relationships: [];
+      },
+      ai_usage_log: {
+        Row: {
+        amount: number;
+        created_at: string;
+        feature: string;
+        id: number;
+        model: string | null;
+        post_id: number | null;
+        provider: string | null;
+        request_id: string | null;
+        user_id: string | null;
+        };
+        Insert: {
+        amount: number;
+        created_at?: string;
+        feature: string;
+        id: number;
+        model?: string;
+        post_id?: number;
+        provider?: string;
+        request_id?: string;
+        user_id?: string;
+        };
+        Update: {
+        amount?: number;
+        created_at?: string;
+        feature?: string;
+        id?: number;
+        model?: string | null;
+        post_id?: number | null;
+        provider?: string | null;
+        request_id?: string | null;
+        user_id?: string | null;
+        };
+        Relationships: [];
+      },
       analytics_daily_stats: {
         Row: {
         active_users: number | null;
@@ -1014,15 +1095,27 @@ export type Database = {
       },
       app_version_requirements: {
         Row: {
+        force_update_message: string | null;
+        min_version: string | null;
         platform: string;
+        recommended_version: string | null;
+        soft_update_message: string | null;
         updated_at: string;
         };
         Insert: {
+        force_update_message?: string;
+        min_version?: string;
         platform: string;
+        recommended_version?: string;
+        soft_update_message?: string;
         updated_at?: string;
         };
         Update: {
+        force_update_message?: string | null;
+        min_version?: string | null;
         platform?: string;
+        recommended_version?: string | null;
+        soft_update_message?: string | null;
         updated_at?: string;
         };
         Relationships: [];
@@ -1212,18 +1305,24 @@ export type Database = {
       },
       blocked_image_hashes: {
         Row: {
+        active: boolean;
+        added_by: string | null;
         created_at: string;
         phash: string;
         reason: string | null;
         source: string | null;
         };
         Insert: {
+        active?: boolean;
+        added_by?: string;
         created_at?: string;
         phash: string;
         reason?: string;
         source?: string;
         };
         Update: {
+        active?: boolean;
+        added_by?: string | null;
         created_at?: string;
         phash?: string;
         reason?: string | null;
@@ -1471,6 +1570,27 @@ export type Database = {
         deleted_at?: string | null;
         id?: number;
         profile_id?: string;
+        };
+        Relationships: [];
+      },
+      chat_flood_counters: {
+        Row: {
+        msg_count: number;
+        profile_id: string;
+        room_id: string;
+        window_start: string;
+        };
+        Insert: {
+        msg_count?: number;
+        profile_id: string;
+        room_id: string;
+        window_start: string;
+        };
+        Update: {
+        msg_count?: number;
+        profile_id?: string;
+        room_id?: string;
+        window_start?: string;
         };
         Relationships: [];
       },
@@ -7789,6 +7909,7 @@ export type Database = {
       rooms: {
         Row: {
         archived_at: string | null;
+        created_at: string;
         deleted_at: string | null;
         email_to: string;
         id: string;
@@ -7806,6 +7927,7 @@ export type Database = {
         };
         Insert: {
         archived_at?: string;
+        created_at?: string;
         deleted_at?: string;
         email_to?: string;
         id?: string;
@@ -7823,6 +7945,7 @@ export type Database = {
         };
         Update: {
         archived_at?: string | null;
+        created_at?: string;
         deleted_at?: string | null;
         email_to?: string;
         id?: string;
@@ -7837,6 +7960,24 @@ export type Database = {
         requester?: string;
         sharer?: string;
         sync_version?: number | null;
+        };
+        Relationships: [];
+      },
+      rooms_last_message_flood_counters: {
+        Row: {
+        room_id: string;
+        update_count: number;
+        window_start: string;
+        };
+        Insert: {
+        room_id: string;
+        update_count?: number;
+        window_start: string;
+        };
+        Update: {
+        room_id?: string;
+        update_count?: number;
+        window_start?: string;
         };
         Relationships: [];
       },
@@ -9696,6 +9837,12 @@ export type Database = {
         Args: Record<never, never>;
         Returns: undefined;
       },
+      ai_feature_enabled: {
+        Args: {
+        p_flag_key: string | null;
+      };
+        Returns: boolean;
+      },
       ai_moderation_tier: {
         Args: {
         p_confidence: number | null;
@@ -10244,6 +10391,21 @@ export type Database = {
       };
         Returns: Json;
       },
+      compute_transparency_report: {
+        Args: {
+        p_start: string | null;
+        p_end: string | null;
+      };
+        Returns: Json;
+      },
+      consume_ai_budget: {
+        Args: {
+        p_feature: string | null;
+        p_user: string | null;
+        p_amount?: number | null;
+      };
+        Returns: boolean;
+      },
       consume_image_upload_quota: {
         Args: {
         p_user_id: string | null;
@@ -10503,6 +10665,10 @@ export type Database = {
         Args: Record<never, never>;
         Returns: unknown;
       },
+      enforce_chat_message_flood: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
       enforce_event_rsvp_integrity: {
         Args: Record<never, never>;
         Returns: unknown;
@@ -10516,6 +10682,10 @@ export type Database = {
         Returns: unknown;
       },
       enforce_max_drafts: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
+      enforce_rooms_last_message_flood: {
         Args: Record<never, never>;
         Returns: unknown;
       },
@@ -11458,6 +11628,12 @@ export type Database = {
       get_secrets: {
         Args: {
         secret_names: Array<string> | null;
+      };
+        Returns: Array<Record<string, unknown>>;
+      },
+      get_server_error_rate: {
+        Args: {
+        p_minutes?: number | null;
       };
         Returns: Array<Record<string, unknown>>;
       },
@@ -12787,6 +12963,13 @@ export type Database = {
       };
         Returns: undefined;
       },
+      record_transparency_snapshot: {
+        Args: {
+        p_start: string | null;
+        p_end: string | null;
+      };
+        Returns: Json;
+      },
       record_webhook_dispatch: {
         Args: {
         p_request_id: number | null;
@@ -13030,6 +13213,10 @@ export type Database = {
       };
         Returns: Array<Record<string, unknown>>;
       },
+      seed_image_blocklist_from_moderation_actions: {
+        Args: Record<never, never>;
+        Returns: Array<string>;
+      },
       send_chat_message: {
         Args: {
         p_room_id: string | null;
@@ -13183,9 +13370,17 @@ export type Database = {
         Args: Record<never, never>;
         Returns: number;
       },
+      sweep_listings_against_image_blocklist: {
+        Args: Record<never, never>;
+        Returns: Array<number>;
+      },
       sync_email_provider_stats_internal: {
         Args: Record<never, never>;
         Returns: undefined;
+      },
+      sync_image_blocklist: {
+        Args: Record<never, never>;
+        Returns: Json;
       },
       sync_provider_health: {
         Args: {
@@ -13861,6 +14056,87 @@ export type Database = {
   },
   security: {
     Tables: {
+      claim_fusion_checks: {
+        Row: {
+        created_at: string;
+        decision: string;
+        id: number;
+        mode: string;
+        post_id: number | null;
+        reasons: Array<string> | null;
+        score: number;
+        sharer_id: string | null;
+        signals: Json | null;
+        user_id: string | null;
+        };
+        Insert: {
+        created_at?: string;
+        decision: string;
+        id: number;
+        mode: string;
+        post_id?: number;
+        reasons?: Array<string>;
+        score: number;
+        sharer_id?: string;
+        signals?: Json;
+        user_id?: string;
+        };
+        Update: {
+        created_at?: string;
+        decision?: string;
+        id?: number;
+        mode?: string;
+        post_id?: number | null;
+        reasons?: Array<string> | null;
+        score?: number;
+        sharer_id?: string | null;
+        signals?: Json | null;
+        user_id?: string | null;
+        };
+        Relationships: [];
+      },
+      claim_fusion_policy: {
+        Row: {
+        block_score: number;
+        default_mode: string;
+        id: boolean;
+        new_account_hours: number;
+        repeat_denial_hours: number;
+        review_score: number;
+        sharers_critical: number;
+        sharers_high: number;
+        updated_at: string;
+        velocity_critical: number;
+        velocity_high: number;
+        };
+        Insert: {
+        block_score?: number;
+        default_mode?: string;
+        id?: boolean;
+        new_account_hours?: number;
+        repeat_denial_hours?: number;
+        review_score?: number;
+        sharers_critical?: number;
+        sharers_high?: number;
+        updated_at?: string;
+        velocity_critical?: number;
+        velocity_high?: number;
+        };
+        Update: {
+        block_score?: number;
+        default_mode?: string;
+        id?: boolean;
+        new_account_hours?: number;
+        repeat_denial_hours?: number;
+        review_score?: number;
+        sharers_critical?: number;
+        sharers_high?: number;
+        updated_at?: string;
+        velocity_critical?: number;
+        velocity_high?: number;
+        };
+        Relationships: [];
+      },
       login_attempts: {
         Row: {
         app_platform: string | null;
@@ -13897,6 +14173,84 @@ export type Database = {
         metadata?: Json;
         success?: boolean;
         user_agent?: string | null;
+        };
+        Relationships: [];
+      },
+      play_integrity_checks: {
+        Row: {
+        action: string;
+        app_verdict: string | null;
+        client_platform: string | null;
+        created_at: string;
+        decision: string;
+        device_verdicts: Array<string> | null;
+        id: number;
+        mode: string;
+        reason: string | null;
+        user_id: string | null;
+        };
+        Insert: {
+        action: string;
+        app_verdict?: string;
+        client_platform?: string;
+        created_at?: string;
+        decision: string;
+        device_verdicts?: Array<string>;
+        id: number;
+        mode: string;
+        reason?: string;
+        user_id?: string;
+        };
+        Update: {
+        action?: string;
+        app_verdict?: string | null;
+        client_platform?: string | null;
+        created_at?: string;
+        decision?: string;
+        device_verdicts?: Array<string> | null;
+        id?: number;
+        mode?: string;
+        reason?: string | null;
+        user_id?: string | null;
+        };
+        Relationships: [];
+      },
+      play_integrity_nonces: {
+        Row: {
+        action: string;
+        consumed_at: string;
+        nonce: string;
+        };
+        Insert: {
+        action: string;
+        consumed_at?: string;
+        nonce: string;
+        };
+        Update: {
+        action?: string;
+        consumed_at?: string;
+        nonce?: string;
+        };
+        Relationships: [];
+      },
+      play_integrity_policy: {
+        Row: {
+        default_mode: string;
+        degraded_until: string | null;
+        id: boolean;
+        updated_at: string;
+        };
+        Insert: {
+        default_mode?: string;
+        degraded_until?: string;
+        id?: boolean;
+        updated_at?: string;
+        };
+        Update: {
+        default_mode?: string;
+        degraded_until?: string | null;
+        id?: boolean;
+        updated_at?: string;
         };
         Relationships: [];
       }

@@ -320,6 +320,13 @@ function routesOf(fn: string): { routes: Set<string>; readable: boolean } {
   return { routes, readable: matched > 0 };
 }
 
+Deno.test("contract: resource dispatch exposes image maintenance routes", () => {
+  const { routes, readable } = routesOf("api-v1-images");
+  assert(readable, "The route audit could not read the image dispatcher");
+  assert(routes.has("cleanup"), "The route audit missed image cleanup");
+  assert(routes.has("recompress"), "The route audit missed image recompression");
+});
+
 /**
  * Does a function serve a cron path?
  *
@@ -1223,7 +1230,6 @@ Deno.test("contract: no unreferenced column in the catalog has no live code refe
     "public.email_suppression_list.bounce_type",
     "public.experiment_assignments.variant_id",
     "public.experiments.end_date",
-    "public.feature_flags.enabled_at",
     "public.forum.reports_count",
     "public.forum.search_vector",
     "public.forum_announcement_analytics.page_url",

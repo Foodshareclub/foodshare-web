@@ -1,5 +1,6 @@
 import { created, type HandlerContext } from "../../_shared/api-handler.ts";
 import { AuthenticationError, ValidationError } from "../../_shared/errors.ts";
+import { checkRateLimit } from "../../api-v1-images/lib/storage.ts";
 import { z } from "../../_shared/schemas/common.ts";
 import { LISTING, sanitizeHtml } from "../../_shared/validation-rules.ts";
 import { validateProductImageUrls } from "../../_shared/storage-urls.ts";
@@ -61,6 +62,12 @@ export async function handleCoverSearch(
   const sanitizedTitle = sanitizeHtml(title);
   const sanitizedDescription = description ? sanitizeHtml(description) : undefined;
 
+  // The real image-upload quota gate (design doc t_06350342 §3.2-5): the
+  // previous always-true stub (`{ quota: () => Promise.resolve(true) }`)
+  // bypassed consume_image_upload_quota that the S6 default wiring honors.
+  // Same gate as listing-cover.ts's default quota dep; on exhaustion the
+  // RateLimitError fires loudly per the overrides-loud invariant.
+  const userId = ctx.userId;
   const result = await createListingCover(
     {
       title: sanitizedTitle,
@@ -68,10 +75,10 @@ export async function handleCoverSearch(
       postType,
       images: ctx.body.images,
     },
-    ctx.userId,
+    userId,
     ctx.supabase,
     ctx.ctx?.requestId || "",
-    { quota: () => Promise.resolve(true) },
+    { quota: () => checkRateLimit(userId, ctx.supabase) },
   );
 
   if (postId && result.images && result.images.length > 0) {
