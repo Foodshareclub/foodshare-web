@@ -122,6 +122,7 @@ export type Database = {
         instance_id: string | null;
         phone_change: string | null;
         phone_change_token: string | null;
+        phone_confirmed_at: string | null;
         raw_app_meta_data: Json | null;
         raw_user_meta_data: Json | null;
         reauthentication_token: string | null;
@@ -144,6 +145,7 @@ export type Database = {
         instance_id?: string;
         phone_change?: string;
         phone_change_token?: string;
+        phone_confirmed_at?: string;
         raw_app_meta_data?: Json;
         raw_user_meta_data?: Json;
         reauthentication_token?: string;
@@ -166,6 +168,7 @@ export type Database = {
         instance_id?: string | null;
         phone_change?: string | null;
         phone_change_token?: string | null;
+        phone_confirmed_at?: string | null;
         raw_app_meta_data?: Json | null;
         raw_user_meta_data?: Json | null;
         reauthentication_token?: string | null;
@@ -5836,6 +5839,36 @@ export type Database = {
         };
         Relationships: [];
       },
+      identity_verifications: {
+        Row: {
+        method: string | null;
+        notes: string | null;
+        profile_id: string;
+        revoked_at: string | null;
+        verification_level: string;
+        verified_at: string;
+        verified_by: string | null;
+        };
+        Insert: {
+        method?: string;
+        notes?: string;
+        profile_id: string;
+        revoked_at?: string;
+        verification_level: string;
+        verified_at?: string;
+        verified_by?: string;
+        };
+        Update: {
+        method?: string | null;
+        notes?: string | null;
+        profile_id?: string;
+        revoked_at?: string | null;
+        verification_level?: string;
+        verified_at?: string;
+        verified_by?: string | null;
+        };
+        Relationships: [];
+      },
       image_compressions: {
         Row: {
         bucket: string;
@@ -10456,6 +10489,10 @@ export type Database = {
       };
         Returns: string;
       },
+      cleanup_analytics_pii: {
+        Args: Record<never, never>;
+        Returns: Json;
+      },
       cleanup_cron_logs: {
         Args: {
         retention_days?: number | null;
@@ -10889,6 +10926,10 @@ export type Database = {
       enforce_retention_schedule: {
         Args: Record<never, never>;
         Returns: Json;
+      },
+      enforce_room_chat_quota: {
+        Args: Record<never, never>;
+        Returns: unknown;
       },
       enforce_rooms_last_message_flood: {
         Args: Record<never, never>;
@@ -12170,6 +12211,12 @@ export type Database = {
         Args: Record<never, never>;
         Returns: unknown;
       },
+      has_active_identity_verification: {
+        Args: {
+        p_profile_id: string | null;
+      };
+        Returns: boolean;
+      },
       has_any_role: {
         Args: {
         user_id: string | null;
@@ -12365,6 +12412,12 @@ export type Database = {
       is_partner_network_admin: {
         Args: {
         p_network_key: string | null;
+      };
+        Returns: boolean;
+      },
+      is_phone_verified: {
+        Args: {
+        p_profile_id: string | null;
       };
         Returns: boolean;
       },
@@ -13645,6 +13698,10 @@ export type Database = {
         Args: Record<never, never>;
         Returns: unknown;
       },
+      tier1_phone_gate_enabled: {
+        Args: Record<never, never>;
+        Returns: boolean;
+      },
       toggle_automation_cron: {
         Args: {
         p_enabled: boolean | null;
@@ -14242,14 +14299,6 @@ export type Database = {
         code_hash: string | null;
       };
         Returns: boolean;
-      },
-      verify_phone_for_sms: {
-        Args: {
-        p_user_id: string | null;
-        p_phone_number: string | null;
-        p_verification_code: string | null;
-      };
-        Returns: Json;
       }
     };
     Enums: {

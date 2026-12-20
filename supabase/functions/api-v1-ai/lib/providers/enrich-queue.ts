@@ -78,15 +78,17 @@ export async function processEnrichQueue(
   };
 
   // Budget gate (design doc t_06350342 §3.2-7): the `enrich` global counter
-  // is checked before a batch is claimed. Exhausted → {processed:0} and the
+  // is checked after finding candidates and before claiming them. Exhausted →
+  // {processed:0} and the
   // rows stay pending (the queue-depth alert surfaces the backlog; the
   // idempotent queue drains when the budget resets). dryRun previews only
   // and spends nothing, so it skips the gate.
-  if (!dryRun && !await consumeAiBudget("enrich", null, 1, budgetClient)) {
-    return result;
-  }
-
-  const claimed = await claimEnrichQueue(supabase, batchSize, dryRun);
+  const claimed = await claimEnrichQueue(
+    supabase,
+    batchSize,
+    dryRun,
+    () => consumeAiBudget("enrich", null, 1, budgetClient),
+  );
   if (dryRun) return { ...result, processed: claimed.length };
   if (!claimed || claimed.length === 0) return result;
 
