@@ -36,7 +36,7 @@ jobs:
     name: OSV scan + provenance
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install pinned osv-scanner (SHA256SUMS-verified)
         run: |
@@ -106,7 +106,7 @@ jobs:
           PYEOF
 
       - name: Upload provenance + scan report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: supply-chain-provenance
           path: |
