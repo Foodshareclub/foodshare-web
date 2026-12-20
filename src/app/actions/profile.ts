@@ -42,7 +42,7 @@ const USE_EDGE_FUNCTIONS = process.env.USE_EDGE_FUNCTIONS_FOR_PROFILE === "true"
 // ============================================================================
 
 const UpdateProfileSchema = z.object({
-  name: z.string().min(1, "Name is required").max(100).optional(),
+  name: z.string().trim().min(1, "Name is required").max(100).optional(),
   bio: z.string().max(500).optional(),
   phone: z.string().max(20).optional(),
   location: z.string().max(200).optional(),
@@ -170,10 +170,16 @@ export async function updateProfile(formData: FormData): Promise<ServerActionRes
     }
 
     // Build update object
+    const { name, ...profileFields } = validated.data;
     const profileData: Record<string, unknown> = {
-      ...validated.data,
+      ...profileFields,
       updated_at: new Date().toISOString(),
     };
+    if (name !== undefined) {
+      const [firstName, ...lastNameParts] = name.split(/\s+/);
+      profileData.first_name = firstName;
+      profileData.second_name = lastNameParts.join(" ");
+    }
 
     const { error } = await supabase.from("profiles").update(profileData).eq("id", user.id);
 
@@ -198,7 +204,7 @@ export async function updateProfile(formData: FormData): Promise<ServerActionRes
       success: true,
       data: {
         id: user.id,
-        name: validated.data.name,
+        name,
       },
     };
   } catch (error) {
