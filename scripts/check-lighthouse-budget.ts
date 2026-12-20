@@ -89,6 +89,7 @@ interface RouteResult {
   violations: string[];
   error?: string;
   runs?: number;
+  lcpSelectors?: string[];
 }
 
 /**
@@ -242,7 +243,8 @@ async function waitForServer(deadlineMs: number): Promise<boolean> {
 async function warmRoute(route: string): Promise<void> {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      await fetch(`${BASE}${route}`, { signal: AbortSignal.timeout(60_000) });
+      const response = await fetch(`${BASE}${route}`, { signal: AbortSignal.timeout(60_000) });
+      await response.arrayBuffer();
     } catch {
       return;
     }
@@ -253,7 +255,7 @@ async function warmRoute(route: string): Promise<void> {
 async function auditOnce(
   route: string,
   runIndex: number,
-): Promise<{ measurements: Measurements | null; error?: string }> {
+): Promise<{ measurements: Measurements | null; error?: string; lcpSelector?: string }> {
   const outFile = join("/tmp", `lighthouse-budget-${route.replaceAll(/[^a-z0-9]/gi, "_")}-${runIndex}.json`);
   const proc = Bun.spawn(
     [
@@ -300,7 +302,15 @@ async function auditOnce(
       error: "lighthouse result is missing a budgeted metric (score/LCP/TBT/CLS)",
     };
   }
-  return { measurements };
+  const audits = (
+    result as {
+      audits?: Record<string, { details?: { items?: Array<{ selector?: string }> } }>;
+    }
+  ).audits;
+  const lcpSelector = audits?.["lcp-discovery-insight"]?.details?.items?.find(
+    (item) => typeof item.selector === "string",
+  )?.selector;
+  return { measurements, lcpSelector };
 }
 
 if (import.meta.main) {
@@ -333,9 +343,11 @@ if (import.meta.main) {
   for (const route of routes) {
     await warmRoute(route);
     const samples: Measurements[] = [];
+    const lcpSelectors = new Set<string>();
     let error: string | undefined;
     for (let run = 0; run < RUNS_PER_ROUTE; run++) {
-      const { measurements, error: runError } = await auditOnce(route, run);
+      const { measurements, error: runError, lcpSelector } = await auditOnce(route, run);
+      if (lcpSelector) lcpSelectors.add(lcpSelector);
       if (measurements) {
         samples.push(measurements);
       } else {
@@ -360,6 +372,7 @@ if (import.meta.main) {
       measured,
       violations: compare(measured, baseline.routes[route]),
       runs: samples.length,
+      lcpSelectors: [...lcpSelectors],
     });
   }
 
@@ -397,6 +410,9 @@ if (import.meta.main) {
     );
     for (const violation of result.violations) {
       console.log(`    ${RED}over budget: ${violation}${RESET}`);
+    }
+    if (result.violations.length > 0 && result.lcpSelectors?.length) {
+      console.log(`    LCP image elements: ${result.lcpSelectors.join(", ")}`);
     }
   }
 

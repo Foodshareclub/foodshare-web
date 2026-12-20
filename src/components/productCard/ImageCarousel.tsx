@@ -123,7 +123,9 @@ export function ImageCarousel({
             <Image
               className={cn(
                 "object-cover transition-all duration-500 ease-out motion-safe:group-hover/card:scale-[1.03] motion-reduce:transition-none",
-                loadedImages[image] ? "opacity-100" : "opacity-0",
+                // Let the browser paint the eager cover as soon as it decodes.
+                // The load event can only update React state after hydration.
+                (priority && index === 0) || loadedImages[image] ? "opacity-100" : "opacity-0",
               )}
               style={index === 0 ? { viewTransitionName: `product-hero-${productId}` } : undefined}
               src={image}
