@@ -43,8 +43,8 @@ jobs:
     # run squat the concurrency group indefinitely.
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
         with:
           repository: Foodshareclub/foodshare-backend
           path: .compat/backend
