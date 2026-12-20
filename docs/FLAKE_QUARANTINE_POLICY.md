@@ -34,6 +34,15 @@ registry row is the tracking + expiry mechanism.
 }
 ```
 
+The `test` id takes two forms, both enforced by `--enforce` (§8):
+
+- **Test name (primary):** the exact name the runner reports in its junit
+  report; `--enforce` runs it through bun's `--test-name-pattern`. Only that
+  test needs the skip marker.
+- **File path (secondary):** a repo-relative path to a test file. This is
+  FILE-level quarantine — every test in the file must carry the skip marker
+  (bun positional filters select files, not tests).
+
 Skip marker: Bun `test.skip` / `describe.skip` (the `test:ci` corpus is Bun).
 Post the flake evidence (run links) on the tracking card named in the row.
 
@@ -82,7 +91,8 @@ no per-test `retry` option may exceed it.
   expiry beyond 14 days, expired entries, and (with `--junit`/`--enforce`) a
   quarantined test that failed or ran without its skip marker.
 - The `test:ci` matrix leg runs `--enforce` (registry check + a junit run of
-  the quarantined ids).
+  the quarantined ids: file-path ids positionally, test-name ids through
+  `--test-name-pattern`).
 - Weekly review: `flake-quarantine-review.yml` (Mondays) prints the registry
   with age and fails when any entry is expired; the report uploads as an
   artifact (retention-days: 7, the storage-hygiene cap).
