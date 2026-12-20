@@ -160,6 +160,13 @@ jobs:
       - name: Run ${{ matrix.job }}
         run: bun run ${{ matrix.job == 'test' && 'test:ci' || matrix.job }}
 
+      # Flake quarantine enforcement (docs/FLAKE_QUARANTINE_POLICY.md): the
+      # registry is checked for expiry, and a junit run of the quarantined ids
+      # fails here if a quarantined test failed or ran without its skip marker.
+      - name: Flake quarantine check
+        if: matrix.job == 'test'
+        run: bun scripts/check-flake-quarantine.ts --enforce
+
       - name: Upload coverage
         if: matrix.job == 'test'
         uses: codecov/codecov-action@v5

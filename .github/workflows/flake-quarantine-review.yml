@@ -1,0 +1,44 @@
+name: Flake quarantine review
+
+# Weekly review of the flake quarantine registry (docs/FLAKE_QUARANTINE_POLICY.md,
+# docs/FLAKE_QUARANTINE.json). Prints the registry with age and fails when any
+# entry is expired (>14 days). Pattern: the backend's secret-rotation-audit.yml —
+# a standing weekly re-audit leg, never a PR check.
+
+on:
+  schedule:
+    - cron: "40 4 * * 1" # Mondays 04:40 UTC — staggered off daily-compat (04:10)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flake-quarantine-review
+  cancel-in-progress: false
+
+env:
+  BUN_VERSION: "1.4.4"
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  review:
+    name: Review the flake quarantine registry
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      # The checker prints the registry with age and fails on expired entries;
+      # it writes the markdown report BEFORE deciding, so the artifact exists
+      # on the red path too.
+      - name: Review registry (fails on expired entries)
+        run: bun scripts/check-flake-quarantine.ts --markdown flake-quarantine-review.md
+      - name: Upload review artifact
+        if: always()
+        uses: actions/upload-artifact@v4 # v4
+        with:
+          name: flake-quarantine-review-${{ github.run_id }}
+          path: flake-quarantine-review.md
+          retention-days: 7 # storage-hygiene cap
