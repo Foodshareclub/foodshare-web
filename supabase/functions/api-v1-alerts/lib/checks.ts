@@ -524,3 +524,65 @@ export async function checkRetentionViolations(
     return null;
   }
 }
+
+/**
+ * Appeal SLA breach check (t_04a05c5d).
+ *
+ * Reads the live pending/under_review appeals queue and ages every row
+ * against the named SLA target (168h / 7 days — REPORTING_AND_APPEALS.md:38,
+ * DB twin metrics.appeal_sla_target_hours()). Any appeal past the target is
+ * a breach; the oldest age sets severity (past the critical multiplier it is
+ * critical). The monthly budget view of the same gauge lives in
+ * metrics.appeal_sla_monthly (recorded by the appeal-sla-monthly cron job)
+ * and the monthly review ritual (docs/APPEAL_SLA_MONTHLY_REVIEW_2026-12-20.md).
+ *
+ * Fails open: if the table read breaks (migration not applied yet, outage),
+ * no alert is raised — a monitor that pages on its own outage is worse than
+ * no monitor (house pattern, checkRowCountDeltas).
+ */
+export async function checkAppealSlaBreach(
+  supabase: Supabase,
+  thresholds: AlertThresholds,
+): Promise<AlertCondition | null> {
+  try {
+    const { data, error } = await supabase
+      .from("appeals")
+      .select("created_at")
+      .in("status", ["pending", "under_review"]);
+    if (error) {
+      logger.error("Error reading pending appeals for SLA check", { error });
+      return null;
+    }
+    if (!Array.isArray(data) || data.length === 0) return null;
+
+    const targetMs = thresholds.appealSlaTargetHours * 3_600_000;
+    const nowMs = Date.now();
+    const agesMs = (data as unknown as { created_at: string }[])
+      .map((row) => nowMs - new Date(row.created_at).getTime())
+      .filter((ms) => Number.isFinite(ms) && ms > targetMs);
+    if (agesMs.length === 0) return null;
+
+    const oldestAgeMs = Math.max(...agesMs);
+    const oldestAgeHours = Math.round(oldestAgeMs / 3_600_000);
+    const severity: AlertSeverity =
+      oldestAgeMs > targetMs * thresholds.appealSlaCriticalAgeMultiplier ? "critical" : "warning";
+
+    return {
+      type: "appeal_sla_breach",
+      severity,
+      message: `${agesMs.length} appeal(s) pending past the ${thresholds.appealSlaTargetHours}h ` +
+        `SLA target (oldest ${oldestAgeHours}h)`,
+      value: oldestAgeHours,
+      threshold: thresholds.appealSlaTargetHours,
+      details: {
+        breach_count: agesMs.length,
+        pending_total: data.length,
+        target_hours: thresholds.appealSlaTargetHours,
+        oldest_pending_age_hours: oldestAgeHours,
+      },
+    };
+  } catch (error) {
+    logger.error("Error checking appeal SLA", { error });
+    return null;
+  }
+}

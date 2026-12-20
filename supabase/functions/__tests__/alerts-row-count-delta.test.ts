@@ -67,6 +67,8 @@ const baseThresholds: AlertThresholds = {
   rowCountWindowMinutes: 15,
   aiBudgetWarnRatio: 0.8,
   aiBudgetCriticalRatio: 1.0,
+  appealSlaTargetHours: 168,
+  appealSlaCriticalAgeMultiplier: 2,
 };
 
 // details is Record<string, unknown> on AlertCondition; the check contract
