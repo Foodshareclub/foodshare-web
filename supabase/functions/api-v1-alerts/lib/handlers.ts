@@ -11,6 +11,7 @@ import { requireServiceAuth } from "../../_shared/service-auth.ts";
 import { getSupabaseClient } from "../../_shared/supabase.ts";
 import {
   checkAiBudgets,
+  checkAppealSlaBreach,
   checkCircuitBreakers,
   checkConnectionPool,
   checkEnrichQueueDepth,
@@ -93,6 +94,14 @@ export async function handleCheckAlerts(
       Deno.env.get("ALERT_ROW_COUNT_WINDOW_MINUTES") ||
         String(CONFIG.defaultThresholds.rowCountWindowMinutes),
     ),
+    appealSlaTargetHours: parseFloat(
+      Deno.env.get("ALERT_APPEAL_SLA_TARGET_HOURS") ||
+        String(CONFIG.defaultThresholds.appealSlaTargetHours),
+    ),
+    appealSlaCriticalAgeMultiplier: parseFloat(
+      Deno.env.get("ALERT_APPEAL_SLA_CRITICAL_MULTIPLIER") ||
+        String(CONFIG.defaultThresholds.appealSlaCriticalAgeMultiplier),
+    ),
   };
 
   // Run all checks in parallel
@@ -107,6 +116,7 @@ export async function handleCheckAlerts(
     aiBudgetAlerts,
     rowCountDeltaAlert,
     retentionViolationAlert,
+    appealSlaBreachAlert,
   ] = await Promise.all([
     checkErrorRate(supabase, thresholds),
     checkLatency(supabase, thresholds),
@@ -118,6 +128,7 @@ export async function handleCheckAlerts(
     checkAiBudgets(supabase, thresholds),
     checkRowCountDeltas(supabase, thresholds),
     checkRetentionViolations(supabase),
+    checkAppealSlaBreach(supabase, thresholds),
   ]);
 
   // Collect all triggered alerts
@@ -132,10 +143,11 @@ export async function handleCheckAlerts(
     ...aiBudgetAlerts,
     rowCountDeltaAlert,
     retentionViolationAlert,
+    appealSlaBreachAlert,
   ].filter((a): a is AlertCondition => a !== null);
 
   logger.info("Alert check complete", {
-    total: 11,
+    total: 12,
     triggered: alerts.length,
   });
 

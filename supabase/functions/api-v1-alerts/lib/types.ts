@@ -16,7 +16,8 @@ export type AlertType =
   | "enrich_queue_pending_high"
   | "ai_budget_high"
   | "row_count_delta_anomaly"
-  | "retention_violation";
+  | "retention_violation"
+  | "appeal_sla_breach";
 
 export type AlertSeverity = "critical" | "warning" | "info";
 
@@ -51,4 +52,9 @@ export interface AlertThresholds {
   // newest samples of one watched table inside the window, in rows.
   rowCountDeltaMax: number;
   rowCountWindowMinutes: number;
+  // Appeal SLA aging (t_04a05c5d): a pending/under_review appeal older than
+  // the target breaches; past the critical multiplier it is critical. The
+  // DB-side twin is metrics.appeal_sla_target_hours() (168) — keep in sync.
+  appealSlaTargetHours: number;
+  appealSlaCriticalAgeMultiplier: number;
 }
