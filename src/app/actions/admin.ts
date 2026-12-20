@@ -15,10 +15,20 @@ import { checkUserIsAdmin } from "@/lib/data/admin-check";
 import { assignUserRole } from "@/lib/data/admin-users";
 import { invalidateTag } from "@/lib/data/cache-invalidation";
 import { CACHE_TAGS } from "@/lib/data/cache-keys";
-import { type ServerActionResult, serverActionError, successVoid } from "@/lib/errors";
+import {
+  type ServerActionResult,
+  serverActionError,
+  successVoid,
+} from "@/lib/errors";
 import type { ErrorCode } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import { escapeFilterValue } from "@/lib/utils";
+import {
+  banStatement,
+  STATEMENT_REACTIVATED,
+  STATEMENT_REMOVED,
+  statementOr,
+} from "@/lib/moderation-statements";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -134,7 +144,10 @@ async function logAuditEvent(
       p_metadata: metadata || {},
     });
   } catch (err) {
-    console.warn(`[audit] Failed to log: ${action} ${resourceType}:${resourceId}`, err);
+    console.warn(
+      `[audit] Failed to log: ${action} ${resourceType}:${resourceId}`,
+      err,
+    );
   }
 }
 
@@ -145,7 +158,9 @@ async function logAuditEvent(
 /**
  * Approve a listing
  */
-export async function approveListing(id: number): Promise<ServerActionResult<void>> {
+export async function approveListing(
+  id: number,
+): Promise<ServerActionResult<void>> {
   try {
     // Validate ID
     if (!id || !Number.isInteger(id) || id <= 0) {
@@ -160,23 +175,55 @@ export async function approveListing(id: number): Promise<ServerActionResult<voi
     const { supabase, user } = auth;
 
     // Check if listing exists
-    const { data: listing } = await supabase.from("posts").select("id,post_name").eq("id", id).single();
+    const { data: listing } = await supabase
+      .from("posts")
+      .select("id,post_name")
+      .eq("id", id)
+      .single();
 
     if (!listing) {
       return serverActionError("Listing not found", "NOT_FOUND");
     }
 
-    const { error } = await supabase.from("posts").update({ is_active: true }).eq("id", id);
+    const { error } = await supabase
+      .from("posts")
+      .update({ is_active: true })
+      .eq("id", id);
 
     if (error) {
       console.error("Failed to approve listing:", error);
       return serverActionError(error.message, "DATABASE_ERROR");
     }
 
+    // DSA: record the statement of reasons (best-effort — the approval already
+    // committed; a failed record must not un-apply it, the warn is the signal).
+    const { error: statementError } = await supabase
+      .from("moderation_actions")
+      .insert({
+        action_type: "listing_reactivated",
+        source: "admin_listing_action",
+        post_id: id,
+        actor_id: user.id,
+        statement_of_reasons: STATEMENT_REACTIVATED,
+      });
+    if (statementError) {
+      console.warn(
+        `[moderation_actions] Failed to record reactivation statement for post ${id}:`,
+        statementError,
+      );
+    }
+
     // Audit log
-    await logAuditEvent(supabase, user.id, "APPROVE_LISTING", "post", String(id), {
-      listing_name: listing.post_name,
-    });
+    await logAuditEvent(
+      supabase,
+      user.id,
+      "APPROVE_LISTING",
+      "post",
+      String(id),
+      {
+        listing_name: listing.post_name,
+      },
+    );
 
     invalidateTag(CACHE_TAGS.ADMIN);
     invalidateTag(CACHE_TAGS.PRODUCTS);
@@ -193,7 +240,10 @@ export async function approveListing(id: number): Promise<ServerActionResult<voi
 /**
  * Reject a listing
  */
-export async function rejectListing(id: number, reason: string): Promise<ServerActionResult<void>> {
+export async function rejectListing(
+  id: number,
+  reason: string,
+): Promise<ServerActionResult<void>> {
   try {
     // Validate input
     const validated = RejectListingSchema.safeParse({ id, reason });
@@ -210,10 +260,32 @@ export async function rejectListing(id: number, reason: string): Promise<ServerA
     const { supabase, user } = auth;
 
     // Check if listing exists
-    const { data: listing } = await supabase.from("posts").select("id,post_name,profile_id").eq("id", id).single();
+    const { data: listing } = await supabase
+      .from("posts")
+      .select("id,post_name,profile_id")
+      .eq("id", id)
+      .single();
 
     if (!listing) {
       return serverActionError("Listing not found", "NOT_FOUND");
+    }
+
+    // DSA: record BEFORE the delete — post_id FK is ON DELETE SET NULL, so the
+    // row must exist while the post does. Best-effort like the edge handler.
+    const { error: statementError } = await supabase
+      .from("moderation_actions")
+      .insert({
+        action_type: "listing_removed",
+        source: "admin_listing_action",
+        post_id: id,
+        actor_id: user.id,
+        statement_of_reasons: statementOr(reason, STATEMENT_REMOVED),
+      });
+    if (statementError) {
+      console.warn(
+        `[moderation_actions] Failed to record removal statement for post ${id}:`,
+        statementError,
+      );
     }
 
     const { error } = await supabase.from("posts").delete().eq("id", id);
@@ -224,10 +296,17 @@ export async function rejectListing(id: number, reason: string): Promise<ServerA
     }
 
     // Audit log
-    await logAuditEvent(supabase, user.id, "REJECT_LISTING", "post", String(id), {
-      listing_name: listing.post_name,
-      reason,
-    });
+    await logAuditEvent(
+      supabase,
+      user.id,
+      "REJECT_LISTING",
+      "post",
+      String(id),
+      {
+        listing_name: listing.post_name,
+        reason,
+      },
+    );
 
     invalidateTag(CACHE_TAGS.ADMIN);
     invalidateTag(CACHE_TAGS.ADMIN_LISTINGS);
@@ -252,7 +331,9 @@ interface GetUsersResult {
 /**
  * Get users list with filters
  */
-export async function getUsers(filters: UserFilters = {}): Promise<ServerActionResult<GetUsersResult>> {
+export async function getUsers(
+  filters: UserFilters = {},
+): Promise<ServerActionResult<GetUsersResult>> {
   try {
     // Validate filters
     const validated = UserFiltersSchema.safeParse(filters);
@@ -272,7 +353,9 @@ export async function getUsers(filters: UserFilters = {}): Promise<ServerActionR
 
     let query = supabase
       .from("profiles")
-      .select("id, first_name, second_name, email, created_time, is_active", { count: "exact" });
+      .select("id, first_name, second_name, email, created_time, is_active", {
+        count: "exact",
+      });
 
     if (search) {
       const safeSearch = escapeFilterValue(search);
@@ -285,7 +368,9 @@ export async function getUsers(filters: UserFilters = {}): Promise<ServerActionR
       query = query.eq("is_active", is_active);
     }
 
-    query = query.order("created_time", { ascending: false }).range(offset, offset + limit - 1);
+    query = query
+      .order("created_time", { ascending: false })
+      .range(offset, offset + limit - 1);
 
     const { data, count, error } = await query;
 
@@ -300,7 +385,10 @@ export async function getUsers(filters: UserFilters = {}): Promise<ServerActionR
     const usersWithData = await Promise.all(
       profileRows.map(async (user) => {
         const [{ count: productsCount }, { roles }] = await Promise.all([
-          supabase.from("posts").select("*", { count: "exact", head: true }).eq("profile_id", user.id),
+          supabase
+            .from("posts")
+            .select("*", { count: "exact", head: true })
+            .eq("profile_id", user.id),
           checkUserIsAdmin(user.id),
         ]);
 
@@ -334,7 +422,10 @@ export async function getUsers(filters: UserFilters = {}): Promise<ServerActionR
 /**
  * Update user role
  */
-export async function updateUserRole(userId: string, role: string): Promise<ServerActionResult<void>> {
+export async function updateUserRole(
+  userId: string,
+  role: string,
+): Promise<ServerActionResult<void>> {
   // Authorize BEFORE branching on transport. Previously the edge path returned
   // ahead of verifyAdminAccess(), so with USE_EDGE_FUNCTIONS_FOR_ADMIN=true these
   // actions authorized nobody and skipped the self-target guard below.
@@ -363,7 +454,10 @@ export async function updateUserRole(userId: string, role: string): Promise<Serv
       return successVoid();
     }
 
-    return serverActionError(result.error?.message || "Failed to update user role", "UNKNOWN_ERROR");
+    return serverActionError(
+      result.error?.message || "Failed to update user role",
+      "UNKNOWN_ERROR",
+    );
   }
 
   // ==========================================================================
@@ -374,11 +468,18 @@ export async function updateUserRole(userId: string, role: string): Promise<Serv
 
     // Prevent changing own role
     if (user.id === userId) {
-      return serverActionError("Cannot change your own role", "VALIDATION_ERROR");
+      return serverActionError(
+        "Cannot change your own role",
+        "VALIDATION_ERROR",
+      );
     }
 
     // Get role_id from roles table
-    const { data: roleData, error: roleError } = await supabase.from("roles").select("id").eq("name", role).single();
+    const { data: roleData, error: roleError } = await supabase
+      .from("roles")
+      .select("id")
+      .eq("name", role)
+      .single();
 
     if (roleError || !roleData) {
       return serverActionError(`Role '${role}' not found`, "NOT_FOUND");
@@ -395,9 +496,16 @@ export async function updateUserRole(userId: string, role: string): Promise<Serv
     }
 
     // Audit log
-    await logAuditEvent(supabase, user.id, "UPDATE_USER_ROLE", "profile", userId, {
-      new_role: role,
-    });
+    await logAuditEvent(
+      supabase,
+      user.id,
+      "UPDATE_USER_ROLE",
+      "profile",
+      userId,
+      {
+        new_role: role,
+      },
+    );
 
     invalidateTag(CACHE_TAGS.ADMIN);
     invalidateTag(CACHE_TAGS.PROFILES);
@@ -413,7 +521,10 @@ export async function updateUserRole(userId: string, role: string): Promise<Serv
 /**
  * Ban a user
  */
-export async function banUser(userId: string, reason: string): Promise<ServerActionResult<void>> {
+export async function banUser(
+  userId: string,
+  reason: string,
+): Promise<ServerActionResult<void>> {
   // Authorize BEFORE branching on transport. Previously the edge path returned
   // ahead of verifyAdminAccess(), so with USE_EDGE_FUNCTIONS_FOR_ADMIN=true these
   // actions authorized nobody and skipped the self-target guard below.
@@ -443,7 +554,10 @@ export async function banUser(userId: string, reason: string): Promise<ServerAct
       return successVoid();
     }
 
-    return serverActionError(result.error?.message || "Failed to ban user", "UNKNOWN_ERROR");
+    return serverActionError(
+      result.error?.message || "Failed to ban user",
+      "UNKNOWN_ERROR",
+    );
   }
 
   // ==========================================================================
@@ -468,7 +582,10 @@ export async function banUser(userId: string, reason: string): Promise<ServerAct
       return serverActionError("User not found", "NOT_FOUND");
     }
 
-    const { error } = await supabase.from("profiles").update({ is_active: false, ban_reason: reason }).eq("id", userId);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ is_active: false, ban_reason: reason })
+      .eq("id", userId);
 
     if (error) {
       console.error("Failed to ban user:", error);
@@ -476,7 +593,27 @@ export async function banUser(userId: string, reason: string): Promise<ServerAct
     }
 
     // Deactivate all user's listings
-    await supabase.from("posts").update({ is_active: false }).eq("profile_id", userId);
+    await supabase
+      .from("posts")
+      .update({ is_active: false })
+      .eq("profile_id", userId);
+
+    // DSA: record the statement of reasons (best-effort — the ban already
+    // committed). post_id is omitted (user action); never pass null.
+    const { error: statementError } = await supabase
+      .from("moderation_actions")
+      .insert({
+        action_type: "user_banned",
+        source: "admin_user_action",
+        actor_id: user.id,
+        statement_of_reasons: banStatement(reason),
+      });
+    if (statementError) {
+      console.warn(
+        `[moderation_actions] Failed to record ban statement for user ${userId}:`,
+        statementError,
+      );
+    }
 
     // Audit log
     await logAuditEvent(supabase, user.id, "BAN_USER", "profile", userId, {
@@ -499,7 +636,9 @@ export async function banUser(userId: string, reason: string): Promise<ServerAct
 /**
  * Unban a user
  */
-export async function unbanUser(userId: string): Promise<ServerActionResult<void>> {
+export async function unbanUser(
+  userId: string,
+): Promise<ServerActionResult<void>> {
   // Authorize BEFORE branching on transport. Previously the edge path returned
   // ahead of verifyAdminAccess(), so with USE_EDGE_FUNCTIONS_FOR_ADMIN=true these
   // actions authorized nobody and skipped the self-target guard below.
@@ -526,7 +665,10 @@ export async function unbanUser(userId: string): Promise<ServerActionResult<void
       return successVoid();
     }
 
-    return serverActionError(result.error?.message || "Failed to unban user", "UNKNOWN_ERROR");
+    return serverActionError(
+      result.error?.message || "Failed to unban user",
+      "UNKNOWN_ERROR",
+    );
   }
 
   // ==========================================================================
@@ -536,7 +678,11 @@ export async function unbanUser(userId: string): Promise<ServerActionResult<void
     const { supabase, user } = auth;
 
     // Check if user exists
-    const { data: targetUser } = await supabase.from("profiles").select("id,email,is_active").eq("id", userId).single();
+    const { data: targetUser } = await supabase
+      .from("profiles")
+      .select("id,email,is_active")
+      .eq("id", userId)
+      .single();
 
     if (!targetUser) {
       return serverActionError("User not found", "NOT_FOUND");
@@ -546,7 +692,10 @@ export async function unbanUser(userId: string): Promise<ServerActionResult<void
       return serverActionError("User is not banned", "VALIDATION_ERROR");
     }
 
-    const { error } = await supabase.from("profiles").update({ is_active: true, ban_reason: null }).eq("id", userId);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ is_active: true, ban_reason: null })
+      .eq("id", userId);
 
     if (error) {
       console.error("Failed to unban user:", error);
