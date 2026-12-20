@@ -16,6 +16,7 @@ const BREADCRUMB_MAP: Record<string, string> = {
   email: "email",
   reports: "reports",
   moderation: "moderation_queue",
+  "moderation-sla": "moderation_sla",
   "ai-insights": "ai_insights",
   crm: "crm",
   monitor: "monitor",

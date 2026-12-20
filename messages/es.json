@@ -955,6 +955,7 @@
   "storage_instructions": "Instrucciones de conservaci\u00f3n",
   "use_by_date": "Consumir antes de {date}",
   "moderation_queue": "Cola de moderaci\u00f3n",
+  "moderation_sla": "SLA de moderaci\u00f3n",
   "ModerationQueue": {
     "title": "Cola de moderaci\u00f3n",
     "subtitle": "Los nuevos reportes aparecen aqu\u00ed autom\u00e1ticamente, sin necesidad de actualizar.",
@@ -979,6 +980,30 @@
     "actionPostRemoved": "Eliminar publicaci\u00f3n",
     "actionUserBanned": "Bloquear usuario",
     "resolveError": "No se pudo resolver el reporte"
+  },
+  "ModerationSla": {
+    "title": "SLA de moderaci\u00f3n",
+    "subtitle": "Tiempo hasta la primera respuesta sobre informes de contenido. Plazos: {safety} h para preocupaciones de seguridad, {others} h para todos los dem\u00e1s motivos.",
+    "openReports": "Informes abiertos",
+    "oldestOpen": "Abierto m\u00e1s antiguo (h)",
+    "liveBreaches": "Incumplimientos activos",
+    "breachTitle": "Informes fuera de plazo",
+    "breachHint": "Informes abiertos fuera de plazo, del m\u00e1s antiguo al m\u00e1s reciente.",
+    "noBreaches": "Sin incumplimientos \u2014 todos los informes abiertos est\u00e1n dentro del plazo.",
+    "tfrTitle": "Tiempo hasta la primera respuesta \u2014 \u00faltimos 30 d\u00edas",
+    "tfrHint": "Informes resueltos y descartados creados en los \u00faltimos 30 d\u00edas.",
+    "median": "Mediana",
+    "p95": "Percentil 95",
+    "breachRate": "Tasa de incumplimiento",
+    "resolvedCount": "Informes resueltos",
+    "byReason": "Por motivo",
+    "byReasonHint": "\u00daltimos 30 d\u00edas: n\u00famero de informes e incumplimientos por motivo.",
+    "noResolved": "No hay informes resueltos en este per\u00edodo.",
+    "colReason": "Motivo",
+    "colPost": "Publicaci\u00f3n",
+    "colAge": "Antig\u00fcedad (h)",
+    "colCount": "Cantidad",
+    "colBreaches": "Incumplimientos"
   },
   "Events": {
     "title": "Eventos de la comunidad",

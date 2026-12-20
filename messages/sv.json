@@ -1029,6 +1029,7 @@
   "storage_instructions": "F\u00f6rvaringsanvisningar",
   "use_by_date": "Konsumera f\u00f6re {date}",
   "moderation_queue": "Modereringsk\u00f6",
+  "moderation_sla": "Modererings-SLA",
   "ModerationQueue": {
     "title": "Modereringsk\u00f6",
     "subtitle": "Nyare rapporter visas h\u00e4r automatiskt \u2014 utan omladdning.",
@@ -1053,6 +1054,30 @@
     "actionPostRemoved": "Ta bort inl\u00e4gget",
     "actionUserBanned": "Blockera anv\u00e4ndare",
     "resolveError": "Kunde inte l\u00f6sa rapporten"
+  },
+  "ModerationSla": {
+    "title": "Modererings-SLA",
+    "subtitle": "Tid till f\u00f6rsta svar p\u00e5 inneh\u00e5llsrapporter. Tidsgr\u00e4nser: {safety} h f\u00f6r s\u00e4kerhetsrisker, {others} h f\u00f6r alla andra sk\u00e4l.",
+    "openReports": "\u00d6ppna rapporter",
+    "oldestOpen": "\u00c4ldsta \u00f6ppen (h)",
+    "liveBreaches": "Aktiva \u00f6verskridanden",
+    "breachTitle": "Rapporter efter tidsgr\u00e4ns",
+    "breachHint": "\u00d6ppna rapporter efter tidsgr\u00e4ns, \u00e4ldst f\u00f6rst.",
+    "noBreaches": "Inga \u00f6verskridanden \u2014 varje \u00f6ppen rapport \u00e4r inom tidsgr\u00e4nsen.",
+    "tfrTitle": "Tid till f\u00f6rsta svar \u2014 senaste 30 dagarna",
+    "tfrHint": "L\u00f6sta och avvisade rapporter skapade de senaste 30 dagarna.",
+    "median": "Median",
+    "p95": "95:e percentil",
+    "breachRate": "\u00d6verskridandegrad",
+    "resolvedCount": "L\u00f6sta rapporter",
+    "byReason": "Per sk\u00e4l",
+    "byReasonHint": "Senaste 30 dagarna: antal rapporter och \u00f6verskridanden per sk\u00e4l.",
+    "noResolved": "Inga l\u00f6sta rapporter under denna period.",
+    "colReason": "Sk\u00e4l",
+    "colPost": "Inl\u00e4gg",
+    "colAge": "\u00c5lder (h)",
+    "colCount": "Antal",
+    "colBreaches": "\u00d6verskridanden"
   },
   "Events": {
     "title": "Gemenskapens evenemang",

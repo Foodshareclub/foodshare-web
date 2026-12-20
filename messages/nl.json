@@ -931,6 +931,7 @@
   "storage_instructions": "Bewaarinstructies",
   "use_by_date": "Verbruiken v\u00f3\u00f3r {date}",
   "moderation_queue": "Moderatiewachtrij",
+  "moderation_sla": "Moderatie-SLA",
   "ModerationQueue": {
     "title": "Moderatiewachtrij",
     "subtitle": "Nieuwe meldingen verschijnen hier automatisch, zonder verversen.",
@@ -955,6 +956,30 @@
     "actionPostRemoved": "Bericht verwijderen",
     "actionUserBanned": "Gebruiker blokkeren",
     "resolveError": "Melding kon niet worden verwerkt"
+  },
+  "ModerationSla": {
+    "title": "Moderatie-SLA",
+    "subtitle": "Tijd tot eerste reactie op inhoudsmeldingen. Termijnen: {safety} u voor veiligheidszorgen, {others} u voor alle andere redenen.",
+    "openReports": "Open meldingen",
+    "oldestOpen": "Oudste open (u)",
+    "liveBreaches": "Actieve overschrijdingen",
+    "breachTitle": "Meldingen na termijn",
+    "breachHint": "Open meldingen na termijn, oudste eerst.",
+    "noBreaches": "Geen overschrijdingen \u2014 elke open melding zit binnen de termijn.",
+    "tfrTitle": "Tijd tot eerste reactie \u2014 laatste 30 dagen",
+    "tfrHint": "Opgeloste en afgewezen meldingen aangemaakt in de laatste 30 dagen.",
+    "median": "Mediaan",
+    "p95": "95e percentiel",
+    "breachRate": "Overschrijdingspercentage",
+    "resolvedCount": "Opgeloste meldingen",
+    "byReason": "Per reden",
+    "byReasonHint": "Laatste 30 dagen: aantal meldingen en overschrijdingen per reden.",
+    "noResolved": "Geen opgeloste meldingen in dit venster.",
+    "colReason": "Reden",
+    "colPost": "Bericht",
+    "colAge": "Leeftijd (u)",
+    "colCount": "Aantal",
+    "colBreaches": "Overschrijdingen"
   },
   "Events": {
     "title": "Community-evenementen",

@@ -931,6 +931,7 @@
   "storage_instructions": "Saklama talimatlar\u0131",
   "use_by_date": "T\u00fcketim son tarihi {date}",
   "moderation_queue": "Moderasyon kuyru\u011fu",
+  "moderation_sla": "Moderasyon SLA",
   "ModerationQueue": {
     "title": "Moderasyon kuyru\u011fu",
     "subtitle": "Yeni bildirimler burada otomatik olarak g\u00f6r\u00fcn\u00fcr \u2014 yenileme gerekmez.",
@@ -955,6 +956,30 @@
     "actionPostRemoved": "G\u00f6nderiyi kald\u0131r",
     "actionUserBanned": "Kullan\u0131c\u0131y\u0131 engelle",
     "resolveError": "Bildirim \u00e7\u00f6z\u00fclemedi"
+  },
+  "ModerationSla": {
+    "title": "Moderasyon SLA",
+    "subtitle": "\u0130\u00e7erik bildirimlerinde ilk yan\u0131t s\u00fcresi. S\u00fcreler: g\u00fcvenlik endi\u015feleri i\u00e7in {safety} sa, di\u011fer t\u00fcm nedenler i\u00e7in {others} sa.",
+    "openReports": "A\u00e7\u0131k bildirimler",
+    "oldestOpen": "En eski a\u00e7\u0131k (sa)",
+    "liveBreaches": "Aktif a\u015f\u0131malar",
+    "breachTitle": "S\u00fcresi a\u015fan bildirimler",
+    "breachHint": "Yan\u0131t s\u00fcresini a\u015fan a\u00e7\u0131k bildirimler, en eski \u00f6nce.",
+    "noBreaches": "A\u015f\u0131malar yok \u2014 her a\u00e7\u0131k bildirim s\u00fcre i\u00e7inde.",
+    "tfrTitle": "\u0130lk yan\u0131t s\u00fcresi \u2014 son 30 g\u00fcn",
+    "tfrHint": "Son 30 g\u00fcnde olu\u015fturulmu\u015f \u00e7\u00f6z\u00fcmlenen ve reddedilen bildirimler.",
+    "median": "Medyan",
+    "p95": "95. y\u00fczdelik",
+    "breachRate": "A\u015f\u0131m oran\u0131",
+    "resolvedCount": "\u00c7\u00f6z\u00fcmlenen bildirimler",
+    "byReason": "Nedene g\u00f6re",
+    "byReasonHint": "Son 30 g\u00fcn: nedene g\u00f6re bildirim ve a\u015f\u0131m say\u0131s\u0131.",
+    "noResolved": "Bu aral\u0131kta \u00e7\u00f6z\u00fcmlenen bildirim yok.",
+    "colReason": "Neden",
+    "colPost": "G\u00f6nderi",
+    "colAge": "Ya\u015f (sa)",
+    "colCount": "Say\u0131",
+    "colBreaches": "A\u015f\u0131malar"
   },
   "Events": {
     "title": "Topluluk etkinlikleri",
