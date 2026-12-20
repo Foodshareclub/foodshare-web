@@ -11,6 +11,8 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 
+const FORUM_PAGE_SIZE = 24;
+
 interface ForumPageClientProps {
   posts: ForumPost[];
   categories: ForumCategory[];
@@ -35,6 +37,7 @@ export function ForumPageClient({
   const [selectedTags, setSelectedTags] = useState<number[]>([]);
   const [selectedPostType, setSelectedPostType] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(FORUM_PAGE_SIZE);
 
   const filteredPosts = posts.filter((post) => {
     if (searchQuery) {
@@ -72,14 +75,30 @@ export function ForumPageClient({
 
   const hasActiveFilters = Boolean(selectedCategory || selectedTags.length > 0 || selectedPostType || searchQuery);
 
+  const updateSearch = (query: string) => {
+    setSearchQuery(query);
+    setVisibleCount(FORUM_PAGE_SIZE);
+  };
+
+  const updateSort = (sort: SortOption) => {
+    setSortBy(sort);
+    setVisibleCount(FORUM_PAGE_SIZE);
+  };
+
+  const selectCategory = (category: number | null) => {
+    setSelectedCategory(category);
+    setVisibleCount(FORUM_PAGE_SIZE);
+  };
+
   const clearFilters = () => {
     setSelectedCategory(null);
     setSelectedTags([]);
     setSelectedPostType(null);
-    setSearchQuery("");
+    updateSearch("");
   };
 
   const toggleTag = (tagId: number) => {
+    setVisibleCount(FORUM_PAGE_SIZE);
     setSelectedTags((prev) => (prev.includes(tagId) ? prev.filter((id) => id !== tagId) : [...prev, tagId]));
   };
 
@@ -103,7 +122,7 @@ export function ForumPageClient({
               tags={tags}
               leaderboard={leaderboard}
               selectedCategory={selectedCategory}
-              onSelectCategory={setSelectedCategory}
+              onSelectCategory={selectCategory}
               selectedTags={selectedTags}
               onToggleTag={toggleTag}
             />
@@ -112,15 +131,15 @@ export function ForumPageClient({
           <div className="flex-1 min-w-0">
             <ForumSearchBar
               searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
+              onSearchChange={updateSearch}
               sortBy={sortBy}
-              onSortChange={setSortBy}
+              onSortChange={updateSort}
               showFilters={showFilters}
               onToggleFilters={() => setShowFilters((prev) => !prev)}
               categories={categories}
               tags={tags}
               selectedCategory={selectedCategory}
-              onClearCategory={() => setSelectedCategory(null)}
+              onClearCategory={() => selectCategory(null)}
               selectedTags={selectedTags}
               onToggleTag={toggleTag}
               hasActiveFilters={hasActiveFilters}
@@ -128,11 +147,20 @@ export function ForumPageClient({
             />
 
             {sortedPosts.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {sortedPosts.map((post, index) => (
-                  <ForumPostCard key={post.id} post={post} index={index} />
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {sortedPosts.slice(0, visibleCount).map((post, index) => (
+                    <ForumPostCard key={post.id} post={post} index={index} />
+                  ))}
+                </div>
+                {visibleCount < sortedPosts.length && (
+                  <div className="mt-6 flex justify-center">
+                    <Button variant="outline" onClick={() => setVisibleCount((count) => count + FORUM_PAGE_SIZE)}>
+                      {t("load_more_discussions")}
+                    </Button>
+                  </div>
+                )}
+              </>
             ) : (
               <div className="text-center py-16">
                 <MessageCircle className="w-16 h-16 mx-auto text-muted-foreground/30 mb-4" aria-hidden="true" />
