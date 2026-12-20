@@ -20,11 +20,15 @@
 //                                                         report the lane produced
 //   bun scripts/check-flake-quarantine.ts --enforce       registry check + run
 //                                                         the quarantined ids
-//                                                         (`bun test --retry=1
-//                                                         --reporter=junit`) and
-//                                                         cross-check; an id that
-//                                                         matches no test is
-//                                                         stale and fails
+//                                                         (file-path ids as bun
+//                                                         positional filters,
+//                                                         test-name ids via
+//                                                         --test-name-pattern)
+//                                                         and cross-check; an id
+//                                                         that matches no test
+//                                                         is stale and fails
+//   --scope <path>     restrict the --enforce name run to this corpus (the
+//                      lane's own scan scope; e.g. web passes src/)
 //   --markdown <path>  write the review table (weekly review artifact)
 //
 // Exit 0 clean, 1 on any violation.
@@ -73,7 +77,13 @@ function parseJunit(xml: string): JunitCase[] {
   for (const block of xml.split(/<testcase\b/).slice(1)) {
     const head = block.slice(0, block.indexOf(">") + 1);
     const name = /name="([^"]*)"/.exec(head)?.[1] ?? "";
-    const file = /(?:file|classname)="([^"]*)"/.exec(head)?.[1] ?? "";
+    // bun emits BOTH `classname` (the describe path, or "" for top-level tests)
+    // and `file`; deno emits only `classname` (the module path). Prefer a
+    // non-empty `file`, fall back to `classname` — a combined regex matches
+    // bun's empty classname before the file attr (false STALE on file ids).
+    const fileAttr = /\bfile="([^"]*)"/.exec(head)?.[1];
+    const classAttr = /\bclassname="([^"]*)"/.exec(head)?.[1];
+    const file = fileAttr && fileAttr.length > 0 ? fileAttr : (classAttr ?? "");
     cases.push({
       name,
       file: file.replace(/^\.\//, ""),
@@ -161,10 +171,13 @@ function crossCheck(entries: QuarantineEntry[], cases: JunitCase[], strictFound:
   }
 }
 
-async function runEnforce(entries: QuarantineEntry[], violations: string[]): Promise<JunitCase[]> {
-  const tmp = join(ROOT, `flake-quarantine-junit-${process.pid}.xml`);
-  const ids = entries.map((e) => e.test);
-  const proc = Bun.spawn(["bun", "test", "--retry=1", "--reporter=junit", "--reporter-outfile", tmp, ...ids], {
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+async function runBunJunit(args: string[], tag: string, violations: string[]): Promise<JunitCase[]> {
+  const tmp = join(ROOT, `flake-quarantine-junit-${process.pid}-${tag}.xml`);
+  const proc = Bun.spawn(["bun", "test", "--retry=1", "--reporter=junit", "--reporter-outfile", tmp, ...args], {
     cwd: ROOT,
     stdout: "pipe",
     stderr: "pipe",
@@ -178,11 +191,32 @@ async function runEnforce(entries: QuarantineEntry[], violations: string[]): Pro
     if (err) console.log(err);
   }
   if (!existsSync(tmp)) {
-    violations.push("--enforce: the junit report was not written");
+    violations.push(`--enforce: the junit report was not written (${tag} run)`);
     return [];
   }
   const cases = parseJunit(readFileSync(tmp, "utf8"));
   unlinkSync(tmp);
+  return cases;
+}
+
+async function runEnforce(
+  entries: QuarantineEntry[],
+  scope: string | undefined,
+  violations: string[],
+): Promise<JunitCase[]> {
+  // bun 1.4.5 positional filters match FILE PATHS, not test names; test-name ids
+  // go through --test-name-pattern instead (policy §2 id forms). An id that
+  // exists as a repo-relative file is a file-path id. --scope restricts the
+  // name run to the lane's corpus (web: src/) so non-lane trees are not loaded.
+  const filePaths = entries.map((e) => e.test).filter((t) => existsSync(join(ROOT, t)));
+  const testNames = entries.map((e) => e.test).filter((t) => !existsSync(join(ROOT, t)));
+  const cases: JunitCase[] = [];
+  if (filePaths.length > 0) cases.push(...(await runBunJunit(filePaths, "files", violations)));
+  if (testNames.length > 0) {
+    const pattern = testNames.map(escapeRegExp).join("|");
+    const args = [...(scope ? [scope] : []), "--test-name-pattern", pattern];
+    cases.push(...(await runBunJunit(args, "names", violations)));
+  }
   return cases;
 }
 
@@ -191,6 +225,8 @@ async function main(): Promise<number> {
   const junitIdx = argv.indexOf("--junit");
   const junitPath = junitIdx >= 0 ? argv[junitIdx + 1] : undefined;
   const enforce = argv.includes("--enforce");
+  const scopeIdx = argv.indexOf("--scope");
+  const scope = scopeIdx >= 0 ? argv[scopeIdx + 1] : undefined;
   const mdIdx = argv.indexOf("--markdown");
   const mdPath = mdIdx >= 0 ? argv[mdIdx + 1] : undefined;
 
@@ -206,7 +242,7 @@ async function main(): Promise<number> {
     }
   }
   if (enforce && entries.length > 0) {
-    cases = await runEnforce(entries, violations);
+    cases = await runEnforce(entries, scope, violations);
   }
   if (cases) crossCheck(entries, cases, enforce, violations);
 

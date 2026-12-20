@@ -165,7 +165,9 @@ jobs:
       # fails here if a quarantined test failed or ran without its skip marker.
       - name: Flake quarantine check
         if: matrix.job == 'test'
-        run: bun scripts/check-flake-quarantine.ts --enforce
+        # --scope src matches the test:ci lane's corpus (bun test ... src/),
+        # so the enforce name run loads the same tree the lane does.
+        run: bun scripts/check-flake-quarantine.ts --enforce --scope src
 
       - name: Upload coverage
         if: matrix.job == 'test'
