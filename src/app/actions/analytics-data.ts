@@ -9,6 +9,7 @@
 
 import {
   getAnalyticsSummary as _getAnalyticsSummary,
+  getCohortRetentionState as _getCohortRetentionState,
   getConversionFunnel as _getConversionFunnel,
   getDailyActiveUsers as _getDailyActiveUsers,
   getGeographicHotspots as _getGeographicHotspots,
@@ -22,6 +23,7 @@ import {
 
 import type {
   AnalyticsSummary,
+  CohortRetentionState,
   DailyActiveUsers,
   FunnelStep,
   GeoHotspot,
@@ -72,4 +74,8 @@ export async function fetchSyncStatus(): Promise<ServerActionResult<SyncStatus[]
 
 export async function fetchGeographicHotspots(): Promise<ServerActionResult<GeoHotspot[]>> {
   return _getGeographicHotspots();
+}
+
+export async function fetchCohortRetentionState(): Promise<ServerActionResult<CohortRetentionState | null>> {
+  return _getCohortRetentionState();
 }
