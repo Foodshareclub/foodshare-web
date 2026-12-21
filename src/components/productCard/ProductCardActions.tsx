@@ -7,15 +7,14 @@
 
 import { togglePostLike } from "@/app/actions/post-engagement";
 import { ReportPostDialog } from "@/components/reports";
-import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/useAuth";
+import { ListingViewerContext } from "@/lib/auth/listing-viewer";
 import { cn } from "@/lib/utils";
 import type { InitialProductStateType } from "@/types/product.types";
 import { gpu120Interactive } from "@/utils/gpuStyles";
 import { Flag, Heart, Pencil } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useContext, useState, useTransition } from "react";
 
 // Lazy load the heavy modal (3000+ lines)
 const PublishListingModal = dynamic(() => import("@/components/modals/PublishListingModal"), {
@@ -31,14 +30,13 @@ type ProductCardActionsProps = {
 
 export function ProductCardActions({ product }: ProductCardActionsProps) {
   const router = useRouter();
-  const { user, isAdmin } = useAuth();
-  const userId = user?.id;
+  const { userId, isAdmin } = useContext(ListingViewerContext);
 
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isLiked, setIsLiked] = useState(false); // Default false unless we fetch batch status
   const [isPending, startTransition] = useTransition();
 
-  const isOwner = userId === product.profile_id;
+  const isOwner = userId !== null && userId === product.profile_id;
   const canReport = userId && userId !== product.profile_id && !isAdmin;
   const canEdit = isOwner || isAdmin;
 

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { ProductCard } from "@/components/productCard/ProductCard";
+import { ListingViewerProvider } from "@/lib/auth/listing-viewer";
 import type { InitialProductStateType } from "@/types/product.types";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
@@ -57,6 +58,22 @@ const baseProduct: InitialProductStateType = {
 };
 
 describe("ProductCard Airbnb Design", () => {
+  test.each([
+    { userId: null, isAdmin: false, showEdit: false, showReport: false },
+    { userId: "user-123", isAdmin: false, showEdit: true, showReport: false },
+    { userId: "neighbor", isAdmin: false, showEdit: false, showReport: true },
+    { userId: "moderator", isAdmin: true, showEdit: true, showReport: false },
+  ])("uses the server-provided viewer for listing actions ($userId)", ({ userId, isAdmin, showEdit, showReport }) => {
+    render(
+      <ListingViewerProvider viewer={{ userId, isAdmin }}>
+        <ProductCard product={baseProduct} />
+      </ListingViewerProvider>,
+    );
+
+    expect(Boolean(screen.queryByRole("button", { name: "update" }))).toBe(showEdit);
+    expect(Boolean(screen.queryByRole("button", { name: "report" }))).toBe(showReport);
+  });
+
   test("renders listing title, link, and Airbnb 'New' badge when no ratings exist", () => {
     render(<ProductCard product={baseProduct} />);
 
