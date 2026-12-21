@@ -230,5 +230,6 @@
   "src/emails/pickup-reminder.tsx": 8,
   "src/emails/review-request.tsx": 8,
   "src/emails/weekly-digest.tsx": 11,
-  "src/emails/welcome-confirmation.tsx": 7
+  "src/emails/welcome-confirmation.tsx": 7,
+  "src/app/admin/analytics/components/CohortRetentionPanel.tsx": 4
 }

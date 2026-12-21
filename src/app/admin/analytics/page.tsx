@@ -54,6 +54,27 @@ const AIAnalyticsPanel = dynamic(
   },
 );
 
+function CohortRetentionLoadingFallback() {
+  return (
+    <div className="space-y-4 rounded-lg border bg-card p-6">
+      <Skeleton className="h-6 w-56" />
+      <Skeleton className="h-16 w-full" />
+    </div>
+  );
+}
+
+// Lazy-load CohortRetentionPanel (weekly cohort-retention slice, t_58960314)
+const CohortRetentionPanel = dynamic(
+  () =>
+    import("@/app/admin/analytics/components/CohortRetentionPanel").then((m) => ({
+      default: m.CohortRetentionPanel,
+    })),
+  {
+    ssr: false,
+    loading: CohortRetentionLoadingFallback,
+  },
+);
+
 export default function AdminAnalyticsPage() {
   return (
     <div className="h-full overflow-y-auto">
@@ -65,6 +86,9 @@ export default function AdminAnalyticsPage() {
           </div>
         </div>
         <AnalyticsDashboard />
+
+        {/* Weekly cohort-retention slice (t_58960314) */}
+        <CohortRetentionPanel />
 
         {/* AI-Powered Analytics Section */}
         <div className="rounded-lg border bg-card p-6">
