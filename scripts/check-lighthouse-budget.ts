@@ -109,12 +109,7 @@ export function extractMetrics(result: unknown): Measurements | null {
   const lcp = r?.audits?.["largest-contentful-paint"]?.numericValue;
   const tbt = r?.audits?.["total-blocking-time"]?.numericValue;
   const cls = r?.audits?.["cumulative-layout-shift"]?.numericValue;
-  if (
-    typeof score !== "number" ||
-    typeof lcp !== "number" ||
-    typeof tbt !== "number" ||
-    typeof cls !== "number"
-  ) {
+  if (typeof score !== "number" || typeof lcp !== "number" || typeof tbt !== "number" || typeof cls !== "number") {
     return null;
   }
   return { performance: score, lcp, tbt, cls };
@@ -124,9 +119,7 @@ export function extractMetrics(result: unknown): Measurements | null {
 export function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1
-    ? sorted[mid]
-    : (sorted[mid - 1] + sorted[mid]) / 2;
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 /** Median each metric across the per-run measurements. */
@@ -150,23 +143,14 @@ export function medianMeasurements(samples: Measurements[]): Measurements {
  */
 export function compare(measured: Measurements, budget: RouteBudget): string[] {
   const violations: string[] = [];
-  if (
-    typeof budget.performance === "number" &&
-    measured.performance < budget.performance
-  ) {
-    violations.push(
-      `performance score ${measured.performance.toFixed(2)} < floor ${budget.performance}`,
-    );
+  if (typeof budget.performance === "number" && measured.performance < budget.performance) {
+    violations.push(`performance score ${measured.performance.toFixed(2)} < floor ${budget.performance}`);
   }
   if (typeof budget.lcp === "number" && measured.lcp > budget.lcp) {
-    violations.push(
-      `LCP ${Math.round(measured.lcp)}ms > ceiling ${budget.lcp}ms`,
-    );
+    violations.push(`LCP ${Math.round(measured.lcp)}ms > ceiling ${budget.lcp}ms`);
   }
   if (typeof budget.tbt === "number" && measured.tbt > budget.tbt) {
-    violations.push(
-      `TBT ${Math.round(measured.tbt)}ms > ceiling ${budget.tbt}ms`,
-    );
+    violations.push(`TBT ${Math.round(measured.tbt)}ms > ceiling ${budget.tbt}ms`);
   }
   if (typeof budget.cls === "number" && measured.cls > budget.cls) {
     violations.push(`CLS ${measured.cls.toFixed(3)} > ceiling ${budget.cls}`);
@@ -182,19 +166,10 @@ function fail(message: string): never {
 /** The Lighthouse CLI, resolved from this tree's node_modules. */
 function lighthouseCli(): string {
   const cli = join(ROOT, "node_modules", "lighthouse", "cli", "index.js");
-  const own = join(
-    import.meta.dir,
-    "..",
-    "node_modules",
-    "lighthouse",
-    "cli",
-    "index.js",
-  );
+  const own = join(import.meta.dir, "..", "node_modules", "lighthouse", "cli", "index.js");
   if (existsSync(own)) return own;
   if (existsSync(cli)) return cli;
-  fail(
-    `Lighthouse is not installed (looked in node_modules/lighthouse). Run 'bun install'.`,
-  );
+  fail(`Lighthouse is not installed (looked in node_modules/lighthouse). Run 'bun install'.`);
 }
 
 async function serverIsUp(): Promise<boolean> {
@@ -213,9 +188,7 @@ interface SpawnedServer {
   log: () => string;
 }
 
-async function stopProcessGroup(
-  proc: ReturnType<typeof Bun.spawn>,
-): Promise<void> {
+async function stopProcessGroup(proc: ReturnType<typeof Bun.spawn>): Promise<void> {
   try {
     process.kill(-proc.pid, "SIGKILL");
   } catch (error) {
@@ -225,36 +198,29 @@ async function stopProcessGroup(
 }
 
 function spawnServer(): SpawnedServer {
-  const proc = Bun.spawn(
-    ["bun", "--bun", "next", "start", "--port", String(PORT)],
-    {
-      cwd: ROOT,
-      // Its own process group: stopping it must not take this check with it.
-      detached: true,
-      env: {
-        ...process.env,
-        SKIP_ENV_VALIDATION: "true",
-        // The production server without Redis fails closed (every request
-        // 503s) unless CI=true — the same escape the e2e job and
-        // check-no-unstable-render use. This check measures performance, not
-        // the abuse controls, and runs where Upstash is not wired.
-        CI: "true",
-      },
-      stdout: "pipe",
-      stderr: "pipe",
+  const proc = Bun.spawn(["bun", "--bun", "next", "start", "--port", String(PORT)], {
+    cwd: ROOT,
+    // Its own process group: stopping it must not take this check with it.
+    detached: true,
+    env: {
+      ...process.env,
+      SKIP_ENV_VALIDATION: "true",
+      // The production server without Redis fails closed (every request
+      // 503s) unless CI=true — the same escape the e2e job and
+      // check-no-unstable-render use. This check measures performance, not
+      // the abuse controls, and runs where Upstash is not wired.
+      CI: "true",
     },
-  );
+    stdout: "pipe",
+    stderr: "pipe",
+  });
   let log = "";
   const decoder = new TextDecoder();
   const collect = (chunk: Uint8Array) => {
     log += decoder.decode(chunk, { stream: true });
   };
-  proc.stdout
-    ?.pipeTo(new WritableStream<Uint8Array>({ write: collect }))
-    .catch(() => {});
-  proc.stderr
-    ?.pipeTo(new WritableStream<Uint8Array>({ write: collect }))
-    .catch(() => {});
+  proc.stdout?.pipeTo(new WritableStream<Uint8Array>({ write: collect })).catch(() => {});
+  proc.stderr?.pipeTo(new WritableStream<Uint8Array>({ write: collect })).catch(() => {});
   return { proc, log: () => log };
 }
 
@@ -294,11 +260,7 @@ export function findFailedPageResource(
 ): string | undefined {
   const criticalTypes = new Set(["Document", "Script", "Stylesheet", "Font"]);
   for (const { url, resourceType, statusCode } of requests) {
-    if (
-      url?.startsWith(`${origin}/`) &&
-      criticalTypes.has(resourceType ?? "") &&
-      (statusCode ?? 0) >= 400
-    ) {
+    if (url?.startsWith(`${origin}/`) && criticalTypes.has(resourceType ?? "") && (statusCode ?? 0) >= 400) {
       return `HTTP ${statusCode} for ${new URL(url).pathname}`;
     }
   }
@@ -313,10 +275,7 @@ async function auditOnce(
   error?: string;
   lcpSelector?: string;
 }> {
-  const outFile = join(
-    "/tmp",
-    `lighthouse-budget-${route.replaceAll(/[^a-z0-9]/gi, "_")}-${runIndex}.json`,
-  );
+  const outFile = join("/tmp", `lighthouse-budget-${route.replaceAll(/[^a-z0-9]/gi, "_")}-${runIndex}.json`);
   const proc = Bun.spawn(
     [
       "bun",
@@ -359,8 +318,7 @@ async function auditOnce(
   if (!measurements) {
     return {
       measurements: null,
-      error:
-        "lighthouse result is missing a budgeted metric (score/LCP/TBT/CLS)",
+      error: "lighthouse result is missing a budgeted metric (score/LCP/TBT/CLS)",
     };
   }
   const audits = (
@@ -381,10 +339,7 @@ async function auditOnce(
       >;
     }
   ).audits;
-  const failedResource = findFailedPageResource(
-    audits?.["network-requests"]?.details?.items ?? [],
-    BASE,
-  );
+  const failedResource = findFailedPageResource(audits?.["network-requests"]?.details?.items ?? [], BASE);
   if (failedResource) {
     return {
       measurements: null,
@@ -394,15 +349,9 @@ async function auditOnce(
   const lcpSelector = audits?.["lcp-discovery-insight"]?.details?.items?.find(
     (item) => typeof item.selector === "string",
   )?.selector;
-  if (
-    blockingTimeBudget !== undefined &&
-    measurements.tbt > blockingTimeBudget
-  ) {
+  if (blockingTimeBudget !== undefined && measurements.tbt > blockingTimeBudget) {
     const longTasks = (audits?.["long-tasks"]?.details?.items ?? [])
-      .filter(
-        (task): task is { url?: string; duration: number } =>
-          typeof task.duration === "number",
-      )
+      .filter((task): task is { url?: string; duration: number } => typeof task.duration === "number")
       .sort((first, second) => second.duration - first.duration)
       .slice(0, 5)
       .map(({ url, duration }) => {
@@ -436,9 +385,7 @@ if (import.meta.main) {
     server = spawnServer();
     if (!(await waitForServer(90_000))) {
       await stopProcessGroup(server.proc);
-      console.error(
-        `${RED}${BOLD}The application did not start, so nothing was measured.${RESET}`,
-      );
+      console.error(`${RED}${BOLD}The application did not start, so nothing was measured.${RESET}`);
       console.error(server.log().slice(-2000));
       process.exit(1);
     }
@@ -451,11 +398,7 @@ if (import.meta.main) {
     const lcpSelectors = new Set<string>();
     let error: string | undefined;
     for (let run = 0; run < RUNS_PER_ROUTE; run++) {
-      const {
-        measurements,
-        error: runError,
-        lcpSelector,
-      } = await auditOnce(route, run, baseline.routes[route].tbt);
+      const { measurements, error: runError, lcpSelector } = await auditOnce(route, run, baseline.routes[route].tbt);
       if (lcpSelector) lcpSelectors.add(lcpSelector);
       if (measurements) {
         samples.push(measurements);
@@ -471,9 +414,7 @@ if (import.meta.main) {
         route,
         measured: null,
         violations: [],
-        error:
-          error ??
-          `only ${samples.length} of ${RUNS_PER_ROUTE} runs produced measurements`,
+        error: error ?? `only ${samples.length} of ${RUNS_PER_ROUTE} runs produced measurements`,
       });
       continue;
     }
@@ -513,10 +454,7 @@ if (import.meta.main) {
       continue;
     }
     const m = result.measured!;
-    const status =
-      result.violations.length === 0
-        ? `${GREEN}✓${RESET}`
-        : `${RED}${BOLD}✗${RESET}`;
+    const status = result.violations.length === 0 ? `${GREEN}✓${RESET}` : `${RED}${BOLD}✗${RESET}`;
     if (result.violations.length > 0) breached++;
     console.log(
       `${status} ${result.route} — perf ${m.performance.toFixed(2)}, LCP ${Math.round(m.lcp)}ms, ` +
@@ -531,9 +469,7 @@ if (import.meta.main) {
   }
 
   if (errored > 0) {
-    console.error(
-      `${RED}${BOLD}${errored} route(s) could not be measured — the gate did not pass.${RESET}`,
-    );
+    console.error(`${RED}${BOLD}${errored} route(s) could not be measured — the gate did not pass.${RESET}`);
     process.exit(1);
   }
   if (breached > 0) {
