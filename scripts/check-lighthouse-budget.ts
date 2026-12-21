@@ -252,6 +252,18 @@ async function warmRoute(route: string): Promise<void> {
 }
 
 /** One Lighthouse run against one route; the parsed metrics or why it failed. */
+export function findFailedPageResource(
+  requests: Array<{ url?: string; resourceType?: string; statusCode?: number }>,
+  origin: string,
+): string | undefined {
+  const criticalTypes = new Set(["Document", "Script", "Stylesheet", "Font"]);
+  for (const { url, resourceType, statusCode } of requests) {
+    if (url?.startsWith(`${origin}/`) && criticalTypes.has(resourceType ?? "") && (statusCode ?? 0) >= 400) {
+      return `HTTP ${statusCode} for ${new URL(url).pathname}`;
+    }
+  }
+}
+
 async function auditOnce(
   route: string,
   runIndex: number,
@@ -304,9 +316,16 @@ async function auditOnce(
   }
   const audits = (
     result as {
-      audits?: Record<string, { details?: { items?: Array<{ selector?: string }> } }>;
+      audits?: Record<
+        string,
+        { details?: { items?: Array<{ selector?: string; url?: string; resourceType?: string; statusCode?: number }> } }
+      >;
     }
   ).audits;
+  const failedResource = findFailedPageResource(audits?.["network-requests"]?.details?.items ?? [], BASE);
+  if (failedResource) {
+    return { measurements: null, error: `page did not load correctly: ${failedResource}` };
+  }
   const lcpSelector = audits?.["lcp-discovery-insight"]?.details?.items?.find(
     (item) => typeof item.selector === "string",
   )?.selector;
