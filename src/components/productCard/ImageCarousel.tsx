@@ -93,6 +93,7 @@ export function ImageCarousel({
     return (
       <Link
         href={productUrl}
+        prefetch={false}
         aria-label={postName}
         className="relative block size-full focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
       >
@@ -112,6 +113,7 @@ export function ImageCarousel({
           <Link
             key={image}
             href={productUrl}
+            prefetch={false}
             aria-label={postName}
             tabIndex={index === activeIndex ? 0 : -1}
             className="relative block size-full shrink-0 snap-center bg-muted focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
