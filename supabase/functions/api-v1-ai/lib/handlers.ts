@@ -12,6 +12,7 @@ import {
   estimateChatTokens,
   estimateTextTokens,
   logAiUsage,
+  reserveEnrichCloudRequest,
 } from "../../_shared/ai-budget.ts";
 import {
   AiBudgetExceededError,
@@ -257,7 +258,9 @@ export function createRouteHandlers(
         if (!await checkServiceEnrichLimit(postId, ctx.supabase)) {
           throw new RateLimitError("Rate limit exceeded on enrichListing");
         }
-        const result = await enrichListing({ post_id: postId }, ctx.supabase);
+        const result = await enrichListing({ post_id: postId }, ctx.supabase, {
+          beforeCloudRequest: () => reserveEnrichCloudRequest(ctx.rpcClient),
+        });
         return ok(result, ctx);
       }
 

@@ -14,7 +14,7 @@
  *    of a 429;
  *  - alerts battery: checkAiBudgets emits at a seeded 80% counter,
  *    critical + degrade-flag flip at 100%;
- *  - enrich queue: exhausted global budget → {processed:0}, queue untouched.
+ *  - enrich queue: empty queues and lost claims never consume cloud budget.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import type { HandlerContext } from "../_shared/api-handler.ts";
@@ -520,9 +520,14 @@ Deno.test("alerts: below the warn ratio emits nothing (and clears the degrade fl
 // ---------------------------------------------------------------------------
 
 for (const candidates of [[], [{ id: 1, post_id: 2 }]]) {
-  Deno.test(`enrich queue: ${candidates.length ? "exhausted budget" : "empty queue"} makes no claims`, async () => {
+  Deno.test(`enrich queue: ${candidates.length ? "lost claim" : "empty queue"} uses no budget`, async () => {
     let budgetCalls = 0;
     let updateCalls = 0;
+    const claim = {
+      in: () => claim,
+      or: () => claim,
+      select: () => Promise.resolve({ data: [], error: null }),
+    };
     const query = {
       select: () => query,
       or: () => query,
@@ -530,19 +535,18 @@ for (const candidates of [[], [{ id: 1, post_id: 2 }]]) {
       limit: () => Promise.resolve({ data: candidates, error: null }),
       update: () => {
         updateCalls++;
-        throw new Error("unexpected claim");
+        return claim;
       },
     };
     const result = await processEnrichQueue({ from: () => query }, 10, false, {
-      rpc: (name: string) => {
-        assertEquals(name, "consume_ai_budget");
+      rpc: () => {
         budgetCalls++;
         return Promise.resolve({ data: false, error: null });
       },
     });
     assertEquals(result.processed, 0);
     assertEquals(result.placed, 0);
-    assertEquals(budgetCalls, candidates.length);
-    assertEquals(updateCalls, 0);
+    assertEquals(budgetCalls, 0);
+    assertEquals(updateCalls, candidates.length);
   });
 }
