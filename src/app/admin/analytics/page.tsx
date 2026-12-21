@@ -68,6 +68,15 @@ function ReferralFunnelLoadingFallback() {
   );
 }
 
+function CohortRetentionLoadingFallback() {
+  return (
+    <div className="space-y-4 rounded-lg border bg-card p-6">
+      <Skeleton className="h-6 w-56" />
+      <Skeleton className="h-16 w-full" />
+    </div>
+  );
+}
+
 // Lazy-load ReferralFunnelPanel (t_ad9d7d80) — also pulls Recharts, which the
 // dashboard already loads; kept dynamic so this section stays a separate chunk.
 const ReferralFunnelPanel = dynamic(
@@ -78,6 +87,18 @@ const ReferralFunnelPanel = dynamic(
   {
     ssr: false,
     loading: ReferralFunnelLoadingFallback,
+  },
+);
+
+// Lazy-load CohortRetentionPanel (weekly cohort-retention slice, t_58960314)
+const CohortRetentionPanel = dynamic(
+  () =>
+    import("@/app/admin/analytics/components/CohortRetentionPanel").then((m) => ({
+      default: m.CohortRetentionPanel,
+    })),
+  {
+    ssr: false,
+    loading: CohortRetentionLoadingFallback,
   },
 );
 
@@ -95,6 +116,9 @@ export default function AdminAnalyticsPage() {
 
         {/* Referral growth funnel (t_ad9d7d80) — in-estate row-level view */}
         <ReferralFunnelPanel />
+
+        {/* Weekly cohort-retention slice (t_58960314) */}
+        <CohortRetentionPanel />
 
         {/* AI-Powered Analytics Section */}
         <div className="rounded-lg border bg-card p-6">
