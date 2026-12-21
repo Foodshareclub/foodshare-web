@@ -65,6 +65,7 @@ export function MobileNav({ items, label, className }: MobileNavProps) {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={false}
               className={cn(
                 "relative flex flex-col items-center gap-1 rounded-xl px-4 py-2 transition-all duration-300",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",

@@ -269,7 +269,7 @@ export function findFailedPageResource(
 async function auditOnce(
   route: string,
   runIndex: number,
-  blockingTimeBudget: number | undefined,
+  budget: RouteBudget,
 ): Promise<{
   measurements: Measurements | null;
   error?: string;
@@ -326,6 +326,7 @@ async function auditOnce(
       audits?: Record<
         string,
         {
+          numericValue?: number;
           details?: {
             items?: Array<{
               selector?: string;
@@ -349,7 +350,16 @@ async function auditOnce(
   const lcpSelector = audits?.["lcp-discovery-insight"]?.details?.items?.find(
     (item) => typeof item.selector === "string",
   )?.selector;
-  if (blockingTimeBudget !== undefined && measurements.tbt > blockingTimeBudget) {
+  if (compare(measurements, budget).length > 0) {
+    const firstPaint = audits?.["first-contentful-paint"]?.numericValue;
+    const speedIndex = audits?.["speed-index"]?.numericValue;
+    const diagnosticMetrics = [
+      `score ${measurements.performance.toFixed(2)}`,
+      `LCP ${Math.round(measurements.lcp)}ms`,
+      `TBT ${Math.round(measurements.tbt)}ms`,
+      typeof firstPaint === "number" ? `FCP ${Math.round(firstPaint)}ms` : null,
+      typeof speedIndex === "number" ? `Speed Index ${Math.round(speedIndex)}ms` : null,
+    ].filter(Boolean);
     const longTasks = (audits?.["long-tasks"]?.details?.items ?? [])
       .filter((task): task is { url?: string; duration: number } => typeof task.duration === "number")
       .sort((first, second) => second.duration - first.duration)
@@ -359,7 +369,7 @@ async function auditOnce(
         return `${Math.round(duration)}ms ${source}`;
       });
     console.log(
-      `${route} sample ${runIndex + 1}: TBT ${Math.round(measurements.tbt)}ms. Long tasks: ${longTasks.join(", ") || "unavailable"}`,
+      `${route} sample ${runIndex + 1}: ${diagnosticMetrics.join(", ")}. Long tasks: ${longTasks.join(", ") || "unavailable"}`,
     );
   }
   return { measurements, lcpSelector };
@@ -398,7 +408,7 @@ if (import.meta.main) {
     const lcpSelectors = new Set<string>();
     let error: string | undefined;
     for (let run = 0; run < RUNS_PER_ROUTE; run++) {
-      const { measurements, error: runError, lcpSelector } = await auditOnce(route, run, baseline.routes[route].tbt);
+      const { measurements, error: runError, lcpSelector } = await auditOnce(route, run, baseline.routes[route]);
       if (lcpSelector) lcpSelectors.add(lcpSelector);
       if (measurements) {
         samples.push(measurements);
