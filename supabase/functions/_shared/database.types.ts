@@ -349,6 +349,27 @@ export type Database = {
         };
         Relationships: [];
       },
+      appeal_sla_monthly: {
+        Row: {
+        generated_at: string;
+        metrics: Json;
+        period_end: string;
+        period_start: string;
+        };
+        Insert: {
+        generated_at?: string;
+        metrics: Json;
+        period_end: string;
+        period_start: string;
+        };
+        Update: {
+        generated_at?: string;
+        metrics?: Json;
+        period_end?: string;
+        period_start?: string;
+        };
+        Relationships: [];
+      },
       circuit_breaker_events: {
         Row: {
         at: string | null;
@@ -475,6 +496,33 @@ export type Database = {
         metrics?: Json;
         period_end?: string;
         period_start?: string;
+        };
+        Relationships: [];
+      },
+      weekly_cohort_retention: {
+        Row: {
+        channel: string;
+        cohort_week: string;
+        first_claims: number;
+        generated_at: string;
+        repeat_claims: number;
+        signups: number;
+        };
+        Insert: {
+        channel: string;
+        cohort_week: string;
+        first_claims?: number;
+        generated_at?: string;
+        repeat_claims?: number;
+        signups?: number;
+        };
+        Update: {
+        channel?: string;
+        cohort_week?: string;
+        first_claims?: number;
+        generated_at?: string;
+        repeat_claims?: number;
+        signups?: number;
         };
         Relationships: [];
       }
@@ -10602,6 +10650,12 @@ export type Database = {
       clear_reading_history: {
         Args: Record<never, never>;
         Returns: boolean;
+      },
+      cohort_retention_drop_state: {
+        Args: {
+        p_min_cohort: number | null;
+      };
+        Returns: Array<Record<string, unknown>>;
       },
       complete_challenge: {
         Args: {

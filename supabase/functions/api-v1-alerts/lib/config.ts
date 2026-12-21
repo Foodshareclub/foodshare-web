@@ -6,7 +6,7 @@
  */
 
 export const CONFIG = {
-  version: "2.3.0",
+  version: "2.5.0",
   alertCooldownMinutes: 15,
   defaultThresholds: {
     // 1% per t_67a4341e: the Dec-2026 posting outage ran 12 days unseen at the
@@ -29,6 +29,25 @@ export const CONFIG = {
     // Env ALERT_ROW_COUNT_DELTA_MAX / _WINDOW_MINUTES still override per deploy.
     rowCountDeltaMax: 250,
     rowCountWindowMinutes: 15,
+    // Appeal SLA target: 168h (7 days), the policy commitment in
+    // REPORTING_AND_APPEALS.md:38 ("Appeals are decided within a defined
+    // window (target: 7 days)"), t_04a05c5d. DB-side twin:
+    // metrics.appeal_sla_target_hours() — keep in sync. Env
+    // ALERT_APPEAL_SLA_TARGET_HOURS still overrides per deploy.
+    appealSlaTargetHours: 168,
+    // Aging band: an appeal past 2x the target (336h / 14 days) is critical,
+    // anything past the target is warning. Provisional, named constant
+    // (t_4733b426 D1 precedent). Env ALERT_APPEAL_SLA_CRITICAL_MULTIPLIER.
+    appealSlaCriticalAgeMultiplier: 2,
+    // Weekly cohort retention drop (t_4c54a967): a signup week is evaluable
+    // at >= 5 signups (small-estate noise guard); the latest evaluable week
+    // fires when its first-claim rate drops >50% relative to the trailing
+    // 4-week baseline mean. Provisional, named constants (t_4733b426 D1
+    // precedent); DB-side twins metrics.cohort_retention_min_cohort() /
+    // _drop_threshold() — keep in sync. Env ALERT_COHORT_RETENTION_MIN_COHORT
+    // / _DROP_THRESHOLD still override per deploy.
+    cohortRetentionMinCohort: 5,
+    cohortRetentionDropThreshold: 0.5,
   },
   // Sentry → GitHub auto-issues: only fire on new error/fatal issues to avoid spam.
   sentryGitHubEnabled: (Deno.env.get("SENTRY_GITHUB_REPO") || "") !== "" &&
