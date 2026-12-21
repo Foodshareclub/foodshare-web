@@ -291,6 +291,23 @@ describe("check-rtl", () => {
       expect(run("--report").out).not.toContain("branch.tsx");
     });
 
+    it("allows a runtime direction branch wrapped across lines", () => {
+      // Biome wraps the ternary onto one line per arm. A line-scoped idiom
+      // recognised the literal branch only while it happened to fit on one
+      // line, so the formatter turned a correct file into a reported violation.
+      write(
+        "components/wrapped.tsx",
+        "export const W = ({ isRtl }: { isRtl: boolean }) => {\n" +
+          "  const offscreen =\n" +
+          '    isRtl ? "translate-x-8"\n' +
+          '      : "-translate-x-8";\n' +
+          "  return <i className={offscreen} />;\n" +
+          "};\n",
+      );
+      run("--write-baseline");
+      expect(run("--report").out).not.toContain("wrapped.tsx");
+    });
+
     it("still reports a one-axis transform with no override", () => {
       run("--write-baseline");
       expect(run().code).toBe(0);
