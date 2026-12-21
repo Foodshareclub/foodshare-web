@@ -465,7 +465,7 @@ export function createAPIHandler(config: APIHandlerConfig) {
 
       // Handle CSRF errors with 403 status
       if (error instanceof CsrfError) {
-        perfTracker.end(403);
+        perfTracker.end(403, { method: request.method });
         const csrfResponse = buildErrorResponse(
           new AppError(error.message, "CSRF_VALIDATION_FAILED", 403),
           corsHeaders,
@@ -483,7 +483,7 @@ export function createAPIHandler(config: APIHandlerConfig) {
       });
 
       const statusCode = error instanceof AppError ? error.statusCode : 500;
-      perfTracker.end(statusCode);
+      perfTracker.end(statusCode, { method: request.method });
 
       const errorResponse = buildErrorResponse(
         appError,

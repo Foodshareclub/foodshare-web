@@ -7854,6 +7854,7 @@ export type Database = {
         instagram: string;
         is_active: boolean | null;
         is_verified: boolean | null;
+        is_volunteer: boolean | null;
         language: string | null;
         last_seen_at: string | null;
         location: unknown | null;
@@ -7900,6 +7901,7 @@ export type Database = {
         instagram?: string;
         is_active?: boolean;
         is_verified?: boolean;
+        is_volunteer?: boolean;
         language?: string;
         last_seen_at?: string;
         location?: unknown;
@@ -7946,6 +7948,7 @@ export type Database = {
         instagram?: string;
         is_active?: boolean | null;
         is_verified?: boolean | null;
+        is_volunteer?: boolean | null;
         language?: string | null;
         last_seen_at?: string | null;
         location?: unknown | null;
