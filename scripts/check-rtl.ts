@@ -174,20 +174,31 @@ const PHYSICAL_IS_OK: RegExp[] = [
   //    and nothing else.
   new RegExp(`(?<![\\w-])-translate-x-(${V})[\\s\\S]{0,200}?rtl:(?:[^\\s"']*?)(?<!-)\\btranslate-x-\\1`, "g"),
   new RegExp(`(?<![\\w-])translate-x-(${V})[\\s\\S]{0,200}?rtl:(?:[^\\s"']*?)-translate-x-\\1`, "g"),
-  // 6. a transform on a line that also mentions rtl — a *runtime* direction
-  //    branch, as opposed to the `rtl:` variant in idiom 4.
+  // 6. a transform near a mention of rtl — a *runtime* direction branch, as
+  //    opposed to the `rtl:` variant in idiom 4.
   //
-  //      const offscreen = getLocaleDirection(useLocale()) === "rtl"
-  //        ? "translate-x-8" : "-translate-x-8";
+  //      const offscreen =
+  //        getLocaleDirection(useLocale()) === "rtl"
+  //          ? "translate-x-8"
+  //          : "-translate-x-8";
   //
   //    Both arms are physical and that is the point: one of them is correct in
   //    each direction, which is exactly what a single class name cannot express.
   //    There is no logical form of `translate-x`, so this has to be a
-  //    conditional. Line-scoped, because "the line mentions rtl" is the whole
-  //    signal and a wider window started forgiving transforms in the next
-  //    statement along.
-  /(?<![\w-])-?translate-x-(?:[\d.]+|-?\[[^\]]*\])[^\n]*rtl[^\n]*/g,
-  /[^\n]*rtl[^\n]*(?:-|\b)translate-x-(?:[\d.]+|-?\[[^\]]*\])[^\n]*/g,
+  //    conditional.
+  //
+  //    Matched as the whole ternary instead of a single line: the formatter
+  //    wraps the ternary onto one line per arm, and a line-scoped pattern
+  //    stopped recognising the branch the moment Biome reformatted it. The
+  //    window stops at a blank line so it cannot link two unrelated statements.
+  new RegExp(
+    `[rR]tl(?:(?!\\n\\s*\\n)[\\s\\S]){0,120}?\\?` +
+      `(?:(?!\\n\\s*\\n)[\\s\\S]){0,120}?-?translate-x-${V}` +
+      `[\\s\\S]{0,120}?:[\\s\\S]{0,120}?-?translate-x-${V}`,
+  ),
+  //    A single-arm branch is still a physical transform beside a direction
+  //    check; there may be no `:` arm to pair it with.
+  /[rR]tl(?:(?!\n\s*\n)[\s\S]){0,120}?\?(?:(?!\n\s*\n)[\s\S]){0,120}?-?translate-x-(?:[\d.]+|1\/2|full|\[[^\]]*\])/,
   // 5. a transform nudged on *both* axes: `-translate-x-0.5 translate-y-0.5` on
   //    a `Send` glyph inside a fixed box. That is optical centring of a
   //    mark that does not sit square in its box, and it cannot be about reading

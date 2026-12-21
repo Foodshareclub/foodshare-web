@@ -1,0 +1,10 @@
+# zizmor configuration for foodshare-web.
+#
+# self-repository: GitHub supports `uses: $/...` for in-repo actions, but the
+# pinned actionlint (1.7.12, the latest release) rejects that syntax. Keep the
+# workspace-relative `./...` form until actionlint accepts `$/...`; remove these
+# ignores then.
+rules:
+  self-repository:
+    ignore:
+      - web.yml

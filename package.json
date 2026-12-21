@@ -24,6 +24,7 @@
     "check:json": "bun scripts/check-json.ts",
     "check:tsconfig-shape": "bun scripts/check-tsconfig-shape.ts",
     "check:yaml": "bun scripts/check-yaml.ts",
+    "check:actions-pinned": "bun scripts/check-actions-pinned.ts",
     "build:check": "bun run build && bun scripts/check-bundle-size.ts",
     "check:adornments": "bun scripts/check-adornments.ts",
     "check:classes": "bun scripts/check-classes.ts",
