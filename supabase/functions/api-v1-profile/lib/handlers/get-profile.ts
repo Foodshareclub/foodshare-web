@@ -34,9 +34,7 @@ export async function getProfile(
   //
   // `created_time` is the column profiles actually has for creation time.
   // `display_name` is not a stored column — `formatDisplayName` derives it
-  // from first/second name — and the volunteer and rating fields have no
-  // source column at all, so the transformer emits them as null rather than
-  // the query inventing a value.
+  // from first/second name. Rating fields have no source column on profiles.
   const { data, error } = await supabase
     .from("profiles")
     .select(`
@@ -48,6 +46,7 @@ export async function getProfile(
       phone,
       location,
       avatar_url,
+      is_volunteer,
       created_time,
       updated_at,
       profile_visibility
