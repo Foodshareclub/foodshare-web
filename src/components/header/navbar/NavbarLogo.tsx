@@ -50,6 +50,7 @@ export default function NavbarLogo({ onNavigate, isCompact = false }: NavbarLogo
           isCompact ? "w-9 h-9" : "w-10 h-10",
         )}
         unoptimized
+        loading="eager"
         fetchPriority="high"
       />
       <span
