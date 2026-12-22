@@ -12,8 +12,12 @@ name: Reproducible build (web image)
 #
 # Args are pinned for determinism: all NEXT_PUBLIC_* build args get fixed
 # literal values (the check verifies build reproducibility, not secret
-# handling), and SENTRY_* args are OMITTED entirely — SENTRY_RELEASE is a
-# per-release identifier that would diverge by design (gap #1).
+# handling), SENTRY_* args are OMITTED entirely — SENTRY_RELEASE is a
+# per-release identifier that would diverge by design (gap #1) — and both
+# builds carry `--timestamp 1700000000 --source-date-epoch 1700000000`
+# (the wall-clock image-config/layer timestamps are the first-order
+# nondeterminism source; verified locally: fixed epochs → identical save
+# digests for builds seconds apart).
 
 on:
   pull_request:
@@ -42,6 +46,7 @@ jobs:
       - name: Build A (pinned args)
         run: |
           podman build -f Containerfile -t fs-repro:a \
+            --timestamp 1700000000 --source-date-epoch 1700000000 \
             --build-arg NEXT_PUBLIC_SUPABASE_URL=https://repro.invalid \
             --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=repro-anon-key \
             --build-arg NEXT_PUBLIC_APP_URL=https://repro.invalid \
@@ -53,6 +58,7 @@ jobs:
       - name: Build B (identical args)
         run: |
           podman build -f Containerfile -t fs-repro:b \
+            --timestamp 1700000000 --source-date-epoch 1700000000 \
             --build-arg NEXT_PUBLIC_SUPABASE_URL=https://repro.invalid \
             --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=repro-anon-key \
             --build-arg NEXT_PUBLIC_APP_URL=https://repro.invalid \
