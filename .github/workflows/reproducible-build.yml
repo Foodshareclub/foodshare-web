@@ -87,10 +87,10 @@ jobs:
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             podman history fs-repro:a --format '{{.ID}} {{.CreatedBy}}' > /tmp/history-a.txt
             podman history fs-repro:b --format '{{.ID}} {{.CreatedBy}}' > /tmp/history-b.txt
-            diff /tmp/history-a.txt /tmp/history-b.txt || true
+            { diff /tmp/history-a.txt /tmp/history-b.txt || true; } | tee -a "$GITHUB_STEP_SUMMARY"
             podman inspect fs-repro:a --format '{{json .Config}}' | head -c 4000 > /tmp/config-a.txt
             podman inspect fs-repro:b --format '{{json .Config}}' | head -c 4000 > /tmp/config-b.txt
-            diff /tmp/config-a.txt /tmp/config-b.txt || true
+            { diff /tmp/config-a.txt /tmp/config-b.txt || true; } | tee -a "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           fi
           # Measurement job: never fails the PR on a known nondeterminism source.
