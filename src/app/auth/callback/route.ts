@@ -1,9 +1,16 @@
 import { trackEvent } from "@/app/actions/analytics";
 import { invalidateTag } from "@/lib/data/cache-invalidation";
 import { CACHE_TAGS } from "@/lib/data/cache-keys";
+import {
+  isValidRefCode,
+  recordReferralEvent,
+  REFERRAL_COOKIE,
+  REFERRAL_EVENT_SIGNUP,
+} from "@/lib/referral";
 import { safeInternalPath } from "@/lib/security/redirect";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 /**
@@ -34,6 +41,23 @@ export async function GET(request: Request) {
 
       // Track login (fire and forget)
       trackEvent("User Login", { method: "oauth" });
+
+      // Referral attribution (t_b4ba9978): the session now exists, so the
+      // fs_ref cookie (set by /ref/<code> on the invite landing) can be
+      // attributed to the confirmed user. Best-effort; RLS owner-insert.
+      try {
+        const refCode = (await cookies()).get(REFERRAL_COOKIE)?.value;
+        if (isValidRefCode(refCode)) {
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+          if (user) {
+            await recordReferralEvent(supabase, user.id, REFERRAL_EVENT_SIGNUP, { ref_code: refCode });
+          }
+        }
+      } catch {
+        // Attribution is best-effort; never block the auth callback.
+      }
 
       // Handle password recovery redirect
       if (type === "recovery") {
