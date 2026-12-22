@@ -49,10 +49,7 @@ export function DonorImpactCard() {
   ];
 
   return (
-    <section
-      className="glass rounded-xl p-6 mb-8"
-      aria-label={t("title")}
-    >
+    <section className="glass rounded-xl p-6 mb-8" aria-label={t("title")}>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
         <h2 className="text-lg font-semibold text-foreground">{t("title")}</h2>
         <span className="text-xs text-muted-foreground">
@@ -63,9 +60,7 @@ export function DonorImpactCard() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
         {stats.map((stat) => (
           <div key={stat.label} className="rounded-lg bg-background/60 p-4 text-center">
-            <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">
-              {fmt.format(stat.value)}
-            </div>
+            <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">{fmt.format(stat.value)}</div>
             <div className="text-sm text-muted-foreground mt-1">{stat.label}</div>
           </div>
         ))}
@@ -73,9 +68,7 @@ export function DonorImpactCard() {
 
       <p className="text-sm text-muted-foreground mb-2">{t("caveat")}</p>
       <p className="text-xs text-muted-foreground mb-3">{t("methodology")}</p>
-      <p className="text-xs font-medium text-muted-foreground border-t border-border pt-3">
-        {t("disclaimer")}
-      </p>
+      <p className="text-xs font-medium text-muted-foreground border-t border-border pt-3">{t("disclaimer")}</p>
     </section>
   );
 }
