@@ -48,6 +48,46 @@ type UseUnifiedChatOptions = {
 export const CHAT_FALLBACK_POLL_MS = 15_000;
 
 /**
+ * Presence visibility gate (privacy).
+ *
+ * Reads the current user's `show_online_status` notification preference
+ * ("Let others see when you are online", stored in
+ * `profiles.notification_preferences`, DB default true). Presence is
+ * Realtime-ephemeral: a user who does not `track()` on the presence channel
+ * is invisible to everyone else on it, so gating the track/broadcast call
+ * sites is the enforcement point for the opt-out.
+ *
+ * Semantics:
+ * - preference missing/null -> visible (matches the DB COALESCE(..., true) default);
+ * - preference explicitly false -> hidden;
+ * - fetch error -> hidden (fail closed: an unreadable preference must never
+ *   leak presence for a user who may have opted out).
+ */
+export async function fetchShowOnlineStatus(
+  supabase: { from: (table: string) => unknown },
+  userId: string,
+): Promise<boolean> {
+  try {
+    const query = supabase.from("profiles") as {
+      select: (cols: string) => {
+        eq: (col: string, val: string) => {
+          single: () => Promise<{ data: { notification_preferences?: unknown } | null; error: unknown }>;
+        };
+      };
+    };
+    const { data, error } = await query
+      .select("notification_preferences")
+      .eq("id", userId)
+      .single();
+    if (error || !data) return false;
+    const prefs = data.notification_preferences as Record<string, unknown> | null | undefined;
+    return prefs?.show_online_status !== false;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Hook for real-time chat subscriptions
  * Handles food sharing rooms with typing indicators and presence
  */
@@ -66,6 +106,9 @@ export function useUnifiedChat({
 }: UseUnifiedChatOptions) {
   const channelRef = useRef<RealtimeChannel | null>(null);
   const presenceChannelRef = useRef<RealtimeChannel | null>(null);
+  // Privacy gate mirror: false until `show_online_status` is confirmed visible
+  // (fail closed). Gates presence track + typing broadcast; see fetchShowOnlineStatus.
+  const presenceVisibleRef = useRef(false);
   const typingTimeoutRef = useRef<TimerHandle | null>(null);
   const typingUsersRef = useRef<TypingUser[]>([]); // Ref to avoid dependency issues
 
@@ -261,6 +304,7 @@ export function useUnifiedChat({
     let reconnectAttempt = 0;
     let channelHealthy = false;
     let disposed = false;
+    let cancelled = false;
 
     const teardownChannel = () => {
       if (presenceChannelRef.current) {
@@ -353,12 +397,18 @@ export function useUnifiedChat({
           channelHealthy = true;
           reconnectAttempt = 0;
           setConnectionStatus("connected");
-          await channel.track({
-            id: userId,
-            name: userName,
-            avatarUrl: userAvatar,
-            online_at: new Date().toISOString(),
-          });
+          // Privacy gate: only track presence when the user's
+          // `show_online_status` preference confirms visibility. A hidden
+          // user still subscribes (they see others' presence and typing)
+          // but never appears in the presence state themselves.
+          if (presenceVisibleRef.current) {
+            await channel.track({
+              id: userId,
+              name: userName,
+              avatarUrl: userAvatar,
+              online_at: new Date().toISOString(),
+            });
+          }
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
           channelHealthy = false;
           setConnectionStatus("reconnecting");
@@ -380,11 +430,33 @@ export function useUnifiedChat({
       connect();
     };
 
+    // Presence privacy gate (t_447d6951): resolve `show_online_status`
+    // asynchronously. The channel connects synchronously (setup does not
+    // depend on the preference); only the track/broadcast emits are gated
+    // via presenceVisibleRef, which starts false (fail closed). A hidden
+    // user still subscribes — they see others' presence and typing — but
+    // never appears in the presence state themselves.
     connect();
+    void (async () => {
+      const visible = await fetchShowOnlineStatus(supabase, userId);
+      if (disposed || cancelled) return;
+      presenceVisibleRef.current = visible;
+      const existing = presenceChannelRef.current;
+      if (visible && existing && channelHealthy) {
+        // Race path: SUBSCRIBED fired before the preference resolved.
+        await existing.track({
+          id: userId,
+          name: userName,
+          avatarUrl: userAvatar,
+          online_at: new Date().toISOString(),
+        });
+      }
+    })();
     window.addEventListener("online", handleOnline);
 
     return () => {
       disposed = true;
+      cancelled = true;
       window.removeEventListener("online", handleOnline);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       teardownChannel();
@@ -408,6 +480,10 @@ export function useUnifiedChat({
   const sendTypingIndicator = useCallback(
     (typing: boolean) => {
       if (!presenceChannelRef.current || !userId) return;
+      // Privacy gate: an opted-out user's typing is not broadcast — typing
+      // is an activity signal covered by the same `show_online_status`
+      // preference (see fetchShowOnlineStatus).
+      if (!presenceVisibleRef.current) return;
 
       // Clear existing timeout
       if (typingTimeoutRef.current) {
@@ -626,6 +702,14 @@ export function useOnlineStatus(userId: string | null) {
     if (!userId) return;
 
     const supabase = createClient();
+    // Privacy gate: resolve `show_online_status` before any track. Fail
+    // closed — an unreadable preference means this user does not appear on
+    // the global presence channel (see fetchShowOnlineStatus).
+    let disposed = false;
+    void fetchShowOnlineStatus(supabase, userId).then((visible) => {
+      if (disposed || !visible) return;
+      startTracking();
+    });
 
     const channel = supabase.channel("online-status", {
       config: {
@@ -635,8 +719,9 @@ export function useOnlineStatus(userId: string | null) {
       },
     });
 
+    let subscribedVisible = false;
     channel.subscribe(async (status) => {
-      if (status === "SUBSCRIBED") {
+      if (status === "SUBSCRIBED" && subscribedVisible) {
         await channel.track({
           user_id: userId,
           online_at: new Date().toISOString(),
@@ -646,10 +731,20 @@ export function useOnlineStatus(userId: string | null) {
 
     channelRef.current = channel;
 
+    function startTracking() {
+      subscribedVisible = true;
+      if (channelRef.current) {
+        channelRef.current.track({
+          user_id: userId,
+          online_at: new Date().toISOString(),
+        });
+      }
+    }
+
     // Handle visibility change
     const handleVisibilityChange = () => {
       setIsOnline(!document.hidden);
-      if (!document.hidden && channelRef.current) {
+      if (!document.hidden && channelRef.current && subscribedVisible) {
         channelRef.current.track({
           user_id: userId,
           online_at: new Date().toISOString(),
@@ -660,6 +755,7 @@ export function useOnlineStatus(userId: string | null) {
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
+      disposed = true;
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       if (channelRef.current) {
         supabase.removeChannel(channelRef.current);
