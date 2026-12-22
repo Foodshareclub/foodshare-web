@@ -19,7 +19,12 @@ import { fetchPinned, resolveAndValidateUrl } from "../../../_shared/url-validat
 import { getSecret } from "../../../_shared/vault.ts";
 import ExifReader from "exifreader";
 import { Buffer } from "node:buffer";
-import { getLocalAiApiKey, getLocalAiBaseUrl, getLocalAiModel } from "../config.ts";
+import {
+  getGeminiVisionModel,
+  getLocalAiApiKey,
+  getLocalAiBaseUrl,
+  getLocalAiModel,
+} from "../config.ts";
 import { generateCacheKey, getCachedResult, setCachedResult } from "../cache.ts";
 import { EnrichCloudBudgetExhausted } from "../../../_shared/ai-budget.ts";
 import { createListingCover, rasterType } from "../../../api-v1-products/lib/listing-cover.ts";
@@ -722,13 +727,13 @@ export async function imageVerify(
         });
         await deps.beforeCloudRequest?.();
         answers = await verifyWithGemini(bytes, format, prompt, geminiKey);
-        model = geminiVisionModel();
+        model = getGeminiVisionModel();
       }
     } else {
       if (!geminiKey) throw new ServerError("imageVerify: no vision key configured");
       await deps.beforeCloudRequest?.();
       answers = await verifyWithGemini(bytes, format, prompt, geminiKey);
-      model = geminiVisionModel();
+      model = getGeminiVisionModel();
     }
   }
 
@@ -834,21 +839,19 @@ async function verifyWithOpenAI(
   return parseVisionAnswers(content);
 }
 
-const geminiVisionModel = (): string => Deno.env.get("GEMINI_VISION_MODEL") || "gemini-1.5-flash";
-
 async function verifyWithGemini(
   bytes: Uint8Array,
   format: "jpeg" | "png" | "webp",
   prompt: string,
   apiKey: string,
 ): Promise<VisionAnswers> {
-  const model = geminiVisionModel();
+  const model = getGeminiVisionModel();
   const mime = format === "png" ? "image/png" : format === "webp" ? "image/webp" : "image/jpeg";
   const resp = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
         contents: [{
           parts: [
@@ -859,7 +862,14 @@ async function verifyWithGemini(
             { inline_data: { mime_type: mime, data: bytesToBase64(bytes) } },
           ],
         }],
-        generationConfig: { temperature: 0.1, maxOutputTokens: 300 },
+        generationConfig: {
+          temperature: 0.1,
+          maxOutputTokens: 300,
+          responseMimeType: "application/json",
+          ...(model === "gemini-3.5-flash-lite" && {
+            thinkingConfig: { thinkingLevel: "minimal" },
+          }),
+        },
       }),
       signal: AbortSignal.timeout(30_000),
     },
@@ -872,7 +882,7 @@ async function verifyWithGemini(
 
   const data = await resp.json();
   const text = (data.candidates?.[0]?.content?.parts ?? [])
-    .map((p: { text?: string }) => p.text ?? "")
+    .map((part: { text?: string; thought?: boolean }) => part.thought ? "" : part.text ?? "")
     .join("");
   return parseVisionAnswers(text);
 }

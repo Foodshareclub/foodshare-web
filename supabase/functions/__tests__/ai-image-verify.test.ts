@@ -510,14 +510,19 @@ Deno.test("imageVerify: Gemini fallback receives the fetched bytes in inline_dat
     }),
     bytes,
     {},
-    { OPENAI_API_KEY: undefined, GEMINI_API_KEY: "test-gemini" },
+    { OPENAI_API_KEY: undefined, GEMINI_API_KEY: "test-gemini", GEMINI_VISION_MODEL: undefined },
   );
   assertEquals(result.pass, true);
-  assertEquals(result.model, "gemini-1.5-flash");
+  assertEquals(result.model, "gemini-3.5-flash-lite");
   const geminiCalls = calls.filter((c) =>
     c.url.startsWith("https://generativelanguage.googleapis.com")
   );
   assertEquals(geminiCalls.length, 1);
+  assertEquals(
+    geminiCalls[0].url,
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+  );
+  assertEquals(new Headers(geminiCalls[0].init?.headers).get("x-goog-api-key"), "test-gemini");
   assert(calls.every((c) => !c.url.startsWith("https://api.openai.com")));
   const body = JSON.parse(String(geminiCalls[0].init?.body)) as {
     contents: Array<{ parts: Array<Record<string, unknown>> }>;

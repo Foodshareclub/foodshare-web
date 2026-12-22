@@ -30,7 +30,7 @@ import { enrichListing, imageVerify } from "./providers/image-pipeline.ts";
 import { enqueueEnrich, processEnrichQueue } from "./providers/enrich-queue.ts";
 import { embedTexts } from "./providers/embeddings.ts";
 import type { PostBody } from "./schemas.ts";
-import { VERSION } from "./config.ts";
+import { getGeminiVisionModel, VERSION } from "./config.ts";
 import { requireServiceAuth, verifyServiceAuth } from "../../_shared/service-auth.ts";
 
 // Chat boundary caps (design doc t_06350342 §3.2-1): the two advertised
@@ -388,7 +388,7 @@ export function createRouteHandlers(
             },
             {
               task: "imageVerify",
-              defaultModel: "gpt-4o (OpenAI) / gemini-1.5-flash (fallback)",
+              defaultModel: `Mac Studio / gpt-4o (OpenAI) / ${getGeminiVisionModel()} (fallback)`,
               provider: "openai/gemini",
             },
             {
