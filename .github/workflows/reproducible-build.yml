@@ -71,38 +71,47 @@ jobs:
         run: |
           a=$(cat /tmp/digest-a.txt)
           b=$(cat /tmp/digest-b.txt)
-          echo "### Rebuild determinism verdict" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Build A digest: \`$a\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Build B digest: \`$b\`" >> "$GITHUB_STEP_SUMMARY"
+          # Image identity = config digest + RootFS layer diff-IDs. The save-
+          # stream hash is secondary: `podman save` gzip-serializes at run
+          # time and the stream can differ while every file, the config, and
+          # the layer content are identical (observed: empty file/config/
+          # history diffs with differing save digests — run 51003018970).
+          cfg_a=$(podman inspect fs-repro:a --format '{{json .Config}}' | sha256sum | cut -d" " -f1)
+          cfg_b=$(podman inspect fs-repro:b --format '{{json .Config}}' | sha256sum | cut -d" " -f1)
+          layers_a=$(podman inspect fs-repro:a --format '{{range .RootFS.Layers}}{{.}} {{end}}')
+          layers_b=$(podman inspect fs-repro:b --format '{{range .RootFS.Layers}}{{.}} {{end}}')
           echo "digest_a=$a"
           echo "digest_b=$b"
-          if [ "$a" = "$b" ]; then
+          echo "cfg_match=$([ "$cfg_a" = "$cfg_b" ] && echo yes || echo no)"
+          echo "layers_match=$([ "$layers_a" = "$layers_b" ] && echo yes || echo no)"
+          { echo "### Rebuild determinism verdict"; echo "";
+            echo "- Save-stream A: \`$a\`"; echo "- Save-stream B: \`$b\`";
+            echo "- Config digest match: $([ "$cfg_a" = "$cfg_b" ] && echo yes || echo no)";
+            echo "- RootFS layer diff-ID match: $([ "$layers_a" = "$layers_b" ] && echo yes || echo no)"; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$cfg_a" = "$cfg_b" ] && [ "$layers_a" = "$layers_b" ]; then
             echo "REPRO=match"
-            echo "- **REPRO=match** — identical digests." >> "$GITHUB_STEP_SUMMARY"
+            { echo "- **REPRO=match** — image identity (config + layer diff-IDs) identical across rebuilds.";
+              [ "$a" = "$b" ] || echo "- Save-stream digests differ: \`podman save\` gzip-serialization artifact, not an image difference."; } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "REPRO=mismatch"
-            echo "- **REPRO=mismatch** — divergence diagnostics:" >> "$GITHUB_STEP_SUMMARY"
-            echo "" >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
-            podman history fs-repro:a --format '{{.ID}} {{.CreatedBy}}' > /tmp/history-a.txt
-            podman history fs-repro:b --format '{{.ID}} {{.CreatedBy}}' > /tmp/history-b.txt
-            { diff /tmp/history-a.txt /tmp/history-b.txt || true; } | tee -a "$GITHUB_STEP_SUMMARY"
-            podman inspect fs-repro:a --format '{{json .Config}}' | head -c 4000 > /tmp/config-a.txt
-            podman inspect fs-repro:b --format '{{json .Config}}' | head -c 4000 > /tmp/config-b.txt
-            { diff /tmp/config-a.txt /tmp/config-b.txt || true; } | tee -a "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
-            # Content-level attribution: history/config identical means the
-            # divergence is in layer content — find WHICH files differ.
-            echo "### Diverging files (top 40)" | tee -a "$GITHUB_STEP_SUMMARY"
-            mkdir -p /tmp/xa /tmp/xb
-            cid_a=$(podman create fs-repro:a); cid_b=$(podman create fs-repro:b)
-            podman export "$cid_a" | tar -x -C /tmp/xa
-            podman export "$cid_b" | tar -x -C /tmp/xb
-            (cd /tmp/xa && find . -type f -exec sha256sum {} + | sort -k2) > /tmp/files-a.txt
-            (cd /tmp/xb && find . -type f -exec sha256sum {} + | sort -k2) > /tmp/files-b.txt
-            { diff /tmp/files-a.txt /tmp/files-b.txt | head -40 || true; } | tee -a "$GITHUB_STEP_SUMMARY"
-            podman rm "$cid_a" "$cid_b" >/dev/null 2>&1 || true
+            { echo "- **REPRO=mismatch** — divergence diagnostics:";
+              echo ""; echo '```';
+              podman history fs-repro:a --format '{{.ID}} {{.CreatedBy}}' > /tmp/history-a.txt
+              podman history fs-repro:b --format '{{.ID}} {{.CreatedBy}}' > /tmp/history-b.txt
+              diff /tmp/history-a.txt /tmp/history-b.txt || true
+              podman inspect fs-repro:a --format '{{json .Config}}' | head -c 4000 > /tmp/config-a.txt
+              podman inspect fs-repro:b --format '{{json .Config}}' | head -c 4000 > /tmp/config-b.txt
+              diff /tmp/config-a.txt /tmp/config-b.txt || true
+              echo '```';
+              echo "### Diverging files (top 40)";
+              mkdir -p /tmp/xa /tmp/xb
+              cid_a=$(podman create fs-repro:a); cid_b=$(podman create fs-repro:b)
+              podman export "$cid_a" | tar -x -C /tmp/xa
+              podman export "$cid_b" | tar -x -C /tmp/xb
+              (cd /tmp/xa && find . -type f -exec sha256sum {} + | sort -k2) > /tmp/files-a.txt
+              (cd /tmp/xb && find . -type f -exec sha256sum {} + | sort -k2) > /tmp/files-b.txt
+              diff /tmp/files-a.txt /tmp/files-b.txt | head -40 || true
+              podman rm "$cid_a" "$cid_b" >/dev/null 2>&1 || true; } | tee -a "$GITHUB_STEP_SUMMARY"
           fi
           # Measurement job: never fails the PR on a known nondeterminism source.
           exit 0
