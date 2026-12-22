@@ -1001,5 +1001,15 @@
     "error_create_failed": "Impossibile creare l'evento. Riprova.",
     "error_missing_event": "Quell'evento non esiste pi\u00f9.",
     "error_invalid_response": "Questa risposta non \u00e8 valida."
+  },
+  "DonorImpact": {
+    "title": "Il tuo impatto come donatore",
+    "meals_label": "Pasti salvati",
+    "co2_label": "CO\u2082e evitato",
+    "food_label": "Cibo salvato",
+    "shares_label": "Condivisioni concordate",
+    "caveat": "Stime basate sulle tue condivisioni concordate \u2014 non sono quantit\u00e0 pesate n\u00e9 verificate. L'impatto reale varia con ci\u00f2 che \u00e8 stato condiviso.",
+    "disclaimer": "Solo stime ambientali \u2014 non \u00e8 un'affermazione medica o sanitaria.",
+    "methodology": "Una condivisione concordata \u2248 3 pasti salvati, \u2248 4 kg di CO\u2082e evitato, \u2248 2 kg di cibo salvato \u2014 stime pianificatorie della piattaforma, non misurazioni."
   }
 }

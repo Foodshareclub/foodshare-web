@@ -1099,5 +1099,15 @@
     "error_create_failed": "Kunde inte skapa evenemanget. F\u00f6rs\u00f6k igen.",
     "error_missing_event": "Det evenemanget finns inte l\u00e4ngre.",
     "error_invalid_response": "Det svaret \u00e4r inte giltigt."
+  },
+  "DonorImpact": {
+    "title": "Din p\u00e5verkan som donator",
+    "meals_label": "R\u00e4ddade m\u00e5ltider",
+    "co2_label": "Undviken CO\u2082e",
+    "food_label": "Sparad mat",
+    "shares_label": "Avtalade delningar",
+    "caveat": "Uppskattningar utifr\u00e5n dina avtalade delningar \u2014 inte v\u00e4gda eller verifierade m\u00e4ngder. Den faktiska p\u00e5verkan varierar med vad som delades.",
+    "disclaimer": "Endast milj\u00f6\u00f6ppskattningar \u2014 inte p\u00e5st\u00e5enden om medicin eller h\u00e4lsa.",
+    "methodology": "En avtalad delning \u2248 3 r\u00e4ddade m\u00e5ltider, \u2248 4 kg undviken CO\u2082e, \u2248 2 kg sparad mat \u2014 plattformsplanerade uppskattningar, inte m\u00e4tningar."
   }
 }

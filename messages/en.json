@@ -1361,5 +1361,15 @@
     "error_create_failed": "The event could not be created. Please try again.",
     "error_missing_event": "That event no longer exists.",
     "error_invalid_response": "That response is not valid."
+  },
+  "DonorImpact": {
+    "title": "Your donation impact",
+    "meals_label": "Meals rescued",
+    "co2_label": "CO₂e avoided",
+    "food_label": "Food saved",
+    "shares_label": "Shares arranged",
+    "caveat": "Estimates from your arranged shares — not weighed or verified quantities. Actual impact varies with what was shared.",
+    "disclaimer": "Environmental estimates only — not a medical or health claim.",
+    "methodology": "One arranged share ≈ 3 meals rescued, ≈ 4 kg CO₂e avoided, ≈ 2 kg of food saved — platform planning estimates, not measurements."
   }
 }

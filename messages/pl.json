@@ -1001,5 +1001,15 @@
     "error_create_failed": "Nie uda\u0142o si\u0119 utworzy\u0107 wydarzenia. Spr\u00f3buj ponownie.",
     "error_missing_event": "To wydarzenie ju\u017c nie istnieje.",
     "error_invalid_response": "Ta odpowied\u017a jest nieprawid\u0142owa."
+  },
+  "DonorImpact": {
+    "title": "Tw\u00f3j wp\u0142yw jako dawca",
+    "meals_label": "Posi\u0142ki uratowane",
+    "co2_label": "Zapobie\u017cone CO\u2082e",
+    "food_label": "Oszcz\u0119dzona \u017cywno\u015b\u0107",
+    "shares_label": "Uzgodnione przekazania",
+    "caveat": "Szacunki na podstawie uzgodnionych przekaza\u0144 \u2014 to nie odwa\u017cone ani zweryfikowane ilo\u015bci. Rzeczywisty wp\u0142yw zale\u017cy od tego, co zosta\u0142o przekazane.",
+    "disclaimer": "Wy\u0142\u0105cznie szacunki \u015brodowiskowe \u2014 to nie twierdzenie medyczne ani zdrowotne.",
+    "methodology": "Jedno uzgodnione przekazanie \u2248 3 uratowane posi\u0142ki, \u2248 4 kg zapobie\u017conego CO\u2082e, \u2248 2 kg oszcz\u0119dzonej \u017cywno\u015bci \u2014 planistyczne szacunki platformy, nie pomiary."
   }
 }

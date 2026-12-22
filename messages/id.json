@@ -1099,5 +1099,15 @@
     "error_create_failed": "Acara tidak dapat dibuat. Silakan coba lagi.",
     "error_missing_event": "Acara tersebut sudah tidak ada.",
     "error_invalid_response": "Respons tersebut tidak valid."
+  },
+  "DonorImpact": {
+    "title": "Dampak donasi Anda",
+    "meals_label": "Makanan yang diselamatkan",
+    "co2_label": "CO\u2082e yang dicegah",
+    "food_label": "Makanan yang dihemat",
+    "shares_label": "Berbagi yang disepakati",
+    "caveat": "Perkiraan dari pembagian yang Anda sepakati \u2014 bukan jumlah yang ditimbang atau diverifikasi. Dampak sebenarnya bervariasi tergantung apa yang dibagikan.",
+    "disclaimer": "Hanya perkiraan lingkungan \u2014 bukan klaim medis atau kesehatan.",
+    "methodology": "Satu pembagian yang disepakati \u2248 3 makanan diselamatkan, \u2248 4 kg CO\u2082e dicegah, \u2248 2 kg makanan dihemat \u2014 perkiraan perencanaan platform, bukan pengukuran."
   }
 }

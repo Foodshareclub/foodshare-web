@@ -436,7 +436,6 @@ const KNOWN_CLIENT_WRITE_DEBT = new Set([
   "forum_user_badges:permissive-write-policy",
   "location_update_queue:permissive-write-policy",
   "post_views:permissive-write-policy",
-  "telegram_user_activity:permissive-write-policy",
   "views:permissive-write-policy",
 ]);
 

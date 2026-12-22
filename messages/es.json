@@ -1025,5 +1025,15 @@
     "error_create_failed": "No se pudo crear el evento. Por favor, int\u00e9ntalo de nuevo.",
     "error_missing_event": "Ese evento ya no existe.",
     "error_invalid_response": "Esa respuesta no es v\u00e1lida."
+  },
+  "DonorImpact": {
+    "title": "Tu impacto como donante",
+    "meals_label": "Comidas rescatadas",
+    "co2_label": "CO\u2082e evitado",
+    "food_label": "Alimento salvado",
+    "shares_label": "Intercambios acordados",
+    "caveat": "Estimaciones a partir de tus intercambios acordados \u2014 no son cantidades pesadas ni verificadas. El impacto real var\u00eda seg\u00fan lo que se comparti\u00f3.",
+    "disclaimer": "Solo estimaciones ambientales \u2014 no es una afirmaci\u00f3n m\u00e9dica ni de salud.",
+    "methodology": "Un intercambio acordado \u2248 3 comidas rescatadas, \u2248 4 kg de CO\u2082e evitado, \u2248 2 kg de alimento salvado \u2014 estimaciones de planificaci\u00f3n de la plataforma, no mediciones."
   }
 }

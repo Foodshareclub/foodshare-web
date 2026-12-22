@@ -1000,5 +1000,15 @@
     "error_create_failed": "N\u00e3o foi poss\u00edvel criar o evento. Tente novamente.",
     "error_missing_event": "Esse evento j\u00e1 n\u00e3o existe.",
     "error_invalid_response": "Essa resposta n\u00e3o \u00e9 v\u00e1lida."
+  },
+  "DonorImpact": {
+    "title": "Seu impacto como doador",
+    "meals_label": "Refei\u00e7\u00f5es resgatadas",
+    "co2_label": "CO\u2082e evitado",
+    "food_label": "Alimento poupado",
+    "shares_label": "Compartilhamentos acordados",
+    "caveat": "Estimativas a partir dos seus compartilhamentos acordados \u2014 n\u00e3o s\u00e3o quantidades pesadas nem verificadas. O impacto real varia conforme o que foi compartilhado.",
+    "disclaimer": "Apenas estimativas ambientais \u2014 n\u00e3o \u00e9 uma afirma\u00e7\u00e3o m\u00e9dica nem de sa\u00fade.",
+    "methodology": "Um compartilhamento acordado \u2248 3 refei\u00e7\u00f5es resgatadas, \u2248 4 kg de CO\u2082e evitado, \u2248 2 kg de alimento poupado \u2014 estimativas de planejamento da plataforma, n\u00e3o medi\u00e7\u00f5es."
   }
 }

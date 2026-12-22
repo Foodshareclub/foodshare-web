@@ -1203,5 +1203,15 @@
     "error_create_failed": "Ud\u00e1lost se nepoda\u0159ilo vytvo\u0159it. Zkuste to pros\u00edm znovu.",
     "error_missing_event": "Tato ud\u00e1lost ji\u017e neexistuje.",
     "error_invalid_response": "Tato odpov\u011b\u010f nen\u00ed platn\u00e1."
+  },
+  "DonorImpact": {
+    "title": "V\u00e1\u0161 dopad darov\u00e1n\u00ed",
+    "meals_label": "Zachr\u00e1n\u011bn\u00fdch j\u00eddel",
+    "co2_label": "P\u0159edch\u00e1zeno CO\u2082e",
+    "food_label": "Uchr\u00e1n\u011bn\u00fdch potravin",
+    "shares_label": "Dohodnut\u00fdch sd\u00edlen\u00ed",
+    "caveat": "Odhady z dohodnut\u00fdch sd\u00edlen\u00ed \u2014 nejsou to odv\u00e1\u017een\u00e1 ani ov\u011b\u0159en\u00e1 mno\u017estv\u00ed. Skute\u010dn\u00fd dopad se li\u0161\u00ed podle toho, co bylo sd\u00edleno.",
+    "disclaimer": "Pouze environment\u00e1ln\u00ed odhady \u2014 nejsou to l\u00e9ka\u0159sk\u00e1 ani zdravotn\u00ed tvrzen\u00ed.",
+    "methodology": "Jedno dohodnut\u00e9 sd\u00edlen\u00ed \u2248 3 zachr\u00e1n\u011bn\u00e1 j\u00eddla, \u2248 4 kg p\u0159edch\u00e1zen\u00e9ho CO\u2082e, \u2248 2 kg uchr\u00e1n\u011bn\u00fdch potravin \u2014 pl\u00e1novac\u00ed odhady platformy, nikoli m\u011b\u0159en\u00ed."
   }
 }

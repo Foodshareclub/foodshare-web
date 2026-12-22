@@ -1025,5 +1025,15 @@
     "error_create_failed": "Die Veranstaltung konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
     "error_missing_event": "Diese Veranstaltung existiert nicht mehr.",
     "error_invalid_response": "Diese Antwort ist nicht g\u00fcltig."
+  },
+  "DonorImpact": {
+    "title": "Deine Spenden-Wirkung",
+    "meals_label": "Gerettete Mahlzeiten",
+    "co2_label": "Vermiedenes CO\u2082e",
+    "food_label": "Gesparte Lebensmittel",
+    "shares_label": "Vereinbarte Spenden",
+    "caveat": "Sch\u00e4tzungen auf Basis vereinbarter Spenden \u2013 keine gewogenen oder gepr\u00fcften Mengen. Die tats\u00e4chliche Wirkung h\u00e4ngt davon ab, was geteilt wurde.",
+    "disclaimer": "Nur \u00f6kologische Sch\u00e4tzungen \u2013 keine medizinische oder gesundheitliche Aussage.",
+    "methodology": "Eine vereinbarte Spende \u2248 3 gerettete Mahlzeiten, \u2248 4 kg vermiedenes CO\u2082e, \u2248 2 kg gesparte Lebensmittel \u2013 Planungs-Sch\u00e4tzungen der Plattform, keine Messungen."
   }
 }
