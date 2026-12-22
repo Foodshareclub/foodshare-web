@@ -1,0 +1,21 @@
+{
+  "id": "cookie-negative-zero-collapses",
+  "surface": "geocoding-bounds",
+  "foundBy": "geocoding-bounds.property.test.ts Property 3 (cookie round-trip), seed 774082755",
+  "note": "serializeLocationCookie rounds to 6 decimals; Number((-5e-324).toFixed(6)) is -0 and JSON.stringify collapses -0 to 0, so the round-trip maps negative zero to plain zero. Both are valid coordinates for every downstream gate; pinned here so the collapse stays intentional.",
+  "input": {
+    "mode": "cookie",
+    "latitude": -5e-324,
+    "longitude": 0,
+    "source": "gps",
+    "approximate": false
+  },
+  "expected": {
+    "parsed": {
+      "latitude": 0,
+      "longitude": 0,
+      "source": "gps",
+      "approximate": false
+    }
+  }
+}

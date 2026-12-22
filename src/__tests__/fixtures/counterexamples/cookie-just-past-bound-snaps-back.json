@@ -1,0 +1,22 @@
+{
+  "id": "cookie-just-past-bound-snaps-back",
+  "surface": "geocoding-bounds",
+  "foundBy": "geocoding-bounds.property.test.ts Property 3 (out-of-range rejection), seed 1432775551",
+  "note": "A coordinate one ULP past -90 survives the cookie round-trip because serializeLocationCookie rounds to 6 decimals and snaps it back to exactly -90. The cookie path rejects only what is still out of range after rounding; the bounds gate itself (isValidCoordinates) still rejects the raw value. Harmless at sub-atomic degree precision; pinned to keep the contract explicit.",
+  "input": {
+    "mode": "cookie",
+    "latitude": -90.00000000000001,
+    "longitude": 0,
+    "source": "gps",
+    "approximate": true
+  },
+  "expected": {
+    "parsed": {
+      "latitude": -90,
+      "longitude": 0,
+      "source": "gps",
+      "approximate": true
+    },
+    "rawBoundsAccepts": false
+  }
+}
