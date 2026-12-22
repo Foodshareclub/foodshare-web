@@ -1298,12 +1298,7 @@ Deno.test("contract: no unreferenced column in the catalog has no live code refe
     "public.moderation_queue.resolution_notes",
     "public.newsletter_campaigns.preview_text",
     "public.newsletter_campaigns.segment_id",
-    "public.newsletter_campaigns.total_bounced",
-    "public.newsletter_campaigns.total_clicked",
-    "public.newsletter_campaigns.total_delivered",
-    "public.newsletter_campaigns.total_opened",
     "public.newsletter_campaigns.total_recipients",
-    "public.newsletter_campaigns.total_sent",
     "public.newsletter_subscribers.subscribed_at",
     "public.newsletter_subscribers.unsubscribe_reason",
     "public.newsletter_subscribers.unsubscribed_at",
@@ -1331,10 +1326,6 @@ Deno.test("contract: no unreferenced column in the catalog has no live code refe
     "public.profile_stats.shared_posts_with_five_users",
     "public.telegram_user_activity.new_users",
     "public.translation_analytics.device_id",
-    "public.user_activity_summary.listings_saved",
-    "public.user_activity_summary.listings_viewed",
-    "public.user_activity_summary.messages_initiated",
-    "public.user_activity_summary.shares_completed",
     "public.user_addresses.address_line1",
     "public.user_addresses.address_line2",
     "public.user_locale_preferences.date_format",
@@ -1346,6 +1337,26 @@ Deno.test("contract: no unreferenced column in the catalog has no live code refe
     "public.user_preferences.show_distance",
     "public.user_roles.granted_at",
   ];
+  // 2026-12-20 (t_36cfde38): dropped the five newsletter_campaigns.total_*
+  // pins. The qualification migration 20261219140000 re-declares
+  // get_email_dashboard_stats_v2, so its body text entered the post-baseline
+  // scan: the recentCampaigns block genuinely reads total_sent/total_opened/
+  // total_clicked from newsletter_campaigns (live RPC, called from
+  // api-v1-notifications/lib/handlers/admin.ts) — the pin's "reads not yet
+  // landed" premise was false for those three, invisible only because the
+  // body lived solely in the baseline dump, which the scan skips.
+  // total_bounced/total_delivered are named in the same body only as
+  // email_provider_stats SUM aliases; inRelation's file-level co-occurrence
+  // cannot tell that apart, and this pin's own reverse-check contract
+  // ("a pin the code now names fails") demands the drop either way.
+  // 2026-12-21 (t_95c58dad): dropped the four user_activity_summary pins
+  // (listings_saved, listings_viewed, messages_initiated, shares_completed).
+  // The RPC repair 20261221000000 re-declares track_user_activity/
+  // track_user_event, and their bodies increment exactly these counters on
+  // the surviving columns, so the pin's "writer lives only in the baseline
+  // dump" premise ended there — same reverse-check contract as the drop
+  // above. The six dropped-column aggregates left the catalog in
+  // 20261108260000 and were never pins here.
   const KNOWN_DEAD_COLUMNS: Record<string, { reason: string; expiresOn: string }> = Object
     .fromEntries(
       DEAD_COLUMN_KEYS.map((key) => [

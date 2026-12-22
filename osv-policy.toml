@@ -32,11 +32,6 @@ ignoreUntil = 2027-01-16
 # baseline 2026-12-16: terser@5.51.0 (MODERATE) — Terser: Input sourcemap sourcesContent leaks, revealing input source c
 
 [[IgnoredVulns]]
-id = "GHSA-c6wh-w8c3-cv3g"
-ignoreUntil = 2027-01-16
-# baseline 2026-12-16: glob@7.2.3 (MODERATE) — Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` pa
-
-[[IgnoredVulns]]
 id = "GHSA-c8pq-854x-25q2"
 ignoreUntil = 2027-01-16
 # baseline 2026-12-16: engine.io@6.6.10 (HIGH) — Socket.IO: Engine.IO DoS via memory exhaustion

@@ -484,7 +484,7 @@ export async function handleTextMessage(
         `${emoji.FOOD} <b>Share Food</b> - Share surplus food\n` +
         `${emoji.SEARCH} <b>Find Food</b> - Discover free food nearby\n` +
         `${emoji.USER} <b>Profile</b> - View your profile\n\n` +
-        `${emoji.INFO} Or use /start to register or sign in.`,
+        `${emoji.INFO} Or use /start to register or sign in.\n\n${t(lang, "welcome.disclosure")}`,
     ),
     { reply_markup: getMainMenuKeyboard(lang) },
   );

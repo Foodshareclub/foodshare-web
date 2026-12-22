@@ -1,5 +1,5 @@
 /** Listing covers are durable Supabase references, never temporary search URLs. */
-import { consumeAiBudget } from "../../_shared/ai-budget.ts";
+import { consumeAiBudget, EnrichCloudBudgetExhausted } from "../../_shared/ai-budget.ts";
 import { RateLimitError, ServerError, ValidationError } from "../../_shared/errors.ts";
 import { checkRateLimit, uploadImage } from "../../api-v1-images/lib/storage.ts";
 import { downloadImage } from "../../_shared/image-utils.ts";
@@ -178,7 +178,7 @@ export async function ensureListingCover(
     bytes = await dependencies.download(match.candidate.imageUrl);
     format = rasterType(bytes);
   } catch (error) {
-    if (!dependencies.generate) throw error;
+    if (error instanceof EnrichCloudBudgetExhausted || !dependencies.generate) throw error;
     generated = await dependencies.generate(input);
     bytes = "bytes" in generated
       ? generated.bytes

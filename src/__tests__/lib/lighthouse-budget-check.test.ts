@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { compare, extractMetrics, median, medianMeasurements } from "../../../scripts/check-lighthouse-budget";
+import {
+  compare,
+  extractMetrics,
+  findFailedPageResource,
+  median,
+  medianMeasurements,
+} from "../../../scripts/check-lighthouse-budget";
 
 /**
  * The Lighthouse budget check's pure logic: metric extraction, median
@@ -50,6 +56,32 @@ describe("extractMetrics", () => {
   test("garbage input is null", () => {
     expect(extractMetrics(undefined)).toBeNull();
     expect(extractMetrics({})).toBeNull();
+  });
+});
+
+describe("findFailedPageResource", () => {
+  test("rejects a half-loaded app even when Lighthouse reports all metrics", () => {
+    const origin = "http://localhost:3211";
+    expect(
+      findFailedPageResource(
+        [{ url: `${origin}/_next/static/chunks/home.js?debug=1`, resourceType: "Script", statusCode: 500 }],
+        origin,
+      ),
+    ).toBe("HTTP 500 for /_next/static/chunks/home.js");
+  });
+
+  test("allows successful assets and leaves unrelated requests outside this check", () => {
+    const origin = "http://localhost:3211";
+    expect(
+      findFailedPageResource(
+        [
+          { url: `${origin}/styles.css`, resourceType: "Stylesheet", statusCode: 200 },
+          { url: `${origin}/cover.jpg`, resourceType: "Image", statusCode: 404 },
+          { url: "https://example.com/script.js", resourceType: "Script", statusCode: 503 },
+        ],
+        origin,
+      ),
+    ).toBeUndefined();
   });
 });
 

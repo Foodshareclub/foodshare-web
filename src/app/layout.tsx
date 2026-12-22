@@ -22,6 +22,7 @@ import {
 } from "@/lib/jsonld";
 import { defaultMetadata } from "@/lib/metadata";
 import { Providers } from "./providers";
+import { ListingViewerProvider } from "@/lib/auth/listing-viewer";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -88,9 +89,11 @@ async function RequestContent({ children, modal }: RootLayoutProps) {
     <Providers initialLocale={locale} initialMessages={messages}>
       <MaintenanceBanner />
       <NavbarWrapper initialUser={session.user} initialIsAdmin={session.isAdmin} />
-      <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col min-h-0 focus:outline-none">
-        {children}
-      </main>
+      <ListingViewerProvider viewer={{ userId: session.user?.id ?? null, isAdmin: session.isAdmin }}>
+        <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col min-h-0 focus:outline-none">
+          {children}
+        </main>
+      </ListingViewerProvider>
       {modal}
       <Footer />
       <DevTools />

@@ -89,6 +89,7 @@ interface RouteResult {
   violations: string[];
   error?: string;
   runs?: number;
+  lcpSelectors?: string[];
 }
 
 /**
@@ -242,7 +243,10 @@ async function waitForServer(deadlineMs: number): Promise<boolean> {
 async function warmRoute(route: string): Promise<void> {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      await fetch(`${BASE}${route}`, { signal: AbortSignal.timeout(60_000) });
+      const response = await fetch(`${BASE}${route}`, {
+        signal: AbortSignal.timeout(60_000),
+      });
+      await response.arrayBuffer();
     } catch {
       return;
     }
@@ -250,10 +254,27 @@ async function warmRoute(route: string): Promise<void> {
 }
 
 /** One Lighthouse run against one route; the parsed metrics or why it failed. */
+export function findFailedPageResource(
+  requests: Array<{ url?: string; resourceType?: string; statusCode?: number }>,
+  origin: string,
+): string | undefined {
+  const criticalTypes = new Set(["Document", "Script", "Stylesheet", "Font"]);
+  for (const { url, resourceType, statusCode } of requests) {
+    if (url?.startsWith(`${origin}/`) && criticalTypes.has(resourceType ?? "") && (statusCode ?? 0) >= 400) {
+      return `HTTP ${statusCode} for ${new URL(url).pathname}`;
+    }
+  }
+}
+
 async function auditOnce(
   route: string,
   runIndex: number,
-): Promise<{ measurements: Measurements | null; error?: string }> {
+  budget: RouteBudget,
+): Promise<{
+  measurements: Measurements | null;
+  error?: string;
+  lcpSelector?: string;
+}> {
   const outFile = join("/tmp", `lighthouse-budget-${route.replaceAll(/[^a-z0-9]/gi, "_")}-${runIndex}.json`);
   const proc = Bun.spawn(
     [
@@ -300,7 +321,58 @@ async function auditOnce(
       error: "lighthouse result is missing a budgeted metric (score/LCP/TBT/CLS)",
     };
   }
-  return { measurements };
+  const audits = (
+    result as {
+      audits?: Record<
+        string,
+        {
+          numericValue?: number;
+          details?: {
+            items?: Array<{
+              selector?: string;
+              url?: string;
+              resourceType?: string;
+              statusCode?: number;
+              duration?: number;
+            }>;
+          };
+        }
+      >;
+    }
+  ).audits;
+  const failedResource = findFailedPageResource(audits?.["network-requests"]?.details?.items ?? [], BASE);
+  if (failedResource) {
+    return {
+      measurements: null,
+      error: `page did not load correctly: ${failedResource}`,
+    };
+  }
+  const lcpSelector = audits?.["lcp-discovery-insight"]?.details?.items?.find(
+    (item) => typeof item.selector === "string",
+  )?.selector;
+  if (compare(measurements, budget).length > 0) {
+    const firstPaint = audits?.["first-contentful-paint"]?.numericValue;
+    const speedIndex = audits?.["speed-index"]?.numericValue;
+    const diagnosticMetrics = [
+      `score ${measurements.performance.toFixed(2)}`,
+      `LCP ${Math.round(measurements.lcp)}ms`,
+      `TBT ${Math.round(measurements.tbt)}ms`,
+      typeof firstPaint === "number" ? `FCP ${Math.round(firstPaint)}ms` : null,
+      typeof speedIndex === "number" ? `Speed Index ${Math.round(speedIndex)}ms` : null,
+    ].filter(Boolean);
+    const longTasks = (audits?.["long-tasks"]?.details?.items ?? [])
+      .filter((task): task is { url?: string; duration: number } => typeof task.duration === "number")
+      .sort((first, second) => second.duration - first.duration)
+      .slice(0, 5)
+      .map(({ url, duration }) => {
+        const source = url?.split(/[?#]/, 1)[0] || "Unattributed";
+        return `${Math.round(duration)}ms ${source}`;
+      });
+    console.log(
+      `${route} sample ${runIndex + 1}: ${diagnosticMetrics.join(", ")}. Long tasks: ${longTasks.join(", ") || "unavailable"}`,
+    );
+  }
+  return { measurements, lcpSelector };
 }
 
 if (import.meta.main) {
@@ -333,9 +405,11 @@ if (import.meta.main) {
   for (const route of routes) {
     await warmRoute(route);
     const samples: Measurements[] = [];
+    const lcpSelectors = new Set<string>();
     let error: string | undefined;
     for (let run = 0; run < RUNS_PER_ROUTE; run++) {
-      const { measurements, error: runError } = await auditOnce(route, run);
+      const { measurements, error: runError, lcpSelector } = await auditOnce(route, run, baseline.routes[route]);
+      if (lcpSelector) lcpSelectors.add(lcpSelector);
       if (measurements) {
         samples.push(measurements);
       } else {
@@ -360,6 +434,7 @@ if (import.meta.main) {
       measured,
       violations: compare(measured, baseline.routes[route]),
       runs: samples.length,
+      lcpSelectors: [...lcpSelectors],
     });
   }
 
@@ -397,6 +472,9 @@ if (import.meta.main) {
     );
     for (const violation of result.violations) {
       console.log(`    ${RED}over budget: ${violation}${RESET}`);
+    }
+    if (result.violations.length > 0 && result.lcpSelectors?.length) {
+      console.log(`    LCP image elements: ${result.lcpSelectors.join(", ")}`);
     }
   }
 

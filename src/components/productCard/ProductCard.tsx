@@ -129,6 +129,7 @@ export function ProductCard({
           <h3 className="truncate text-[15px] font-semibold leading-snug text-foreground">
             <Link
               href={productUrl}
+              prefetch={false}
               className="rounded-xs after:absolute after:inset-0 after:z-0 after:rounded-2xl hover:underline focus-visible:outline-none"
             >
               {product.post_name}
