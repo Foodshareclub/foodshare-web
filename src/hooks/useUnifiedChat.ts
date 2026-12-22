@@ -70,15 +70,15 @@ export async function fetchShowOnlineStatus(
   try {
     const query = supabase.from("profiles") as {
       select: (cols: string) => {
-        eq: (col: string, val: string) => {
+        eq: (
+          col: string,
+          val: string,
+        ) => {
           single: () => Promise<{ data: { notification_preferences?: unknown } | null; error: unknown }>;
         };
       };
     };
-    const { data, error } = await query
-      .select("notification_preferences")
-      .eq("id", userId)
-      .single();
+    const { data, error } = await query.select("notification_preferences").eq("id", userId).single();
     if (error || !data) return false;
     const prefs = data.notification_preferences as Record<string, unknown> | null | undefined;
     return prefs?.show_online_status !== false;

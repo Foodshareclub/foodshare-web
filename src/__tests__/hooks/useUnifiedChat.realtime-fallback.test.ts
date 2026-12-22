@@ -75,8 +75,7 @@ const fakeSupabase = {
     chain["limit"] = () => chain;
     // Presence privacy gate (fetchShowOnlineStatus): preference row read.
     // notification_preferences: null -> show_online_status missing -> visible.
-    chain["single"] = () =>
-      Promise.resolve({ data: { notification_preferences: null }, error: null });
+    chain["single"] = () => Promise.resolve({ data: { notification_preferences: null }, error: null });
     chain["then"] = (resolve: (v: { data: unknown; error: null }) => void, reject: (e: unknown) => void) => {
       pollCount++;
       return Promise.resolve({ data: pollRows, error: null }).then(resolve, reject);

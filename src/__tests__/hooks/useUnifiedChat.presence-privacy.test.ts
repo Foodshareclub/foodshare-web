@@ -106,8 +106,7 @@ const fakeSupabase = {
     chain["eq"] = () => chain;
     chain["order"] = () => chain;
     chain["limit"] = () => chain;
-    chain["single"] = () =>
-      Promise.resolve({ data: { notification_preferences: prefValue }, error: prefError });
+    chain["single"] = () => Promise.resolve({ data: { notification_preferences: prefValue }, error: prefError });
     chain["then"] = (resolve: (v: { data: unknown; error: null }) => void) =>
       Promise.resolve({ data: [], error: null }).then(resolve);
     return chain;
@@ -158,7 +157,9 @@ describe("useUnifiedChat presence opt-out gating", () => {
 
     // Let the preference fetch resolve, then the channel subscribes.
     await waitFor(() => expect(ch.subscribeCb).not.toBeNull());
-    await act(async () => { await ch.subscribeCb?.("SUBSCRIBED"); });
+    await act(async () => {
+      await ch.subscribeCb?.("SUBSCRIBED");
+    });
 
     expect(ch.tracks).toHaveLength(0);
 
@@ -175,16 +176,16 @@ describe("useUnifiedChat presence opt-out gating", () => {
     const ch = await waitForPresenceChannel();
 
     await waitFor(() => expect(ch.subscribeCb).not.toBeNull());
-    await act(async () => { await ch.subscribeCb?.("SUBSCRIBED"); });
+    await act(async () => {
+      await ch.subscribeCb?.("SUBSCRIBED");
+    });
     expect((ch.tracks[0] as { id?: string })?.id).toBe(USER);
 
     await act(async () => {
       result.current.sendTypingIndicator(true);
       await Promise.resolve();
     });
-    await waitFor(() =>
-      expect(ch.sends.filter((s) => (s as { event?: string })?.event === "typing")).toHaveLength(1),
-    );
+    await waitFor(() => expect(ch.sends.filter((s) => (s as { event?: string })?.event === "typing")).toHaveLength(1));
     expect(result.current.isTyping).toBe(true);
   });
 
@@ -194,7 +195,9 @@ describe("useUnifiedChat presence opt-out gating", () => {
     const ch = await waitForPresenceChannel();
 
     await waitFor(() => expect(ch.subscribeCb).not.toBeNull());
-    await act(async () => { await ch.subscribeCb?.("SUBSCRIBED"); });
+    await act(async () => {
+      await ch.subscribeCb?.("SUBSCRIBED");
+    });
 
     expect(ch.tracks).toHaveLength(0);
     act(() => result.current.sendTypingIndicator(true));
