@@ -92,6 +92,17 @@ jobs:
             podman inspect fs-repro:b --format '{{json .Config}}' | head -c 4000 > /tmp/config-b.txt
             { diff /tmp/config-a.txt /tmp/config-b.txt || true; } | tee -a "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
+            # Content-level attribution: history/config identical means the
+            # divergence is in layer content — find WHICH files differ.
+            echo "### Diverging files (top 40)" | tee -a "$GITHUB_STEP_SUMMARY"
+            mkdir -p /tmp/xa /tmp/xb
+            cid_a=$(podman create fs-repro:a); cid_b=$(podman create fs-repro:b)
+            podman export "$cid_a" | tar -x -C /tmp/xa
+            podman export "$cid_b" | tar -x -C /tmp/xb
+            (cd /tmp/xa && find . -type f -exec sha256sum {} + | sort -k2) > /tmp/files-a.txt
+            (cd /tmp/xb && find . -type f -exec sha256sum {} + | sort -k2) > /tmp/files-b.txt
+            { diff /tmp/files-a.txt /tmp/files-b.txt | head -40 || true; } | tee -a "$GITHUB_STEP_SUMMARY"
+            podman rm "$cid_a" "$cid_b" >/dev/null 2>&1 || true
           fi
           # Measurement job: never fails the PR on a known nondeterminism source.
           exit 0
