@@ -41,24 +41,24 @@ jobs:
 
       - name: Build A (pinned args)
         run: |
-          docker build -f Containerfile -t fs-repro:a \
+          podman build -f Containerfile -t fs-repro:a \
             --build-arg NEXT_PUBLIC_SUPABASE_URL=https://repro.invalid \
             --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=repro-anon-key \
             --build-arg NEXT_PUBLIC_APP_URL=https://repro.invalid \
             --build-arg NEXT_PUBLIC_SITE_URL=https://repro.invalid \
-            --build-arg NODE_ENV=production
-          docker save fs-repro:a | sha256sum | cut -d" " -f1 > /tmp/digest-a.txt
+            --build-arg NODE_ENV=production .
+          podman save fs-repro:a | sha256sum | cut -d" " -f1 > /tmp/digest-a.txt
           cat /tmp/digest-a.txt
 
       - name: Build B (identical args)
         run: |
-          docker build -f Containerfile -t fs-repro:b \
+          podman build -f Containerfile -t fs-repro:b \
             --build-arg NEXT_PUBLIC_SUPABASE_URL=https://repro.invalid \
             --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=repro-anon-key \
             --build-arg NEXT_PUBLIC_APP_URL=https://repro.invalid \
             --build-arg NEXT_PUBLIC_SITE_URL=https://repro.invalid \
-            --build-arg NODE_ENV=production
-          docker save fs-repro:b | sha256sum | cut -d" " -f1 > /tmp/digest-b.txt
+            --build-arg NODE_ENV=production .
+          podman save fs-repro:b | sha256sum | cut -d" " -f1 > /tmp/digest-b.txt
           cat /tmp/digest-b.txt
 
       - name: Compare + record verdict
@@ -75,11 +75,11 @@ jobs:
             echo "- **REPRO=mismatch** — divergence diagnostics:" >> "$GITHUB_STEP_SUMMARY"
             echo "" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
-            docker history fs-repro:a --format '{{.ID}} {{.CreatedBy}}' > /tmp/history-a.txt
-            docker history fs-repro:b --format '{{.ID}} {{.CreatedBy}}' > /tmp/history-b.txt
+            podman history fs-repro:a --format '{{.ID}} {{.CreatedBy}}' > /tmp/history-a.txt
+            podman history fs-repro:b --format '{{.ID}} {{.CreatedBy}}' > /tmp/history-b.txt
             diff /tmp/history-a.txt /tmp/history-b.txt || true
-            docker inspect fs-repro:a --format '{{json .Config}}' | head -c 4000 > /tmp/config-a.txt
-            docker inspect fs-repro:b --format '{{json .Config}}' | head -c 4000 > /tmp/config-b.txt
+            podman inspect fs-repro:a --format '{{json .Config}}' | head -c 4000 > /tmp/config-a.txt
+            podman inspect fs-repro:b --format '{{json .Config}}' | head -c 4000 > /tmp/config-b.txt
             diff /tmp/config-a.txt /tmp/config-b.txt || true
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           fi
