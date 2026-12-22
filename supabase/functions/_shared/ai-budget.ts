@@ -17,6 +17,7 @@
  *   test-only and keeps existing DI tests green.
  */
 
+import { AiBudgetExceededError } from "./errors.ts";
 import { logger } from "./logger.ts";
 import { getSupabaseClient } from "./supabase.ts";
 
@@ -122,4 +123,17 @@ export function estimateChatTokens(messages: unknown[], maxTokens: number): numb
     chars += typeof message === "string" ? message.length : JSON.stringify(message).length;
   }
   return Math.ceil(chars / 4) + maxTokens;
+}
+
+/** The queue can resume this work after its cloud allowance resets. */
+export class EnrichCloudBudgetExhausted extends AiBudgetExceededError {
+  constructor() {
+    super("enrich");
+  }
+}
+
+export async function reserveEnrichCloudRequest(client?: RpcClient): Promise<void> {
+  if (!await consumeAiBudget("enrich", null, 1, client)) {
+    throw new EnrichCloudBudgetExhausted();
+  }
 }

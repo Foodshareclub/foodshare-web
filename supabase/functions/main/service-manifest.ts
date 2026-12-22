@@ -44,7 +44,9 @@ export const SERVICE_NAMES: readonly string[] = [
   "api-v1-auth",
   "api-v1-cache",
   "api-v1-chat",
+  "api-v1-consent",
   "api-v1-cover-search",
+  "api-v1-donor-impact",
   "api-v1-email",
   "api-v1-engagement",
   "api-v1-feature-flags",
@@ -60,6 +62,7 @@ export const SERVICE_NAMES: readonly string[] = [
 
   "api-v1-partner-lacf-sync",
   "api-v1-partner-sacramento-sync",
+  "api-v1-privacy",
   "api-v1-products",
   "api-v1-profile",
   "api-v1-revenuecat",
