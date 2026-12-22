@@ -1,0 +1,87 @@
+name: Reproducible build (web image)
+
+# t_186c7bf2 — rebuild-determinism measurement for the web image.
+#
+# Builds the Containerfile TWICE with identical pinned args and compares
+# digests. This is a MEASUREMENT job, not a merge gate: it always exits 0
+# and records the verdict (match/mismatch + divergence diagnostics) in the
+# job summary, so image-affecting PRs are not red on a known nondeterminism
+# source (Next.js embeds a per-build build ID; see gap #3 in the card's
+# analysis comment). The verdict is the evidence the card's acceptance
+# consumes.
+#
+# Args are pinned for determinism: all NEXT_PUBLIC_* build args get fixed
+# literal values (the check verifies build reproducibility, not secret
+# handling), and SENTRY_* args are OMITTED entirely — SENTRY_RELEASE is a
+# per-release identifier that would diverge by design (gap #1).
+
+on:
+  pull_request:
+    paths:
+      - "Containerfile"
+      - "bun.lock"
+      - "bunfig.toml"
+      - ".github/workflows/reproducible-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reproducible-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rebuild-determinism:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build A (pinned args)
+        run: |
+          docker build -f Containerfile -t fs-repro:a \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL=https://repro.invalid \
+            --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=repro-anon-key \
+            --build-arg NEXT_PUBLIC_APP_URL=https://repro.invalid \
+            --build-arg NEXT_PUBLIC_SITE_URL=https://repro.invalid \
+            --build-arg NODE_ENV=production
+          docker save fs-repro:a | sha256sum | cut -d" " -f1 > /tmp/digest-a.txt
+          cat /tmp/digest-a.txt
+
+      - name: Build B (identical args)
+        run: |
+          docker build -f Containerfile -t fs-repro:b \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL=https://repro.invalid \
+            --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=repro-anon-key \
+            --build-arg NEXT_PUBLIC_APP_URL=https://repro.invalid \
+            --build-arg NEXT_PUBLIC_SITE_URL=https://repro.invalid \
+            --build-arg NODE_ENV=production
+          docker save fs-repro:b | sha256sum | cut -d" " -f1 > /tmp/digest-b.txt
+          cat /tmp/digest-b.txt
+
+      - name: Compare + record verdict
+        run: |
+          a=$(cat /tmp/digest-a.txt)
+          b=$(cat /tmp/digest-b.txt)
+          echo "### Rebuild determinism verdict" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Build A digest: \`$a\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Build B digest: \`$b\`" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$a" = "$b" ]; then
+            echo "- **REPRO=match** — identical digests." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- **REPRO=mismatch** — divergence diagnostics:" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            docker history fs-repro:a --format '{{.ID}} {{.CreatedBy}}' > /tmp/history-a.txt
+            docker history fs-repro:b --format '{{.ID}} {{.CreatedBy}}' > /tmp/history-b.txt
+            diff /tmp/history-a.txt /tmp/history-b.txt || true
+            docker inspect fs-repro:a --format '{{json .Config}}' | head -c 4000 > /tmp/config-a.txt
+            docker inspect fs-repro:b --format '{{json .Config}}' | head -c 4000 > /tmp/config-b.txt
+            diff /tmp/config-a.txt /tmp/config-b.txt || true
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          # Measurement job: never fails the PR on a known nondeterminism source.
+          exit 0
