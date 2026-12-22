@@ -40,6 +40,7 @@ import {
   serializeLocationCookie,
   type ApproximateLocation,
 } from "@/lib/location/approximate-location";
+import { validateListing } from "@/constants/validation";
 
 const FIXTURES_DIR = join(import.meta.dir, "counterexamples");
 
@@ -125,7 +126,19 @@ const replayFixture = (fixture: Fixture): void => {
       return;
     }
     case "listing-validator": {
-      throw new Error(`${id}: listing-validator fixtures need a replay arm before first use`);
+      // expiresAt is relative to now so the fixture never ages out of the
+      // 30-day window (validateListing computes it from its own new Date()).
+      const expiresInDays = input.expiresInDays as number;
+      const expiresAt = new Date(Date.now() + expiresInDays * 86_400_000);
+      const result = validateListing(
+        input.title as string,
+        input.description as string,
+        input.quantity as number,
+        expiresAt,
+      );
+      expect(result.isValid).toBe(expected.isValid as boolean);
+      expect(result.errors).toEqual(expected.errors as string[]);
+      return;
     }
     default: {
       throw new Error(`${id}: unknown surface "${surface}"`);

@@ -26,7 +26,7 @@ import { ERROR_MESSAGES, LISTING, validateListing } from "@/constants/validation
 // Non-whitespace alphabet so generated strings survive the validator's trim()
 // at a predictable length (a whitespace-only title is a separate, explicit case).
 const titleAlphabet = fc.constantFrom(..."abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789");
-const descriptionAlphabet = fc.constantFrom(..."abcdefghijklmnopqrstuvwxyz0123456789 .,;:");
+const descriptionAlphabet = fc.constantFrom(..."abcdefghijklmnopqrstuvwxyz0123456789.,;:");
 
 const titleArbitrary = (minLength: number, maxLength: number) =>
   fc.string({ unit: titleAlphabet, minLength, maxLength });
