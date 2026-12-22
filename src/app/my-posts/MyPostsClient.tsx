@@ -1,6 +1,7 @@
 "use client";
 
 import { deleteProduct, updateProduct } from "@/app/actions/products";
+import { DonorImpactCard } from "@/components/my-posts/DonorImpactCard";
 import { DeleteConfirmationModal } from "@/components/modals/ConfirmationModal";
 import { ListingModerationNoticePanel } from "@/components/moderation/ListingModerationNotice";
 import { Badge } from "@/components/ui/badge";
@@ -242,6 +243,11 @@ export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
             Create New Post
           </Button>
         </div>
+
+        {/* Donor impact summary (t_9af474d6): meals rescued / CO2e estimated
+            from arranged shares, with caveats. Self-fetched; renders nothing
+            on failure. */}
+        <DonorImpactCard />
 
         {/* Stats Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
