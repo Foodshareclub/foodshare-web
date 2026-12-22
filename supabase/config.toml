@@ -255,3 +255,10 @@ verify_jwt = false
 # per-category penalty model as the food-waste logging). Auth via createAPIHandler.
 [functions.api-v1-household-footprint]
 verify_jwt = false
+
+# Donor impact API v1
+# Per-donor impact summary (meals rescued, CO2e avoided, food saved) computed
+# from the caller's arranged shares (claims) with the canonical per-item
+# convention. Auth via createAPIHandler.
+[functions.api-v1-donor-impact]
+verify_jwt = false

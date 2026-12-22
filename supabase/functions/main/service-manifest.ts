@@ -45,6 +45,7 @@ export const SERVICE_NAMES: readonly string[] = [
   "api-v1-cache",
   "api-v1-chat",
   "api-v1-cover-search",
+  "api-v1-donor-impact",
   "api-v1-email",
   "api-v1-engagement",
   "api-v1-feature-flags",
