@@ -12,7 +12,7 @@ import { defineConfig, devices } from "@playwright/test";
  * request. A variable that is set is forwarded verbatim; one that is not
  * set is left for the env files to supply.
  */
-function passthroughEnv(names: string[]): Record<string, string> {
+export function passthroughEnv(names: string[]): Record<string, string> {
   const forwarded: Record<string, string> = {};
   for (const name of names) {
     const value = process.env[name];
@@ -28,6 +28,10 @@ function passthroughEnv(names: string[]): Record<string, string> {
 export default defineConfig({
   // Test directory
   testDir: "./e2e",
+
+  // The visual-regression suite has its own config and snapshots
+  // (`playwright.visual.config.ts`); keep it out of the sharded e2e runs.
+  testIgnore: ["visual/**"],
 
   // Warm the dev server's on-demand route compilation before the first
   // test hits it — see the file for the cold-start storm this prevents.

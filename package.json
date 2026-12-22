@@ -37,6 +37,8 @@
     "container:logs": "podman logs -f foodshare-web",
     "container:up": "systemctl --user start foodshare-web foodshare-cloudflared-web",
     "e2e": "bun run playwright test",
+    "e2e:visual": "bun run playwright test --config=playwright.visual.config.ts",
+    "e2e:visual:update": "bun run playwright test --config=playwright.visual.config.ts --update-snapshots",
     "e2e:debug": "bun run playwright test --debug",
     "e2e:headed": "bun run playwright test --headed",
     "e2e:report": "bun run playwright show-report",
