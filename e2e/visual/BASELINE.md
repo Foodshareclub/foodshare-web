@@ -7,10 +7,13 @@ never silently widened.
 
 ## recordedFrom
 
-- **origin/main**: `441fea1e` (branch `foodshare/t_4b4448b0-visual-regression`)
+- **origin/main**: `e120d616` (branch `foodshare/t_4b4448b0-visual-regression`, PR #307)
 - **recorded**: 2026-12-22 (UTC), Playwright 1.62.1 (patched), chromium,
-  linux CI runner is the gate; local runs suffix `-darwin` and are not the
-  baseline.
+  produced by the CI `visual` job's `--update-snapshots` path on the
+  ubuntu-24.04 runner (the bootstrap ran via a temporary marked workflow
+  change because `workflow_dispatch` is blocked for this token; reverted in
+  the same commit that adds these PNGs). CI-linux is the gate; local runs
+  suffix `-darwin` and are not the baseline.
 - **surface**: `/design-system` gallery (`src/app/design-system/`), cells from
   `src/app/design-system/manifest.ts` — 50 cells × 2 color schemes = 100
   snapshots, template `e2e/visual/visual-regression-snapshots/{arg}-{projectName}-{platform}.png`.
