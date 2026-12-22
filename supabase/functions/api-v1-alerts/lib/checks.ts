@@ -524,3 +524,144 @@ export async function checkRetentionViolations(
     return null;
   }
 }
+
+/**
+ * Appeal SLA breach check (t_04a05c5d).
+ *
+ * Reads the live pending/under_review appeals queue and ages every row
+ * against the named SLA target (168h / 7 days — REPORTING_AND_APPEALS.md:38,
+ * DB twin metrics.appeal_sla_target_hours()). Any appeal past the target is
+ * a breach; the oldest age sets severity (past the critical multiplier it is
+ * critical). The monthly budget view of the same gauge lives in
+ * metrics.appeal_sla_monthly (recorded by the appeal-sla-monthly cron job)
+ * and the monthly review ritual (docs/APPEAL_SLA_MONTHLY_REVIEW_2026-12-20.md).
+ *
+ * Fails open: if the table read breaks (migration not applied yet, outage),
+ * no alert is raised — a monitor that pages on its own outage is worse than
+ * no monitor (house pattern, checkRowCountDeltas).
+ */
+export async function checkAppealSlaBreach(
+  supabase: Supabase,
+  thresholds: AlertThresholds,
+): Promise<AlertCondition | null> {
+  try {
+    const { data, error } = await supabase
+      .from("appeals")
+      .select("created_at")
+      .in("status", ["pending", "under_review"]);
+    if (error) {
+      logger.error("Error reading pending appeals for SLA check", { error });
+      return null;
+    }
+    if (!Array.isArray(data) || data.length === 0) return null;
+
+    const targetMs = thresholds.appealSlaTargetHours * 3_600_000;
+    const nowMs = Date.now();
+    const agesMs = (data as unknown as { created_at: string }[])
+      .map((row) => nowMs - new Date(row.created_at).getTime())
+      .filter((ms) => Number.isFinite(ms) && ms > targetMs);
+    if (agesMs.length === 0) return null;
+
+    const oldestAgeMs = Math.max(...agesMs);
+    const oldestAgeHours = Math.round(oldestAgeMs / 3_600_000);
+    const severity: AlertSeverity =
+      oldestAgeMs > targetMs * thresholds.appealSlaCriticalAgeMultiplier ? "critical" : "warning";
+
+    return {
+      type: "appeal_sla_breach",
+      severity,
+      message: `${agesMs.length} appeal(s) pending past the ${thresholds.appealSlaTargetHours}h ` +
+        `SLA target (oldest ${oldestAgeHours}h)`,
+      value: oldestAgeHours,
+      threshold: thresholds.appealSlaTargetHours,
+      details: {
+        breach_count: agesMs.length,
+        pending_total: data.length,
+        target_hours: thresholds.appealSlaTargetHours,
+        oldest_pending_age_hours: oldestAgeHours,
+      },
+    };
+  } catch (error) {
+    logger.error("Error checking appeal SLA", { error });
+    return null;
+  }
+}
+
+/**
+ * Weekly cohort retention drop check (t_4c54a967).
+ *
+ * Reads public.cohort_retention_drop_state (SECURITY DEFINER, service_role
+ * only — the metrics schema is outside PGRST_DB_SCHEMAS, so the edge cannot
+ * read the table directly). The RPC returns one row when the state is
+ * evaluable: the latest signup week with >= p_min_cohort signups, its
+ * first-claim rate, and the trailing baseline mean. Zero rows = not
+ * evaluable (no week, no baseline, or the recorder is stale) — fail open,
+ * per the row-count-delta precedent: a monitor that pages on its own outage
+ * is worse than no monitor.
+ *
+ * Fires when the latest rate < (1 - dropThreshold) x baseline. Severity:
+ * warning below a 2x-deeper drop, critical at or beyond it (the same
+ * warning/critical banding as the appeal SLA check). Thresholds are the
+ * provisional named constants in config.ts (DB twins:
+ * metrics.cohort_retention_min_cohort() / _drop_threshold()).
+ */
+export async function checkCohortRetentionDrop(
+  supabase: Supabase,
+  thresholds: AlertThresholds,
+): Promise<AlertCondition | null> {
+  try {
+    const { data, error } = await supabase.rpc("cohort_retention_drop_state", {
+      p_min_cohort: thresholds.cohortRetentionMinCohort,
+    });
+    if (error) {
+      logger.error("Error reading cohort retention drop state", { error });
+      return null;
+    }
+    if (!Array.isArray(data) || data.length === 0) return null;
+
+    interface StateRow {
+      cohort_week: string;
+      signups: number | string;
+      first_claims: number | string;
+      first_claim_rate: number | string;
+      baseline_rate: number | string;
+      baseline_weeks: number | string;
+    }
+    const row = data[0] as unknown as StateRow;
+    const rate = Number(row.first_claim_rate);
+    const baseline = Number(row.baseline_rate);
+    if (!Number.isFinite(rate) || !Number.isFinite(baseline) || baseline <= 0) {
+      return null;
+    }
+
+    const floor = baseline * (1 - thresholds.cohortRetentionDropThreshold);
+    if (rate >= floor) return null;
+
+    const dropPct = Math.round((1 - rate / baseline) * 100);
+    const signups = Number(row.signups);
+    const severity: AlertSeverity = rate < floor / 2 ? "critical" : "warning";
+
+    return {
+      type: "cohort_retention_drop",
+      severity,
+      message: `Cohort retention drop: week ${row.cohort_week} first-claim rate ` +
+        `${(rate * 100).toFixed(1)}% vs ${baseline.toFixed(2)} ` +
+        `baseline (-${dropPct}%, n=${signups})`,
+      value: rate,
+      threshold: floor,
+      details: {
+        cohort_week: row.cohort_week,
+        signups,
+        first_claims: Number(row.first_claims),
+        first_claim_rate: rate,
+        baseline_rate: baseline,
+        baseline_weeks: Number(row.baseline_weeks),
+        drop_threshold: thresholds.cohortRetentionDropThreshold,
+        min_cohort: thresholds.cohortRetentionMinCohort,
+      },
+    };
+  } catch (error) {
+    logger.error("Error checking cohort retention drop", { error });
+    return null;
+  }
+}
