@@ -7,6 +7,8 @@ export const de = {
     title: "Willkommen bei FoodShare Bot!",
     welcomeBack: "Willkommen zurück!",
     subtitle: "Gemeinsam reduzieren wir Lebensmittelverschwendung",
+    disclosure:
+      "*🤖 Du sprichst mit dem automatischen FoodShare-Assistenten, nicht mit einer Person.*",
     accountReady: "Dein Konto ist verifiziert und einsatzbereit!",
   },
 

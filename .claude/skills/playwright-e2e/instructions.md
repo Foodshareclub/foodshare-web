@@ -256,6 +256,21 @@ test("should match element screenshot", async ({ page }) => {
 });
 ```
 
+### Liquid Glass suite (the real one)
+
+The design-system screenshot regression lives in `e2e/visual/` with its own
+config (`playwright.visual.config.ts`), run via `bun run e2e:visual`. Rules:
+
+- Cells are defined once in `src/app/design-system/manifest.ts`; the spec
+  asserts the `/design-system` gallery DOM ids equal the manifest exactly.
+- The main `playwright.config.ts` `testIgnore`s `e2e/visual/**` — don't add
+  screenshot assertions to the sharded e2e suite.
+- Baselines are committed PNGs (CI-linux is the gate); re-base only through
+  the `update_snapshots` workflow dispatch with the diffs reviewed — see
+  `e2e/visual/BASELINE.md`. Never widen the threshold to pass.
+- The gallery route is a server component: it must not pass event handlers
+  (`onCheckedChange` etc.) to client components — that breaks SSR rendering.
+
 ## API Mocking
 
 ```typescript
@@ -276,7 +291,9 @@ test("should display mocked data", async ({ page }) => {
   await page.route("**/api/products", (route) => {
     route.fulfill({
       status: 200,
-      body: JSON.stringify([{ id: 1, title: "Test Food", description: "Test" }]),
+      body: JSON.stringify([
+        { id: 1, title: "Test Food", description: "Test" },
+      ]),
     });
   });
 

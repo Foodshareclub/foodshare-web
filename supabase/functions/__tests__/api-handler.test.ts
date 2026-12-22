@@ -662,3 +662,58 @@ Deno.test("API Handler - HEAD cannot reach a POST-only route", async () => {
   assertEquals(await response.text(), "");
   assertEquals(calls, 0);
 });
+
+Deno.test("API Handler - failed profile PUT records its request method", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const runtime = globalThis as typeof globalThis & {
+    EdgeRuntime?: { waitUntil: (task: Promise<unknown>) => void };
+  };
+  const originalRuntime = runtime.EdgeRuntime;
+  const tasks: Promise<unknown>[] = [];
+  runtime.EdgeRuntime = { waitUntil: (task) => tasks.push(task) };
+  const metrics: Promise<unknown>[] = [];
+  Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key");
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    const request = input instanceof Request ? input : new Request(input, init);
+    if (new URL(request.url).pathname.endsWith("/rpc/record_request")) {
+      metrics.push(request.json());
+    }
+    return Promise.resolve(
+      new Response("null", {
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+  }) as typeof fetch;
+
+  try {
+    const handler = createAPIHandler({
+      service: "api-v1-profile",
+      requireAuth: false,
+      csrf: false,
+      routes: {
+        PUT: {
+          handler: () => {
+            throw new Error("profile update failed");
+          },
+        },
+      },
+    });
+
+    const response = await handler(
+      new Request("https://example.com/api-v1-profile", { method: "PUT" }),
+    );
+    assertEquals(response.status, 500);
+    await Promise.all(tasks);
+    assertEquals(metrics.length, 1);
+    const metric = await metrics[0] as Record<string, unknown>;
+    assertEquals(metric.p_endpoint, "api-v1-profile");
+    assertEquals(metric.p_method, "PUT");
+    assertEquals(metric.p_status_code, 500);
+  } finally {
+    runtime.EdgeRuntime = originalRuntime;
+    globalThis.fetch = originalFetch;
+    if (originalServiceKey === undefined) Deno.env.delete("SUPABASE_SERVICE_ROLE_KEY");
+    else Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", originalServiceKey);
+  }
+});

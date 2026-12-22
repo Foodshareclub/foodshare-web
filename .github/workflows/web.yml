@@ -8,6 +8,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      update_snapshots:
+        description: "Regenerate the Liquid Glass visual baselines and upload them as an artifact (run on a branch, review the PNG diffs, then commit)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -460,6 +465,118 @@ jobs:
           name: blob-report-${{ matrix.shardIndex }}
           path: blob-report/
           retention-days: 1
+
+  # Liquid Glass visual regression: thresholded element screenshots of the
+  # /design-system gallery against committed PNG baselines (e2e/visual/).
+  # PR-blocking: a diff beyond the configured threshold fails this job. The
+  # review path on failure is the uploaded test-results artifact (expected,
+  # actual, and diff PNGs per cell); re-basing is a dispatch below, never a
+  # silent threshold widening — see e2e/visual/BASELINE.md.
+  visual:
+    name: Visual regression (Liquid Glass)
+    runs-on: ubuntu-24.04
+    needs: build
+    timeout-minutes: 30
+    env:
+      SKIP_ENV_VALIDATION: "true"
+      NEXT_PUBLIC_SUPABASE_URL: https://api.${{ secrets.SITE_DOMAIN }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      NEXT_PUBLIC_APP_URL: https://${{ secrets.SITE_DOMAIN }}
+      NEXT_PUBLIC_SITE_URL: https://${{ secrets.SITE_DOMAIN }}
+      NEXT_PUBLIC_SENTRY_DSN: ${{ secrets.NEXT_PUBLIC_SENTRY_DSN || 'https://e52cb0...b5a4@o4512048058859520.ingest.us.sentry.io/4512048227876864' }}
+      SENTRY_ORG: ${{ secrets.SENTRY_ORG || 'organicnz-7v' }}
+      SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT || 'foodshare-web' }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_RELEASE: ${{ github.sha }}
+      NEXT_PUBLIC_SENTRY_RELEASE: ${{ github.sha }}
+      NEXT_PUBLIC_OAUTH_GOOGLE_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_GOOGLE_ENABLED }}
+      NEXT_PUBLIC_OAUTH_FACEBOOK_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_FACEBOOK_ENABLED }}
+      NEXT_PUBLIC_OAUTH_APPLE_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_APPLE_ENABLED }}
+      NEXT_PUBLIC_OAUTH_GITHUB_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_GITHUB_ENABLED }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Restore Bun package cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ hashFiles('bun.lock') }}-${{ runner.os }}
+          restore-keys: |
+            bun-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Download Build Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: build-output
+
+      - name: Untar build output
+        run: tar -xvf build-output.tar
+
+      - name: Restore Playwright browsers
+        id: playwright-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('**/bun.lock') }}
+
+      - name: Disable Microsoft package feed for browser dependencies
+        run: |
+          # Same workaround as the e2e job: the unrelated Microsoft feed can
+          # return HTTP 403 and prevent apt from installing Chromium deps.
+          for source in /etc/apt/sources.list.d/*.list; do
+            if [[ -f "$source" ]]; then
+              sudo sed -i '\|^[[:space:]]*deb .*https://packages\.microsoft\.com/ubuntu/24\.04/prod|s/^/# /' "$source"
+            fi
+          done
+
+      - name: Install Playwright
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: bun run playwright install --with-deps chromium
+
+      - name: Install Playwright deps only
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: bun run playwright install-deps chromium
+
+      - name: Verify build output
+        run: |
+          test -s .next/BUILD_ID
+          test -d .next/server
+          echo "Production build artifact verified"
+
+      - name: Run visual suite
+        if: inputs.update_snapshots != true
+        run: bun run playwright test --config=playwright.visual.config.ts
+
+      - name: Upload visual diffs
+        if: failure() && inputs.update_snapshots != true
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-test-results
+          path: test-results/
+          retention-days: 7
+
+      # Dispatch-only re-base path: regenerate baselines on this ref and
+      # upload them for review. The artifact is committed by hand after the
+      # PNG diffs are read — baselines never move silently.
+      - name: Update snapshots
+        if: inputs.update_snapshots == true
+        run: bun run playwright test --config=playwright.visual.config.ts --update-snapshots
+
+      - name: Upload regenerated baselines
+        if: inputs.update_snapshots == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines
+          path: e2e/visual/visual-regression-snapshots/
+          retention-days: 7
 
   merge-e2e-reports:
     name: Merge E2E Reports

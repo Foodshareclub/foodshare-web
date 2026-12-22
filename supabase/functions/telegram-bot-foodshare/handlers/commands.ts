@@ -86,7 +86,9 @@ export async function handleStartCommand(
       msg.divider("─", 30) +
       "\n\n" +
       `${emoji.LINK} <a href="${getAppUrl()}">Open FoodShare Website</a>\n\n` +
-      `${emoji.LIGHT_BULB} <i>${t(lang, "welcome.helpHint")}</i>`;
+      `${emoji.LIGHT_BULB} <i>${t(lang, "welcome.helpHint")}</i>` +
+      "\n\n" +
+      t(lang, "welcome.disclosure");
 
     await sendMessage(chatId, welcomeBackMsg, {
       reply_markup: getMainMenuKeyboard(lang),
@@ -105,7 +107,9 @@ export async function handleStartCommand(
       `${emoji.EMAIL} <b>Email:</b> <code>${profile.email}</code>\n\n` +
       msg.divider("─", 30) +
       "\n\n" +
-      `${emoji.KEY} Send your email again to receive a new verification code.`;
+      `${emoji.KEY} Send your email again to receive a new verification code.` +
+      "\n\n" +
+      t(lang, "welcome.disclosure");
 
     await sendMessage(chatId, welcomeMsg);
     await setUserState(userId, { action: "awaiting_email", data: {} });
@@ -144,7 +148,9 @@ export async function handleStartCommand(
     `${emoji.KEY} <b>${t(lang, "auth.haveAccount")}</b> ${t(lang, "auth.sendEmailToSignIn")}\n\n` +
     msg.divider("─", 30) +
     "\n\n" +
-    `${emoji.GLOBE} <b>${t(lang, "auth.selectLanguage")}:</b>`;
+    `${emoji.GLOBE} <b>${t(lang, "auth.selectLanguage")}:</b>` +
+    "\n\n" +
+    t(lang, "welcome.disclosure");
 
   await sendMessage(chatId, welcomeMsg, { reply_markup: keyboard });
   await setUserState(userId, { action: "awaiting_email", data: {} });

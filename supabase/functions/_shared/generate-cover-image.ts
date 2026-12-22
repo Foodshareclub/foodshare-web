@@ -24,7 +24,7 @@ export function buildGenerationPrompt(
 
 export async function generateCoverImage(
   input: Parameters<typeof buildGenerationPrompt>[0],
-  options: { killSwitchCheck?: KillSwitchCheck } = {},
+  options: { killSwitchCheck?: KillSwitchCheck; beforeCloudRequest?: () => Promise<void> } = {},
 ): Promise<Uint8Array> {
   // Kill switch (t_e1ef9266): same flag as the Z.ai path — both primitives
   // are "AI cover generation". Fail-closed; tier-2 callers fall back to the
@@ -32,7 +32,11 @@ export async function generateCoverImage(
   if (!(await isAiCoverGenerationEnabled(options.killSwitchCheck))) {
     throw new ServiceUnavailableError("AI cover generation is disabled by feature flag");
   }
-  const result = await generateHuggingFaceImage(buildGenerationPrompt(input));
+  const result = await generateHuggingFaceImage(
+    buildGenerationPrompt(input),
+    undefined,
+    options.beforeCloudRequest,
+  );
   if (!(result instanceof Blob) || !(result.type || "image/jpeg").startsWith("image/")) {
     throw new ServerError("Cover generation returned no image");
   }
