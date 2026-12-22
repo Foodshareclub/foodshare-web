@@ -1001,5 +1001,18 @@
     "error_create_failed": "Het evenement kon niet aangemaakt worden. Probeer het opnieuw.",
     "error_missing_event": "Dit evenement bestaat niet meer.",
     "error_invalid_response": "Deze reactie is niet geldig."
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "Cookietoestemming",
+      "title": "Uw cookkeuzes",
+      "body": "We gebruiken noodzakelijke cookies om FoodShare te laten werken. Met uw toestemming gebruiken we ook analytische cookies om te begrijpen hoe de site wordt gebruikt. U kunt uw keuze op elk moment wijzigen of intrekken.",
+      "acceptAll": "Alles accepteren",
+      "essentialOnly": "Alleen noodzakelijke",
+      "withdraw": "Toestemming intrekken"
+    },
+    "footer": {
+      "settings": "Cookie-instellingen"
+    }
   }
 }

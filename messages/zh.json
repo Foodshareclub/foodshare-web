@@ -1099,5 +1099,18 @@
     "error_create_failed": "\u6d3b\u52a8\u65e0\u6cd5\u521b\u5efa\u3002\u8bf7\u91cd\u8bd5\u3002",
     "error_missing_event": "\u8be5\u6d3b\u52a8\u5df2\u4e0d\u5b58\u5728\u3002",
     "error_invalid_response": "\u8be5\u54cd\u5e94\u65e0\u6548\u3002"
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "Cookie \u540c\u610f",
+      "title": "\u60a8\u7684 Cookie \u9009\u62e9",
+      "body": "\u6211\u4eec\u4f7f\u7528\u5fc5\u8981\u7684 Cookie \u6765\u8fd0\u884c FoodShare\u3002\u5f81\u5f97\u60a8\u7684\u540c\u610f\u540e\uff0c\u6211\u4eec\u8fd8\u4f1a\u4f7f\u7528\u5206\u6790 Cookie \u6765\u4e86\u89e3\u7f51\u7ad9\u7684\u4f7f\u7528\u65b9\u5f0f\u3002\u60a8\u53ef\u4ee5\u968f\u65f6\u66f4\u6539\u6216\u64a4\u56de\u60a8\u7684\u9009\u62e9\u3002",
+      "acceptAll": "\u5168\u90e8\u63a5\u53d7",
+      "essentialOnly": "\u4ec5\u5fc5\u8981",
+      "withdraw": "\u64a4\u56de\u540c\u610f"
+    },
+    "footer": {
+      "settings": "Cookie \u8bbe\u7f6e"
+    }
   }
 }

@@ -1203,5 +1203,18 @@
     "error_create_failed": "Ud\u00e1lost se nepoda\u0159ilo vytvo\u0159it. Zkuste to pros\u00edm znovu.",
     "error_missing_event": "Tato ud\u00e1lost ji\u017e neexistuje.",
     "error_invalid_response": "Tato odpov\u011b\u010f nen\u00ed platn\u00e1."
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "Souhlas s cookie",
+      "title": "Va\u0161e volby ohledn\u011b cookies",
+      "body": "K provozu FoodShare pou\u017e\u00edv\u00e1me nezbytn\u00e9 cookies. S va\u0161\u00edm souhlasem pou\u017e\u00edv\u00e1me tak\u00e9 analytick\u00e9 cookies, abychom pochopili, jak jsou webov\u00e9 str\u00e1nky vyu\u017e\u00edv\u00e1ny. Svou volbu m\u016f\u017eete kdykoli zm\u011bnit nebo odvolat.",
+      "acceptAll": "P\u0159ijmout v\u0161e",
+      "essentialOnly": "Pouze nezbytn\u00e9",
+      "withdraw": "Odvolat souhlas"
+    },
+    "footer": {
+      "settings": "Nastaven\u00ed cookies"
+    }
   }
 }

@@ -1001,5 +1001,18 @@
     "error_create_failed": "Etkinlik olu\u015fturulamad\u0131. L\u00fctfen tekrar deneyin.",
     "error_missing_event": "Bu etkinlik art\u0131k mevcut de\u011fil.",
     "error_invalid_response": "Bu yan\u0131t ge\u00e7erli de\u011fil."
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "\u00c7erez izni",
+      "title": "\u00c7erez tercihleriniz",
+      "body": "FoodShare'i \u00e7al\u0131\u015ft\u0131rmak i\u00e7in gerekli \u00e7erezleri kullan\u0131r\u0131z. \u0130zninizle, sitenin nas\u0131l kullan\u0131ld\u0131\u011f\u0131n\u0131 anlamak i\u00e7in analitik \u00e7erezler de kullan\u0131r\u0131z. Tercihinizi istedi\u011finiz zaman de\u011fi\u015ftirebilir veya geri \u00e7ekebilirsiniz.",
+      "acceptAll": "T\u00fcm\u00fcn\u00fc kabul et",
+      "essentialOnly": "Sadece gerekli",
+      "withdraw": "\u0130zni geri \u00e7ek"
+    },
+    "footer": {
+      "settings": "\u00c7erez ayarlar\u0131"
+    }
   }
 }

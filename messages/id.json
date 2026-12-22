@@ -1099,5 +1099,18 @@
     "error_create_failed": "Acara tidak dapat dibuat. Silakan coba lagi.",
     "error_missing_event": "Acara tersebut sudah tidak ada.",
     "error_invalid_response": "Respons tersebut tidak valid."
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "Persetujuan cookie",
+      "title": "Pilihan cookie Anda",
+      "body": "Kami menggunakan cookie esensial untuk menjalankan FoodShare. Dengan persetujuan Anda, kami juga menggunakan cookie analitik untuk memahami bagaimana situs digunakan. Anda dapat mengubah atau menarik pilihan Anda kapan saja.",
+      "acceptAll": "Terima semua",
+      "essentialOnly": "Hanya esensial",
+      "withdraw": "Tarik persetujuan"
+    },
+    "footer": {
+      "settings": "Pengaturan cookie"
+    }
   }
 }

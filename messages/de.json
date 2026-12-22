@@ -1025,5 +1025,18 @@
     "error_create_failed": "Die Veranstaltung konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
     "error_missing_event": "Diese Veranstaltung existiert nicht mehr.",
     "error_invalid_response": "Diese Antwort ist nicht g\u00fcltig."
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "Cookie-Einwilligung",
+      "title": "Ihre Cookie-Einstellungen",
+      "body": "Wir verwenden notwendige Cookies, um FoodShare zu betreiben. Mit Ihrer Einwilligung verwenden wir auch Analyse-Cookies, um zu verstehen, wie die Website genutzt wird. Sie k\u00f6nnen Ihre Entscheidung jederzeit \u00e4ndern oder widerrufen.",
+      "acceptAll": "Alle akzeptieren",
+      "essentialOnly": "Nur notwendige",
+      "withdraw": "Widerrufen"
+    },
+    "footer": {
+      "settings": "Cookie-Einstellungen"
+    }
   }
 }
