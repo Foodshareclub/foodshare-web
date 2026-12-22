@@ -1001,5 +1001,20 @@
     "error_create_failed": "Nie uda\u0142o si\u0119 utworzy\u0107 wydarzenia. Spr\u00f3buj ponownie.",
     "error_missing_event": "To wydarzenie ju\u017c nie istnieje.",
     "error_invalid_response": "Ta odpowied\u017a jest nieprawid\u0142owa."
-  }
+  },
+  "referral_funnel_title": "Lewek polece\u0144",
+  "referral_funnel_window": "Ostatnie {{days}} dni",
+  "referral_funnel_loading": "\u0141adowanie lewka polece\u0144\u2026",
+  "referral_funnel_error": "Nie uda\u0142o si\u0119 za\u0142adowa\u0107 lewka polece\u0144.",
+  "referral_funnel_empty": "Brak aktywno\u015bci polece\u0144 w tym oknie.",
+  "referral_funnel_step_invited": "Zaproszeni",
+  "referral_funnel_step_signed_up": "Zarejestrowani",
+  "referral_funnel_step_first_claim": "Pierwsze zg\u0142oszenie",
+  "referral_funnel_dropoff": "Odpad {{pct}}%",
+  "referral_funnel_top_referrers": "Najlepsze kody polece\u0144",
+  "referral_funnel_col_code": "Kod",
+  "referral_funnel_col_invites": "Zaproszenia",
+  "referral_funnel_col_signups": "Rejestracje",
+  "referral_funnel_col_claims": "Zg\u0142oszenia",
+  "referral_funnel_by_variant": "Wed\u0142ug wariantu"
 }

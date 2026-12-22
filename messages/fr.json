@@ -1203,5 +1203,20 @@
     "error_create_failed": "L'\u00e9v\u00e9nement n'a pas pu \u00eatre cr\u00e9\u00e9. Veuillez r\u00e9essayer.",
     "error_missing_event": "Cet \u00e9v\u00e9nement n'existe plus.",
     "error_invalid_response": "Cette r\u00e9ponse n'est pas valide."
-  }
+  },
+  "referral_funnel_title": "Entonnoir de parrainage",
+  "referral_funnel_window": "{{days}} derniers jours",
+  "referral_funnel_loading": "Chargement de l'entonnoir de parrainage\u2026",
+  "referral_funnel_error": "\u00c9chec du chargement de l'entonnoir de parrainage.",
+  "referral_funnel_empty": "Aucune activit\u00e9 de parrainage pour le moment.",
+  "referral_funnel_step_invited": "Invit\u00e9s",
+  "referral_funnel_step_signed_up": "Inscrits",
+  "referral_funnel_step_first_claim": "Premi\u00e8re demande",
+  "referral_funnel_dropoff": "{{pct}} % d'abandon",
+  "referral_funnel_top_referrers": "Codes de parrainage principaux",
+  "referral_funnel_col_code": "Code",
+  "referral_funnel_col_invites": "Invitations",
+  "referral_funnel_col_signups": "Inscriptions",
+  "referral_funnel_col_claims": "Demandes",
+  "referral_funnel_by_variant": "Par variante"
 }

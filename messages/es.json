@@ -1025,5 +1025,20 @@
     "error_create_failed": "No se pudo crear el evento. Por favor, int\u00e9ntalo de nuevo.",
     "error_missing_event": "Ese evento ya no existe.",
     "error_invalid_response": "Esa respuesta no es v\u00e1lida."
-  }
+  },
+  "referral_funnel_title": "Embudo de referidos",
+  "referral_funnel_window": "\u00daltimos {{days}} d\u00edas",
+  "referral_funnel_loading": "Cargando el embudo de referidos\u2026",
+  "referral_funnel_error": "No se pudo cargar el embudo de referidos.",
+  "referral_funnel_empty": "A\u00fan no hay actividad de referidos en este per\u00edodo.",
+  "referral_funnel_step_invited": "Invitados",
+  "referral_funnel_step_signed_up": "Registrados",
+  "referral_funnel_step_first_claim": "Primer reclamo",
+  "referral_funnel_dropoff": "{{pct}} % de abandono",
+  "referral_funnel_top_referrers": "C\u00f3digos de referido principales",
+  "referral_funnel_col_code": "C\u00f3digo",
+  "referral_funnel_col_invites": "Invitaciones",
+  "referral_funnel_col_signups": "Registros",
+  "referral_funnel_col_claims": "Reclamos",
+  "referral_funnel_by_variant": "Por variante"
 }

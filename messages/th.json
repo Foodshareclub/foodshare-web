@@ -1099,5 +1099,20 @@
     "error_create_failed": "สร้างกิจกรรมไม่ได้ กรุณาลองใหม่อีกครั้ง",
     "error_missing_event": "กิจกรรมนี้ไม่มีอยู่แล้ว",
     "error_invalid_response": "การตอบกลับนี้ไม่ถูกต้อง"
-  }
+  },
+  "referral_funnel_title": "กรวยการแนะนำ",
+  "referral_funnel_window": "{{days}} วันล่าสุด",
+  "referral_funnel_loading": "กำลังโหลดกรวยการแนะนำ…",
+  "referral_funnel_error": "โหลดกรวยการแนะนำไม่สำเร็จ",
+  "referral_funnel_empty": "ยังไม่มีกิจกรรมการแนะนำในช่วงนี้",
+  "referral_funnel_step_invited": "ได้รับเชิญ",
+  "referral_funnel_step_signed_up": "ลงทะเบียนแล้ว",
+  "referral_funnel_step_first_claim": "การรับสิทธิ์ครั้งแรก",
+  "referral_funnel_dropoff": "หลุด {{pct}}%",
+  "referral_funnel_top_referrers": "รหัสแนะนำสูงสุด",
+  "referral_funnel_col_code": "รหัส",
+  "referral_funnel_col_invites": "คำเชิญ",
+  "referral_funnel_col_signups": "การลงทะเบียน",
+  "referral_funnel_col_claims": "การรับสิทธิ์",
+  "referral_funnel_by_variant": "ตามตัวแปร"
 }

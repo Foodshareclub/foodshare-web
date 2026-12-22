@@ -1001,5 +1001,20 @@
     "error_create_failed": "\ud589\uc0ac\ub97c \ub9cc\ub4e4 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4. \ub2e4\uc2dc \uc2dc\ub3c4\ud574 \uc8fc\uc138\uc694.",
     "error_missing_event": "\ud574\ub2f9 \ud589\uc0ac\ub294 \ub354 \uc774\uc0c1 \uc874\uc7ac\ud558\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4.",
     "error_invalid_response": "\uc720\ud6a8\ud558\uc9c0 \uc54a\uc740 \uc751\ub2f5\uc785\ub2c8\ub2e4."
-  }
+  },
+  "referral_funnel_title": "\ucd94\ucc9c \ud37c\ub110",
+  "referral_funnel_window": "\ucd5c\uadfc {{days}}\uc77c",
+  "referral_funnel_loading": "\ucd94\ucc9c \ud37c\ub110\uc744 \ubd88\ub7ec\uc624\ub294 \uc911\u2026",
+  "referral_funnel_error": "\ucd94\ucc9c \ud37c\ub110\uc744 \ubd88\ub7ec\uc624\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4.",
+  "referral_funnel_empty": "\uc774 \uae30\uac04\uc5d0\ub294 \ucd94\ucc9c \ud65c\ub3d9\uc774 \uc544\uc9c1 \uc5c6\uc2b5\ub2c8\ub2e4.",
+  "referral_funnel_step_invited": "\ucd08\ub300\ub428",
+  "referral_funnel_step_signed_up": "\uac00\uc785\ub428",
+  "referral_funnel_step_first_claim": "\uccab \ud074\ub808\uc784",
+  "referral_funnel_dropoff": "\uc774\ud0c8 {{pct}}%",
+  "referral_funnel_top_referrers": "\uc8fc\uc694 \ucd94\ucc9c \ucf54\ub4dc",
+  "referral_funnel_col_code": "\ucf54\ub4dc",
+  "referral_funnel_col_invites": "\ucd08\ub300",
+  "referral_funnel_col_signups": "\uac00\uc785",
+  "referral_funnel_col_claims": "\ud074\ub808\uc784",
+  "referral_funnel_by_variant": "\ubcc0\uc218\ubcc4"
 }

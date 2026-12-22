@@ -1099,5 +1099,20 @@
     "error_create_failed": "Kunde inte skapa evenemanget. F\u00f6rs\u00f6k igen.",
     "error_missing_event": "Det evenemanget finns inte l\u00e4ngre.",
     "error_invalid_response": "Det svaret \u00e4r inte giltigt."
-  }
+  },
+  "referral_funnel_title": "H\u00e4nvisningsfunnel",
+  "referral_funnel_window": "Senaste {{days}} dagarna",
+  "referral_funnel_loading": "L\u00e4ser in h\u00e4nvisningsfunnel\u2026",
+  "referral_funnel_error": "Kunde inte l\u00e4sa in h\u00e4nvisningsfunneln.",
+  "referral_funnel_empty": "Ingen h\u00e4nvisningsaktivitet \u00e4n under denna period.",
+  "referral_funnel_step_invited": "Inbjudna",
+  "referral_funnel_step_signed_up": "Registrerade",
+  "referral_funnel_step_first_claim": "F\u00f6rsta anspr\u00e5k",
+  "referral_funnel_dropoff": "{{pct}} % fr\u00e5nfall",
+  "referral_funnel_top_referrers": "Toppa h\u00e4nvisningskoder",
+  "referral_funnel_col_code": "Kod",
+  "referral_funnel_col_invites": "Inbjudningar",
+  "referral_funnel_col_signups": "Registreringar",
+  "referral_funnel_col_claims": "Anspr\u00e5k",
+  "referral_funnel_by_variant": "Per variant"
 }

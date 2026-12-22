@@ -1001,5 +1001,20 @@
     "error_create_failed": "Etkinlik olu\u015fturulamad\u0131. L\u00fctfen tekrar deneyin.",
     "error_missing_event": "Bu etkinlik art\u0131k mevcut de\u011fil.",
     "error_invalid_response": "Bu yan\u0131t ge\u00e7erli de\u011fil."
-  }
+  },
+  "referral_funnel_title": "Referans hunisi",
+  "referral_funnel_window": "Son {{days}} g\u00fcn",
+  "referral_funnel_loading": "Referans hunisi y\u00fckleniyor\u2026",
+  "referral_funnel_error": "Referans hunisi y\u00fcklenemedi.",
+  "referral_funnel_empty": "Bu d\u00f6nemde hen\u00fcz referans etkinli\u011fi yok.",
+  "referral_funnel_step_invited": "Davet edildi",
+  "referral_funnel_step_signed_up": "Kaydoldu",
+  "referral_funnel_step_first_claim": "\u0130lk talep",
+  "referral_funnel_dropoff": "%{{pct}} d\u00fc\u015f\u00fc\u015f",
+  "referral_funnel_top_referrers": "En iyi referans kodlar\u0131",
+  "referral_funnel_col_code": "Kod",
+  "referral_funnel_col_invites": "Davetler",
+  "referral_funnel_col_signups": "Kay\u0131tlar",
+  "referral_funnel_col_claims": "Talepler",
+  "referral_funnel_by_variant": "Varyanta g\u00f6re"
 }

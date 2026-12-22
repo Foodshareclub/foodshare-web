@@ -1000,5 +1000,20 @@
     "error_create_failed": "Не удалось создать событие. Попробуйте снова.",
     "error_missing_event": "Этого события больше нет.",
     "error_invalid_response": "Этот ответ недействителен."
-  }
+  },
+  "referral_funnel_title": "Воронка рефералов",
+  "referral_funnel_window": "Последние {{days}} дн.",
+  "referral_funnel_loading": "Загрузка воронки рефералов…",
+  "referral_funnel_error": "Не удалось загрузить воронку рефералов.",
+  "referral_funnel_empty": "В этом окне пока нет активности рефералов.",
+  "referral_funnel_step_invited": "Приглашены",
+  "referral_funnel_step_signed_up": "Зарегистрированы",
+  "referral_funnel_step_first_claim": "Первая заявка",
+  "referral_funnel_dropoff": "Отток {{pct}}%",
+  "referral_funnel_top_referrers": "Топ реферальных кодов",
+  "referral_funnel_col_code": "Код",
+  "referral_funnel_col_invites": "Приглашения",
+  "referral_funnel_col_signups": "Регистрации",
+  "referral_funnel_col_claims": "Заявки",
+  "referral_funnel_by_variant": "По варианту"
 }

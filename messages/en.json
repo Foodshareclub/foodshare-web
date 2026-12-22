@@ -1361,5 +1361,20 @@
     "error_create_failed": "The event could not be created. Please try again.",
     "error_missing_event": "That event no longer exists.",
     "error_invalid_response": "That response is not valid."
-  }
+  },
+  "referral_funnel_title": "Referral funnel",
+  "referral_funnel_window": "Last {{days}} days",
+  "referral_funnel_loading": "Loading referral funnel…",
+  "referral_funnel_error": "Failed to load referral funnel.",
+  "referral_funnel_empty": "No referral activity in this window yet.",
+  "referral_funnel_step_invited": "Invited",
+  "referral_funnel_step_signed_up": "Signed up",
+  "referral_funnel_step_first_claim": "First claim",
+  "referral_funnel_dropoff": "{{pct}}% drop-off",
+  "referral_funnel_top_referrers": "Top referral codes",
+  "referral_funnel_col_code": "Code",
+  "referral_funnel_col_invites": "Invites",
+  "referral_funnel_col_signups": "Sign-ups",
+  "referral_funnel_col_claims": "Claims",
+  "referral_funnel_by_variant": "By variant"
 }
