@@ -69,9 +69,13 @@ jobs:
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "- Build A digest: \`$a\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- Build B digest: \`$b\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "digest_a=$a"
+          echo "digest_b=$b"
           if [ "$a" = "$b" ]; then
+            echo "REPRO=match"
             echo "- **REPRO=match** — identical digests." >> "$GITHUB_STEP_SUMMARY"
           else
+            echo "REPRO=mismatch"
             echo "- **REPRO=mismatch** — divergence diagnostics:" >> "$GITHUB_STEP_SUMMARY"
             echo "" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
