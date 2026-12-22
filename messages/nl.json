@@ -1017,5 +1017,18 @@
     "caveat": "Schattingen op basis van je afgesproken delingen \u2014 geen gewogen of gecontroleerde hoeveelheden. De werkelijke impact verschilt per wat er is gedeeld.",
     "disclaimer": "Alleen milieuschattingen \u2014 geen medische of gezondheidsclaim.",
     "methodology": "Een afgesproken deling \u2248 3 geredde maaltijden, \u2248 4 kg vermeden CO\u2082e, \u2248 2 kg gespaard voedsel \u2014 platformschattingen voor planning, geen metingen."
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "Cookietoestemming",
+      "title": "Uw cookkeuzes",
+      "body": "We gebruiken noodzakelijke cookies om FoodShare te laten werken. Met uw toestemming gebruiken we ook analytische cookies om te begrijpen hoe de site wordt gebruikt. U kunt uw keuze op elk moment wijzigen of intrekken.",
+      "acceptAll": "Alles accepteren",
+      "essentialOnly": "Alleen noodzakelijke",
+      "withdraw": "Toestemming intrekken"
+    },
+    "footer": {
+      "settings": "Cookie-instellingen"
+    }
   }
 }

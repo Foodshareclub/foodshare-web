@@ -1219,5 +1219,18 @@
     "caveat": "Estimations \u00e0 partir de vos partages convenus \u2014 ni quantit\u00e9s pes\u00e9es ni v\u00e9rifi\u00e9es. L'impact r\u00e9el varie selon ce qui a \u00e9t\u00e9 partag\u00e9.",
     "disclaimer": "Estimations environnementales uniquement \u2014 ce ne sont pas des affirmations m\u00e9dicales ou de sant\u00e9.",
     "methodology": "Un partage convenu \u2248 3 repas sauv\u00e9s, \u2248 4 kg de CO\u2082e \u00e9vit\u00e9, \u2248 2 kg de nourriture \u00e9conomis\u00e9e \u2014 estimations de planification de la plateforme, pas des mesures."
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "Consentement aux cookies",
+      "title": "Vos choix de cookies",
+      "body": "Nous utilisons des cookies essentiels pour faire fonctionner FoodShare. Avec votre consentement, nous utilisons \u00e9galement des cookies analytiques pour comprendre comment le site est utilis\u00e9. Vous pouvez modifier ou retirer votre choix \u00e0 tout moment.",
+      "acceptAll": "Tout accepter",
+      "essentialOnly": "Essentiels uniquement",
+      "withdraw": "Retirer le consentement"
+    },
+    "footer": {
+      "settings": "Param\u00e8tres des cookies"
+    }
   }
 }

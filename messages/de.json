@@ -1041,5 +1041,18 @@
     "caveat": "Sch\u00e4tzungen auf Basis vereinbarter Spenden \u2013 keine gewogenen oder gepr\u00fcften Mengen. Die tats\u00e4chliche Wirkung h\u00e4ngt davon ab, was geteilt wurde.",
     "disclaimer": "Nur \u00f6kologische Sch\u00e4tzungen \u2013 keine medizinische oder gesundheitliche Aussage.",
     "methodology": "Eine vereinbarte Spende \u2248 3 gerettete Mahlzeiten, \u2248 4 kg vermiedenes CO\u2082e, \u2248 2 kg gesparte Lebensmittel \u2013 Planungs-Sch\u00e4tzungen der Plattform, keine Messungen."
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "Cookie-Einwilligung",
+      "title": "Ihre Cookie-Einstellungen",
+      "body": "Wir verwenden notwendige Cookies, um FoodShare zu betreiben. Mit Ihrer Einwilligung verwenden wir auch Analyse-Cookies, um zu verstehen, wie die Website genutzt wird. Sie k\u00f6nnen Ihre Entscheidung jederzeit \u00e4ndern oder widerrufen.",
+      "acceptAll": "Alle akzeptieren",
+      "essentialOnly": "Nur notwendige",
+      "withdraw": "Widerrufen"
+    },
+    "footer": {
+      "settings": "Cookie-Einstellungen"
+    }
   }
 }
