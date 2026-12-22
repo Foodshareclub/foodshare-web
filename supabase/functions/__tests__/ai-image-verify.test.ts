@@ -286,7 +286,7 @@ async function runVerify(
   env: Record<string, string | undefined> = { OPENAI_API_KEY: "test-openai" },
 ): Promise<{ result: ImageVerifyResult; calls: FetchCall[] }> {
   const harness = installFetch((url) => {
-    if (url.startsWith("https://api.openai.com")) {
+    if (url.startsWith("https://api.openai.com") || url.startsWith("http://studio.test/")) {
       return openaiResponse(visionJson(vision));
     }
     if (url.startsWith("https://generativelanguage.googleapis.com")) {
@@ -473,6 +473,32 @@ Deno.test("imageVerify: stock/placeholder bytes are hard-rejected BEFORE any vis
 // ===========================================================================
 // (d) — Gemini receives the actually-fetched bytes
 // ===========================================================================
+
+Deno.test("imageVerify: Studio gets the fetched image and skips cloud providers", async () => {
+  const bytes = await sampleBytes();
+  const { result, calls } = await runVerify(
+    verifyInput({
+      source_url: "https://www.parnellfridge.example/photos/fridge-j.jpg",
+      listing_website: LISTING.website,
+    }),
+    bytes,
+    {},
+    {
+      LOCAL_AI_BASE_URL: "http://studio.test/v1",
+      LOCAL_AI_API_KEY: "test-studio",
+      LOCAL_AI_MODEL: "test-vision",
+      OPENAI_API_KEY: "test-openai",
+      GEMINI_API_KEY: "test-gemini",
+    },
+  );
+  assertEquals(result.model, "test-vision");
+  assertEquals(calls.map((call) => call.url), ["http://studio.test/v1/chat/completions"]);
+  const request = JSON.parse(String(calls[0].init?.body));
+  assertEquals(
+    request.messages[0].content[1].image_url.url,
+    `data:image/jpeg;base64,${chunkedBase64(bytes)}`,
+  );
+});
 
 Deno.test("imageVerify: Gemini fallback receives the fetched bytes in inline_data", async () => {
   const bytes = await sampleBytes();
