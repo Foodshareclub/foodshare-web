@@ -73,6 +73,10 @@ const fakeSupabase = {
     };
     chain["order"] = () => chain;
     chain["limit"] = () => chain;
+    // Presence privacy gate (fetchShowOnlineStatus): preference row read.
+    // notification_preferences: null -> show_online_status missing -> visible.
+    chain["single"] = () =>
+      Promise.resolve({ data: { notification_preferences: null }, error: null });
     chain["then"] = (resolve: (v: { data: unknown; error: null }) => void, reject: (e: unknown) => void) => {
       pollCount++;
       return Promise.resolve({ data: pollRows, error: null }).then(resolve, reject);
@@ -174,7 +178,10 @@ describe("useUnifiedChat realtime delivery + fallback", () => {
     expect(delivered[0]!["id"]).toBe("m9");
 
     // The poll query is scoped to the room and the timestamp window.
-    const q = queries[0]!;
+    // (queries[0] is the presence privacy gate's profiles read; select the
+    // poll query by table.)
+    const q = queries.find((x) => x.table === "room_participants")!;
+    expect(q).toBeDefined();
     expect(q.table).toBe("room_participants");
     expect(q.filters["room_id"]).toBe(ROOM);
     expect(typeof q.filters["timestamp__gt"]).toBe("string");
