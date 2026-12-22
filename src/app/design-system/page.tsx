@@ -2,23 +2,22 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { GlassButton } from "@/components/atoms/GlassButton";
-// The intensity-based GlassCard is not in the ui barrel (the barrel's
-// GlassCard is the cva one from glass.tsx); existing consumers deep-import
-// it the same way — hero-section, stat-card, Footer.
+// Deep imports, never the `@/components/ui` barrel: the barrel pulls all 56
+// ui modules (plus their dependency trees) into this route and blew the
+// first-load budget (560KB gzip vs the 475KB worst-route ceiling — the
+// bundle gate's trap #1). The intensity-based GlassCard is not in the barrel
+// at all; existing consumers deep-import it the same way.
 import { GlassCard } from "@/components/ui/glass-card";
-import {
-  Avatar,
-  AvatarFallback,
-  Badge,
-  Button,
-  Checkbox,
-  Glass,
-  Input,
-  Progress,
-  Separator,
-  Skeleton,
-  Switch,
-} from "@/components/ui";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Glass } from "@/components/ui/glass";
+import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 
 import { VISUAL_CELLS, VISUAL_GROUPS } from "./manifest";
 
