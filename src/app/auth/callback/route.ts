@@ -1,12 +1,7 @@
 import { trackEvent } from "@/app/actions/analytics";
 import { invalidateTag } from "@/lib/data/cache-invalidation";
 import { CACHE_TAGS } from "@/lib/data/cache-keys";
-import {
-  isValidRefCode,
-  recordReferralEvent,
-  REFERRAL_COOKIE,
-  REFERRAL_EVENT_SIGNUP,
-} from "@/lib/referral";
+import { isValidRefCode, recordReferralEvent, REFERRAL_COOKIE, REFERRAL_EVENT_SIGNUP } from "@/lib/referral";
 import { safeInternalPath } from "@/lib/security/redirect";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";

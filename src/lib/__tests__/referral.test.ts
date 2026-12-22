@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  inviteeEmailFingerprint,
-  isValidRefCode,
-  recordReferralEvent,
-  referralCodeForUserId,
-} from "../referral";
+import { inviteeEmailFingerprint, isValidRefCode, recordReferralEvent, referralCodeForUserId } from "../referral";
 
 describe("referral codes (t_b4ba9978)", () => {
   test("deterministic and 12 base36 chars", () => {
@@ -59,7 +54,11 @@ describe("referral codes (t_b4ba9978)", () => {
     expect((inserted as unknown as { event_data: Record<string, unknown> }).event_data.variant).toBe("default");
 
     const throwing = {
-      from: () => ({ insert: () => { throw new Error("db down"); } }),
+      from: () => ({
+        insert: () => {
+          throw new Error("db down");
+        },
+      }),
     };
     await expect(recordReferralEvent(throwing as never, "u1", "referral_signup", {})).resolves.toBeUndefined();
   });

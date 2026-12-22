@@ -54,6 +54,18 @@ const AIAnalyticsPanel = dynamic(
   },
 );
 
+// Lazy-load ReferralFunnelPanel (t_b4ba9978) — referral loop slice
+const ReferralFunnelPanel = dynamic(
+  () =>
+    import("@/app/admin/analytics/components/ReferralFunnelPanel").then((m) => ({
+      default: m.ReferralFunnelPanel,
+    })),
+  {
+    ssr: false,
+    loading: AIAnalyticsLoadingFallback,
+  },
+);
+
 export default function AdminAnalyticsPage() {
   return (
     <div className="h-full overflow-y-auto">
@@ -65,6 +77,11 @@ export default function AdminAnalyticsPage() {
           </div>
         </div>
         <AnalyticsDashboard />
+
+        {/* Referral loop slice (t_b4ba9978) */}
+        <div className="rounded-lg border bg-card p-6">
+          <ReferralFunnelPanel />
+        </div>
 
         {/* AI-Powered Analytics Section */}
         <div className="rounded-lg border bg-card p-6">
