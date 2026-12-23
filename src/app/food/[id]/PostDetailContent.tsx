@@ -258,7 +258,14 @@ export function PostDetailContent({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <ShareButton url={shareUrl} title={post.post_name} description={post.post_description} variant="default" />
+          <ShareButton
+            url={shareUrl}
+            title={post.post_name}
+            description={post.post_description}
+            variant="default"
+            targetType="post"
+            targetId={String(post.id)}
+          />
           <Button
             type="button"
             variant="outline"
