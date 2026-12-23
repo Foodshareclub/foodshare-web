@@ -54,6 +54,33 @@ const AIAnalyticsPanel = dynamic(
   },
 );
 
+function ReferralFunnelLoadingFallback() {
+  return (
+    <div className="grid gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Skeleton className="h-20 rounded-lg" />
+        <Skeleton className="h-20 rounded-lg" />
+        <Skeleton className="h-20 rounded-lg" />
+        <Skeleton className="h-20 rounded-lg" />
+      </div>
+      <Skeleton className="h-[360px] rounded-xl" />
+    </div>
+  );
+}
+
+// Lazy-load ReferralFunnelPanel (t_ad9d7d80) — also pulls Recharts, which the
+// dashboard already loads; kept dynamic so this section stays a separate chunk.
+const ReferralFunnelPanel = dynamic(
+  () =>
+    import("@/app/admin/analytics/components/ReferralFunnelPanel").then((m) => ({
+      default: m.ReferralFunnelPanel,
+    })),
+  {
+    ssr: false,
+    loading: ReferralFunnelLoadingFallback,
+  },
+);
+
 export default function AdminAnalyticsPage() {
   return (
     <div className="h-full overflow-y-auto">
@@ -65,6 +92,9 @@ export default function AdminAnalyticsPage() {
           </div>
         </div>
         <AnalyticsDashboard />
+
+        {/* Referral growth funnel (t_ad9d7d80) — in-estate row-level view */}
+        <ReferralFunnelPanel />
 
         {/* AI-Powered Analytics Section */}
         <div className="rounded-lg border bg-card p-6">

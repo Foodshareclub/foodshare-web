@@ -15,6 +15,7 @@ import {
   getInventoryAging as _getInventoryAging,
   getListingTypeDistribution as _getListingTypeDistribution,
   getMonthlyGrowth as _getMonthlyGrowth,
+  getReferralFunnel as _getReferralFunnel,
   getSyncStatus as _getSyncStatus,
   getTopSharers as _getTopSharers,
   getUserRetentionCohorts as _getUserRetentionCohorts,
@@ -28,6 +29,7 @@ import type {
   InventoryAge,
   ListingTypeDistribution,
   MonthlyGrowth,
+  ReferralFunnel,
   RetentionCohort,
   SyncStatus,
   TopSharer,
@@ -72,4 +74,8 @@ export async function fetchSyncStatus(): Promise<ServerActionResult<SyncStatus[]
 
 export async function fetchGeographicHotspots(): Promise<ServerActionResult<GeoHotspot[]>> {
   return _getGeographicHotspots();
+}
+
+export async function fetchReferralFunnel(windowDays = 90): Promise<ServerActionResult<ReferralFunnel>> {
+  return _getReferralFunnel(windowDays);
 }
