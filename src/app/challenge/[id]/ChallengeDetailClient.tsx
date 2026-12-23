@@ -6,6 +6,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { AuthUser } from "@/lib/data/auth";
 import type { Challenge } from "@/lib/data/challenges";
+import { siteConfig } from "@/lib/metadata";
+import {
+  mintReferralCode,
+  trackShareCompleted,
+  trackShareInitiated,
+  withReferralParam,
+} from "@/lib/analytics/share-instrumentation";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -102,17 +109,26 @@ export function ChallengeDetailClient({ challenge, user, isAccepted: initialIsAc
   };
 
   const handleShare = async () => {
+    const target = { targetType: "challenge" as const, targetId: String(challenge.id) };
+    // Lazy referral mint (card t_56ccb0ae): once per user; best-effort — a
+    // mint failure degrades to the plain share URL, never blocks sharing.
+    const code = await mintReferralCode();
+    const shareUrl = withReferralParam(`${siteConfig.url}/challenge/${challenge.id}`, code);
     const shareData = {
       title: challenge.challenge_title,
       text: `Join me in the "${challenge.challenge_title}" challenge on FoodShare! 🌍`,
-      url: window.location.href,
+      url: shareUrl,
     };
 
     try {
       if (navigator.share) {
+        trackShareInitiated(target, "native", code);
         await navigator.share(shareData);
+        trackShareCompleted(target, "native", code);
       } else {
-        await navigator.clipboard.writeText(window.location.href);
+        trackShareInitiated(target, "clipboard", code);
+        await navigator.clipboard.writeText(shareUrl);
+        trackShareCompleted(target, "clipboard", code);
       }
     } catch (error) {
       // User cancelled share dialog - this is expected, not an error
@@ -120,7 +136,8 @@ export function ChallengeDetailClient({ challenge, user, isAccepted: initialIsAc
         return;
       }
       // Fallback to clipboard for other errors
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(shareUrl);
+      trackShareCompleted(target, "clipboard", code);
     }
   };
 
