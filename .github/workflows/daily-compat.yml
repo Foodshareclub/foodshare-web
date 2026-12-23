@@ -43,7 +43,7 @@ jobs:
       matrix:
         job: [lint, "format:check", test]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Bootstrap tools (idempotent)
         run: |
           # Self-hosted runners must survive GitHub billing outages, so
@@ -52,7 +52,7 @@ jobs:
           command -v deno >/dev/null 2>&1 || { curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/opt/deno sh -s -- -y; echo "/opt/deno/bin" >> "$GITHUB_PATH"; } || true
           command -v bun >/dev/null 2>&1 || { curl -fsSL https://bun.sh/install | BUN_INSTALL=/opt/bun bash >/dev/null; echo "/opt/bun/bin" >> "$GITHUB_PATH"; } || true
           command -v cargo >/dev/null 2>&1 || { [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env" && echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"; } || true
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
           bun-version: ${{ env.BUN_VERSION }}
@@ -105,8 +105,8 @@ jobs:
       NEXT_PUBLIC_OAUTH_APPLE_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_APPLE_ENABLED }}
       NEXT_PUBLIC_OAUTH_GITHUB_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_GITHUB_ENABLED }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
           bun-version: ${{ env.BUN_VERSION }}
@@ -125,7 +125,7 @@ jobs:
 
       - name: Upload blob report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-report-${{ matrix.shardIndex }}
           path: playwright-report/
@@ -136,20 +136,20 @@ jobs:
     runs-on: [self-hosted, Linux]
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: Foodshareclub/foodshare-backend
           path: .compat/backend
           token: ${{ secrets.CROSS_REPO_TOKEN }}
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: Foodshareclub/foodshare-tools
           path: .compat/tools
           token: ${{ secrets.CROSS_REPO_TOKEN }}
 
       - name: Setup Bun for compatibility checks
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
           bun-version: "1.4.4"
@@ -171,10 +171,10 @@ jobs:
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - uses: Foodshareclub/foodshare-tools/.github/actions/ai-review@main
+      - uses: Foodshareclub/foodshare-tools/.github/actions/ai-review@f46aa3e05d983bf6b004b21d5147312aac965613 # main
         with:
           mode: test-gap
           since: "24 hours"
@@ -193,9 +193,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
           bun-version: ${{ env.BUN_VERSION }}

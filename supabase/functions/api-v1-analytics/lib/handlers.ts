@@ -12,7 +12,7 @@ import { CONFIG } from "./config.ts";
 import { ensureSchema, getMotherDuckToken } from "./motherduck.ts";
 import { getSyncStatus, updateSyncMetadata } from "./sync-metadata.ts";
 import type { SyncRequest } from "./schemas.ts";
-import { syncListings, syncUsers } from "./sync.ts";
+import { syncDailyStats } from "./sync.ts";
 
 export function createRouteHandlers(
   healthCheck: ReturnType<typeof createHealthHandler>,
@@ -59,25 +59,24 @@ export function createRouteHandlers(
     const mdToken = await getMotherDuckToken();
     await ensureSchema(mdToken);
 
-    const usersCount = await syncUsers(mdToken, mode);
-    const listingsCount = await syncListings(mdToken, mode);
+    // Aggregate-only export (card t_f970a9f9): the sole warehouse surface
+    // is the COUNT-only daily rollup. Row-level PII paths are removed.
+    const statsCount = await syncDailyStats(mdToken, mode);
 
-    await updateSyncMetadata(mdToken, "full_users", usersCount, mode);
-    await updateSyncMetadata(mdToken, "full_listings", listingsCount, mode);
+    await updateSyncMetadata(mdToken, "daily_stats", statsCount, mode);
 
     const durationMs = Math.round(performance.now() - startTime);
 
     logger.info("Analytics sync complete", {
       mode,
-      users: usersCount,
-      listings: listingsCount,
+      dailyStats: statsCount,
       durationMs,
     });
 
     return ok(
       {
         mode,
-        synced: { users: usersCount, listings: listingsCount },
+        synced: { dailyStats: statsCount },
         durationMs,
         lastSyncAt: new Date().toISOString(),
       },

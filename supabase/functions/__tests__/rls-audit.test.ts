@@ -133,6 +133,11 @@ const SERVICE_OWNED = [
   "translations",
   "api_analytics",
   "audit_logs",
+  // consent_receipts (t_1d8ea7b9): written only by api-v1-consent through the
+  // service-role client; anon/authenticated hold no table privileges at all
+  // (RLS enabled, zero policies), so this membership documents the backend
+  // ownership rather than granting anything.
+  "consent_receipts",
   "email_audit_log",
   "email_delivery_log",
   "email_queue",
@@ -436,7 +441,6 @@ const KNOWN_CLIENT_WRITE_DEBT = new Set([
   "forum_user_badges:permissive-write-policy",
   "location_update_queue:permissive-write-policy",
   "post_views:permissive-write-policy",
-  "telegram_user_activity:permissive-write-policy",
   "views:permissive-write-policy",
 ]);
 
