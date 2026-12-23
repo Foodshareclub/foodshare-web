@@ -8,6 +8,7 @@
 
 import { type HandlerContext, ok } from "../../../_shared/api-handler.ts";
 import { logger } from "../../../_shared/logger.ts";
+import { validateLegacyEventData } from "../event-registry.ts";
 import type { BatchEventsRequest, EventRequest } from "../schemas.ts";
 
 export const VALID_EVENT_TYPES = [
@@ -50,6 +51,29 @@ export async function handleTrackEvent(
     return ok({ tracked: false, reason: "auth_required" }, ctx);
   }
 
+  // F-5 closure (t_49785177): the single path historically accepted any
+  // eventType; the batch path has always filtered. Both now enforce the
+  // closed vocabulary and the event_data content rules before anything is
+  // stored. Best-effort contract preserved: rejection degrades to
+  // { tracked: false } with a stable reason code, never a 5xx, and the
+  // reason never echoes the offending value.
+  if (
+    !VALID_EVENT_TYPES.includes(
+      body.eventType as typeof VALID_EVENT_TYPES[number],
+    )
+  ) {
+    return ok({ tracked: false, reason: "invalid_event_type" }, ctx);
+  }
+
+  const contentCheck = validateLegacyEventData(body.data);
+  if (!contentCheck.ok) {
+    logger.warn("Rejected legacy event_data", {
+      reason: contentCheck.reason,
+      eventType: body.eventType,
+    });
+    return ok({ tracked: false, reason: "event_data_rejected" }, ctx);
+  }
+
   const activityType = mapEventToActivityType(body.eventType);
 
   const { error } = await supabase.rpc("track_user_activity", {
@@ -89,10 +113,14 @@ export async function handleTrackBatchEvents(
     return ok({ tracked: 0, total: 0, reason: "auth_required" }, ctx);
   }
 
-  const validEvents = body.events.filter((event) =>
-    VALID_EVENT_TYPES.includes(
-      event.eventType as typeof VALID_EVENT_TYPES[number],
-    )
+  // F-5 closure (t_49785177): unknown event types AND event_data that fails
+  // the content rules are both skipped (counted in `skipped`), so neither
+  // reaches track_user_activity or user_events.
+  const validEvents = body.events.filter(
+    (event) =>
+      VALID_EVENT_TYPES.includes(
+        event.eventType as typeof VALID_EVENT_TYPES[number],
+      ) && validateLegacyEventData(event.data).ok,
   );
 
   const results = await Promise.all(

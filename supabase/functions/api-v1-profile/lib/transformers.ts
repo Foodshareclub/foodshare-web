@@ -10,11 +10,8 @@ export function transformProfile(data: Record<string, unknown>) {
     phone: data.phone,
     location: data.location,
     avatarUrl: data.avatar_url,
-    // No source column exists for these three. They are emitted explicitly
-    // so the response shape stays stable for clients that read them, rather
-    // than silently becoming `undefined` — and they are null rather than
-    // zero, because "no rating" is not the same claim as "rated zero times".
-    isVolunteer: null,
+    isVolunteer: typeof data.is_volunteer === "boolean" ? data.is_volunteer : null,
+    // No source columns exist for these rating fields on profiles.
     ratingCount: null,
     ratingAverage: null,
     // `created_time`, not `created_at` — that is the column profiles has.
