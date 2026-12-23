@@ -51,6 +51,7 @@ jobs:
           token: ${{ secrets.CROSS_REPO_TOKEN }}
       - uses: oven-sh/setup-bun@v2
         with:
+          no-cache: true
           bun-version-file: package.json
       - name: Record what triggered this check
         env:
