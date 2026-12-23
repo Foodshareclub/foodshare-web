@@ -3,6 +3,7 @@ import { invalidateTag } from "@/lib/data/cache-invalidation";
 import { CACHE_TAGS } from "@/lib/data/cache-keys";
 import { safeInternalPath } from "@/lib/security/redirect";
 import { createClient } from "@/lib/supabase/server";
+import { attributeReferral } from "@/lib/referral/attribute";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
@@ -34,6 +35,19 @@ export async function GET(request: Request) {
 
       // Track login (fire and forget)
       trackEvent("User Login", { method: "oauth" });
+
+      // Referral attribution (card t_40ec8d13): the session now exists, so
+      // the owner-insert RLS on user_events / referral_attributions is
+      // satisfied. Best-effort — never blocks or fails the auth redirect.
+      // Landing route is the intended destination, path-only.
+      const refCode = requestUrl.searchParams.get("ref");
+      if (refCode) {
+        try {
+          await attributeReferral(supabase, refCode, next || "/");
+        } catch {
+          // instrumentation must never break auth
+        }
+      }
 
       // Handle password recovery redirect
       if (type === "recovery") {

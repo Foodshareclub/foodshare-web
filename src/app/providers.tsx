@@ -15,6 +15,7 @@
  */
 
 import { ActionToastProvider } from "@/hooks/useActionToast";
+import { ReferralCapture } from "@/components/referral/ReferralCapture";
 import { type Locale, defaultLocale, getBrowserLocale, getLocaleDirection } from "@/i18n/config";
 import { loadMessagesWithFallback } from "@/i18n/merge";
 import { GPUProvider } from "@/lib/gpu";
@@ -163,7 +164,12 @@ export function Providers({ children, initialLocale, initialMessages }: Provider
         <NextIntlClientProvider locale={locale} messages={messages} timeZone="UTC">
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
             <GPUProvider>
-              <ActionToastProvider>{children}</ActionToastProvider>
+              <ActionToastProvider>
+                {children}
+                {/* Referral landing capture (t_40ec8d13): reads ?ref / fs_ref,
+                    strips the param, attributes mid-session landings. No UI. */}
+                <ReferralCapture />
+              </ActionToastProvider>
             </GPUProvider>
           </ThemeProvider>
         </NextIntlClientProvider>
