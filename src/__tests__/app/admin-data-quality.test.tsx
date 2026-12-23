@@ -54,10 +54,14 @@ mock.module("@/lib/api/admin-data-checks", () => ({
   getDataChecksAPI: async () => mockResult,
 }));
 
-const { default: AdminDataQualityPage } = await import("@/app/admin/data-quality/page");
+// bun resolves next/cache without the Cache Components `io` named export;
+// the page only calls it to mark the data hole request-dynamic.
+mock.module("next/cache", () => ({ io: async () => {} }));
+
+const { DataQualityContent } = await import("@/app/admin/data-quality/page");
 
 async function renderPage(): Promise<string> {
-  const tree = await AdminDataQualityPage();
+  const tree = await DataQualityContent();
   // React SSR interleaves <!-- --> markers between adjacent text nodes;
   // strip them so phrase assertions see contiguous text.
   return renderToString(tree).replace(/<!--.*?-->/g, "");
@@ -68,7 +72,7 @@ describe("admin data-quality page", () => {
     mockResult = { success: true, data: FIXTURE };
     const text = await renderPage();
 
-    expect(text).toContain("Data quality");
+    expect(text).toContain("Post-write integrity ledger");
     // Counts table: both windows, every rule kind.
     for (const kind of ["null_rate", "unique_key", "fk_integrity"]) {
       expect(text).toContain(kind);
