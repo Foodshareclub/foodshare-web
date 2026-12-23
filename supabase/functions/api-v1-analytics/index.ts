@@ -1,14 +1,17 @@
 /**
  * Analytics Sync API v1
  *
- * Syncs data from Supabase to MotherDuck for analytics.
- * Supports full and incremental sync strategies with batch processing.
+ * Aggregate-only warehouse export (card t_f970a9f9): syncs the
+ * COUNT-only `daily_stats` rollup from Supabase to MotherDuck for
+ * growth analysis. Row-level PII sync paths (profiles, listing
+ * coordinates) are removed per the aggregate-only ruling recorded on
+ * the card 2026-12-22.
  *
  * Routes:
  * - GET  / - Sync status (last sync times, record counts)
  * - GET  /health - Health check
  * - POST /sync - Trigger sync (mode=full|incremental)
- * - POST /sync (GET for cron compat) - Incremental sync
+ * - GET  /?cron=true - Incremental sync (service-authenticated cron)
  *
  * @module api-v1-analytics
  */

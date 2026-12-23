@@ -57,54 +57,39 @@ export function getServiceRoleClient() {
 }
 
 export async function ensureSchema(mdToken: string): Promise<void> {
+  // Aggregate-only warehouse surface (card t_f970a9f9, ruling 2026-12-22):
+  // the sole synced table is the COUNT-only daily rollup. No identifier,
+  // contact, or location column exists in this DDL.
   await executeMotherDuckQuery(
     mdToken,
-    `CREATE TABLE IF NOT EXISTS full_users (
-      id VARCHAR PRIMARY KEY,
-      created_at TIMESTAMP,
-      updated_at TIMESTAMP,
-      email VARCHAR,
-      nickname VARCHAR,
-      first_name VARCHAR,
-      second_name VARCHAR,
-      is_active BOOLEAN,
-      is_verified BOOLEAN,
-      last_seen_at TIMESTAMP,
+    `CREATE TABLE IF NOT EXISTS daily_stats (
+      date DATE PRIMARY KEY,
+      new_users INTEGER,
+      active_users INTEGER,
+      returning_users INTEGER,
+      new_listings INTEGER,
+      completed_shares INTEGER,
+      expired_listings INTEGER,
+      messages_sent INTEGER,
+      notifications_sent INTEGER,
+      searches_performed INTEGER,
+      active_cities JSON,
+      top_categories JSON,
+      computed_at TIMESTAMP,
       synced_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )`,
   );
 
-  await executeMotherDuckQuery(
-    mdToken,
-    `CREATE TABLE IF NOT EXISTS full_listings (
-      id BIGINT PRIMARY KEY,
-      created_at TIMESTAMP,
-      updated_at TIMESTAMP,
-      post_name VARCHAR,
-      post_type VARCHAR,
-      is_active BOOLEAN,
-      is_arranged BOOLEAN,
-      post_arranged_at TIMESTAMP,
-      profile_id VARCHAR,
-      post_views INTEGER,
-      post_like_counter INTEGER,
-      latitude DOUBLE,
-      longitude DOUBLE,
-      synced_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )`,
-  );
-
-  await executeMotherDuckQuery(
-    mdToken,
-    `CREATE TABLE IF NOT EXISTS events (
-      id VARCHAR PRIMARY KEY,
-      event_name VARCHAR,
-      user_id VARCHAR,
-      properties VARCHAR,
-      timestamp TIMESTAMP,
-      synced_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )`,
-  );
+  // Remediation completion: the former row-level sync created user,
+  // listing, and event tables in the warehouse (contact details,
+  // coordinates, user linkage). The aggregate-only ruling forbids
+  // row-level PII in the warehouse, so any table those paths left
+  // behind is dropped here. No-op when the tables were never created
+  // (the sync failed closed on the broken MOTHERDUCK_TOKEN vault value
+  // per docs/ROTATION_RUNBOOK_2026-11-14).
+  for (const legacy of ["full_users", "full_listings", "events"]) {
+    await executeMotherDuckQuery(mdToken, `DROP TABLE IF EXISTS ${legacy}`);
+  }
 
   await executeMotherDuckQuery(
     mdToken,

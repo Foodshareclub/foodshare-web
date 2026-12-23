@@ -23,46 +23,87 @@
 
 [[IgnoredVulns]]
 id = "GHSA-3924-r96c-gp9w"
-ignoreUntil = 2027-01-16
+effectiveUntil = 2027-01-16
 # baseline 2026-12-16: minimatch@11.0.9 (LOW) — minimatch: Proto Key Bypasses Cache-Key Weighting in minimatch's Share
 
 [[IgnoredVulns]]
 id = "GHSA-6jpm-p5cq-9q44"
-ignoreUntil = 2027-01-16
+effectiveUntil = 2027-01-16
 # baseline 2026-12-16: terser@5.51.0 (MODERATE) — Terser: Input sourcemap sourcesContent leaks, revealing input source c
 
 [[IgnoredVulns]]
 id = "GHSA-c8pq-854x-25q2"
-ignoreUntil = 2027-01-16
+effectiveUntil = 2027-01-16
 # baseline 2026-12-16: engine.io@6.6.10 (HIGH) — Socket.IO: Engine.IO DoS via memory exhaustion
 
 [[IgnoredVulns]]
 id = "GHSA-ghv9-86vm-4v8m"
-ignoreUntil = 2027-01-16
+effectiveUntil = 2027-01-16
 # baseline 2026-12-16: cross-spawn@7.0.6 (CRITICAL) — cross-spawn: Command injection on Windows when spawning batch files
 
 [[IgnoredVulns]]
 id = "GHSA-m6qr-m48x-3xhh"
-ignoreUntil = 2027-01-16
+effectiveUntil = 2027-01-16
 # baseline 2026-12-16: cross-spawn@7.0.6 (HIGH) — cross-spawn: Argument injection on Windows via backslashes before a do
 
 [[IgnoredVulns]]
 id = "GHSA-mrhx-c7xc-m3w5"
-ignoreUntil = 2027-01-16
+effectiveUntil = 2027-01-16
 # baseline 2026-12-16: zod@3.25.76 (HIGH) — Zod can exhaust memory while validating oversized constrained collecti
 
 [[IgnoredVulns]]
 id = "GHSA-rfgr-cjwv-66j6"
-ignoreUntil = 2027-01-16
+effectiveUntil = 2027-01-16
 # baseline 2026-12-16: semver@6.3.1, semver@7.8.5 (MODERATE) — node-semver has Regular Expression Denial of Service (ReDoS) in range 
 
 [[IgnoredVulns]]
 id = "GHSA-v775-f652-7rv6"
-ignoreUntil = 2027-01-16
+effectiveUntil = 2027-01-16
 # baseline 2026-12-16: engine.io@6.6.10 (HIGH) — Socket.IO: Engine.IO DoS via unhandled upgrade error
 
 [[IgnoredVulns]]
 id = "GHSA-w3gc-668g-rf8f"
-ignoreUntil = 2027-01-16
+effectiveUntil = 2027-01-16
 # baseline 2026-12-16: cross-spawn@7.0.6 (HIGH) — cross-spawn: Command injection on Windows when the command is not a pl
 
+[[IgnoredVulns]]
+id = "GHSA-42h4-gpjh-8xhf"
+effectiveUntil = 2027-01-16
+# baseline 2026-12-23: domutils@3.2.2 (transitive: html-to-text@9 -> htmlparser2@8 ->
+# domutils@3; the fix is domutils 4.1.0, which htmlparser2 8 cannot take). Delete
+# when react-email moves to 6.x (@react-email/render 2.3+ -> html-to-text 10 -> htmlparser2 10).
+
+[[IgnoredVulns]]
+id = "GHSA-5pwf-qwq7-cwxj"
+effectiveUntil = 2027-01-16
+# baseline 2026-12-23: domutils@3.2.2 (transitive: html-to-text@9 -> htmlparser2@8 ->
+# domutils@3; the fix is domutils 4.1.0, which htmlparser2 8 cannot take). Delete
+# when react-email moves to 6.x (@react-email/render 2.3+ -> html-to-text 10 -> htmlparser2 10).
+
+[[IgnoredVulns]]
+id = "GHSA-67qx-9g9r-35qr"
+effectiveUntil = 2027-01-16
+# baseline 2026-12-23: domutils@3.2.2 (transitive: html-to-text@9 -> htmlparser2@8 ->
+# domutils@3; the fix is domutils 4.1.0, which htmlparser2 8 cannot take). Delete
+# when react-email moves to 6.x (@react-email/render 2.3+ -> html-to-text 10 -> htmlparser2 10).
+
+[[IgnoredVulns]]
+id = "GHSA-f3vc-4w2g-4762"
+effectiveUntil = 2027-01-16
+# baseline 2026-12-23: domutils@3.2.2 (transitive: html-to-text@9 -> htmlparser2@8 ->
+# domutils@3; the fix is domutils 4.1.0, which htmlparser2 8 cannot take). Delete
+# when react-email moves to 6.x (@react-email/render 2.3+ -> html-to-text 10 -> htmlparser2 10).
+
+[[IgnoredVulns]]
+id = "GHSA-pvqx-4ghw-x6gp"
+effectiveUntil = 2027-01-16
+# baseline 2026-12-23: domutils@3.2.2 (transitive: html-to-text@9 -> htmlparser2@8 ->
+# domutils@3; the fix is domutils 4.1.0, which htmlparser2 8 cannot take). Delete
+# when react-email moves to 6.x (@react-email/render 2.3+ -> html-to-text 10 -> htmlparser2 10).
+
+[[IgnoredVulns]]
+id = "GHSA-qx47-vpjg-465w"
+effectiveUntil = 2027-01-16
+# baseline 2026-12-23: domutils@3.2.2 (transitive: html-to-text@9 -> htmlparser2@8 ->
+# domutils@3; the fix is domutils 4.1.0, which htmlparser2 8 cannot take). Delete
+# when react-email moves to 6.x (@react-email/render 2.3+ -> html-to-text 10 -> htmlparser2 10).

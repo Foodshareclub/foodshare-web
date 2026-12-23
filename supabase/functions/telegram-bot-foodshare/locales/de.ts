@@ -9,7 +9,9 @@ export const de = {
     welcomeBack: "Willkommen zurück!",
     subtitle:
       "🌍 <i>Gemeinsam reduzieren wir Lebensmittelverschwendung und bauen Gemeinschaft auf</i>",
-    whatCanDo: "<b>🎯 Was ich kann:</b>",
+    disclosure:
+      "<b>🤖 Sie sprechen mit dem automatischen FoodShare-Assistenten, nicht mit einer Person.</b>",
+    whatCanDo: "<b>🎯 Was dieser Bot kann:</b>",
     shareFood:
       "🍎 <b>Essen teilen</b> - Überschüssige Lebensmittel mit unserem einfachen Formular teilen",
     findFood: "🔍 <b>Essen finden</b> - Verfügbare Lebensmittel in der Nähe entdecken",

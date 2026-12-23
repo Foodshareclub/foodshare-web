@@ -12,6 +12,7 @@ import {
   estimateChatTokens,
   estimateTextTokens,
   logAiUsage,
+  reserveEnrichCloudRequest,
 } from "../../_shared/ai-budget.ts";
 import {
   AiBudgetExceededError,
@@ -29,7 +30,7 @@ import { enrichListing, imageVerify } from "./providers/image-pipeline.ts";
 import { enqueueEnrich, processEnrichQueue } from "./providers/enrich-queue.ts";
 import { embedTexts } from "./providers/embeddings.ts";
 import type { PostBody } from "./schemas.ts";
-import { VERSION } from "./config.ts";
+import { getGeminiVisionModel, VERSION } from "./config.ts";
 import { requireServiceAuth, verifyServiceAuth } from "../../_shared/service-auth.ts";
 
 // Chat boundary caps (design doc t_06350342 §3.2-1): the two advertised
@@ -110,23 +111,23 @@ export function createRouteHandlers(
       const maxTokens = body.maxTokens === undefined
         ? undefined
         : Math.min(body.maxTokens, CHAT_MAX_TOKENS);
-      // Pre-consume the estimate BEFORE the provider call (hard cap); the
-      // verdict is the boundary. Actual usage is metered after the call.
       const estTokens = estimateChatTokens(body.messages || [], maxTokens ?? 1024);
-      if (!await consumeAiBudget("chat", ctx.userId, estTokens, ctx.rpcClient)) {
-        throw new AiBudgetExceededError("chat");
-      }
       const result = await groqChat(
         body.messages || [],
         model,
         body.temperature ?? 0.7,
         maxTokens,
+        async () => {
+          if (!await consumeAiBudget("chat", ctx.userId, estTokens, ctx.rpcClient)) {
+            throw new AiBudgetExceededError("chat");
+          }
+        },
       );
       await logAiUsage({
         feature: "chat",
         userId: ctx.userId,
         amount: result.usage?.totalTokens ?? estTokens,
-        provider: "groq",
+        provider: result.provider,
         model,
         requestId: ctx.ctx?.requestId,
         client: ctx.rpcClient,
@@ -257,7 +258,9 @@ export function createRouteHandlers(
         if (!await checkServiceEnrichLimit(postId, ctx.supabase)) {
           throw new RateLimitError("Rate limit exceeded on enrichListing");
         }
-        const result = await enrichListing({ post_id: postId }, ctx.supabase);
+        const result = await enrichListing({ post_id: postId }, ctx.supabase, {
+          beforeCloudRequest: () => reserveEnrichCloudRequest(ctx.rpcClient),
+        });
         return ok(result, ctx);
       }
 
@@ -385,7 +388,7 @@ export function createRouteHandlers(
             },
             {
               task: "imageVerify",
-              defaultModel: "gpt-4o (OpenAI) / gemini-1.5-flash (fallback)",
+              defaultModel: `Mac Studio / gpt-4o (OpenAI) / ${getGeminiVisionModel()} (fallback)`,
               provider: "openai/gemini",
             },
             {
