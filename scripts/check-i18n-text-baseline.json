@@ -8,6 +8,7 @@
   "src/app/admin/ai-insights/reviews/page.tsx": 18,
   "src/app/admin/analytics/components/AIAnalyticsPanel.tsx": 23,
   "src/app/admin/analytics/components/AnalyticsDashboard.tsx": 9,
+  "src/app/admin/analytics/components/ReferralFunnelPanel.tsx": 6,
   "src/app/admin/analytics/components/GeoHeatMap.tsx": 10,
   "src/app/admin/analytics/page.tsx": 2,
   "src/app/admin/analytics/sync/page.tsx": 10,
