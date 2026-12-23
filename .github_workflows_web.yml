@@ -1,0 +1,788 @@
+name: CI/CD
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Cancel superseded runs only for pull requests (same rule as the backend). On main a newer push
+  # must not cancel a run that is already deploying: parallel sessions pushed often enough that
+  # deploys were cancelled mid-flight (runs 45307294179, 45306581595). GitHub keeps at most one
+  # pending run per group, so the newest main commit still deploys next.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Keep the stable Bun version aligned with package.json and mise.toml.
+  BUN_VERSION: "1.4.4"
+  # Third-party GitHub Actions are JavaScript and run on the runner's own Node
+  # runtime. That is the platform's requirement, not this project's toolchain —
+  # everything below runs on Bun, and `bun scripts/check-no-node.ts` fails the
+  # build if Node creeps back into the project's own scripts.
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  # The web repository carries a vendored copy of the backend's
+  # `supabase/functions`, `supabase/migrations` and
+  # `scripts/external-monitor.sh`. It is not what production executes
+  # (the app talks to the backend's Supabase project), but the mirror is
+  # a load-bearing recurrence control, not a convenience: the
+  # dangling-42c2b998 class (a guard synced from an unpushed backend
+  # commit, then worktree discarded) hid for weeks because the only
+  # comparison ran at web-sync time, against the tree it had just been
+  # copied from.
+  #
+  # This job is a GATE, not a report. It compares against the backend's
+  # LIVE origin/main (via CROSS_REPO_TOKEN — never the sync-SHA the copy
+  # was taken from) and blocks the production image on any divergence in
+  # either direction: web-only files mean a sync from an unpushed or
+  # dead ref; backend-only or modified files mean the backend advanced
+  # and the mirror went stale. Zero divergence, byte-exact, no
+  # formatting exceptions, no allowlist — a file with a "known delta" is
+  # exactly where a future dropped guard hides.
+  vendored:
+    name: The vendored copies match their sources
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Foodshareclub/foodshare-backend
+          path: .compat/backend
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          no-cache: true
+          bun-version: ${{ env.BUN_VERSION }}
+
+      # One owner of the vendored list: the same comparison the local
+      # pre-push gate and the sync's self-proof use. Fails the workflow —
+      # and the build, which needs this job — on the first divergence.
+      - name: The vendored copies are the backend's, byte-exact (hard gate)
+        run: bun scripts/check-vendored.ts --backend-dir .compat/backend
+
+  # Combined validation job - runs TSRS, Bun formatting, domain checks and tests in parallel
+  validate:
+    name: Validate (${{ matrix.job }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        job:
+          - lint
+          - "format:check"
+          - "check:no-docker"
+          - "check:no-node"
+          - "check:bun-modules"
+          - "check:json"
+          - test
+          # The same suite in a random order. A test that passes only
+          # because of what ran before it is a test that will fail on
+          # someone else's machine, and the order it happened to pass in is
+          # not the order the next run uses. Bun prints the seed it chose,
+          # so a failure is reproducible with `--seed=<n>`.
+          - test:order
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Secret scan over the full history, before anything else in the leg.
+      # A new leak fails `validate`, which `build` and every deploy depend on,
+      # so it blocks the pipeline at commit time instead of waiting on an
+      # untriaged secret-scanning alert. Known historical findings are pinned
+      # by (commit, path) in .gitleaks.toml. Pinned to gitleaks 8.28.0 with
+      # checksum verification, the same as foodshare-backend's security job.
+      - name: Gitleaks secret scan
+        if: matrix.job == 'lint'
+        run: |
+          set -euo pipefail
+          case "$(uname -m)" in
+            aarch64|arm64) architecture=arm64 ;;
+            x86_64) architecture=x64 ;;
+            *) echo "Unsupported Gitleaks architecture" >&2; exit 1 ;;
+          esac
+          destination="$RUNNER_TEMP/foodshare-gitleaks"
+          mkdir -p "$destination"
+          asset="gitleaks_8.28.0_linux_${architecture}.tar.gz"
+          base="https://github.com/gitleaks/gitleaks/releases/download/v8.28.0"
+          curl -fsSL "$base/$asset" -o "$destination/$asset"
+          curl -fsSL "$base/gitleaks_8.28.0_checksums.txt" -o "$destination/checksums.txt"
+          (
+            cd "$destination"
+            awk -v file="$asset" '$2 == file { print }' checksums.txt > selected-checksum.txt
+            test -s selected-checksum.txt
+            sha256sum --check selected-checksum.txt
+            tar -xzf "$asset" gitleaks
+          )
+          "$destination/gitleaks" detect --source . --redact --verbose --config .gitleaks.toml
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          no-cache: true
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Security audit
+        if: matrix.job == 'lint'
+        run: bun audit || true
+
+      - name: Run ${{ matrix.job }}
+        run: bun run ${{ matrix.job == 'test' && 'test:ci' || matrix.job }}
+
+      - name: Upload coverage
+        if: matrix.job == 'test'
+        uses: codecov/codecov-action@v5
+        continue-on-error: true
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage/lcov.info
+
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    # The vendored mirror is a hard gate: a divergent vendored tree is
+    # the dangling-42c2b998 class, and it must not reach the production
+    # image.
+    needs: [validate, vendored]
+    timeout-minutes: 30
+    outputs:
+      build-artifact: build-output
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          no-cache: true
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: The build declares every variable the code reads
+        # Next.js inlines `process.env.NEXT_PUBLIC_*` at build time, so a
+        # variable the code reads and the Containerfile does not declare
+        # arrives in the built image as undefined: no build error, no
+        # warning, and the feature quietly off in production while it
+        # looks fine in development.
+        #
+        # The check is a pair with the Containerfile, and it runs before
+        # the build, because a build that takes five minutes is a long
+        # time to wait to hear that an argument was not declared.
+        run: bun run build:args
+
+      - name: The tsconfig keeps the shape Turbopack can parse
+        # Turbopack parses tsconfig.json itself, and when the include
+        # and exclude arrays are collapsed onto one line it drops the
+        # whole paths map. Every `@/...` import then fails to resolve,
+        # and the build reports several hundred "Module not found"
+        # errors with nothing pointing at the cause.
+        #
+        # A formatter that tidies the file is enough to do it, so the
+        # shape is checked rather than trusted.
+        run: bun run check:tsconfig-shape
+
+      - name: Build
+        run: bun run build
+        env:
+          SKIP_ENV_VALIDATION: "true"
+          # The type check is `tsrs`, and it ran already, in the validate
+          # job that gates this one. The build does not type-check a
+          # second time with a second compiler: there is no second
+          # compiler here.
+          SKIP_BUILD_TYPECHECK: "true"
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_SUPABASE_URL: https://api.${{ secrets.SITE_DOMAIN }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          NEXT_PUBLIC_APP_URL: https://${{ secrets.SITE_DOMAIN }}
+          NEXT_PUBLIC_SITE_URL: https://${{ secrets.SITE_DOMAIN }}
+          NEXT_PUBLIC_SENTRY_DSN: ${{ secrets.NEXT_PUBLIC_SENTRY_DSN || 'https://e52cb069f4c7e57f1284abc69548b5a4@o4512048058859520.ingest.us.sentry.io/4512048227876864' }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG || 'organicnz-7v' }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT || 'foodshare-web' }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_RELEASE: ${{ github.sha }}
+          NEXT_PUBLIC_SENTRY_RELEASE: ${{ github.sha }}
+          NEXT_PUBLIC_OAUTH_GOOGLE_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_GOOGLE_ENABLED }}
+          NEXT_PUBLIC_OAUTH_FACEBOOK_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_FACEBOOK_ENABLED }}
+          NEXT_PUBLIC_OAUTH_APPLE_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_APPLE_ENABLED }}
+          NEXT_PUBLIC_OAUTH_GITHUB_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_GITHUB_ENABLED }}
+
+      # No page refuses an unstable value.
+      #
+      # A prerender refuses `new Date()` and `Date.now()`, and the refusal
+      # aborts the whole render: the visitor gets an error page instead of
+      # the page. It happens in the error path -- a page that catches a
+      # failed fetch and logs it reads the clock on the way, and the log
+      # line that reports the failure is what breaks the page -- so it
+      # appears exactly when the backend is down and the page most needs
+      # to degrade.
+      #
+      # The check renders every page with the database unreachable, which
+      # is what makes those error paths run, and fails if the server
+      # refused a value. It needs the build above, and it is a check
+      # rather than a build assertion because the refusal happens at
+      # request time: the build prerenders the shell and succeeds.
+      - name: No page refuses an unstable value
+        run: bun run check:no-clock-read
+
+      # `patches/` travels with the artifact: `patchedDependencies` is applied
+      # during `bun install`, so the e2e job needs the patch file to rebuild
+      # node_modules with the same patched Playwright.
+      #
+      # `.next/cache` stays out. It is the compiler cache, not runtime output:
+      # `next start` never reads it, and the build cache has its own entry in
+      # the actions cache. Including it made this artifact about 379 MB, which
+      # all sixteen e2e shards then downloaded and unpacked.
+      - name: Tar build output
+        run: tar --exclude='.next/cache' -cvf build-output.tar .next public messages package.json bun.lock patches
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-output
+          path: build-output.tar
+          retention-days: 1
+
+      - name: Check Bundle Size Budget
+        run: bun scripts/check-bundle-size.ts
+
+  # The render-cost counterpart of the bundle budget above: the bundle check
+  # holds down what the first load downloads, this holds down what it costs —
+  # Lighthouse (mobile, default throttling) against the production build of
+  # the key routes, budgeted per route by scripts/lighthouse-budget-baseline.json.
+  # It gates deploy through the deploy job's needs list.
+  lighthouse-budget:
+    name: Lighthouse performance budget
+    runs-on: ubuntu-24.04
+    needs: build
+    timeout-minutes: 25
+    env:
+      # The same runtime env the e2e job gives the app: pages fetch from
+      # Supabase at request time, and a page that errors is not a measurement.
+      NEXT_PUBLIC_SUPABASE_URL: https://api.${{ secrets.SITE_DOMAIN }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_SENTRY_DSN: ${{ secrets.NEXT_PUBLIC_SENTRY_DSN || 'https://e52cb069f4c7e57f1284abc69548b5a4@o4512048058859520.ingest.us.sentry.io/4512048227876864' }}
+      SENTRY_ORG: ${{ secrets.SENTRY_ORG || 'organicnz-7v' }}
+      SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT || 'foodshare-web' }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          no-cache: true
+          bun-version: "${{ env.BUN_VERSION }}"
+      - run: bun install --frozen-lockfile
+      - name: Download Build Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: build-output
+      - name: Extract Build Artifact
+        run: tar -xf build-output.tar
+      # Chrome comes from the runner image (google-chrome is preinstalled on
+      # ubuntu-24.04); the script resolves it through Lighthouse's own
+      # discovery and passes --no-sandbox for the runner's container.
+      - name: Check Lighthouse Performance Budget
+        run: bun scripts/check-lighthouse-budget.ts
+
+  e2e:
+    name: E2E (${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
+    runs-on: ubuntu-24.04
+    needs: build
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        shardTotal: [16]
+    env:
+      SKIP_ENV_VALIDATION: "true"
+      NEXT_PUBLIC_SUPABASE_URL: https://api.${{ secrets.SITE_DOMAIN }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      NEXT_PUBLIC_APP_URL: https://${{ secrets.SITE_DOMAIN }}
+      NEXT_PUBLIC_SITE_URL: https://${{ secrets.SITE_DOMAIN }}
+      NEXT_PUBLIC_SENTRY_DSN: ${{ secrets.NEXT_PUBLIC_SENTRY_DSN || 'https://e52cb069f4c7e57f1284abc69548b5a4@o4512048058859520.ingest.us.sentry.io/4512048227876864' }}
+      SENTRY_ORG: ${{ secrets.SENTRY_ORG || 'organicnz-7v' }}
+      SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT || 'foodshare-web' }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_RELEASE: ${{ github.sha }}
+      NEXT_PUBLIC_SENTRY_RELEASE: ${{ github.sha }}
+      NEXT_PUBLIC_OAUTH_GOOGLE_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_GOOGLE_ENABLED }}
+      NEXT_PUBLIC_OAUTH_FACEBOOK_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_FACEBOOK_ENABLED }}
+      NEXT_PUBLIC_OAUTH_APPLE_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_APPLE_ENABLED }}
+      NEXT_PUBLIC_OAUTH_GITHUB_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_GITHUB_ENABLED }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          no-cache: true
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Download Build Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: build-output
+
+      - name: Untar build output
+        run: tar -xvf build-output.tar
+
+      - name: Disable Microsoft package feed for browser dependencies
+        run: |
+          # Chromium dependencies come from Ubuntu. The unrelated Microsoft
+          # feed can return HTTP 403 and prevent apt from installing them.
+          for source in /etc/apt/sources.list.d/*.list; do
+            if [[ -f "$source" ]]; then
+              sudo sed -i '\|^[[:space:]]*deb .*https://packages\.microsoft\.com/ubuntu/24\.04/prod|s/^/# /' "$source"
+            fi
+          done
+
+      - name: Install Playwright
+        run: bun run playwright install --with-deps chromium
+
+      - name: Verify build output
+        run: |
+          test -s .next/BUILD_ID
+          test -d .next/server
+          echo "Production build artifact verified"
+
+      # `bun run <bin>` executes the local binary on Bun's runtime, because
+      # bunfig.toml sets `[run] bun = true`. A bare `bunx playwright` would
+      # resolve the package's own `#!/usr/bin/env node` shebang and run the
+      # suite on Node.
+      - name: Run Playwright tests
+        run: bun run playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+
+      - name: Upload Blob report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blob-report-${{ matrix.shardIndex }}
+          path: blob-report/
+          retention-days: 1
+
+  merge-e2e-reports:
+    name: Merge E2E Reports
+    runs-on: ubuntu-24.04
+    needs: e2e
+    if: always()
+    # Job-level permissions replace the workflow's, so contents stays here.
+    # `actions: write` is only for deleting this run's artifacts below.
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          no-cache: true
+          bun-version: ${{ env.BUN_VERSION }}
+
+      # Install the pinned Playwright from the lockfile. `bun add -d
+      # @playwright/test` would pull the newest release instead, so the merge
+      # job could run a different version than the one that produced the
+      # reports.
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Download blob reports
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+
+      - name: Merge reports
+        id: merge
+        if: hashFiles('all-blob-reports/**') != ''
+        run: bun run playwright merge-reports --reporter html ./all-blob-reports
+      # The merged HTML report is only worth keeping when a shard failed: a
+      # green run has nothing to investigate, and these reports were the bulk
+      # of the org's artifact quota. Nothing downloads this artifact.
+      - name: Upload report
+        if: always() && needs.e2e.result != 'success' && hashFiles('playwright-report/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 3
+      # Green run: the blob reports are merged and the build output has been
+      # consumed by every shard, so free them now instead of holding them for
+      # the retention period. On a failed merge or E2E they stay for debugging,
+      # and build-output stays so a re-run of failed shards can download it.
+      # Only this run's artifacts are listed, and only these names are deleted.
+      - name: Delete consumed artifacts
+        if: needs.e2e.result == 'success' && steps.merge.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/${REPO}/actions/runs/${RUN_ID}/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name | test("^(blob-report-[0-9]+|build-output)$")) | "\(.id) \(.name) \(.size_in_bytes)"' |
+          while read -r id name size; do
+            gh api -X DELETE "repos/${REPO}/actions/artifacts/${id}"
+            echo "deleted ${name} (${size} bytes)"
+          done
+  build-and-publish:
+    name: Build and publish production image
+    # The serving host is ARM64; build on the matching architecture.
+    runs-on: ubuntu-24.04-arm
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    timeout-minutes: 30
+    outputs:
+      image-digest: ${{ steps.digest.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to the Container registry
+        uses: redhat-actions/podman-login@v1
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The tags and the OCI labels used to come from a metadata action that
+      # computed them. They are computed here instead, because the two
+      # actions that replaced it take them as plain values, and the one
+      # label that matters is `org.opencontainers.image.revision`: the
+      # deployment refuses an image whose revision is not the commit it is
+      # deploying.
+      - name: Image metadata
+        id: meta
+        run: |
+          echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          echo "short=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)" >> "$GITHUB_OUTPUT"
+
+      - name: Build the image
+        id: build
+        uses: redhat-actions/buildah-build@v3
+        with:
+          image: foodshareclub/foodshare-web
+          # Tags aid discovery; production deploys only the validated digest.
+          # `beta` is the beta-channel record (t_aea9dc21): pushed with the same
+          # manifest; the deploy job's assert-beta-first step refuses any
+          # promotion whose digest is not the one this tag carries.
+          tags: latest sha-${{ steps.meta.outputs.short }} beta
+          containerfiles: |
+            ./Containerfile
+          labels: |
+            org.opencontainers.image.created=${{ steps.meta.outputs.created }}
+            org.opencontainers.image.description=FoodShare web, the Next.js application.
+            org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.title=foodshare-web
+            org.opencontainers.image.url=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+          # The build cache lives in the registry, because there is one
+          # registry and it is already where the image goes. The cache is a
+          # separate image from the one being built, and buildah gives it a
+          # tag of its own, so it never collides with the tags above. The
+          # intermediate layers have to be kept for a cache to mean
+          # anything.
+          #
+          # The repository is named without a tag: buildah generates the
+          # cache's own tag, and it rejects one that is given.
+          layers: "true"
+          extra-args: |
+            --cache-from=ghcr.io/foodshareclub/foodshare-web
+            --cache-to=ghcr.io/foodshareclub/foodshare-web
+          build-args: |
+            NEXT_PUBLIC_SUPABASE_URL=https://api.${{ secrets.SITE_DOMAIN }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+            SUPABASE_SERVICE_ROLE_KEY=${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+            NEXT_PUBLIC_APP_URL=https://${{ secrets.SITE_DOMAIN }}
+            NEXT_PUBLIC_SITE_URL=https://${{ secrets.SITE_DOMAIN }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ secrets.NEXT_PUBLIC_SENTRY_DSN || 'https://e52cb069f4c7e57f1284abc69548b5a4@o4512048058859520.ingest.us.sentry.io/4512048227876864' }}
+            SENTRY_ORG=${{ secrets.SENTRY_ORG || 'organicnz-7v' }}
+            SENTRY_PROJECT=${{ secrets.SENTRY_PROJECT || 'foodshare-web' }}
+            SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
+            SENTRY_RELEASE=${{ github.sha }}
+            NEXT_PUBLIC_SENTRY_RELEASE=${{ github.sha }}
+            NEXT_PUBLIC_OAUTH_GOOGLE_ENABLED=${{ secrets.NEXT_PUBLIC_OAUTH_GOOGLE_ENABLED }}
+            NEXT_PUBLIC_OAUTH_FACEBOOK_ENABLED=${{ secrets.NEXT_PUBLIC_OAUTH_FACEBOOK_ENABLED }}
+            NEXT_PUBLIC_OAUTH_APPLE_ENABLED=${{ secrets.NEXT_PUBLIC_OAUTH_APPLE_ENABLED }}
+            NEXT_PUBLIC_OAUTH_GITHUB_ENABLED=${{ secrets.NEXT_PUBLIC_OAUTH_GITHUB_ENABLED }}
+
+      - name: Push the image
+        id: push
+        uses: redhat-actions/push-to-registry@v2
+        with:
+          image: foodshareclub/foodshare-web
+          registry: ghcr.io
+          tags: latest sha-${{ steps.meta.outputs.short }} beta
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The digest the push reports comes from a file, and the file ends
+      # with a newline. The deployment matches the image reference exactly,
+      # so the whitespace is taken out here, once, rather than at the far
+      # end of the workflow where the reference is assembled.
+      - name: Read the pushed digest
+        id: digest
+        env:
+          PUSHED_DIGEST: ${{ steps.push.outputs.digest }}
+        run: printf 'digest=%s\n' "$(printf '%s' "$PUSHED_DIGEST" | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Validate Quadlet units (single source of truth)
+        run: |
+          bash scripts/verify-quadlet.sh
+          if command -v /usr/libexec/podman/quadlet >/dev/null 2>&1; then
+            for unit in foodshare-web.container foodshare-cloudflared-web.container foodshare-web-network.network; do
+              /usr/libexec/podman/quadlet --dryrun "$PWD/$unit" >/dev/null && echo "quadlet OK: $unit"
+            done
+          else
+            echo "quadlet binary not on runner — static checks passed"
+          fi
+
+      # The release is bookkeeping — it is what links the source maps to a
+      # version and files issues for the commits the suspect-commit query
+      # finds. It is not a property of the image, and it is not what makes
+      # the image good to run. So a failure here is reported and the
+      # deployment carries on: the image has been built, validated and
+      # pushed by this point, and withholding it from production because
+      # the monitoring project is misconfigured would trade a metadata
+      # problem for an outage.
+      #
+      # The step is gated on the mapping being configured, not on a guessed
+      # fallback: with the token present but the org/project secrets absent,
+      # the fallbacks below would run against an unverified project and
+      # fail every time — masked by continue-on-error, which is exactly how
+      # a broken release hides. When the mapping is not configured the step
+      # is skipped instead of run, so the production image publish is never
+      # blocked or silently misreported.
+      - name: Create Sentry release (suspect-commits → issues/PRs)
+        if: env.SENTRY_AUTH_TOKEN != '' && env.SENTRY_ORG != '' && env.SENTRY_PROJECT != ''
+        continue-on-error: true
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+        uses: getsentry/action-release@v1
+        with:
+          environment: production
+          version: ${{ github.sha }}
+
+  sync-translations:
+    runs-on: ubuntu-24.04
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          no-cache: true
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Sync translations
+        continue-on-error: true
+        run: bun run translations:sync -- --verbose
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://api.${{ secrets.SITE_DOMAIN }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          NEXT_PUBLIC_APP_URL: https://${{ secrets.SITE_DOMAIN }}
+          NEXT_PUBLIC_SITE_URL: https://${{ secrets.SITE_DOMAIN }}
+
+  deploy:
+    name: Deploy (${{ matrix.host }})
+    # The deployment runs on the estate's own runner because the servers
+    # only accept SSH from it. That was measured, not assumed: a hosted
+    # runner's connection to the backend host times out on port 22, so the
+    # hosts allow the estate's runner and nothing else.
+    #
+    # The consequence is that the deployment waits for that runner, and
+    # the wait is the runner's availability rather than anything to do
+    # with the deployment. Opening the hosts to a wider range of source
+    # addresses would take the queue out of the path; that is a change to
+    # a production host's firewall, and it is a decision for a person.
+    runs-on: [self-hosted, Linux]
+    needs: [build-and-publish, e2e, lighthouse-budget]
+    strategy:
+      # The web serving role is consolidated on the backend host. The
+      # separate frontend host was decommissioned -- its OCI instance and
+      # tailnet node are gone -- and foodshare-web with its Cloudflare
+      # tunnel now runs there as organic rootless quadlets. The matrix
+      # targets only the host that exists; a leg aimed at the removed
+      # frontend host could only ever time out on SSH (port 22).
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        host: [VPS_BACKEND_HOST]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    # 25 min: the metric-gated canary soak (scripts/canary-deploy.sh) adds
+    # ready-wait (<=120s) + warmup (30s) + soak (300s) + teardown ahead of the
+    # existing deploy, which keeps its own snapshot/health-gate time.
+    timeout-minutes: 25
+    # One production deploy at a time, never cancelled half-way (a cancelled SSH deploy can leave the
+    # host between releases). Independent of the workflow-level group, so a manual dispatch queues too.
+    concurrency:
+      group: deploy-production-web
+      cancel-in-progress: false
+    environment:
+      name: production
+    steps:
+      - uses: actions/checkout@v4
+
+      # Beta-first gate (t_aea9dc21): production may only promote the exact
+      # digest the beta channel serves. The build-and-publish leg tagged this
+      # image `beta` at push time; the registry tag is the durable record.
+      # A missing tag or digest mismatch fails closed and nothing deploys.
+      - name: Assert beta-first (prod ships exactly what beta serves)
+        env:
+          DEPLOY_IMAGE: ghcr.io/foodshareclub/foodshare-web@${{ needs.build-and-publish.outputs.image-digest }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/assert-beta-first.sh "$DEPLOY_IMAGE"
+
+      - name: Join Tailscale
+        continue-on-error: true
+        uses: tailscale/github-action@v2
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
+          tags: tag:ci
+
+      # The SSH action is a container action: it builds the image that
+      # carries its client, and the runner builds that image when it
+      # prepares the job — before the first step runs. That build needs a
+      # container runtime the runner can reach, and on a rootless runner
+      # it reaches for the root Podman socket, which it cannot open:
+      #
+      #     dial unix /run/podman/podman.sock: connect: permission denied
+      #
+      # No setting in this workflow can reach that build, because it has
+      # already happened by the time a step could set one. So the runner's
+      # own SSH client is used instead: one connection, one host, one key,
+      # and no image to build before the deployment can start.
+      #
+      # The environment the deployment needs is sent as an export prelude
+      # rather than as arguments, so the values do not appear in the remote
+      # process list.
+      - name: Deploy via SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_DEPLOY_HOST: ${{ secrets[matrix.host] }}
+          VPS_DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPO: ${{ github.repository }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          DEPLOY_SHA: ${{ github.sha }}
+          DEPLOY_IMAGE: ghcr.io/foodshareclub/foodshare-web@${{ needs.build-and-publish.outputs.image-digest }}
+          NEXT_PUBLIC_SENTRY_RELEASE: ${{ github.sha }}
+          NEXT_PUBLIC_SUPABASE_URL: https://api.${{ secrets.SITE_DOMAIN }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}
+          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          CLOUDFLARE_TUNNEL_TOKEN: ${{ secrets.CLOUDFLARE_TUNNEL_TOKEN }}
+          NEXT_PUBLIC_APP_URL: https://${{ secrets.SITE_DOMAIN }}
+          NEXT_PUBLIC_SITE_URL: https://${{ secrets.SITE_DOMAIN }}
+          NEXT_PUBLIC_SENTRY_DSN: ${{ secrets.NEXT_PUBLIC_SENTRY_DSN || 'https://e52cb069f4c7e57f1284abc69548b5a4@o4512048058859520.ingest.us.sentry.io/4512048227876864' }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG || 'organicnz-7v' }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT || 'foodshare-web' }}
+          SENTRY_RELEASE: ${{ github.sha }}
+          NEXT_PUBLIC_OAUTH_GOOGLE_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_GOOGLE_ENABLED }}
+          NEXT_PUBLIC_OAUTH_FACEBOOK_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_FACEBOOK_ENABLED }}
+          NEXT_PUBLIC_OAUTH_APPLE_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_APPLE_ENABLED }}
+          NEXT_PUBLIC_OAUTH_GITHUB_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_GITHUB_ENABLED }}
+        run: |
+          set -euo pipefail
+          if ! command -v ssh >/dev/null 2>&1; then
+            echo "The runner has no ssh client; the runner image needs openssh-client" >&2
+            exit 1
+          fi
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          chmod 600 "$key"
+          printf '%s\n' "$VPS_SSH_KEY" > "$key"
+          # The runner's egress to the VPS intermittently times out before
+          # the SSH handshake (2026-12-14: `ssh: connect to host ... port
+          # 22: Connection timed out` after a green validation run). Retry
+          # with exponential backoff, and use the frontend VPS's Tailscale
+          # address as a fallback when the tailnet is available. The remote
+          # deploy is idempotent for one SHA.
+          max_attempts=6
+          hosts=("$VPS_DEPLOY_HOST")
+          if command -v tailscale >/dev/null 2>&1; then
+            hosts+=("100.100.2.1")
+          fi
+          attempt=0
+          while true; do
+            attempt=$((attempt + 1))
+            host="${hosts[$(( (attempt - 1) % ${#hosts[@]} ))]}"
+            ssh_rc=0
+            {
+              for name in DEPLOY_SHA DEPLOY_IMAGE GITHUB_ACTOR GITHUB_TOKEN GITHUB_REPO \
+                          NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY \
+                          SUPABASE_SERVICE_ROLE_KEY SITE_DOMAIN CLOUDFLARE_TUNNEL_TOKEN \
+                          UPSTASH_REDIS_REST_URL UPSTASH_REDIS_REST_TOKEN \
+                          NEXT_PUBLIC_APP_URL NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_SENTRY_DSN \
+                          SENTRY_ORG SENTRY_PROJECT SENTRY_RELEASE NEXT_PUBLIC_SENTRY_RELEASE \
+                          NEXT_PUBLIC_OAUTH_GOOGLE_ENABLED NEXT_PUBLIC_OAUTH_FACEBOOK_ENABLED \
+                          NEXT_PUBLIC_OAUTH_APPLE_ENABLED NEXT_PUBLIC_OAUTH_GITHUB_ENABLED \
+                          VPS_DEPLOY_PATH; do
+                printf 'export %s=%q\n' "$name" "${!name}"
+              done
+              printf '%s\n' \
+                'set -euo pipefail' \
+                'cd "$VPS_DEPLOY_PATH"' \
+                'git fetch "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPO}.git" "$DEPLOY_SHA"' \
+                'git reset --hard FETCH_HEAD' \
+                'git remote set-url origin "https://github.com/${GITHUB_REPO}.git"' \
+                'canary_rc=0; bash scripts/canary-deploy.sh || canary_rc=$?' \
+                'case "$canary_rc" in 0) ;; 1) exit 78 ;; *) exit "$canary_rc" ;; esac' \
+                'bash scripts/deploy-production.sh'
+            } | ssh -i "$key" -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+                    -o ConnectTimeout=20 -o ServerAliveInterval=15 \
+                    -o ServerAliveCountMax=4 -o TCPKeepAlive=yes \
+                    "organic@$host" 'bash -s' || ssh_rc=$?
+            if [ "$ssh_rc" -eq 0 ]; then
+              break
+            fi
+            # 78 = the metric-gated canary rejected the candidate image: a
+            # verdict on this digest, not a transient transport fault. Retrying
+            # would re-soak the same image to the same verdict; fail the job
+            # and leave the stable release untouched.
+            if [ "$ssh_rc" -eq 78 ]; then
+              echo "canary gate rejected the candidate; stable untouched; not retrying" >&2
+              exit 78
+            fi
+            if [ "$attempt" -ge "$max_attempts" ]; then
+              echo "SSH deploy failed after $attempt attempts" >&2
+              exit 1
+            fi
+            delay=$((10 * 2 ** (attempt - 1)))
+            if [ "$delay" -gt 60 ]; then delay=60; fi
+            echo "SSH deploy attempt $attempt failed; retrying in ${delay}s" >&2
+            sleep "$delay"
+          done

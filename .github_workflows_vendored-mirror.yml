@@ -1,0 +1,72 @@
+# The F1 mirror gate, run when the backend changes a vendored path (foodshare-backend's
+# mirror-trigger.yml sends repository_dispatch backend-vendored-change), or by hand.
+#
+# Separate from web.yml on purpose: a repository_dispatch starts every workflow that listens
+# for it, so keeping the receiver here means a backend change can never start the web
+# build, E2E or deploy matrix. The comparison is the same one web.yml's `vendored` job and
+# the local pre-push gate run (scripts/check-vendored.ts); a red run lists every divergence,
+# and the fix is `bun scripts/vendored-sync.ts --backend-dir <backend checkout>`.
+# Card: t_8822a05f.
+#
+# Convergence gate (t_52a67608): the mirror is synced by an operator-side loop that lands
+# AFTER this dispatch, so the comparison runs through scripts/check-vendored-converged.ts —
+# same byte-exact basis (backend LIVE origin/main), but a pure-lag divergence waits in-run
+# (budget: wait-seconds input, default 1800) for the sync to land instead of failing the
+# window. only-in-web divergences (the dangling class) fail immediately; budget exhaustion
+# fails red. Surface A (web.yml) keeps the immediate form on purpose.
+name: Vendored mirror (backend change)
+
+on:
+  repository_dispatch:
+    types: [backend-vendored-change]
+  workflow_dispatch:
+    inputs:
+      wait-seconds:
+        description: "Convergence budget in seconds (empty = 1800 default)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vendored-mirror
+  cancel-in-progress: true
+
+jobs:
+  vendored:
+    name: The vendored copies match backend main
+    runs-on: ubuntu-24.04
+    # Convergence budget is up to 30 min (wait-seconds default 1800) plus the
+    # checkout/compare overhead; 45 leaves headroom without letting a stuck
+    # run squat the concurrency group indefinitely.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Foodshareclub/foodshare-backend
+          path: .compat/backend
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          no-cache: true
+          bun-version-file: package.json
+      - name: Record what triggered this check
+        env:
+          BACKEND_SHA: ${{ github.event.client_payload.backend_sha }}
+        run: |
+          echo "Trigger: ${GITHUB_EVENT_NAME} (backend change ${BACKEND_SHA:-n/a}); compared against backend main $(git -C .compat/backend rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          # Context only: the latest web sync commit carrying the standard
+          # Vendored-Source-Sha trailer (scripts/vendored-sync.ts suggests it).
+          # The gate never reads the trailer — operator-side format drift must
+          # never be able to re-flake the gate.
+          TRAILER_SHA=$(git log origin/main --grep='^Vendored-Source-Sha:' -1 --format=%H 2>/dev/null || true)
+          if [ -n "$TRAILER_SHA" ]; then
+            echo "Latest web sync with Vendored-Source-Sha trailer: $TRAILER_SHA" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: The vendored copies are the backend's, byte-exact (hard gate)
+        env:
+          WAIT: "1800"
+        run: bun scripts/check-vendored-converged.ts --backend-dir .compat/backend --web-dir . --wait-seconds "${{ inputs.wait-seconds != '' && inputs.wait-seconds || env.WAIT }}"
