@@ -55,16 +55,6 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: ${{ env.BUN_VERSION }}
-      # Bun re-links from its package cache on install, so a node_modules
-      # cache was both slower and stale the moment the linker strategy
-      # changed. This is the same cache the main pipeline writes, so the
-      # nightly reuses it instead of keeping a second copy.
-      - uses: actions/cache@v4
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ hashFiles('bun.lock') }}-${{ runner.os }}
-          restore-keys: |
-            bun-
       - run: bun install --frozen-lockfile
       # 'test' runs each spec in its own bun process: admin-mock fixtures
       # pollute across files when many-core runners parallelise file
@@ -118,23 +108,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: ${{ env.BUN_VERSION }}
-      # Bun re-links from its package cache on install, so a node_modules
-      # cache was both slower and stale the moment the linker strategy
-      # changed. This is the same cache the main pipeline writes, so the
-      # nightly reuses it instead of keeping a second copy.
-      - uses: actions/cache@v4
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ hashFiles('bun.lock') }}-${{ runner.os }}
-          restore-keys: |
-            bun-
       - run: bun install --frozen-lockfile
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
 
       - name: Install Playwright browsers
         # GitHub-hosted runners need Playwright's system dependencies; the
