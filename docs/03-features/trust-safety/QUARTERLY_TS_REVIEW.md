@@ -79,8 +79,8 @@ backend lane.
    `metrics.appeal_sla_monthly` (each month of the quarter). Missing row → card
    on the backend lane; never hand-wave.
 2. **Per-metric review vs thresholds** — metric owner (architect) presents each
-   of M1–M8; verifier (verifier) renders verdicts; NULL/coverage notes restated,
-   never smoothed.
+   of M1–M8; decision recorder (verifier) renders verdicts; NULL/coverage notes
+   restated, never smoothed.
 3. **Breach review** — prior-quarter decision log + `appeal_sla_breach` alert
    history; divergence between the frozen snapshot and the live alert lane
    checked per the monthly ritual's step 3 (snapshot freezes at period end; the
