@@ -166,16 +166,3 @@ export async function aggregateStats(supabase: SupabaseClient, userId: string) {
     ratingCount: receivedRatings.length,
   };
 }
-
-export async function aggregateImpact(
-  supabase: SupabaseClient,
-  userId: string,
-) {
-  const { data } = await supabase
-    .from("user_impact")
-    .select("food_saved_kg,co2_saved_kg,meals_provided")
-    .eq("user_id", userId)
-    .single();
-
-  return data || { food_saved_kg: 0, co2_saved_kg: 0, meals_provided: 0 };
-}
