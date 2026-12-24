@@ -33,6 +33,7 @@ jobs:
   maintenance:
     name: VPS Maintenance
     runs-on: self-hosted
+    timeout-minutes: 15
     steps:
       - name: Perform Maintenance via SSH
         env:
