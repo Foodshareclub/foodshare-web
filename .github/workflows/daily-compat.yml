@@ -174,7 +174,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - uses: Foodshareclub/foodshare-tools/.github/actions/ai-review@f46aa3e05d983bf6b004b21d5147312aac965613 # main
+      - uses: Foodshareclub/foodshare-tools/.github/actions/ai-review@0d7dc4112d47c97b6e24f730411cffc6e9baf234 # main
         with:
           mode: test-gap
           since: "24 hours"
