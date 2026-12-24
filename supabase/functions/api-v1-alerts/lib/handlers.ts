@@ -10,12 +10,16 @@ import { logger } from "../../_shared/logger.ts";
 import { requireServiceAuth } from "../../_shared/service-auth.ts";
 import { getSupabaseClient } from "../../_shared/supabase.ts";
 import {
+  checkAiBudgets,
+  checkAppealSlaBreach,
   checkCircuitBreakers,
+  checkCohortRetentionDrop,
   checkConnectionPool,
   checkEnrichQueueDepth,
   checkErrorRate,
   checkLatency,
   checkLoginSpike,
+  checkRetentionViolations,
   checkRowCountDeltas,
   checkVaultFailures,
 } from "./checks.ts";
@@ -75,6 +79,14 @@ export async function handleCheckAlerts(
       Deno.env.get("ALERT_ENRICH_QUEUE_PENDING_MAX") ||
         String(CONFIG.defaultThresholds.enrichQueuePendingMax),
     ),
+    aiBudgetWarnRatio: parseFloat(
+      Deno.env.get("ALERT_AI_BUDGET_WARN") ||
+        String(CONFIG.defaultThresholds.aiBudgetWarnRatio),
+    ),
+    aiBudgetCriticalRatio: parseFloat(
+      Deno.env.get("ALERT_AI_BUDGET_CRITICAL") ||
+        String(CONFIG.defaultThresholds.aiBudgetCriticalRatio),
+    ),
     rowCountDeltaMax: parseInt(
       Deno.env.get("ALERT_ROW_COUNT_DELTA_MAX") ||
         String(CONFIG.defaultThresholds.rowCountDeltaMax),
@@ -82,6 +94,22 @@ export async function handleCheckAlerts(
     rowCountWindowMinutes: parseInt(
       Deno.env.get("ALERT_ROW_COUNT_WINDOW_MINUTES") ||
         String(CONFIG.defaultThresholds.rowCountWindowMinutes),
+    ),
+    appealSlaTargetHours: parseFloat(
+      Deno.env.get("ALERT_APPEAL_SLA_TARGET_HOURS") ||
+        String(CONFIG.defaultThresholds.appealSlaTargetHours),
+    ),
+    appealSlaCriticalAgeMultiplier: parseFloat(
+      Deno.env.get("ALERT_APPEAL_SLA_CRITICAL_MULTIPLIER") ||
+        String(CONFIG.defaultThresholds.appealSlaCriticalAgeMultiplier),
+    ),
+    cohortRetentionMinCohort: parseInt(
+      Deno.env.get("ALERT_COHORT_RETENTION_MIN_COHORT") ||
+        String(CONFIG.defaultThresholds.cohortRetentionMinCohort),
+    ),
+    cohortRetentionDropThreshold: parseFloat(
+      Deno.env.get("ALERT_COHORT_RETENTION_DROP_THRESHOLD") ||
+        String(CONFIG.defaultThresholds.cohortRetentionDropThreshold),
     ),
   };
 
@@ -94,7 +122,11 @@ export async function handleCheckAlerts(
     vaultFailuresAlert,
     connectionPoolAlert,
     enrichQueueAlert,
+    aiBudgetAlerts,
     rowCountDeltaAlert,
+    retentionViolationAlert,
+    appealSlaBreachAlert,
+    cohortRetentionDropAlert,
   ] = await Promise.all([
     checkErrorRate(supabase, thresholds),
     checkLatency(supabase, thresholds),
@@ -103,7 +135,11 @@ export async function handleCheckAlerts(
     checkVaultFailures(supabase, thresholds),
     checkConnectionPool(supabase, thresholds),
     checkEnrichQueueDepth(supabase, thresholds),
+    checkAiBudgets(supabase, thresholds),
     checkRowCountDeltas(supabase, thresholds),
+    checkRetentionViolations(supabase),
+    checkAppealSlaBreach(supabase, thresholds),
+    checkCohortRetentionDrop(supabase, thresholds),
   ]);
 
   // Collect all triggered alerts
@@ -115,11 +151,15 @@ export async function handleCheckAlerts(
     vaultFailuresAlert,
     connectionPoolAlert,
     enrichQueueAlert,
+    ...aiBudgetAlerts,
     rowCountDeltaAlert,
+    retentionViolationAlert,
+    appealSlaBreachAlert,
+    cohortRetentionDropAlert,
   ].filter((a): a is AlertCondition => a !== null);
 
   logger.info("Alert check complete", {
-    total: 8,
+    total: 13,
     triggered: alerts.length,
   });
 
@@ -187,7 +227,10 @@ export function createRouteHandlers(
     const url = new URL(ctx.request.url);
     const path = url.pathname;
 
-    if (path.endsWith("/webhook/xcode-cloud") || path.endsWith("/webhook/xcodecloud")) {
+    if (
+      path.endsWith("/webhook/xcode-cloud") ||
+      path.endsWith("/webhook/xcodecloud")
+    ) {
       return handleXcodeCloudWebhook(ctx);
     }
 

@@ -14,13 +14,22 @@
 
 import { ServerError, ValidationError } from "../../../_shared/errors.ts";
 import { logger } from "../../../_shared/logger.ts";
+import { getActivePrompt } from "../../../_shared/prompts/registry.ts";
 import { fetchPinned, resolveAndValidateUrl } from "../../../_shared/url-validation.ts";
 import { getSecret } from "../../../_shared/vault.ts";
 import ExifReader from "exifreader";
 import { Buffer } from "node:buffer";
+import {
+  getGeminiVisionModel,
+  getLocalAiApiKey,
+  getLocalAiBaseUrl,
+  getLocalAiModel,
+} from "../config.ts";
 import { generateCacheKey, getCachedResult, setCachedResult } from "../cache.ts";
+import { EnrichCloudBudgetExhausted } from "../../../_shared/ai-budget.ts";
 import { createListingCover, rasterType } from "../../../api-v1-products/lib/listing-cover.ts";
-import { generateListingCover } from "../../../api-v1-products/lib/listing-cover-generation.ts";
+import { searchListingReference } from "../../../api-v1-products/lib/listing-cover-search.ts";
+import { routeCoverGeneration } from "../../../api-v1-products/lib/cover-model-routing.ts";
 import { isOwnStorageUrl } from "../../../_shared/storage-urls.ts";
 import { downloadImage } from "../../../_shared/image-utils.ts";
 import {
@@ -116,6 +125,7 @@ export async function imageSearch(
   input: ImageSearchInput,
   // deno-lint-ignore no-explicit-any
   supabase: any,
+  beforeCloudRequest?: () => Promise<void>,
 ): Promise<ImageSearchResult> {
   const serpKey = (await getSecret("SERPAPI_API_KEY")) || Deno.env.get("SERPAPI_API_KEY");
   if (!serpKey) throw new ServerError("Missing SERPAPI_API_KEY");
@@ -144,6 +154,7 @@ export async function imageSearch(
     tbs: "itp:photo",
   });
 
+  await beforeCloudRequest?.();
   const resp = await fetch(`https://serpapi.com/search.json?${params}`, {
     signal: AbortSignal.timeout(15_000),
   });
@@ -190,23 +201,9 @@ export async function imageSearch(
 // imageVerify — AI vision verification (OpenAI GPT-4V, Gemini fallback)
 // =============================================================================
 
-const VERIFY_PROMPT =
-  `You are verifying whether an image is a real photograph of a SPECIFIC community food-sharing facility.
-
-Listing: "{name}" ({type})
-Address: "{address}"
-
-Analyze the image and answer in JSON:
-{
-  "is_real_photo": boolean,     // true only if this is an authentic photograph (not illustration, 3D render, stock photo, or screenshot)
-  "matches_listing": boolean,   // true only if the image depicts THIS specific facility — signage, building, or street context identifiable as "{name}" at the listed location. A generic or merely similar facility is false.
-  "signage_matches_name": boolean, // true only if visible signage or text in the image matches or plausibly references "{name}"
-  "is_outdoor_physical": boolean, // true if it shows a physical outdoor/indoor facility (fridge, pantry, building)
-  "score": number,              // 0.0-1.0 confidence that this is a real photograph of THIS specific facility
-  "description": string         // one-sentence description of what the image shows
-}
-
-Be strict: reject stock photos, illustrations, logos, maps, screenshots, and any image that could equally depict a different, similar facility.`;
+// Prompt bytes come from the versioned registry (t_2097cb84); {name},
+// {type} and {address} are interpolated by the call site below.
+const VERIFY_PROMPT = getActivePrompt("facility-photo-verify").content;
 
 // Maps/social hosts: a photo hosted there only ties to the listing when the
 // image's own signage matches the listing name (the vision model's call).
@@ -598,6 +595,7 @@ function fnv1a64(s: string): string {
 /** Test/ops seam, mirroring ImageSearchDeps in image-search.ts: production
  *  calls use the real SSRF-gated fetch; tests inject fixture bytes. */
 export interface ImageVerifyDeps {
+  beforeCloudRequest?: () => Promise<void>;
   fetchImage?: (
     url: string,
   ) => Promise<{ bytes: Uint8Array; format: "jpeg" | "png" | "webp" }>;
@@ -611,12 +609,6 @@ export async function imageVerify(
 ): Promise<ImageVerifyResult> {
   if (!input.image_url?.trim()) throw new ValidationError("image_url is required");
   if (!input.listing_name?.trim()) throw new ValidationError("listing_name is required");
-
-  const openaiKey = (await getSecret("OPENAI_API_KEY")) || Deno.env.get("OPENAI_API_KEY");
-  const geminiKey = (await getSecret("GEMINI_API_KEY")) || Deno.env.get("GEMINI_API_KEY");
-  if (!openaiKey && !geminiKey) {
-    throw new ServerError("Missing OPENAI_API_KEY or GEMINI_API_KEY for image verification");
-  }
 
   // Cache — the key covers the image AND the listing provenance inputs, so a
   // verdict for one listing can never be inherited by another.
@@ -697,30 +689,52 @@ export async function imageVerify(
     return stockResult;
   }
 
-  // 3. Vision (OpenAI first, Gemini fallback).
+  // 3. Prefer Studio vision before reserving cloud quota.
   const prompt = VERIFY_PROMPT
     .replace("{name}", input.listing_name.slice(0, 200))
     .replace("{type}", input.post_type === "fridge" ? "community fridge" : "food bank")
     .replace("{address}", (input.listing_address || "unknown").slice(0, 200));
 
-  let answers: VisionAnswers;
-  let model: string;
-  if (openaiKey) {
+  const studioUrl = getLocalAiBaseUrl();
+  const studioKey = getLocalAiApiKey();
+  const studioModel = getLocalAiModel();
+  let answers: VisionAnswers | undefined;
+  let model = studioModel;
+  if (studioUrl && studioKey && studioModel) {
     try {
-      answers = await verifyWithOpenAI(input.image_url.trim(), prompt, openaiKey);
-      model = "gpt-4o";
-    } catch (err) {
-      if (!geminiKey) throw err;
-      logger.warn("imageVerify: OpenAI failed, falling back to Gemini", {
-        error: String(err).slice(0, 200),
+      const imageData = `data:image/${format};base64,${Buffer.from(bytes).toString("base64")}`;
+      answers = await verifyWithOpenAI(imageData, prompt, studioKey, {
+        url: `${studioUrl}/chat/completions`,
+        model: studioModel,
       });
-      answers = await verifyWithGemini(bytes, format, prompt, geminiKey);
-      model = geminiVisionModel();
+    } catch {
+      logger.warn("imageVerify: Studio vision unavailable");
     }
-  } else {
-    if (!geminiKey) throw new ServerError("imageVerify: no vision key configured");
-    answers = await verifyWithGemini(bytes, format, prompt, geminiKey);
-    model = geminiVisionModel();
+  }
+
+  if (!answers) {
+    const openaiKey = (await getSecret("OPENAI_API_KEY")) || Deno.env.get("OPENAI_API_KEY");
+    const geminiKey = (await getSecret("GEMINI_API_KEY")) || Deno.env.get("GEMINI_API_KEY");
+    if (openaiKey) {
+      try {
+        await deps.beforeCloudRequest?.();
+        answers = await verifyWithOpenAI(input.image_url.trim(), prompt, openaiKey);
+        model = "gpt-4o";
+      } catch (err) {
+        if (err instanceof EnrichCloudBudgetExhausted || !geminiKey) throw err;
+        logger.warn("imageVerify: OpenAI failed, falling back to Gemini", {
+          error: String(err).slice(0, 200),
+        });
+        await deps.beforeCloudRequest?.();
+        answers = await verifyWithGemini(bytes, format, prompt, geminiKey);
+        model = getGeminiVisionModel();
+      }
+    } else {
+      if (!geminiKey) throw new ServerError("imageVerify: no vision key configured");
+      await deps.beforeCloudRequest?.();
+      answers = await verifyWithGemini(bytes, format, prompt, geminiKey);
+      model = getGeminiVisionModel();
+    }
   }
 
   // 4. Provenance — the candidate must tie to THIS specific listing. A real
@@ -791,15 +805,16 @@ async function verifyWithOpenAI(
   imageUrl: string,
   prompt: string,
   apiKey: string,
+  endpoint = { url: "https://api.openai.com/v1/chat/completions", model: "gpt-4o" },
 ): Promise<VisionAnswers> {
-  const resp = await fetch("https://api.openai.com/v1/chat/completions", {
+  const resp = await fetch(endpoint.url, {
     method: "POST",
     headers: {
       "Authorization": `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "gpt-4o",
+      model: endpoint.model,
       messages: [{
         role: "user",
         content: [
@@ -824,21 +839,19 @@ async function verifyWithOpenAI(
   return parseVisionAnswers(content);
 }
 
-const geminiVisionModel = (): string => Deno.env.get("GEMINI_VISION_MODEL") || "gemini-1.5-flash";
-
 async function verifyWithGemini(
   bytes: Uint8Array,
   format: "jpeg" | "png" | "webp",
   prompt: string,
   apiKey: string,
 ): Promise<VisionAnswers> {
-  const model = geminiVisionModel();
+  const model = getGeminiVisionModel();
   const mime = format === "png" ? "image/png" : format === "webp" ? "image/webp" : "image/jpeg";
   const resp = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
         contents: [{
           parts: [
@@ -849,7 +862,14 @@ async function verifyWithGemini(
             { inline_data: { mime_type: mime, data: bytesToBase64(bytes) } },
           ],
         }],
-        generationConfig: { temperature: 0.1, maxOutputTokens: 300 },
+        generationConfig: {
+          temperature: 0.1,
+          maxOutputTokens: 300,
+          responseMimeType: "application/json",
+          ...(model === "gemini-3.5-flash-lite" && {
+            thinkingConfig: { thinkingLevel: "minimal" },
+          }),
+        },
       }),
       signal: AbortSignal.timeout(30_000),
     },
@@ -862,7 +882,7 @@ async function verifyWithGemini(
 
   const data = await resp.json();
   const text = (data.candidates?.[0]?.content?.parts ?? [])
-    .map((p: { text?: string }) => p.text ?? "")
+    .map((part: { text?: string; thought?: boolean }) => part.thought ? "" : part.text ?? "")
     .join("");
   return parseVisionAnswers(text);
 }
@@ -1004,6 +1024,7 @@ export interface EnrichListingInput {
 /** Test/ops seams, mirroring ImageSearchDeps / ImageVerifyDeps: production
  *  calls use the SSRF-gated fetches; tests inject fixtures. */
 export interface EnrichListingDeps {
+  beforeCloudRequest?: () => Promise<void>;
   /** Bounded public readback of an already placed primary storage cover. */
   readPlacedCover?: typeof downloadImage;
   /** Existing cover provider seam; persistence always uses the versioned listing snapshot. */
@@ -1251,16 +1272,21 @@ export async function enrichListing(
       if (allowSerp) {
         source = "a2-serp";
         try {
-          const searchResult = await imageSearch({
-            name,
-            city,
-            state,
-            post_type: postType as "fridge" | "foodbank",
-            max_results: 10,
-          }, supabase);
+          const searchResult = await imageSearch(
+            {
+              name,
+              city,
+              state,
+              post_type: postType as "fridge" | "foodbank",
+              max_results: 10,
+            },
+            supabase,
+            deps.beforeCloudRequest,
+          );
           candidates = searchResult.candidates;
           attempts.a2 = `serp found ${candidates.length}`;
         } catch (err) {
+          if (err instanceof EnrichCloudBudgetExhausted) throw err;
           attempts.a2 = `error: ${String(err).slice(0, 80)}`;
         }
       } else {
@@ -1298,7 +1324,7 @@ export async function enrichListing(
             listing_lng: listingLng,
           },
           supabase,
-          { fetchImage: deps.fetchImage },
+          { fetchImage: deps.fetchImage, beforeCloudRequest: deps.beforeCloudRequest },
         );
         attempts[`verify_${verifyAttempts}`] =
           `score=${result.score} pass=${result.pass} basis=${result.provenance.basis}`;
@@ -1308,6 +1334,7 @@ export async function enrichListing(
           break;
         }
       } catch (err) {
+        if (err instanceof EnrichCloudBudgetExhausted) throw err;
         attempts[`verify_${verifyAttempts}`] = `error: ${String(err).slice(0, 80)}`;
       }
     }
@@ -1445,8 +1472,15 @@ export async function enrichListing(
       `enrich-${postId}`,
       {
         quota: () => Promise.resolve(true),
+        search: (input) =>
+          searchListingReference(input, { beforeCloudRequest: deps.beforeCloudRequest }),
         // This existing queue tier has no interactive client waiting for creation.
-        generate: (input) => generateListingCover(input, { background: true, timeoutMs: 90_000 }),
+        generate: (input) =>
+          routeCoverGeneration(input, {
+            background: true,
+            timeoutMs: 90_000,
+            beforeCloudRequest: deps.beforeCloudRequest,
+          }),
       },
     );
 
@@ -1536,6 +1570,7 @@ export async function enrichListing(
     // Keep the failure reason for the queue's last_error: without it the
     // row only says "no usable cover" and the failing sub-lane (reference
     // search vs. generation provider) is indistinguishable in the data.
+    if (err instanceof EnrichCloudBudgetExhausted) throw err;
     coverFallbackError = message.slice(0, 160);
     logger.warn("createListingCover fallback failed in enrichListing", {
       postId,

@@ -5,6 +5,7 @@
  * vault, pool). Extracted from `api-v1-alerts/index.ts` — no logic changes.
  */
 
+import { AI_BUDGET_ZERO_UUID } from "../../_shared/ai-budget.ts";
 import { logger } from "../../_shared/logger.ts";
 import type { getSupabaseClient } from "../../_shared/supabase.ts";
 import type { AlertCondition, AlertSeverity, AlertThresholds, AlertType } from "./types.ts";
@@ -16,7 +17,7 @@ export async function checkErrorRate(
   thresholds: AlertThresholds,
 ): Promise<AlertCondition | null> {
   try {
-    const { data, error } = await supabase.rpc("get_error_rate", {
+    const { data, error } = await supabase.rpc("get_server_error_rate", {
       p_minutes: 5,
     });
     if (error || !data) return null;
@@ -24,7 +25,7 @@ export async function checkErrorRate(
     const metrics = Array.isArray(data) ? data[0] : data;
     if (!metrics) return null;
 
-    // `get_error_rate` returns one row with zeroes even when the client-request
+    // `get_server_error_rate` returns one row with zeroes even when the client-request
     // table has no rows. That zero is a fallback, not a measured 0% error
     // rate, so there is nothing to compare against the threshold.
     if ((Number(metrics.total_requests) || 0) === 0) return null;
@@ -35,9 +36,9 @@ export async function checkErrorRate(
       return {
         type: "error_rate_high",
         severity: errorRate > thresholds.errorRatePercent * 2 ? "critical" : "warning",
-        message: `Error rate ${
+        message: `Server error rate ${
           errorRate.toFixed(1)
-        }% exceeds threshold ${thresholds.errorRatePercent}%`,
+        }% exceeds threshold ${thresholds.errorRatePercent}% (${metrics.error_count}/${metrics.total_requests} requests in 5m)`,
         value: errorRate,
         threshold: thresholds.errorRatePercent,
         details: {
@@ -269,6 +270,98 @@ export async function checkEnrichQueueDepth(
 }
 
 /**
+ * AI budget battery (design doc t_06350342 §3.3): per feature, today's
+ * global counter vs its daily cap. ≥ warn ratio → `ai-budget: <feature> at
+ * <pct>%` (cooldown-respecting via the shared filter); ≥ critical ratio →
+ * critical + the feature's degrade flag flips on (edges read the
+ * degradation state from feature_flags without re-querying counters).
+ * Below the warn ratio an already-flipped flag flips back off (recovery).
+ */
+export async function checkAiBudgets(
+  supabase: Supabase,
+  thresholds: AlertThresholds,
+): Promise<AlertCondition[]> {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    const [
+      { data: configs, error: configErr },
+      { data: counters, error: counterErr },
+    ] = await Promise.all([
+      supabase
+        .from("ai_budget_config")
+        .select("feature, unit, global_daily_limit, enabled")
+        .eq("enabled", true),
+      supabase
+        .from("ai_budget_counters")
+        .select("feature, used")
+        .eq("subject", AI_BUDGET_ZERO_UUID)
+        .eq("bucket_date", today),
+    ]);
+    if (configErr || counterErr) return [];
+
+    const usedByFeature = new Map<string, number>();
+    for (const row of counters ?? []) {
+      usedByFeature.set(String(row.feature), Number(row.used) || 0);
+    }
+
+    const conditions: AlertCondition[] = [];
+    for (const cfg of configs ?? []) {
+      const limit = Number(cfg.global_daily_limit);
+      if (!Number.isFinite(limit) || limit <= 0) continue; // uncapped feature
+      const feature = String(cfg.feature);
+      const used = usedByFeature.get(feature) ?? 0;
+      const ratio = used / limit;
+
+      // Degrade flag: on at/above the critical ratio, off below the warn
+      // ratio (recovery). Never fatal to the battery.
+      const degraded = ratio >= thresholds.aiBudgetCriticalRatio;
+      const shouldHoldFlag = degraded || ratio < thresholds.aiBudgetWarnRatio;
+      if (shouldHoldFlag) {
+        try {
+          await supabase.from("feature_flags").upsert({
+            flag_key: `ai_budget_degraded_${feature}`,
+            display_name: `AI budget degraded: ${feature}`,
+            enabled: degraded,
+            metadata: {
+              used,
+              global_daily_limit: limit,
+              ratio: Number(ratio.toFixed(4)),
+              flipped_at: new Date().toISOString(),
+            },
+            updated_at: new Date().toISOString(),
+          }, { onConflict: "flag_key" });
+        } catch (error) {
+          logger.error(`AI budget degrade flag flip failed for ${feature}`, {
+            error,
+          });
+        }
+      }
+
+      if (ratio >= thresholds.aiBudgetWarnRatio) {
+        const pct = Math.round(ratio * 100);
+        conditions.push({
+          type: "ai_budget_high",
+          severity: (degraded ? "critical" : "warning") as AlertSeverity,
+          message: `ai-budget: ${feature} at ${pct}%`,
+          value: pct,
+          threshold: Math.round(thresholds.aiBudgetWarnRatio * 100),
+          details: {
+            feature,
+            used,
+            global_daily_limit: limit,
+            unit: cfg.unit,
+          },
+        });
+      }
+    }
+    return conditions;
+  } catch (error) {
+    logger.error("Error checking AI budgets", { error });
+    return [];
+  }
+}
+
+/**
  * Row-count delta anomaly detection (t_45aadfc3).
  *
  * A sudden jump or drop in a core table's row count is the signature of a
@@ -308,9 +401,12 @@ export async function checkRowCountDeltas(
       return null;
     }
 
-    const { data: deltas, error } = await supabase.rpc("row_count_snapshot_deltas", {
-      p_window_minutes: windowMinutes,
-    });
+    const { data: deltas, error } = await supabase.rpc(
+      "row_count_snapshot_deltas",
+      {
+        p_window_minutes: windowMinutes,
+      },
+    );
     if (error) {
       // Fail open: the RPC is missing (migration not applied yet) or the
       // read broke. A monitor that pages on its own outage is worse than
@@ -365,6 +461,207 @@ export async function checkRowCountDeltas(
     };
   } catch (error) {
     logger.error("Error checking row-count deltas", { error });
+    return null;
+  }
+}
+
+/**
+ * Retention violation check (t_17596f22).
+ *
+ * Reads public.retention_violations(): one row per table in the active
+ * retention schedule whose rows live past retention_days + grace_days.
+ * Any non-empty result means an enforcer is not keeping its promise —
+ * GDPR storage limitation — so the whole result pages as one alert.
+ *
+ * Fails open: if the RPC is unavailable (migration not applied yet) or the
+ * read breaks, no alert is raised. A monitor that pages on its own outage
+ * is worse than no monitor (house pattern, checkRowCountDeltas).
+ */
+export async function checkRetentionViolations(
+  supabase: Supabase,
+): Promise<AlertCondition | null> {
+  try {
+    const { data, error } = await supabase.rpc("retention_violations");
+    if (error) {
+      logger.error("Error reading retention violations", { error });
+      return null;
+    }
+    if (!Array.isArray(data) || data.length === 0) return null;
+
+    interface ViolationRow {
+      table_name: string;
+      overdue_rows: number | string;
+      window_days: number | string;
+    }
+    const rows = (data as unknown as ViolationRow[]).map((r) => ({
+      table_name: r.table_name,
+      overdue_rows: Number(r.overdue_rows),
+      window_days: Number(r.window_days),
+    }));
+
+    // One alert per check: the largest overdue count leads, every violating
+    // table is listed in details.
+    const worst = rows.reduce((
+      a,
+      b,
+    ) => (b.overdue_rows > a.overdue_rows ? b : a));
+    const totalOverdue = rows.reduce((sum, r) => sum + r.overdue_rows, 0);
+
+    return {
+      type: "retention_violation",
+      severity: "warning",
+      message: `${worst.table_name} has ${worst.overdue_rows} rows past its ` +
+        `${worst.window_days}d retention window; ${rows.length} table(s) ` +
+        `breaching, ${totalOverdue} rows overdue total`,
+      value: totalOverdue,
+      threshold: 0,
+      details: {
+        violations: rows,
+      },
+    };
+  } catch (error) {
+    logger.error("Error checking retention violations", { error });
+    return null;
+  }
+}
+
+/**
+ * Appeal SLA breach check (t_04a05c5d).
+ *
+ * Reads the live pending/under_review appeals queue and ages every row
+ * against the named SLA target (168h / 7 days — REPORTING_AND_APPEALS.md:38,
+ * DB twin metrics.appeal_sla_target_hours()). Any appeal past the target is
+ * a breach; the oldest age sets severity (past the critical multiplier it is
+ * critical). The monthly budget view of the same gauge lives in
+ * metrics.appeal_sla_monthly (recorded by the appeal-sla-monthly cron job)
+ * and the monthly review ritual (docs/APPEAL_SLA_MONTHLY_REVIEW_2026-12-20.md).
+ *
+ * Fails open: if the table read breaks (migration not applied yet, outage),
+ * no alert is raised — a monitor that pages on its own outage is worse than
+ * no monitor (house pattern, checkRowCountDeltas).
+ */
+export async function checkAppealSlaBreach(
+  supabase: Supabase,
+  thresholds: AlertThresholds,
+): Promise<AlertCondition | null> {
+  try {
+    const { data, error } = await supabase
+      .from("appeals")
+      .select("created_at")
+      .in("status", ["pending", "under_review"]);
+    if (error) {
+      logger.error("Error reading pending appeals for SLA check", { error });
+      return null;
+    }
+    if (!Array.isArray(data) || data.length === 0) return null;
+
+    const targetMs = thresholds.appealSlaTargetHours * 3_600_000;
+    const nowMs = Date.now();
+    const agesMs = (data as unknown as { created_at: string }[])
+      .map((row) => nowMs - new Date(row.created_at).getTime())
+      .filter((ms) => Number.isFinite(ms) && ms > targetMs);
+    if (agesMs.length === 0) return null;
+
+    const oldestAgeMs = Math.max(...agesMs);
+    const oldestAgeHours = Math.round(oldestAgeMs / 3_600_000);
+    const severity: AlertSeverity =
+      oldestAgeMs > targetMs * thresholds.appealSlaCriticalAgeMultiplier ? "critical" : "warning";
+
+    return {
+      type: "appeal_sla_breach",
+      severity,
+      message: `${agesMs.length} appeal(s) pending past the ${thresholds.appealSlaTargetHours}h ` +
+        `SLA target (oldest ${oldestAgeHours}h)`,
+      value: oldestAgeHours,
+      threshold: thresholds.appealSlaTargetHours,
+      details: {
+        breach_count: agesMs.length,
+        pending_total: data.length,
+        target_hours: thresholds.appealSlaTargetHours,
+        oldest_pending_age_hours: oldestAgeHours,
+      },
+    };
+  } catch (error) {
+    logger.error("Error checking appeal SLA", { error });
+    return null;
+  }
+}
+
+/**
+ * Weekly cohort retention drop check (t_4c54a967).
+ *
+ * Reads public.cohort_retention_drop_state (SECURITY DEFINER, service_role
+ * only — the metrics schema is outside PGRST_DB_SCHEMAS, so the edge cannot
+ * read the table directly). The RPC returns one row when the state is
+ * evaluable: the latest signup week with >= p_min_cohort signups, its
+ * first-claim rate, and the trailing baseline mean. Zero rows = not
+ * evaluable (no week, no baseline, or the recorder is stale) — fail open,
+ * per the row-count-delta precedent: a monitor that pages on its own outage
+ * is worse than no monitor.
+ *
+ * Fires when the latest rate < (1 - dropThreshold) x baseline. Severity:
+ * warning below a 2x-deeper drop, critical at or beyond it (the same
+ * warning/critical banding as the appeal SLA check). Thresholds are the
+ * provisional named constants in config.ts (DB twins:
+ * metrics.cohort_retention_min_cohort() / _drop_threshold()).
+ */
+export async function checkCohortRetentionDrop(
+  supabase: Supabase,
+  thresholds: AlertThresholds,
+): Promise<AlertCondition | null> {
+  try {
+    const { data, error } = await supabase.rpc("cohort_retention_drop_state", {
+      p_min_cohort: thresholds.cohortRetentionMinCohort,
+    });
+    if (error) {
+      logger.error("Error reading cohort retention drop state", { error });
+      return null;
+    }
+    if (!Array.isArray(data) || data.length === 0) return null;
+
+    interface StateRow {
+      cohort_week: string;
+      signups: number | string;
+      first_claims: number | string;
+      first_claim_rate: number | string;
+      baseline_rate: number | string;
+      baseline_weeks: number | string;
+    }
+    const row = data[0] as unknown as StateRow;
+    const rate = Number(row.first_claim_rate);
+    const baseline = Number(row.baseline_rate);
+    if (!Number.isFinite(rate) || !Number.isFinite(baseline) || baseline <= 0) {
+      return null;
+    }
+
+    const floor = baseline * (1 - thresholds.cohortRetentionDropThreshold);
+    if (rate >= floor) return null;
+
+    const dropPct = Math.round((1 - rate / baseline) * 100);
+    const signups = Number(row.signups);
+    const severity: AlertSeverity = rate < floor / 2 ? "critical" : "warning";
+
+    return {
+      type: "cohort_retention_drop",
+      severity,
+      message: `Cohort retention drop: week ${row.cohort_week} first-claim rate ` +
+        `${(rate * 100).toFixed(1)}% vs ${baseline.toFixed(2)} ` +
+        `baseline (-${dropPct}%, n=${signups})`,
+      value: rate,
+      threshold: floor,
+      details: {
+        cohort_week: row.cohort_week,
+        signups,
+        first_claims: Number(row.first_claims),
+        first_claim_rate: rate,
+        baseline_rate: baseline,
+        baseline_weeks: Number(row.baseline_weeks),
+        drop_threshold: thresholds.cohortRetentionDropThreshold,
+        min_cohort: thresholds.cohortRetentionMinCohort,
+      },
+    };
+  } catch (error) {
+    logger.error("Error checking cohort retention drop", { error });
     return null;
   }
 }

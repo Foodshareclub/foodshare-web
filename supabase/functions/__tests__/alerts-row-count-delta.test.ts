@@ -65,6 +65,12 @@ const baseThresholds: AlertThresholds = {
   enrichQueuePendingMax: 100,
   rowCountDeltaMax: 250,
   rowCountWindowMinutes: 15,
+  aiBudgetWarnRatio: 0.8,
+  aiBudgetCriticalRatio: 1.0,
+  appealSlaTargetHours: 168,
+  appealSlaCriticalAgeMultiplier: 2,
+  cohortRetentionMinCohort: 5,
+  cohortRetentionDropThreshold: 0.5,
 };
 
 // details is Record<string, unknown> on AlertCondition; the check contract

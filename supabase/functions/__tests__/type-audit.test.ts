@@ -354,13 +354,19 @@ Deno.test("type audit: the checks saw the corpus, and report what they could not
   // shortcoming of the audit. See the next test.
   const capturedFilters = sites.reduce((n, x) => n + x.filterValues.length, 0);
   const capturedWrites = sites.reduce((n, x) => n + x.writeValues.length, 0);
+  // Pinned, not floored. The loose floor this replaced (>= 30) sat far below
+  // the real count, so a parser regression that cost a handful of values still
+  // passed -- mutation M34 (the leading-colon skip) proved exactly that. An
+  // exact pin catches the regression in either direction; when the audit
+  // legitimately gains or loses readable values, move the pin and say why.
   assert(
-    coverage.read >= 30,
-    `only ${coverage.read} values were decidable out of ` +
-      `${capturedFilters} filter and ${capturedWrites} write-payload values. ` +
-      "Either the literals stopped being found -- in which case every check " +
-      "above is passing on almost nothing -- or the code has become " +
-      "substantially more dynamic, which is worth knowing either way.",
+    coverage.read === 50,
+    `${coverage.read} values were decidable out of ` +
+      `${capturedFilters} filter and ${capturedWrites} write-payload values; ` +
+      "the pinned count is 50. Either the literals stopped being found -- in " +
+      "which case every check above is passing on almost nothing -- or the " +
+      "code has become substantially more dynamic, or the pin is stale and " +
+      "the audit legitimately changed. All three are worth knowing.",
   );
   assert(
     coverage.unchecked > 0,
