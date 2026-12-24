@@ -234,7 +234,6 @@ Deno.test("generated types: coverage of the relations the code queries", () => {
       "public.room_activities",
       "public.room_members",
       "public.user_experiments",
-      "public.user_impact",
     ],
     "The code queries these relations and the schema does not have them. With " +
       "`Database` passed to `createClient` the compiler rejects each of them, " +
