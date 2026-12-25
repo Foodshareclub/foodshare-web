@@ -19,7 +19,10 @@ interface DevToolsProps {
  */
 export function DevTools({ showLogViewer = true, position = "bottom-right", version }: DevToolsProps) {
   useEffect(() => {
-    // Initialize logger on mount
+    if (process.env.NODE_ENV === "production") {
+      return;
+    }
+    // Initialize logger on mount in development only
     initLogger({
       showBanner: true,
       showEnvInfo: true,

@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 
 interface ForumCoverImageProps {
@@ -14,8 +15,9 @@ interface ForumCoverImageProps {
 
 /**
  * Resilient editorial cover image for forum posts.
- * Shows a shimmer skeleton until decoded and seamlessly falls back to a local
- * context-matched cover if the remote image fails (e.g., 402/404 or offline).
+ * Uses Next.js image optimization to serve right-sized AVIF/WebP covers,
+ * keeps priority LCP images immediately visible (never gated on client onLoad),
+ * and seamlessly falls back to a local context-matched cover if the remote image fails.
  */
 export function ForumCoverImage({
   primaryUrl,
@@ -26,17 +28,17 @@ export function ForumCoverImage({
   containerClassName,
 }: ForumCoverImageProps) {
   const [src, setSrc] = useState(primaryUrl);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(priority);
 
   useEffect(() => {
     setSrc(primaryUrl);
-    setLoaded(false);
-  }, [primaryUrl]);
+    setLoaded(priority);
+  }, [primaryUrl, priority]);
 
   const handleError = () => {
     if (src !== fallbackUrl) {
       setSrc(fallbackUrl);
-      setLoaded(false);
+      setLoaded(priority);
     } else {
       setLoaded(true);
     }
@@ -44,26 +46,25 @@ export function ForumCoverImage({
 
   return (
     <div className={cn("relative aspect-video w-full overflow-hidden bg-muted", containerClassName)}>
-      {!loaded && (
+      {!priority && !loaded && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-muted via-muted/60 to-muted animate-pulse"
+          className="absolute inset-0 bg-gradient-to-r from-muted via-muted/60 to-muted animate-pulse motion-reduce:animate-none"
         />
       )}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <Image
         src={src}
         alt={alt}
-        width={1200}
-        height={675}
+        fill
+        sizes="(min-width: 1280px) 420px, (min-width: 768px) 50vw, 100vw"
+        priority={priority}
+        fetchPriority={priority ? "high" : undefined}
         loading={priority ? "eager" : "lazy"}
-        fetchPriority={priority ? "high" : "auto"}
-        decoding="async"
         onLoad={() => setLoaded(true)}
         onError={handleError}
         className={cn(
-          "h-full w-full object-cover transition-all duration-500",
-          loaded ? "opacity-100" : "opacity-0",
+          "object-cover transition-all duration-500 motion-reduce:transition-none",
+          priority || loaded ? "opacity-100" : "opacity-0",
           className,
         )}
       />

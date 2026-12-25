@@ -1,6 +1,7 @@
 // Direct import: the "@/components/forum" barrel re-exports the editor and
 // post-form graphs, which Turbopack keeps in this route's first-load bundle
 // (B-3-1). Importing the component file directly keeps unused exports out.
+import type { ForumPost } from "@/api/forumAPI";
 import { ForumPageClient } from "@/components/forum/ForumPageClient";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getForumPageData } from "@/lib/data/forum";
@@ -64,6 +65,23 @@ function ForumSkeleton() {
   );
 }
 
+function toPlainExcerpt(html: string | null | undefined, maxChars = 240): string {
+  if (!html) return "";
+  const cleaned = html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\uFFFD+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return Array.from(cleaned).slice(0, maxChars).join("");
+}
+
+function slimForumPostForClient(post: ForumPost, includeExcerpt = true): ForumPost {
+  return {
+    ...post,
+    forum_post_description: includeExcerpt ? toPlainExcerpt(post.forum_post_description) : "",
+  };
+}
+
 async function ForumContent() {
   const data = await getForumPageData();
   const breadcrumbJsonLd = generateBreadcrumbJsonLd([
@@ -95,6 +113,9 @@ async function ForumContent() {
       };
     }),
   });
+  const clientPosts = data.posts.map((post) => slimForumPostForClient(post, true));
+  const clientTrending = data.trendingPosts.map((post) => slimForumPostForClient(post, false));
+  const clientRecent = data.recentActivity.map((post) => slimForumPostForClient(post, false));
   return (
     <>
       <script
@@ -108,12 +129,12 @@ async function ForumContent() {
         dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(itemListJsonLd) }}
       />
       <ForumPageClient
-        posts={data.posts}
+        posts={clientPosts}
         categories={data.categories}
         tags={data.tags}
         leaderboard={data.leaderboard}
-        trendingPosts={data.trendingPosts}
-        recentActivity={data.recentActivity}
+        trendingPosts={clientTrending}
+        recentActivity={clientRecent}
       />
     </>
   );

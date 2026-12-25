@@ -16,6 +16,8 @@ type ForumPostCardProps = {
   onMouseLeave?: () => void;
   index?: number;
   variant?: "default" | "compact" | "featured";
+  /** Shared clock value from the parent list to avoid one effect per card during hydration. */
+  nowMs?: number | null;
 };
 
 const CARD_LABELS = {
@@ -72,12 +74,14 @@ function formatRelativeDate(dateString: string, nowMs: number | null): string {
   return date.toLocaleDateString();
 }
 
-export function ForumPostCard({ post, onMouseEnter, onMouseLeave, index = 0 }: ForumPostCardProps) {
-  const [nowMs, setNowMs] = useState<number | null>(null);
+export function ForumPostCard({ post, onMouseEnter, onMouseLeave, index = 0, nowMs: nowMsProp }: ForumPostCardProps) {
+  const [localNowMs, setLocalNowMs] = useState<number | null>(null);
+  const nowMs = nowMsProp !== undefined ? nowMsProp : localNowMs;
 
   useEffect(() => {
-    setNowMs(Date.now());
-  }, []);
+    if (nowMsProp !== undefined) return;
+    setLocalNowMs(Date.now());
+  }, [nowMsProp]);
 
   const postHref = `/forum/${post.slug || post.id}`;
   const isHot = (post.views_count || 0) > 100 || (post.forum_likes_counter || 0) > 10;
@@ -106,14 +110,24 @@ export function ForumPostCard({ post, onMouseEnter, onMouseLeave, index = 0 }: F
     : "";
   const plainExcerpt = Array.from(cleanedText).slice(0, 200).join("");
 
+  const isAboveFold = index < 2;
+
   return (
     <div
-      className="col-span-1 h-full animate-in fade-in slide-in-from-bottom-4 duration-400"
-      style={{
-        animationDelay: `${Math.min(index * 50, 300)}ms`,
-        animationFillMode: "both",
-        ...(index >= 6 ? { contentVisibility: "auto", containIntrinsicSize: "auto 24rem" } : {}),
-      }}
+      className={
+        isAboveFold
+          ? "col-span-1 h-full"
+          : "col-span-1 h-full animate-in fade-in slide-in-from-bottom-4 duration-400 motion-reduce:animate-none"
+      }
+      style={
+        isAboveFold
+          ? undefined
+          : {
+              animationDelay: `${Math.min(index * 50, 300)}ms`,
+              animationFillMode: "both",
+              ...(index >= 6 ? { contentVisibility: "auto", containIntrinsicSize: "auto 24rem" } : {}),
+            }
+      }
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
@@ -250,7 +264,7 @@ export function ForumPostCard({ post, onMouseEnter, onMouseLeave, index = 0 }: F
                     </div>
                   )}
                   {hasActivity && (
-                    <span className="absolute -bottom-0.5 -end-0.5 w-3 h-3 bg-green-500 border-2 border-background rounded-full animate-pulse" />
+                    <span className="absolute -bottom-0.5 -end-0.5 w-3 h-3 bg-green-500 border-2 border-background rounded-full animate-pulse motion-reduce:animate-none" />
                   )}
                 </div>
                 <div className="flex flex-col">
