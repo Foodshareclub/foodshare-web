@@ -87,8 +87,59 @@ interface RouteResult {
   route: string;
   measured: Measurements | null;
   violations: string[];
+  diagnostics?: string[];
   error?: string;
   runs?: number;
+}
+
+/** Extract compact, actionable culprit diagnostics from a Lighthouse result JSON. */
+export function extractDiagnostics(result: unknown): string[] {
+  const r = result as {
+    audits?: Record<
+      string,
+      {
+        numericValue?: number | null;
+        details?: {
+          items?: Array<{
+            url?: string;
+            total?: number;
+            scripting?: number;
+            transferSize?: number;
+            resourceType?: string;
+          }>;
+        };
+      }
+    >;
+  };
+  const lines: string[] = [];
+  const fcp = r?.audits?.["first-contentful-paint"]?.numericValue;
+  if (typeof fcp === "number") {
+    lines.push(`FCP ${Math.round(fcp)}ms`);
+  }
+  const bootup = (r?.audits?.["bootup-time"]?.details?.items ?? [])
+    .filter((i) => typeof i.total === "number" && i.total >= 100 && i.url)
+    .slice(0, 3);
+  if (bootup.length > 0) {
+    lines.push(
+      `top bootup: ${bootup
+        .map((b) => `${Math.round(b.total!)}ms (${b.url!.split("/").slice(-2).join("/")})`)
+        .join(", ")}`,
+    );
+  }
+  const heavy = (r?.audits?.["network-requests"]?.details?.items ?? [])
+    .filter((i) => typeof i.transferSize === "number" && i.transferSize >= 100_000 && i.url)
+    .sort((a, b) => (b.transferSize ?? 0) - (a.transferSize ?? 0))
+    .slice(0, 3);
+  if (heavy.length > 0) {
+    lines.push(
+      `largest transfers: ${heavy
+        .map(
+          (n) => `${Math.round(n.transferSize! / 1024)}KB ${n.resourceType ?? ""} ${n.url!.split("/").pop() ?? n.url!}`,
+        )
+        .join(", ")}`,
+    );
+  }
+  return lines;
 }
 
 /**
@@ -253,7 +304,7 @@ async function warmRoute(route: string): Promise<void> {
 async function auditOnce(
   route: string,
   runIndex: number,
-): Promise<{ measurements: Measurements | null; error?: string }> {
+): Promise<{ measurements: Measurements | null; diagnostics?: string[]; error?: string }> {
   const outFile = join("/tmp", `lighthouse-budget-${route.replaceAll(/[^a-z0-9]/gi, "_")}-${runIndex}.json`);
   const proc = Bun.spawn(
     [
@@ -300,7 +351,7 @@ async function auditOnce(
       error: "lighthouse result is missing a budgeted metric (score/LCP/TBT/CLS)",
     };
   }
-  return { measurements };
+  return { measurements, diagnostics: extractDiagnostics(result) };
 }
 
 if (import.meta.main) {
@@ -333,11 +384,13 @@ if (import.meta.main) {
   for (const route of routes) {
     await warmRoute(route);
     const samples: Measurements[] = [];
+    let lastDiagnostics: string[] = [];
     let error: string | undefined;
     for (let run = 0; run < RUNS_PER_ROUTE; run++) {
-      const { measurements, error: runError } = await auditOnce(route, run);
+      const { measurements, diagnostics, error: runError } = await auditOnce(route, run);
       if (measurements) {
         samples.push(measurements);
+        if (diagnostics) lastDiagnostics = diagnostics;
       } else {
         // Fail closed: a run that did not happen is not a number to average
         // away. One bad run fails the route, and the route fails the check.
@@ -359,6 +412,7 @@ if (import.meta.main) {
       route,
       measured,
       violations: compare(measured, baseline.routes[route]),
+      diagnostics: lastDiagnostics,
       runs: samples.length,
     });
   }
@@ -397,6 +451,11 @@ if (import.meta.main) {
     );
     for (const violation of result.violations) {
       console.log(`    ${RED}over budget: ${violation}${RESET}`);
+    }
+    if (result.violations.length > 0 && result.diagnostics && result.diagnostics.length > 0) {
+      for (const diag of result.diagnostics) {
+        console.log(`    ${YELLOW}diag:${RESET} ${diag}`);
+      }
     }
   }
 

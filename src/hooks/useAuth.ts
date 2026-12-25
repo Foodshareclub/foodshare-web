@@ -309,6 +309,28 @@ export function useAuth(): UseAuthReturn {
     setLoading(true);
 
     try {
+      // Load the Apple Sign-In SDK on demand instead of eagerly on every route.
+      if (!window.AppleID?.auth) {
+        await new Promise<void>((resolve, reject) => {
+          const existing = document.querySelector<HTMLScriptElement>(
+            'script[src="https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js"]',
+          );
+          if (existing) {
+            existing.addEventListener("load", () => resolve(), { once: true });
+            existing.addEventListener("error", () => reject(new Error("Apple Sign-In SDK failed to load")), {
+              once: true,
+            });
+            return;
+          }
+          const script = document.createElement("script");
+          script.src = "https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js";
+          script.async = true;
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error("Apple Sign-In SDK failed to load"));
+          document.head.appendChild(script);
+        });
+      }
+
       // 1. Initialize Apple SDK
       // The clientId is the Service ID from Apple Developer Portal
       const clientId = process.env.NEXT_PUBLIC_APPLE_CLIENT_ID || "club.foodshare.web";

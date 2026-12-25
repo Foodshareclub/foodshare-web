@@ -55,11 +55,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: Foodshareclub/foodshare-backend
           path: .compat/backend
           token: ${{ secrets.CROSS_REPO_TOKEN }}
+          persist-credentials: false
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
@@ -99,7 +102,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ matrix.job == 'lint' && 0 || 1 }}
+          persist-credentials: false
 
       # Secret scan over the full history, before anything else in the leg.
       # A new leak fails `validate`, which `build` and every deploy depend on,
@@ -166,6 +170,8 @@ jobs:
       build-artifact: build-output
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
@@ -249,6 +255,9 @@ jobs:
       # `next start` never reads it, and the build cache has its own entry in
       # the actions cache. Including it made this artifact about 379 MB, which
       # all sixteen e2e shards then downloaded and unpacked.
+      - name: Check Bundle Size Budget
+        run: bun scripts/check-bundle-size.ts
+
       - name: Tar build output
         run: tar --exclude='.next/cache' -cvf build-output.tar .next public messages package.json bun.lock patches
 
@@ -258,9 +267,6 @@ jobs:
           name: build-output
           path: build-output.tar
           retention-days: 1
-
-      - name: Check Bundle Size Budget
-        run: bun scripts/check-bundle-size.ts
 
   # The render-cost counterpart of the bundle budget above: the bundle check
   # holds down what the first load downloads, this holds down what it costs —
@@ -283,6 +289,8 @@ jobs:
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
@@ -335,6 +343,8 @@ jobs:
       NEXT_PUBLIC_OAUTH_GITHUB_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_GITHUB_ENABLED }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
@@ -398,6 +408,8 @@ jobs:
       actions: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
@@ -457,12 +469,17 @@ jobs:
     # The serving host is ARM64; build on the matching architecture.
     runs-on: ubuntu-24.04-arm
     needs: build
+    permissions:
+      contents: read
+      packages: write
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     timeout-minutes: 30
     outputs:
       image-digest: ${{ steps.digest.outputs.digest }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Log in to the Container registry
         uses: redhat-actions/podman-login@4934294ad0449894bcd1e9f191899d7292469603 # v1
         with:
@@ -600,6 +617,8 @@ jobs:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
@@ -657,6 +676,8 @@ jobs:
       name: production
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       # digest the beta channel serves. The build-and-publish leg tagged this
       # image `beta` at push time; the registry tag is the durable record.
       # A missing tag or digest mismatch fails closed and nothing deploys.

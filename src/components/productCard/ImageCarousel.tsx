@@ -108,36 +108,39 @@ export function ImageCarousel({
         onScroll={handleScroll}
         className="flex size-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain scrollbar-none"
       >
-        {validImages.map((image, index) => (
-          <Link
-            key={image}
-            href={productUrl}
-            aria-label={postName}
-            tabIndex={index === activeIndex ? 0 : -1}
-            className="relative block size-full shrink-0 snap-center bg-muted focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
-            onDragStart={(event) => event.preventDefault()}
-          >
-            {!loadedImages[image] && (
-              <div aria-hidden="true" className="pointer-events-none absolute inset-0 glass-shimmer bg-muted/80" />
-            )}
-            <Image
-              className={cn(
-                "object-cover transition-all duration-500 ease-out motion-safe:group-hover/card:scale-[1.03] motion-reduce:transition-none",
-                loadedImages[image] ? "opacity-100" : "opacity-0",
+        {validImages.map((image, index) => {
+          const isPriorityImage = priority && index === 0;
+          return (
+            <Link
+              key={image}
+              href={productUrl}
+              aria-label={postName}
+              tabIndex={index === activeIndex ? 0 : -1}
+              className="relative block size-full shrink-0 snap-center bg-muted focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
+              onDragStart={(event) => event.preventDefault()}
+            >
+              {!isPriorityImage && !loadedImages[image] && (
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 glass-shimmer bg-muted/80" />
               )}
-              style={index === 0 ? { viewTransitionName: `product-hero-${productId}` } : undefined}
-              src={image}
-              alt={postName}
-              fill
-              priority={priority && index === 0}
-              fetchPriority={priority && index === 0 ? "high" : undefined}
-              onLoad={() => setLoadedImages((previous) => ({ ...previous, [image]: true }))}
-              onError={() => setImageErrors((previous) => ({ ...previous, [image]: true }))}
-              sizes="(min-width: 1880px) 290px, (min-width: 1640px) 330px, (min-width: 1200px) 25vw, (min-width: 950px) 33vw, (min-width: 550px) 50vw, 100vw"
-            />
-            <CoverCreditLine credit={cover} imageUrl={image} />
-          </Link>
-        ))}
+              <Image
+                className={cn(
+                  "object-cover transition-all duration-500 ease-out motion-safe:group-hover/card:scale-[1.03] motion-reduce:transition-none",
+                  isPriorityImage || loadedImages[image] ? "opacity-100" : "opacity-0",
+                )}
+                style={index === 0 ? { viewTransitionName: `product-hero-${productId}` } : undefined}
+                src={image}
+                alt={postName}
+                fill
+                priority={isPriorityImage}
+                fetchPriority={isPriorityImage ? "high" : undefined}
+                onLoad={() => setLoadedImages((previous) => ({ ...previous, [image]: true }))}
+                onError={() => setImageErrors((previous) => ({ ...previous, [image]: true }))}
+                sizes="(min-width: 1880px) 290px, (min-width: 1640px) 330px, (min-width: 1200px) 25vw, (min-width: 950px) 33vw, (min-width: 550px) 50vw, 100vw"
+              />
+              <CoverCreditLine credit={cover} imageUrl={image} />
+            </Link>
+          );
+        })}
       </div>
 
       {validImages.length > 1 && (

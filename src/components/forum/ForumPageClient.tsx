@@ -9,7 +9,10 @@ import type { LeaderboardUser, SortOption } from "@/lib/data/forum";
 import { MessageCircle, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+const INITIAL_VISIBLE_POSTS = 24;
+const POSTS_PAGE_STEP = 24;
 
 interface ForumPageClientProps {
   posts: ForumPost[];
@@ -35,6 +38,12 @@ export function ForumPageClient({
   const [selectedTags, setSelectedTags] = useState<number[]>([]);
   const [selectedPostType, setSelectedPostType] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_POSTS);
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    setNowMs(Date.now());
+  }, []);
 
   const filteredPosts = posts.filter((post) => {
     if (searchQuery) {
@@ -83,6 +92,9 @@ export function ForumPageClient({
     setSelectedTags((prev) => (prev.includes(tagId) ? prev.filter((id) => id !== tagId) : [...prev, tagId]));
   };
 
+  const visiblePosts = sortedPosts.slice(0, visibleCount);
+  const remainingCount = Math.max(0, sortedPosts.length - visiblePosts.length);
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20">
       <div className="container mx-auto px-4 py-8">
@@ -128,11 +140,24 @@ export function ForumPageClient({
             />
 
             {sortedPosts.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {sortedPosts.map((post, index) => (
-                  <ForumPostCard key={post.id} post={post} index={index} />
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {visiblePosts.map((post, index) => (
+                    <ForumPostCard key={post.id} post={post} index={index} nowMs={nowMs} />
+                  ))}
+                </div>
+                {remainingCount > 0 && (
+                  <div className="mt-8 flex justify-center">
+                    <Button
+                      variant="outline"
+                      onClick={() => setVisibleCount((prev) => prev + POSTS_PAGE_STEP)}
+                      className="min-w-[180px]"
+                    >
+                      {t("load_more", { defaultValue: `Show more (${remainingCount})` })}
+                    </Button>
+                  </div>
+                )}
+              </>
             ) : (
               <div className="text-center py-16">
                 <MessageCircle className="w-16 h-16 mx-auto text-muted-foreground/30 mb-4" aria-hidden="true" />
