@@ -253,14 +253,12 @@ function checkStep(file: string, jobId: string, index: number, step: Mapping, do
   // so the 0.5 GB org storage quota fills after a few runs. Require no-cache.
   if (uses.startsWith("oven-sh/setup-bun")) {
     const noCache = settings["no-cache"];
-    const disabled =
-      noCache === true || (typeof noCache === "string" && noCache.trim() === "true");
+    const disabled = noCache === true || (typeof noCache === "string" && noCache.trim() === "true");
     if (!disabled) {
       found.push({
         file,
         step: stepName,
-        message:
-          "setup-bun caches ~/.bun/install/cache by default — set no-cache: true so no Actions cache is written",
+        message: "setup-bun caches ~/.bun/install/cache by default — set no-cache: true so no Actions cache is written",
       });
     }
   }
