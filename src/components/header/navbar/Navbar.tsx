@@ -38,6 +38,21 @@ function Navbar({
 }: NavbarProps) {
   const _t = useTranslations();
 
+  /**
+   * Logout, without `useAuth()`.
+   *
+   * `useAuth` opens a browser Supabase client and subscribes to auth changes so
+   * it can hold live session state. In the navbar that subscription bought
+   * nothing: the wrapper already receives `initialUser` and `initialIsAdmin`
+   * from the server, `signOut()` revalidates the tree so the shell re-renders
+   * with the new props, and the only other thing this needed was clearing the
+   * auth store. So the navbar used to put the browser Supabase client — 245 KB
+   * raw / 66 KB gzip, the single largest thing in the first-load bundle — into
+   * the root layout of every route, including the static legal pages.
+   *
+   * Sign-in and sign-out are both navigations, so there is no window in which
+   * the navbar's identity can be stale.
+   */
   const logout = async () => {
     try {
       await signOut();
@@ -111,7 +126,7 @@ function Navbar({
     <>
       {/* SINGLE MERGED NAVBAR - z-40 keeps z-50 modals/drawers above header chrome */}
       <header className="navbar sticky top-0 z-40 isolate w-full [container-name:site-navbar] [container-type:scroll-state]">
-        <div className="navbar-stuck-surface relative border-b border-border/50 bg-background/95 shadow-xs backdrop-blur-xl backdrop-saturate-150 transition-shadow duration-300 motion-reduce:transition-none">
+        <div className="navbar-stuck-surface relative border-b border-border/50 bg-background shadow-2xs transition-shadow duration-300 motion-reduce:transition-none">
           <GradientBackground />
           {/* Stable primary row; search moves below the actions on smaller screens. */}
           <div
