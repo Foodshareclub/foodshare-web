@@ -122,7 +122,7 @@ function HeroSection({
       {/* Content */}
       <div className="relative min-h-[calc(100dvh-4rem)] px-4 sm:px-6 lg:px-8 py-12">
         {/* Main content wrapper with sidebar layout on large screens */}
-        <div className="flex flex-col xl:flex-row xl:items-start xl:justify-center gap-8 xl:gap-12 max-w-7xl mx-auto">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-8 xl:flex-row xl:items-start xl:justify-center xl:gap-12">
           {/* Main content area */}
           <div className="flex flex-col items-center justify-center flex-1">
             {/* Top badge */}
