@@ -209,9 +209,9 @@ export function PostDetailContent({
     <div className={cn(!isModal && "pb-6 lg:pb-0")}>
       {/* Title block */}
       <header
-        className={cn("flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between", isModal && "px-6 pt-6")}
+        className={cn("flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between", isModal && "px-6 pt-6")}
       >
-        <div className="min-w-0 flex-1 space-y-2.5">
+        <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <PostTypeBadge postType={post.post_type} variant="subtle" size="sm" />
             <span
@@ -560,7 +560,7 @@ export function PostDetailContent({
           className={cn(
             "z-40 border-t border-border/80 bg-background/95 p-4 backdrop-blur-lg shadow-[0_-8px_30px_rgba(0,0,0,0.08)] pb-[max(0.875rem,env(safe-area-inset-bottom))]",
             isModal ? "sticky bottom-0 -mx-6 lg:static lg:mx-0" : "fixed inset-x-0 bottom-0 lg:static lg:inset-auto",
-            "lg:sticky lg:top-48 lg:rounded-2xl lg:border lg:border-border/80 lg:bg-card/95 lg:p-6 lg:pb-6 lg:shadow-lg lg:backdrop-blur-md",
+            "lg:sticky lg:top-24 lg:rounded-2xl lg:border lg:border-border/80 lg:bg-card/95 lg:p-6 lg:pb-6 lg:shadow-lg lg:backdrop-blur-md",
           )}
         >
           <div className="hidden space-y-3.5 pb-5 lg:block">

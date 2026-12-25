@@ -124,12 +124,12 @@ export function PostGallery({
       <section
         aria-label={t("photos")}
         className={cn(
-          "post-hero-desktop relative hidden gap-2 overflow-hidden rounded-2xl ring-1 ring-border/50 md:grid",
+          "post-hero-desktop relative hidden w-full gap-2 overflow-hidden rounded-2xl ring-1 ring-border/50 md:grid",
           sideCount > 0
             ? "aspect-[2/1] max-h-[460px] grid-cols-2"
             : isModal
-              ? "h-[300px] lg:h-[340px] grid-cols-1"
-              : "md:h-[400px] lg:h-[440px] grid-cols-1",
+              ? "aspect-[16/9] max-h-[340px] grid-cols-1"
+              : "aspect-[16/9] max-h-[440px] grid-cols-1",
         )}
         style={vtStyle}
       >

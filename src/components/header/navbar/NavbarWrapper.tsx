@@ -52,6 +52,12 @@ export function NavbarWrapper({
     return null;
   }
 
+  // Keep the category strip on top-level discovery feeds while hiding it on focused
+  // detail, creation, settings, auth, and legal routes so content leads immediately.
+  const segments = pathname?.split("/").filter(Boolean) ?? [];
+  const isTopLevelFeed = segments.length === 0 || (segments.length === 1 && Boolean(validCategory));
+  const showCategoryBar = isTopLevelFeed;
+
   // Identity comes from the server. This used to layer `useAuth()` on top for
   // "real-time updates", which pulled the browser Supabase client into the
   // root layout of every route to mirror state the server had already resolved
@@ -92,6 +98,7 @@ export function NavbarWrapper({
       secondName={effectiveSecondName}
       email={effectiveEmail}
       signalOfNewMessage={unreadRooms}
+      showCategoryBar={showCategoryBar}
     />
   );
 }
