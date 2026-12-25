@@ -40,7 +40,7 @@ export function SacramentoDonationCard({ listing }: { listing: InitialProductSta
           className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
           href={url}
         >
-          Open {handle} on Venmo
+          {`Open ${handle} on Venmo`}
         </a>
       </div>
     </section>

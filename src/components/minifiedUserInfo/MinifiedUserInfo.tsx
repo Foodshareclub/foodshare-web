@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { User } from "lucide-react";
 import * as React from "react";
 
 type MinifiedUserInfoType = {
@@ -43,16 +44,22 @@ export function MinifiedUserInfo({
       onClick={onClick}
     >
       <div className="relative">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={src || "/default-avatar.png"}
-          alt={`${firstName} ${secondName}`}
-          className="w-12 h-12 rounded-full object-cover"
-          loading="lazy"
-          decoding="async"
-        />
+        {src ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={src}
+            alt={`${firstName ?? ""} ${secondName ?? ""}`.trim() || "User avatar"}
+            className="size-12 rounded-full object-cover"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <User className="size-6" aria-hidden="true" />
+          </div>
+        )}
         {lastUserSeen !== userId && (
-          <div className="absolute bottom-0 end-0 w-4 h-4 bg-green-300 border-2 border-white rounded-full" />
+          <div className="absolute bottom-0 end-0 size-4 rounded-full border-2 border-background bg-emerald-400" />
         )}
       </div>
 
