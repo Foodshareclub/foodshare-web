@@ -12,6 +12,9 @@
 // 4. Interpolating an expression from an untrusted context (for example
 //    `github.event.*` or `github.head_ref`) directly into a `run:` script lets
 //    an attacker inject shell commands. Pass the value through `env:` instead.
+// 5. `actions/checkout` persists its auth token in `.git/config` by default,
+//    leaving `GITHUB_TOKEN` or `CROSS_REPO_TOKEN` readable to later steps.
+//    Every `actions/checkout` step must set `with.persist-credentials: false`.
 //
 // Structure comes from the parsed YAML, so a rule 3 pattern inside a comment
 // or a prose string does not fail the gate. Rule 4 scans the raw text of `run:`
@@ -115,6 +118,35 @@ function triggers(document: Mapping, event: string): boolean {
   return false;
 }
 
+/** Every `actions/checkout` step missing `with.persist-credentials: false`. */
+function findPersistedCheckouts(document: Mapping): string[] {
+  const found: string[] = [];
+
+  const scanSteps = (owner: string, steps: unknown): void => {
+    if (!Array.isArray(steps)) return;
+    steps.forEach((step, index) => {
+      if (!isMapping(step)) return;
+      const uses = asText(step.uses)?.trim() ?? "";
+      if (!uses.startsWith("actions/checkout@")) return;
+      const withBlock = isMapping(step.with) ? step.with : undefined;
+      if (withBlock?.["persist-credentials"] !== false) {
+        found.push(`${owner}.steps[${index}]`);
+      }
+    });
+  };
+
+  const jobs = isMapping(document.jobs) ? document.jobs : {};
+  for (const [jobName, job] of Object.entries(jobs)) {
+    if (!isMapping(job)) continue;
+    scanSteps(`jobs.${jobName}`, job.steps);
+  }
+
+  const runs = isMapping(document.runs) ? document.runs : undefined;
+  if (runs !== undefined && asText(runs.using) === "composite") scanSteps("runs", runs.steps);
+
+  return found;
+}
+
 /** Line number of the first `uses:` line carrying `ref`, or 0 when absent. */
 function lineOfUses(lines: string[], ref: string): number {
   const match = lines.findIndex((line) => {
@@ -189,6 +221,10 @@ for (const file of files) {
     if (isPinned(ref)) continue;
     const line = lineOfUses(lines, ref);
     failures.push(`${file}${line > 0 ? `:${line}` : ""}: ${ref} is not pinned to a full commit SHA`);
+  }
+
+  for (const location of findPersistedCheckouts(document)) {
+    failures.push(`${file}: ${location} uses actions/checkout without with.persist-credentials: false`);
   }
 
   scanRunScripts(file, lines);
