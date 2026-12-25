@@ -1,4 +1,6 @@
+import { LISTING_CONTAINER } from "@/components/productCard/listing-layout";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 const FEATURED_SKELETON_KEYS = ["f-1", "f-2", "f-3"] as const;
 const FILTER_SKELETON_KEYS = ["filter-1", "filter-2", "filter-3", "filter-4"] as const;
@@ -10,7 +12,7 @@ export default function ChallengeLoading() {
       {/* Hero skeleton */}
       <div className="h-80 bg-gradient-to-br from-primary/10 via-teal-500/10 to-orange-500/10 animate-pulse" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className={cn(LISTING_CONTAINER, "py-8")}>
         {/* Featured section skeleton */}
         <div className="mb-12">
           <Skeleton className="h-6 w-40 mb-6" />
