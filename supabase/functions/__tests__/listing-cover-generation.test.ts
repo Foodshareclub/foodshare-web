@@ -1,3 +1,4 @@
+import { EnrichCloudBudgetExhausted } from "../_shared/ai-budget.ts";
 import { assertEquals, assertRejects } from "@std/assert";
 import { generateListingCover } from "../api-v1-products/lib/listing-cover-generation.ts";
 import {
@@ -192,4 +193,22 @@ Deno.test("generation timeouts have a retryable redacted category", async () => 
       }), ServiceUnavailableError);
     assertEquals(error.message, "Cover generation timed out");
   }
+});
+
+Deno.test("Z.ai does not submit a generation when enrichment cloud budget is denied", async () => {
+  let requests = 0;
+  await assertRejects(
+    () =>
+      generateListingCover(input, {
+        apiKey: "test-key",
+        killSwitchCheck: async () => true,
+        beforeCloudRequest: () => Promise.reject(new EnrichCloudBudgetExhausted()),
+        fetch: () => {
+          requests++;
+          return Promise.reject(new Error("unexpected provider request"));
+        },
+      }),
+    EnrichCloudBudgetExhausted,
+  );
+  assertEquals(requests, 0);
 });

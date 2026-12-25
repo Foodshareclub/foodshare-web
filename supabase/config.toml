@@ -16,6 +16,9 @@ verify_jwt = false
 [functions.api-v1-partner-sacramento-sync]
 verify_jwt = false
 
+[functions.api-v1-privacy]
+verify_jwt = false
+
 [functions.api-v1-cache]
 verify_jwt = false
 
@@ -82,6 +85,11 @@ verify_jwt = false
 # =============================================================================
 
 [functions.api-v1-chat]
+verify_jwt = false
+
+# Consent receipts + withdrawal (t_1d8ea7b9). Anonymous visitors must be able
+# to record/withdraw consent pre-login; createAPIHandler does the auth.
+[functions.api-v1-consent]
 verify_jwt = false
 
 [functions.api-v1-engagement]
@@ -222,11 +230,14 @@ verify_jwt = false
 # =============================================================================
 # UNIFIED ANALYTICS API v1
 # =============================================================================
-# Syncs Supabase data to MotherDuck for analytics (replaces sync-analytics):
+# Aggregate-only warehouse export (card t_f970a9f9): syncs the COUNT-only
+# daily_stats rollup to MotherDuck for growth analysis. Row-level PII sync
+# paths removed per the aggregate-only ruling (2026-12-22).
 # - GET / - Sync status (last sync times, record counts)
 # - GET /health - Health check
 # - POST /sync - Trigger sync (mode=full|incremental)
-# Cron: hourly incremental sync
+# Cron: daily 00:15 analytics-warehouse-export-daily (recomputes yesterday,
+# then POSTs mode=incremental; see migration 20270103000000)
 [functions.api-v1-analytics]
 verify_jwt = false
 
@@ -254,4 +265,11 @@ verify_jwt = false
 # Real-time CO2 & water footprint for the caller's household (waste_logs, same
 # per-category penalty model as the food-waste logging). Auth via createAPIHandler.
 [functions.api-v1-household-footprint]
+verify_jwt = false
+
+# Donor impact API v1
+# Per-donor impact summary (meals rescued, CO2e avoided, food saved) computed
+# from the caller's arranged shares (claims) with the canonical per-item
+# convention. Auth via createAPIHandler.
+[functions.api-v1-donor-impact]
 verify_jwt = false

@@ -2,7 +2,7 @@ import { type HandlerContext, ok } from "../../../_shared/api-handler.ts";
 import { NotFoundError, ValidationError } from "../../../_shared/errors.ts";
 import { cache, CACHE_KEYS } from "../../../_shared/cache.ts";
 import { createHealthHandler } from "../../../_shared/health-handler.ts";
-import { aggregateCounts, aggregateImpact, aggregateStats } from "../../../_shared/aggregation.ts";
+import { aggregateCounts, aggregateStats } from "../../../_shared/aggregation.ts";
 import { formatDisplayName, transformAddress } from "../../../_shared/transformers.ts";
 import { transformProfile } from "../transformers.ts";
 import type { QueryParams } from "../schemas.ts";
@@ -34,9 +34,7 @@ export async function getProfile(
   //
   // `created_time` is the column profiles actually has for creation time.
   // `display_name` is not a stored column — `formatDisplayName` derives it
-  // from first/second name — and the volunteer and rating fields have no
-  // source column at all, so the transformer emits them as null rather than
-  // the query inventing a value.
+  // from first/second name. Rating fields have no source column on profiles.
   const { data, error } = await supabase
     .from("profiles")
     .select(`
@@ -48,6 +46,7 @@ export async function getProfile(
       phone,
       location,
       avatar_url,
+      is_volunteer,
       created_time,
       updated_at,
       profile_visibility
@@ -142,10 +141,9 @@ export async function getDashboard(
     throw new ValidationError("Authentication required");
   }
 
-  const [profile, stats, impact, counts] = await Promise.all([
+  const [profile, stats, counts] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", userId).single(),
     aggregateStats(supabase, userId),
-    aggregateImpact(supabase, userId),
     aggregateCounts(supabase, userId),
   ]);
 
@@ -167,7 +165,6 @@ export async function getDashboard(
   return ok({
     user: profile.data,
     stats,
-    impact,
     counts,
     recentListings,
   }, ctx);
