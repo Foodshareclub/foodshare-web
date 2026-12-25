@@ -17,6 +17,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # Idempotent probe/scan: a newer run supersedes an older one still in flight.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   storage-hygiene:
     uses: Foodshareclub/foodshare-tools/.github/workflows/storage-hygiene.yml@f46aa3e05d983bf6b004b21d5147312aac965613 # main

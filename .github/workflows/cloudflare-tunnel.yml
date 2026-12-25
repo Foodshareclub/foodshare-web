@@ -12,6 +12,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # Idempotent probe/scan: a newer run supersedes an older one still in flight.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   routes:
     name: Read and repair the estate's tunnel routes

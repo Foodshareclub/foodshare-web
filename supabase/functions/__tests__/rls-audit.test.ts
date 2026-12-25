@@ -415,22 +415,6 @@ Deno.test("internal analytics exports are service-only while public profiles rem
  * grants, which is what turns the test below green.
  */
 const KNOWN_CLIENT_WRITE_DEBT = new Set([
-  // RLS on, no policy, client write grants: same shape as the two tables above.
-  // Needs a REVOKE each; tracked separately from this batch.
-  "api_analytics:grant-without-policy",
-  "email_bounce_events:grant-without-policy",
-  "email_provider_monthly_quota:grant-without-policy",
-  "email_suppression_list:grant-without-policy",
-  "grok_usage_logs:grant-without-policy",
-  "group_message_deletions:grant-without-policy",
-  "infoplist_translation_cache:grant-without-policy",
-  "listing_enrich_queue:grant-without-policy",
-  "orphaned_storage_cleanup:grant-without-policy",
-  "rate_limit_entries:grant-without-policy",
-  "telegram_rate_limits:grant-without-policy",
-  "translation_usage_analytics:grant-without-policy",
-  "whatsapp_rate_limits:grant-without-policy",
-  "whatsapp_user_states:grant-without-policy",
   // INSERT/UPDATE `(true)` policies for client roles. Some are intentional
   // anonymous intake (feedback, post_views); each still needs an owner to say so.
   "feedback:permissive-write-policy",
