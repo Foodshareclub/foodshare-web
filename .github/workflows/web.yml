@@ -102,7 +102,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          fetch-depth: ${{ matrix.job == 'lint' && 0 || 1 }}
+          # String "0" is truthy in GitHub Actions expressions (numeric 0 is falsy
+          # and would fall through `&& 0 || 1` to 1, breaking pinned .gitleaks.toml SHAs).
+          fetch-depth: ${{ matrix.job == 'lint' && '0' || '1' }}
           persist-credentials: false
 
       # Secret scan over the full history, before anything else in the leg.
