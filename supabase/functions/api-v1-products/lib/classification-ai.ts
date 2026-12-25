@@ -1,3 +1,4 @@
+import { logAiUsage } from "../../_shared/ai-budget.ts";
 import { getSecretSync } from "../../_shared/vault.ts";
 import { logger } from "../../_shared/logger.ts";
 import { getActivePrompt } from "../../_shared/prompts/registry.ts";
@@ -85,6 +86,15 @@ export async function predictListingCategory(
     }
     const parsed = JSON.parse(choice.message.content);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    // Metering only (design doc t_06350342 §3.2-8): ledger the classify
+    // call (call-unit, server-side). Fire-and-forget — the helper swallows
+    // every failure, so the bounded classification pattern is unchanged.
+    void logAiUsage({
+      feature: "classify",
+      amount: 1,
+      provider: "groq",
+      model: CLASSIFICATION_MODEL,
+    });
     return parsed as CategoryPrediction; // Policy layer validates bounds, enum and quoted evidence.
   } catch {
     logger.warn("Listing classification unavailable", {

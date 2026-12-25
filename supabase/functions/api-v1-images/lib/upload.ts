@@ -243,11 +243,14 @@ export async function handleBatchUpload(
       // whole batch on every iteration.
       const subCtx: HandlerContext = { ...ctx, request: mockReq, body: singleForm };
       const result = await handleUpload(subCtx);
-      const data = await result.clone().json() as ImageUploadResponse;
+      const raw = await result.clone().json() as
+        | ImageUploadResponse
+        | { data?: ImageUploadResponse };
+      const data = ("metadata" in raw ? raw : raw.data) as ImageUploadResponse;
 
       results.push(data);
       succeeded++;
-      totalSavedBytes += data.metadata.savedBytes;
+      totalSavedBytes += data.metadata?.savedBytes ?? 0;
     } catch (error) {
       failed++;
       logger.error(

@@ -122,6 +122,7 @@ export type Database = {
         instance_id: string | null;
         phone_change: string | null;
         phone_change_token: string | null;
+        phone_confirmed_at: string | null;
         raw_app_meta_data: Json | null;
         raw_user_meta_data: Json | null;
         reauthentication_token: string | null;
@@ -144,6 +145,7 @@ export type Database = {
         instance_id?: string;
         phone_change?: string;
         phone_change_token?: string;
+        phone_confirmed_at?: string;
         raw_app_meta_data?: Json;
         raw_user_meta_data?: Json;
         reauthentication_token?: string;
@@ -166,6 +168,7 @@ export type Database = {
         instance_id?: string | null;
         phone_change?: string | null;
         phone_change_token?: string | null;
+        phone_confirmed_at?: string | null;
         raw_app_meta_data?: Json | null;
         raw_user_meta_data?: Json | null;
         reauthentication_token?: string | null;
@@ -346,6 +349,27 @@ export type Database = {
         };
         Relationships: [];
       },
+      appeal_sla_monthly: {
+        Row: {
+        generated_at: string;
+        metrics: Json;
+        period_end: string;
+        period_start: string;
+        };
+        Insert: {
+        generated_at?: string;
+        metrics: Json;
+        period_end: string;
+        period_start: string;
+        };
+        Update: {
+        generated_at?: string;
+        metrics?: Json;
+        period_end?: string;
+        period_start?: string;
+        };
+        Relationships: [];
+      },
       circuit_breaker_events: {
         Row: {
         at: string | null;
@@ -433,6 +457,39 @@ export type Database = {
         };
         Relationships: [];
       },
+      product_events: {
+        Row: {
+        app_platform: string | null;
+        app_version: string | null;
+        created_at: string;
+        event_data: Json;
+        event_type: string;
+        id: number;
+        schema_version: number;
+        trace_id: string | null;
+        };
+        Insert: {
+        app_platform?: string;
+        app_version?: string;
+        created_at?: string;
+        event_data?: Json;
+        event_type: string;
+        id?: number;
+        schema_version: number;
+        trace_id?: string;
+        };
+        Update: {
+        app_platform?: string | null;
+        app_version?: string | null;
+        created_at?: string;
+        event_data?: Json;
+        event_type?: string;
+        id?: number;
+        schema_version?: number;
+        trace_id?: string | null;
+        };
+        Relationships: [];
+      },
       row_count_snapshots: {
         Row: {
         captured_at: string;
@@ -472,6 +529,33 @@ export type Database = {
         metrics?: Json;
         period_end?: string;
         period_start?: string;
+        };
+        Relationships: [];
+      },
+      weekly_cohort_retention: {
+        Row: {
+        channel: string;
+        cohort_week: string;
+        first_claims: number;
+        generated_at: string;
+        repeat_claims: number;
+        signups: number;
+        };
+        Insert: {
+        channel: string;
+        cohort_week: string;
+        first_claims?: number;
+        generated_at?: string;
+        repeat_claims?: number;
+        signups?: number;
+        };
+        Update: {
+        channel?: string;
+        cohort_week?: string;
+        first_claims?: number;
+        generated_at?: string;
+        repeat_claims?: number;
+        signups?: number;
         };
         Relationships: [];
       }
@@ -613,7 +697,7 @@ export type Database = {
       admin_audit_log: {
         Row: {
         action: string;
-        admin_id: string;
+        admin_id: string | null;
         created_at: string;
         error_message: string | null;
         id: string;
@@ -626,7 +710,7 @@ export type Database = {
         };
         Insert: {
         action: string;
-        admin_id: string;
+        admin_id?: string;
         created_at?: string;
         error_message?: string;
         id?: string;
@@ -639,7 +723,7 @@ export type Database = {
         };
         Update: {
         action?: string;
-        admin_id?: string;
+        admin_id?: string | null;
         created_at?: string;
         error_message?: string | null;
         id?: string;
@@ -649,6 +733,123 @@ export type Database = {
         resource_type?: string;
         success?: boolean | null;
         user_agent?: string | null;
+        };
+        Relationships: [];
+      },
+      ai_budget_config: {
+        Row: {
+        enabled: boolean;
+        feature: string;
+        global_daily_limit: number | null;
+        unit: string;
+        user_daily_limit: number | null;
+        };
+        Insert: {
+        enabled?: boolean;
+        feature: string;
+        global_daily_limit?: number;
+        unit?: string;
+        user_daily_limit?: number;
+        };
+        Update: {
+        enabled?: boolean;
+        feature?: string;
+        global_daily_limit?: number | null;
+        unit?: string;
+        user_daily_limit?: number | null;
+        };
+        Relationships: [];
+      },
+      ai_budget_counters: {
+        Row: {
+        bucket_date: string;
+        feature: string;
+        subject: string;
+        used: number;
+        };
+        Insert: {
+        bucket_date?: string;
+        feature: string;
+        subject?: string;
+        used?: number;
+        };
+        Update: {
+        bucket_date?: string;
+        feature?: string;
+        subject?: string;
+        used?: number;
+        };
+        Relationships: [];
+      },
+      ai_generation_costs: {
+        Row: {
+        context_hash: string | null;
+        created_at: string;
+        estimated_cost_usd: number;
+        id: number;
+        listing_id: number | null;
+        model: string;
+        outcome: string;
+        provider: string;
+        tier: number;
+        };
+        Insert: {
+        context_hash?: string;
+        created_at?: string;
+        estimated_cost_usd?: number;
+        id: number;
+        listing_id?: number;
+        model: string;
+        outcome: string;
+        provider: string;
+        tier: number;
+        };
+        Update: {
+        context_hash?: string | null;
+        created_at?: string;
+        estimated_cost_usd?: number;
+        id?: number;
+        listing_id?: number | null;
+        model?: string;
+        outcome?: string;
+        provider?: string;
+        tier?: number;
+        };
+        Relationships: [];
+      },
+      ai_usage_log: {
+        Row: {
+        amount: number;
+        created_at: string;
+        feature: string;
+        id: number;
+        model: string | null;
+        post_id: number | null;
+        provider: string | null;
+        request_id: string | null;
+        user_id: string | null;
+        };
+        Insert: {
+        amount: number;
+        created_at?: string;
+        feature: string;
+        id: number;
+        model?: string;
+        post_id?: number;
+        provider?: string;
+        request_id?: string;
+        user_id?: string;
+        };
+        Update: {
+        amount?: number;
+        created_at?: string;
+        feature?: string;
+        id?: number;
+        model?: string | null;
+        post_id?: number | null;
+        provider?: string | null;
+        request_id?: string | null;
+        user_id?: string | null;
         };
         Relationships: [];
       },
@@ -1014,15 +1215,27 @@ export type Database = {
       },
       app_version_requirements: {
         Row: {
+        force_update_message: string | null;
+        min_version: string | null;
         platform: string;
+        recommended_version: string | null;
+        soft_update_message: string | null;
         updated_at: string;
         };
         Insert: {
+        force_update_message?: string;
+        min_version?: string;
         platform: string;
+        recommended_version?: string;
+        soft_update_message?: string;
         updated_at?: string;
         };
         Update: {
+        force_update_message?: string | null;
+        min_version?: string | null;
         platform?: string;
+        recommended_version?: string | null;
+        soft_update_message?: string | null;
         updated_at?: string;
         };
         Relationships: [];
@@ -1212,18 +1425,24 @@ export type Database = {
       },
       blocked_image_hashes: {
         Row: {
+        active: boolean;
+        added_by: string | null;
         created_at: string;
         phash: string;
         reason: string | null;
         source: string | null;
         };
         Insert: {
+        active?: boolean;
+        added_by?: string;
         created_at?: string;
         phash: string;
         reason?: string;
         source?: string;
         };
         Update: {
+        active?: boolean;
+        added_by?: string | null;
         created_at?: string;
         phash?: string;
         reason?: string | null;
@@ -1471,6 +1690,27 @@ export type Database = {
         deleted_at?: string | null;
         id?: number;
         profile_id?: string;
+        };
+        Relationships: [];
+      },
+      chat_flood_counters: {
+        Row: {
+        msg_count: number;
+        profile_id: string;
+        room_id: string;
+        window_start: string;
+        };
+        Insert: {
+        msg_count?: number;
+        profile_id: string;
+        room_id: string;
+        window_start: string;
+        };
+        Update: {
+        msg_count?: number;
+        profile_id?: string;
+        room_id?: string;
+        window_start?: string;
         };
         Relationships: [];
       },
@@ -1732,6 +1972,48 @@ export type Database = {
         id?: number;
         object_path?: string;
         original_size?: number;
+        };
+        Relationships: [];
+      },
+      consent_receipts: {
+        Row: {
+        created_at: string;
+        id: string;
+        ip_hash: string | null;
+        policy_version: string;
+        purposes: Json;
+        receipt_id: string;
+        source: string;
+        user_agent: string | null;
+        user_id: string | null;
+        visitor_id: string | null;
+        withdrawn_at: string | null;
+        };
+        Insert: {
+        created_at?: string;
+        id?: string;
+        ip_hash?: string;
+        policy_version?: string;
+        purposes?: Json;
+        receipt_id: string;
+        source?: string;
+        user_agent?: string;
+        user_id?: string;
+        visitor_id?: string;
+        withdrawn_at?: string;
+        };
+        Update: {
+        created_at?: string;
+        id?: string;
+        ip_hash?: string | null;
+        policy_version?: string;
+        purposes?: Json;
+        receipt_id?: string;
+        source?: string;
+        user_agent?: string | null;
+        user_id?: string | null;
+        visitor_id?: string | null;
+        withdrawn_at?: string | null;
         };
         Relationships: [];
       },
@@ -5680,6 +5962,36 @@ export type Database = {
         };
         Relationships: [];
       },
+      identity_verifications: {
+        Row: {
+        method: string | null;
+        notes: string | null;
+        profile_id: string;
+        revoked_at: string | null;
+        verification_level: string;
+        verified_at: string;
+        verified_by: string | null;
+        };
+        Insert: {
+        method?: string;
+        notes?: string;
+        profile_id: string;
+        revoked_at?: string;
+        verification_level: string;
+        verified_at?: string;
+        verified_by?: string;
+        };
+        Update: {
+        method?: string | null;
+        notes?: string | null;
+        profile_id?: string;
+        revoked_at?: string | null;
+        verification_level?: string;
+        verified_at?: string;
+        verified_by?: string | null;
+        };
+        Relationships: [];
+      },
       image_compressions: {
         Row: {
         bucket: string;
@@ -7399,6 +7711,243 @@ export type Database = {
         };
         Relationships: [];
       },
+      privacy_dsar_audit: {
+        Row: {
+        action: string;
+        actor_id: string | null;
+        actor_type: string;
+        created_at: string;
+        detail: Json;
+        id: number;
+        profile_id: string | null;
+        request_id: string | null;
+        };
+        Insert: {
+        action: string;
+        actor_id?: string;
+        actor_type: string;
+        created_at?: string;
+        detail?: Json;
+        id: number;
+        profile_id?: string;
+        request_id?: string;
+        };
+        Update: {
+        action?: string;
+        actor_id?: string | null;
+        actor_type?: string;
+        created_at?: string;
+        detail?: Json;
+        id?: number;
+        profile_id?: string | null;
+        request_id?: string | null;
+        };
+        Relationships: [];
+      },
+      privacy_dsar_exports: {
+        Row: {
+        created_at: string;
+        delivered_at: string | null;
+        id: string;
+        payload: Json;
+        payload_md5: string;
+        profile_id: string;
+        request_id: string;
+        };
+        Insert: {
+        created_at?: string;
+        delivered_at?: string;
+        id?: string;
+        payload: Json;
+        payload_md5: string;
+        profile_id: string;
+        request_id: string;
+        };
+        Update: {
+        created_at?: string;
+        delivered_at?: string | null;
+        id?: string;
+        payload?: Json;
+        payload_md5?: string;
+        profile_id?: string;
+        request_id?: string;
+        };
+        Relationships: [];
+      },
+      privacy_dsar_requests: {
+        Row: {
+        channel: string;
+        completed_at: string | null;
+        due_at: string;
+        error: string | null;
+        id: string;
+        identity_method: string | null;
+        identity_verified_at: string | null;
+        identity_verified_by: string | null;
+        notes: string | null;
+        profile_id: string;
+        received_at: string;
+        request_type: string;
+        started_at: string | null;
+        status: string;
+        };
+        Insert: {
+        channel?: string;
+        completed_at?: string;
+        due_at?: string;
+        error?: string;
+        id?: string;
+        identity_method?: string;
+        identity_verified_at?: string;
+        identity_verified_by?: string;
+        notes?: string;
+        profile_id: string;
+        received_at?: string;
+        request_type?: string;
+        started_at?: string;
+        status?: string;
+        };
+        Update: {
+        channel?: string;
+        completed_at?: string | null;
+        due_at?: string;
+        error?: string | null;
+        id?: string;
+        identity_method?: string | null;
+        identity_verified_at?: string | null;
+        identity_verified_by?: string | null;
+        notes?: string | null;
+        profile_id?: string;
+        received_at?: string;
+        request_type?: string;
+        started_at?: string | null;
+        status?: string;
+        };
+        Relationships: [];
+      },
+      privacy_erasure_receipts: {
+        Row: {
+        created_at: string;
+        holds: Json;
+        id: string;
+        notes: Json;
+        per_table: Json;
+        profile_id: string;
+        request_id: string | null;
+        status: string;
+        };
+        Insert: {
+        created_at?: string;
+        holds?: Json;
+        id?: string;
+        notes?: Json;
+        per_table?: Json;
+        profile_id: string;
+        request_id?: string;
+        status: string;
+        };
+        Update: {
+        created_at?: string;
+        holds?: Json;
+        id?: string;
+        notes?: Json;
+        per_table?: Json;
+        profile_id?: string;
+        request_id?: string | null;
+        status?: string;
+        };
+        Relationships: [];
+      },
+      privacy_erasure_registry: {
+        Row: {
+        action: string;
+        rationale: string;
+        table_name: string;
+        user_column: string;
+        };
+        Insert: {
+        action: string;
+        rationale: string;
+        table_name: string;
+        user_column?: string;
+        };
+        Update: {
+        action?: string;
+        rationale?: string;
+        table_name?: string;
+        user_column?: string;
+        };
+        Relationships: [];
+      },
+      privacy_erasure_requests: {
+        Row: {
+        completed_at: string | null;
+        created_at: string;
+        error: string | null;
+        id: string;
+        profile_id: string;
+        reason: string;
+        requested_by: string | null;
+        started_at: string | null;
+        status: string;
+        };
+        Insert: {
+        completed_at?: string;
+        created_at?: string;
+        error?: string;
+        id?: string;
+        profile_id: string;
+        reason: string;
+        requested_by?: string;
+        started_at?: string;
+        status?: string;
+        };
+        Update: {
+        completed_at?: string | null;
+        created_at?: string;
+        error?: string | null;
+        id?: string;
+        profile_id?: string;
+        reason?: string;
+        requested_by?: string | null;
+        started_at?: string | null;
+        status?: string;
+        };
+        Relationships: [];
+      },
+      privacy_legal_holds: {
+        Row: {
+        expires_at: string | null;
+        id: string;
+        placed_at: string;
+        placed_by: string;
+        profile_id: string;
+        reason: string;
+        released_at: string | null;
+        scope: string;
+        };
+        Insert: {
+        expires_at?: string;
+        id?: string;
+        placed_at?: string;
+        placed_by: string;
+        profile_id: string;
+        reason: string;
+        released_at?: string;
+        scope: string;
+        };
+        Update: {
+        expires_at?: string | null;
+        id?: string;
+        placed_at?: string;
+        placed_by?: string;
+        profile_id?: string;
+        reason?: string;
+        released_at?: string | null;
+        scope?: string;
+        };
+        Relationships: [];
+      },
       profile_stats: {
         Row: {
         created_at: string | null;
@@ -7494,6 +8043,7 @@ export type Database = {
         instagram: string;
         is_active: boolean | null;
         is_verified: boolean | null;
+        is_volunteer: boolean | null;
         language: string | null;
         last_seen_at: string | null;
         location: unknown | null;
@@ -7540,6 +8090,7 @@ export type Database = {
         instagram?: string;
         is_active?: boolean;
         is_verified?: boolean;
+        is_volunteer?: boolean;
         language?: string;
         last_seen_at?: string;
         location?: unknown;
@@ -7586,6 +8137,7 @@ export type Database = {
         instagram?: string;
         is_active?: boolean | null;
         is_verified?: boolean | null;
+        is_volunteer?: boolean | null;
         language?: string | null;
         last_seen_at?: string | null;
         location?: unknown | null;
@@ -7675,6 +8227,48 @@ export type Database = {
         };
         Relationships: [];
       },
+      referral_attributions: {
+        Row: {
+        attributed_at: string;
+        code: string;
+        id: string;
+        invitee_id: string;
+        };
+        Insert: {
+        attributed_at?: string;
+        code: string;
+        id?: string;
+        invitee_id: string;
+        };
+        Update: {
+        attributed_at?: string;
+        code?: string;
+        id?: string;
+        invitee_id?: string;
+        };
+        Relationships: [];
+      },
+      referral_codes: {
+        Row: {
+        code: string;
+        created_at: string;
+        inviter_id: string;
+        revoked_at: string | null;
+        };
+        Insert: {
+        code: string;
+        created_at?: string;
+        inviter_id: string;
+        revoked_at?: string;
+        };
+        Update: {
+        code?: string;
+        created_at?: string;
+        inviter_id?: string;
+        revoked_at?: string | null;
+        };
+        Relationships: [];
+      },
       reports: {
         Row: {
         created_at: string;
@@ -7696,6 +8290,42 @@ export type Database = {
         id?: number;
         notes?: string;
         profile_id?: string;
+        };
+        Relationships: [];
+      },
+      retention_schedule: {
+        Row: {
+        age_column: string | null;
+        enforcement: string;
+        enforcer: string;
+        grace_days: number;
+        notes: string | null;
+        retention_days: number | null;
+        status: string;
+        table_name: string;
+        updated_at: string;
+        };
+        Insert: {
+        age_column?: string;
+        enforcement: string;
+        enforcer: string;
+        grace_days?: number;
+        notes?: string;
+        retention_days?: number;
+        status?: string;
+        table_name: string;
+        updated_at?: string;
+        };
+        Update: {
+        age_column?: string | null;
+        enforcement?: string;
+        enforcer?: string;
+        grace_days?: number;
+        notes?: string | null;
+        retention_days?: number | null;
+        status?: string;
+        table_name?: string;
+        updated_at?: string;
         };
         Relationships: [];
       },
@@ -7789,6 +8419,7 @@ export type Database = {
       rooms: {
         Row: {
         archived_at: string | null;
+        created_at: string;
         deleted_at: string | null;
         email_to: string;
         id: string;
@@ -7806,6 +8437,7 @@ export type Database = {
         };
         Insert: {
         archived_at?: string;
+        created_at?: string;
         deleted_at?: string;
         email_to?: string;
         id?: string;
@@ -7823,6 +8455,7 @@ export type Database = {
         };
         Update: {
         archived_at?: string | null;
+        created_at?: string;
         deleted_at?: string | null;
         email_to?: string;
         id?: string;
@@ -7837,6 +8470,24 @@ export type Database = {
         requester?: string;
         sharer?: string;
         sync_version?: number | null;
+        };
+        Relationships: [];
+      },
+      rooms_last_message_flood_counters: {
+        Row: {
+        room_id: string;
+        update_count: number;
+        window_start: string;
+        };
+        Insert: {
+        room_id: string;
+        update_count?: number;
+        window_start: string;
+        };
+        Update: {
+        room_id?: string;
+        update_count?: number;
+        window_start?: string;
         };
         Relationships: [];
       },
@@ -9742,6 +10393,12 @@ export type Database = {
       };
         Returns: Json;
       },
+      attribute_referral: {
+        Args: {
+        p_code: string | null;
+      };
+        Returns: boolean;
+      },
       audit_display_name_override_changes: {
         Args: Record<never, never>;
         Returns: unknown;
@@ -9980,6 +10637,12 @@ export type Database = {
       };
         Returns: string;
       },
+      check_ai_generation_budget: {
+        Args: {
+        p_monthly_limit_usd: number | null;
+      };
+        Returns: boolean;
+      },
       check_and_award_badges: {
         Args: {
         p_profile_id: string | null;
@@ -10114,6 +10777,10 @@ export type Database = {
       };
         Returns: string;
       },
+      cleanup_analytics_pii: {
+        Args: Record<never, never>;
+        Returns: Json;
+      },
       cleanup_cron_logs: {
         Args: {
         retention_days?: number | null;
@@ -10192,6 +10859,10 @@ export type Database = {
         Args: Record<never, never>;
         Returns: undefined;
       },
+      cleanup_old_product_events: {
+        Args: Record<never, never>;
+        Returns: number;
+      },
       cleanup_old_queue_items: {
         Args: Record<never, never>;
         Returns: number;
@@ -10224,6 +10895,12 @@ export type Database = {
         Args: Record<never, never>;
         Returns: boolean;
       },
+      cohort_retention_drop_state: {
+        Args: {
+        p_min_cohort: number | null;
+      };
+        Returns: Array<Record<string, unknown>>;
+      },
       complete_challenge: {
         Args: {
         p_user_id: string | null;
@@ -10249,6 +10926,25 @@ export type Database = {
         p_limit?: number | null;
       };
         Returns: Json;
+      },
+      compute_transparency_report: {
+        Args: {
+        p_start: string | null;
+        p_end: string | null;
+      };
+        Returns: Json;
+      },
+      consent_receipts_audit: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
+      consume_ai_budget: {
+        Args: {
+        p_feature: string | null;
+        p_user: string | null;
+        p_amount?: number | null;
+      };
+        Returns: boolean;
       },
       consume_image_upload_quota: {
         Args: {
@@ -10495,6 +11191,10 @@ export type Database = {
       };
         Returns: number;
       },
+      dsar_sla_report: {
+        Args: Record<never, never>;
+        Returns: Json;
+      },
       email_template_version_trigger: {
         Args: Record<never, never>;
         Returns: unknown;
@@ -10506,6 +11206,10 @@ export type Database = {
         Returns: string;
       },
       enforce_chat_contact_gate: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
+      enforce_chat_message_flood: {
         Args: Record<never, never>;
         Returns: unknown;
       },
@@ -10522,6 +11226,18 @@ export type Database = {
         Returns: unknown;
       },
       enforce_max_drafts: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
+      enforce_retention_schedule: {
+        Args: Record<never, never>;
+        Returns: Json;
+      },
+      enforce_room_chat_quota: {
+        Args: Record<never, never>;
+        Returns: unknown;
+      },
+      enforce_rooms_last_message_flood: {
         Args: Record<never, never>;
         Returns: unknown;
       },
@@ -10548,6 +11264,13 @@ export type Database = {
         p_through_month?: string | null;
       };
         Returns: Array<string>;
+      },
+      erase_user_data: {
+        Args: {
+        p_profile_id: string | null;
+        p_request_id?: string | null;
+      };
+        Returns: Json;
       },
       exchange_review_is_revealed: {
         Args: {
@@ -10642,6 +11365,12 @@ export type Database = {
         count?: number | null;
       };
         Returns: Array<string>;
+      },
+      generate_dsar_export: {
+        Args: {
+        p_request_id: string | null;
+      };
+        Returns: Json;
       },
       generate_forum_slug: {
         Args: Record<never, never>;
@@ -11372,6 +12101,12 @@ export type Database = {
       };
         Returns: Array<Record<string, unknown>>;
       },
+      get_product_event_summary: {
+        Args: {
+        p_days?: number | null;
+      };
+        Returns: Json;
+      },
       get_profile_analytics: {
         Args: {
         p_user_id?: string | null;
@@ -11464,6 +12199,12 @@ export type Database = {
       get_secrets: {
         Args: {
         secret_names: Array<string> | null;
+      };
+        Returns: Array<Record<string, unknown>>;
+      },
+      get_server_error_rate: {
+        Args: {
+        p_minutes?: number | null;
       };
         Returns: Array<Record<string, unknown>>;
       },
@@ -11788,6 +12529,12 @@ export type Database = {
         Args: Record<never, never>;
         Returns: unknown;
       },
+      has_active_identity_verification: {
+        Args: {
+        p_profile_id: string | null;
+      };
+        Returns: boolean;
+      },
       has_any_role: {
         Args: {
         user_id: string | null;
@@ -11983,6 +12730,12 @@ export type Database = {
       is_partner_network_admin: {
         Args: {
         p_network_key: string | null;
+      };
+        Returns: boolean;
+      },
+      is_phone_verified: {
+        Args: {
+        p_profile_id: string | null;
       };
         Returns: boolean;
       },
@@ -12268,6 +13021,10 @@ export type Database = {
       };
         Returns: Array<Record<string, unknown>>;
       },
+      mint_referral_code: {
+        Args: Record<never, never>;
+        Returns: string;
+      },
       moderate_remove_post: {
         Args: {
         p_forum_id: number | null;
@@ -12495,6 +13252,12 @@ export type Database = {
       };
         Returns: undefined;
       },
+      process_dsar_queue: {
+        Args: {
+        p_limit?: number | null;
+      };
+        Returns: Json;
+      },
       process_location_update_queue: {
         Args: Record<never, never>;
         Returns: undefined;
@@ -12506,6 +13269,12 @@ export type Database = {
       process_notification_queue: {
         Args: {
         p_batch_size?: number | null;
+      };
+        Returns: Json;
+      },
+      process_privacy_erasure_queue: {
+        Args: {
+        p_limit?: number | null;
       };
         Returns: Json;
       },
@@ -12646,6 +13415,18 @@ export type Database = {
       };
         Returns: string | undefined;
       },
+      record_ai_generation_cost: {
+        Args: {
+        p_listing_id: number | null;
+        p_provider: string | null;
+        p_model: string | null;
+        p_tier: number | null;
+        p_outcome: string | null;
+        p_estimated_cost_usd: number | null;
+        p_context_hash: string | null;
+      };
+        Returns: undefined;
+      },
       record_announcement_event: {
         Args: {
         p_announcement_id: string | null;
@@ -12754,6 +13535,17 @@ export type Database = {
       };
         Returns: undefined;
       },
+      record_product_event: {
+        Args: {
+        p_event_type: string | null;
+        p_schema_version: number | null;
+        p_event_data?: Json | null;
+        p_app_platform?: string | null;
+        p_app_version?: string | null;
+        p_trace_id?: string | null;
+      };
+        Returns: number;
+      },
       record_provider_failure: {
         Args: {
         p_provider: string | null;
@@ -12792,6 +13584,13 @@ export type Database = {
         p_trace_id?: string | null;
       };
         Returns: undefined;
+      },
+      record_transparency_snapshot: {
+        Args: {
+        p_start: string | null;
+        p_end: string | null;
+      };
+        Returns: Json;
       },
       record_webhook_dispatch: {
         Args: {
@@ -12838,6 +13637,22 @@ export type Database = {
         p_ids?: Array<string> | null;
       };
         Returns: number;
+      },
+      request_account_erasure: {
+        Args: {
+        p_profile_id: string | null;
+        p_reason?: string | null;
+        p_requested_by?: string | null;
+      };
+        Returns: string;
+      },
+      request_dsar_access: {
+        Args: {
+        p_profile_id: string | null;
+        p_channel?: string | null;
+        p_notes?: string | null;
+      };
+        Returns: string;
       },
       request_item: {
         Args: {
@@ -12892,6 +13707,10 @@ export type Database = {
         p_warning_type?: string | null;
       };
         Returns: boolean;
+      },
+      retention_violations: {
+        Args: Record<never, never>;
+        Returns: Array<Record<string, unknown>>;
       },
       retry_dlq_email: {
         Args: {
@@ -13035,6 +13854,10 @@ export type Database = {
         search_string: string | null;
       };
         Returns: Array<Record<string, unknown>>;
+      },
+      seed_image_blocklist_from_moderation_actions: {
+        Args: Record<never, never>;
+        Returns: Array<string>;
       },
       send_chat_message: {
         Args: {
@@ -13189,9 +14012,17 @@ export type Database = {
         Args: Record<never, never>;
         Returns: number;
       },
+      sweep_listings_against_image_blocklist: {
+        Args: Record<never, never>;
+        Returns: Array<number>;
+      },
       sync_email_provider_stats_internal: {
         Args: Record<never, never>;
         Returns: undefined;
+      },
+      sync_image_blocklist: {
+        Args: Record<never, never>;
+        Returns: Json;
       },
       sync_provider_health: {
         Args: {
@@ -13213,6 +14044,10 @@ export type Database = {
       tg_listing_enrich_enqueue: {
         Args: Record<never, never>;
         Returns: unknown;
+      },
+      tier1_phone_gate_enabled: {
+        Args: Record<never, never>;
+        Returns: boolean;
       },
       toggle_automation_cron: {
         Args: {
@@ -13393,6 +14228,10 @@ export type Database = {
       trg_record_follow_activity: {
         Args: Record<never, never>;
         Returns: unknown;
+      },
+      trigger_analytics_warehouse_export: {
+        Args: Record<never, never>;
+        Returns: number;
       },
       trigger_check_badges: {
         Args: Record<never, never>;
@@ -13797,6 +14636,14 @@ export type Database = {
       };
         Returns: unknown;
       },
+      verify_dsar_identity: {
+        Args: {
+        p_request_id: string | null;
+        p_method: string | null;
+        p_verified_by?: string | null;
+      };
+        Returns: undefined;
+      },
       verify_mfa_challenge: {
         Args: {
         p_challenge_id: string | null;
@@ -13811,14 +14658,6 @@ export type Database = {
         code_hash: string | null;
       };
         Returns: boolean;
-      },
-      verify_phone_for_sms: {
-        Args: {
-        p_user_id: string | null;
-        p_phone_number: string | null;
-        p_verification_code: string | null;
-      };
-        Returns: Json;
       }
     };
     Enums: {
@@ -13867,6 +14706,87 @@ export type Database = {
   },
   security: {
     Tables: {
+      claim_fusion_checks: {
+        Row: {
+        created_at: string;
+        decision: string;
+        id: number;
+        mode: string;
+        post_id: number | null;
+        reasons: Array<string> | null;
+        score: number;
+        sharer_id: string | null;
+        signals: Json | null;
+        user_id: string | null;
+        };
+        Insert: {
+        created_at?: string;
+        decision: string;
+        id: number;
+        mode: string;
+        post_id?: number;
+        reasons?: Array<string>;
+        score: number;
+        sharer_id?: string;
+        signals?: Json;
+        user_id?: string;
+        };
+        Update: {
+        created_at?: string;
+        decision?: string;
+        id?: number;
+        mode?: string;
+        post_id?: number | null;
+        reasons?: Array<string> | null;
+        score?: number;
+        sharer_id?: string | null;
+        signals?: Json | null;
+        user_id?: string | null;
+        };
+        Relationships: [];
+      },
+      claim_fusion_policy: {
+        Row: {
+        block_score: number;
+        default_mode: string;
+        id: boolean;
+        new_account_hours: number;
+        repeat_denial_hours: number;
+        review_score: number;
+        sharers_critical: number;
+        sharers_high: number;
+        updated_at: string;
+        velocity_critical: number;
+        velocity_high: number;
+        };
+        Insert: {
+        block_score?: number;
+        default_mode?: string;
+        id?: boolean;
+        new_account_hours?: number;
+        repeat_denial_hours?: number;
+        review_score?: number;
+        sharers_critical?: number;
+        sharers_high?: number;
+        updated_at?: string;
+        velocity_critical?: number;
+        velocity_high?: number;
+        };
+        Update: {
+        block_score?: number;
+        default_mode?: string;
+        id?: boolean;
+        new_account_hours?: number;
+        repeat_denial_hours?: number;
+        review_score?: number;
+        sharers_critical?: number;
+        sharers_high?: number;
+        updated_at?: string;
+        velocity_critical?: number;
+        velocity_high?: number;
+        };
+        Relationships: [];
+      },
       login_attempts: {
         Row: {
         app_platform: string | null;
@@ -13903,6 +14823,84 @@ export type Database = {
         metadata?: Json;
         success?: boolean;
         user_agent?: string | null;
+        };
+        Relationships: [];
+      },
+      play_integrity_checks: {
+        Row: {
+        action: string;
+        app_verdict: string | null;
+        client_platform: string | null;
+        created_at: string;
+        decision: string;
+        device_verdicts: Array<string> | null;
+        id: number;
+        mode: string;
+        reason: string | null;
+        user_id: string | null;
+        };
+        Insert: {
+        action: string;
+        app_verdict?: string;
+        client_platform?: string;
+        created_at?: string;
+        decision: string;
+        device_verdicts?: Array<string>;
+        id: number;
+        mode: string;
+        reason?: string;
+        user_id?: string;
+        };
+        Update: {
+        action?: string;
+        app_verdict?: string | null;
+        client_platform?: string | null;
+        created_at?: string;
+        decision?: string;
+        device_verdicts?: Array<string> | null;
+        id?: number;
+        mode?: string;
+        reason?: string | null;
+        user_id?: string | null;
+        };
+        Relationships: [];
+      },
+      play_integrity_nonces: {
+        Row: {
+        action: string;
+        consumed_at: string;
+        nonce: string;
+        };
+        Insert: {
+        action: string;
+        consumed_at?: string;
+        nonce: string;
+        };
+        Update: {
+        action?: string;
+        consumed_at?: string;
+        nonce?: string;
+        };
+        Relationships: [];
+      },
+      play_integrity_policy: {
+        Row: {
+        default_mode: string;
+        degraded_until: string | null;
+        id: boolean;
+        updated_at: string;
+        };
+        Insert: {
+        default_mode?: string;
+        degraded_until?: string;
+        id?: boolean;
+        updated_at?: string;
+        };
+        Update: {
+        default_mode?: string;
+        degraded_until?: string | null;
+        id?: boolean;
+        updated_at?: string;
         };
         Relationships: [];
       }

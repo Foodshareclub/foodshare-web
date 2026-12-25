@@ -54,16 +54,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: Foodshareclub/foodshare-backend
           path: .compat/backend
           token: ${{ secrets.CROSS_REPO_TOKEN }}
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
+          no-cache: true
           bun-version: ${{ env.BUN_VERSION }}
 
       # One owner of the vendored list: the same comparison the local
@@ -87,6 +87,8 @@ jobs:
           - "check:no-node"
           - "check:bun-modules"
           - "check:json"
+          - "check:workflows"
+          - "check:actions-pinned"
           - test
           # The same suite in a random order. A test that passes only
           # because of what ran before it is a test that will fail on
@@ -95,7 +97,7 @@ jobs:
           # so a failure is reproducible with `--seed=<n>`.
           - test:order
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
@@ -129,26 +131,10 @@ jobs:
           )
           "$destination/gitleaks" detect --source . --redact --verbose --config .gitleaks.toml
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
+          no-cache: true
           bun-version: ${{ env.BUN_VERSION }}
-
-      # Cache Bun's package cache, not `node_modules`. Bun re-links from the
-      # cache on every install, so a `node_modules` cache is both slower and
-      # wrong the moment the linker strategy changes.
-      #
-      # Restore and save are split. A cache saved by a pull request is scoped
-      # to refs/pull/<n>/merge, which nothing ever restores, so those copies
-      # were storage growth with no reader. The build job saves this cache on
-      # main; the other Bun jobs only restore it.
-      - name: Restore Bun package cache
-        id: bun-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ hashFiles('bun.lock') }}-${{ runner.os }}
-          restore-keys: |
-            bun-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -162,7 +148,7 @@ jobs:
 
       - name: Upload coverage
         if: matrix.job == 'test'
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5
         continue-on-error: true
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -179,30 +165,14 @@ jobs:
     outputs:
       build-artifact: build-output
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
+          no-cache: true
           bun-version: ${{ env.BUN_VERSION }}
-
-      - name: Restore Bun package cache
-        id: bun-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ hashFiles('bun.lock') }}-${{ runner.os }}
-          restore-keys: |
-            bun-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
-
-      - name: Save Bun package cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.bun-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ hashFiles('bun.lock') }}-${{ runner.os }}
 
       - name: The build declares every variable the code reads
         # Next.js inlines `process.env.NEXT_PUBLIC_*` at build time, so a
@@ -226,15 +196,6 @@ jobs:
         # A formatter that tidies the file is enough to do it, so the
         # shape is checked rather than trusted.
         run: bun run check:tsconfig-shape
-
-      - name: Restore Next.js build cache
-        id: next-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ github.workspace }}/.next/cache
-          key: nextjs-${{ hashFiles('bun.lock', 'next.config.ts', 'package.json') }}
-          restore-keys: |
-            nextjs-
 
       - name: Build
         run: bun run build
@@ -261,13 +222,6 @@ jobs:
           NEXT_PUBLIC_OAUTH_FACEBOOK_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_FACEBOOK_ENABLED }}
           NEXT_PUBLIC_OAUTH_APPLE_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_APPLE_ENABLED }}
           NEXT_PUBLIC_OAUTH_GITHUB_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_GITHUB_ENABLED }}
-
-      - name: Save Next.js build cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.next-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ github.workspace }}/.next/cache
-          key: nextjs-${{ hashFiles('bun.lock', 'next.config.ts', 'package.json') }}
 
       # No page refuses an unstable value.
       #
@@ -299,7 +253,7 @@ jobs:
         run: tar --exclude='.next/cache' -cvf build-output.tar .next public messages package.json bun.lock patches
 
       - name: Upload Build Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: build-output
           path: build-output.tar
@@ -328,18 +282,14 @@ jobs:
       SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT || 'foodshare-web' }}
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
+          no-cache: true
           bun-version: "${{ env.BUN_VERSION }}"
-      - uses: actions/cache@v4
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
-          restore-keys: ${{ runner.os }}-bun-
       - run: bun install --frozen-lockfile
       - name: Download Build Artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: build-output
       - name: Extract Build Artifact
@@ -358,8 +308,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shardIndex: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-        shardTotal: [16]
+        # 4 shards, not 16: every shard pays a full runner start, bun install
+        # and a Playwright chromium download before its slice of the suite runs.
+        # At 16 shards the fixed cost dominated the test time (~1.1 min per
+        # shard for a slice that ran in seconds) and the browser downloads
+        # were 12 extra minutes of hosted Linux per push to main — the lion's
+        # share of the org's Actions minute spend.
+        shardIndex: [1, 2, 3, 4]
+        shardTotal: [4]
     env:
       SKIP_ENV_VALIDATION: "true"
       NEXT_PUBLIC_SUPABASE_URL: https://api.${{ secrets.SITE_DOMAIN }}
@@ -378,39 +334,22 @@ jobs:
       NEXT_PUBLIC_OAUTH_APPLE_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_APPLE_ENABLED }}
       NEXT_PUBLIC_OAUTH_GITHUB_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_GITHUB_ENABLED }}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
+          no-cache: true
           bun-version: ${{ env.BUN_VERSION }}
-
-      # Restore only: the build job owns saving this cache, so sixteen shards
-      # do not race to write the same key.
-      - name: Restore Bun package cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ hashFiles('bun.lock') }}-${{ runner.os }}
-          restore-keys: |
-            bun-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
       - name: Download Build Artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: build-output
 
       - name: Untar build output
         run: tar -xvf build-output.tar
-
-      - name: Restore Playwright browsers
-        id: playwright-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('**/bun.lock') }}
 
       - name: Disable Microsoft package feed for browser dependencies
         run: |
@@ -423,22 +362,7 @@ jobs:
           done
 
       - name: Install Playwright
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: bun run playwright install --with-deps chromium
-
-      - name: Install Playwright deps only
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: bun run playwright install-deps chromium
-
-      # One shard writes the shared browser cache on main. On a pull request
-      # the save is skipped entirely: refs/pull/<n>/merge caches are never
-      # restored, and this is the largest cache in the repository.
-      - name: Save Playwright browsers
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.shardIndex == 1 && steps.playwright-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('**/bun.lock') }}
 
       - name: Verify build output
         run: |
@@ -454,7 +378,7 @@ jobs:
         run: bun run playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
 
       - name: Upload Blob report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: blob-report-${{ matrix.shardIndex }}
@@ -464,6 +388,7 @@ jobs:
   merge-e2e-reports:
     name: Merge E2E Reports
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     needs: e2e
     if: always()
     # Job-level permissions replace the workflow's, so contents stays here.
@@ -472,19 +397,11 @@ jobs:
       contents: read
       actions: write
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
+          no-cache: true
           bun-version: ${{ env.BUN_VERSION }}
-
-      - name: Restore Bun package cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ hashFiles('bun.lock') }}-${{ runner.os }}
-          restore-keys: |
-            bun-
 
       # Install the pinned Playwright from the lockfile. `bun add -d
       # @playwright/test` would pull the newest release instead, so the merge
@@ -494,7 +411,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Download blob reports
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         continue-on-error: true
         with:
           pattern: blob-report-*
@@ -510,7 +427,7 @@ jobs:
       # of the org's artifact quota. Nothing downloads this artifact.
       - name: Upload report
         if: always() && needs.e2e.result != 'success' && hashFiles('playwright-report/**') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-report
           path: playwright-report/
@@ -545,10 +462,9 @@ jobs:
     outputs:
       image-digest: ${{ steps.digest.outputs.digest }}
     steps:
-      - uses: actions/checkout@v4
-
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Log in to the Container registry
-        uses: redhat-actions/podman-login@v1
+        uses: redhat-actions/podman-login@4934294ad0449894bcd1e9f191899d7292469603 # v1
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -569,7 +485,7 @@ jobs:
 
       - name: Build the image
         id: build
-        uses: redhat-actions/buildah-build@v3
+        uses: redhat-actions/buildah-build@fe349219661724c38ee6c7c550cf888f5516b32e # v3
         with:
           image: foodshareclub/foodshare-web
           # Tags aid discovery; production deploys only the validated digest.
@@ -620,7 +536,7 @@ jobs:
 
       - name: Push the image
         id: push
-        uses: redhat-actions/push-to-registry@v2
+        uses: redhat-actions/push-to-registry@5860fc963bf8f2b3221773a023141612f010c469 # v2
         with:
           image: foodshareclub/foodshare-web
           registry: ghcr.io
@@ -672,29 +588,22 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
-        uses: getsentry/action-release@v1
+        uses: getsentry/action-release@a74facf8a080ecbdf1cb355f16743530d712abb7 # v1
         with:
           environment: production
           version: ${{ github.sha }}
 
   sync-translations:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     needs: build
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
+          no-cache: true
           bun-version: ${{ env.BUN_VERSION }}
-
-      - name: Cache Bun package cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ hashFiles('bun.lock') }}-${{ runner.os }}
-          restore-keys: |
-            bun-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -747,9 +656,7 @@ jobs:
     environment:
       name: production
     steps:
-      - uses: actions/checkout@v4
-
-      # Beta-first gate (t_aea9dc21): production may only promote the exact
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # digest the beta channel serves. The build-and-publish leg tagged this
       # image `beta` at push time; the registry tag is the durable record.
       # A missing tag or digest mismatch fails closed and nothing deploys.
@@ -761,7 +668,7 @@ jobs:
 
       - name: Join Tailscale
         continue-on-error: true
-        uses: tailscale/github-action@v2
+        uses: tailscale/github-action@4e4c49acaa9818630ce0bd7a564372c17e33fb4d # v2
         with:
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
           tags: tag:ci

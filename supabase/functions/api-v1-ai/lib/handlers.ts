@@ -7,7 +7,19 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { type HandlerContext, ok } from "../../_shared/api-handler.ts";
-import { AuthenticationError, RateLimitError, ValidationError } from "../../_shared/errors.ts";
+import {
+  consumeAiBudget,
+  estimateChatTokens,
+  estimateTextTokens,
+  logAiUsage,
+  reserveEnrichCloudRequest,
+} from "../../_shared/ai-budget.ts";
+import {
+  AiBudgetExceededError,
+  AuthenticationError,
+  RateLimitError,
+  ValidationError,
+} from "../../_shared/errors.ts";
 import type { createHealthHandler } from "../../_shared/health-handler.ts";
 import { logger } from "../../_shared/logger.ts";
 import { getSubPath } from "./path.ts";
@@ -18,9 +30,16 @@ import { enrichListing, imageVerify } from "./providers/image-pipeline.ts";
 import { enqueueEnrich, processEnrichQueue } from "./providers/enrich-queue.ts";
 import { embedTexts } from "./providers/embeddings.ts";
 import type { PostBody } from "./schemas.ts";
-import { VERSION } from "./config.ts";
+import { getGeminiVisionModel, VERSION } from "./config.ts";
 import { requireServiceAuth, verifyServiceAuth } from "../../_shared/service-auth.ts";
-import { checkRateLimit } from "../../api-v1-images/lib/storage.ts";
+
+// Chat boundary caps (design doc t_06350342 §3.2-1): the two advertised
+// models (GET /models) and a 2048-token completion ceiling.
+const CHAT_DEFAULT_MODEL = "llama-3.3-70b-versatile";
+const CHAT_MODEL_ALLOWLIST = ["llama-3.3-70b-versatile", "mixtral-8x7b-32768"];
+const CHAT_MAX_TOKENS = 2048;
+const TEXT_TO_IMAGE_MODEL = "black-forest-labs/FLUX.1-schnell";
+const TEXT_TO_IMAGE_MAX_PROMPT_CHARS = 500;
 
 /**
  * Service-path rate limit for the enrichListing route (rework criterion (d)).
@@ -75,12 +94,44 @@ export function createRouteHandlers(
       if (!ctx.userId) throw new AuthenticationError();
 
       const body = ctx.body || {};
+      // Model allowlist (F2): only the advertised chat models; an arbitrary
+      // Groq model id was an uncapped spend vector.
+      const model = body.model || CHAT_DEFAULT_MODEL;
+      if (!CHAT_MODEL_ALLOWLIST.includes(model)) {
+        throw new ValidationError(`Unsupported chat model: ${model}`, [
+          {
+            field: "model",
+            code: "MODEL_NOT_ALLOWED",
+            message: `Allowed: ${CHAT_MODEL_ALLOWLIST.join(", ")}`,
+          },
+        ]);
+      }
+      // Completion ceiling as a clamp (§5.2): 999999 reaches the provider
+      // as 2048, never as itself.
+      const maxTokens = body.maxTokens === undefined
+        ? undefined
+        : Math.min(body.maxTokens, CHAT_MAX_TOKENS);
+      const estTokens = estimateChatTokens(body.messages || [], maxTokens ?? 1024);
       const result = await groqChat(
         body.messages || [],
-        body.model || "llama-3.3-70b-versatile",
+        model,
         body.temperature ?? 0.7,
-        body.maxTokens,
+        maxTokens,
+        async () => {
+          if (!await consumeAiBudget("chat", ctx.userId, estTokens, ctx.rpcClient)) {
+            throw new AiBudgetExceededError("chat");
+          }
+        },
       );
+      await logAiUsage({
+        feature: "chat",
+        userId: ctx.userId,
+        amount: result.usage?.totalTokens ?? estTokens,
+        provider: result.provider,
+        model,
+        requestId: ctx.ctx?.requestId,
+        client: ctx.rpcClient,
+      });
       return ok(result, ctx);
     }
 
@@ -91,6 +142,23 @@ export function createRouteHandlers(
       const body = ctx.body || {};
       if (!body.input) throw new ValidationError("input is required");
       const result = await embedTexts(body.input);
+      // Metering only (§3.2-8): no cap enforcement on this surface — the
+      // local ONNX embedder is free; the Z.AI fallback is metered for
+      // alerts/tuning.
+      const inputTexts = Array.isArray(body.input) ? body.input : [body.input];
+      const estTokens = inputTexts.reduce(
+        (sum, text) => sum + estimateTextTokens(String(text)),
+        0,
+      );
+      await logAiUsage({
+        feature: "embed",
+        userId: ctx.userId,
+        amount: Math.max(estTokens, 1),
+        provider: result.provider,
+        model: result.model,
+        requestId: ctx.ctx?.requestId,
+        client: ctx.rpcClient,
+      });
       return ok(result, ctx);
     }
 
@@ -98,8 +166,30 @@ export function createRouteHandlers(
     if (subPath.startsWith("inference/")) {
       if (!ctx.userId && !verifyServiceAuth(ctx.request)) throw new AuthenticationError();
       const task = subPath.split("/")[1];
-      if (task === "textToImage" && ctx.userId && !await checkRateLimit(ctx.userId, ctx.supabase)) {
-        throw new RateLimitError("Cover generation quota exceeded");
+      if (task === "textToImage") {
+        // F4 fix (design doc t_06350342 §3.2-4): separate quota key
+        // `cover_generate` via consume_ai_budget — decoupled from the
+        // image-upload bucket — plus a prompt cap and the FLUX.1-schnell
+        // model allowlist (was: client-chosen model, uncapped prompt).
+        const prompt = typeof ctx.body?.inputs === "string" ? ctx.body.inputs : "";
+        if (prompt.length > TEXT_TO_IMAGE_MAX_PROMPT_CHARS) {
+          throw new ValidationError(
+            `textToImage prompt exceeds ${TEXT_TO_IMAGE_MAX_PROMPT_CHARS} characters`,
+          );
+        }
+        const model = ctx.body?.model || TEXT_TO_IMAGE_MODEL;
+        if (model !== TEXT_TO_IMAGE_MODEL) {
+          throw new ValidationError(`Unsupported textToImage model: ${model}`, [
+            {
+              field: "model",
+              code: "MODEL_NOT_ALLOWED",
+              message: `Allowed: ${TEXT_TO_IMAGE_MODEL}`,
+            },
+          ]);
+        }
+        if (ctx.userId && !await consumeAiBudget("cover_generate", ctx.userId, 1, ctx.rpcClient)) {
+          throw new AiBudgetExceededError("cover_generate");
+        }
       }
       if (!task) throw new ValidationError("Inference task is required");
 
@@ -122,6 +212,12 @@ export function createRouteHandlers(
         return ok(result, ctx);
       }
       if (task === "imageVerify") {
+        // F1 fix (design doc t_06350342 §3.2-3): per-user budget on the
+        // user-JWT path, gated BEFORE any fetch/vision spend. The
+        // service-auth pipeline is unchanged.
+        if (ctx.userId && !await consumeAiBudget("cover_verify", ctx.userId, 1, ctx.rpcClient)) {
+          throw new AiBudgetExceededError("cover_verify");
+        }
         // deno-lint-ignore no-explicit-any
         const body = (ctx.body || {}) as Record<string, any>;
         const result = await imageVerify(
@@ -162,7 +258,9 @@ export function createRouteHandlers(
         if (!await checkServiceEnrichLimit(postId, ctx.supabase)) {
           throw new RateLimitError("Rate limit exceeded on enrichListing");
         }
-        const result = await enrichListing({ post_id: postId }, ctx.supabase);
+        const result = await enrichListing({ post_id: postId }, ctx.supabase, {
+          beforeCloudRequest: () => reserveEnrichCloudRequest(ctx.rpcClient),
+        });
         return ok(result, ctx);
       }
 
@@ -187,7 +285,7 @@ export function createRouteHandlers(
         const body = (ctx.body || {}) as Record<string, any>;
         const batchSize = Number(body.batch_size || 10);
         const dryRun = body.dry_run === true;
-        const result = await processEnrichQueue(ctx.supabase, batchSize, dryRun);
+        const result = await processEnrichQueue(ctx.supabase, batchSize, dryRun, ctx.rpcClient);
         return ok(result, ctx);
       }
 
@@ -290,7 +388,7 @@ export function createRouteHandlers(
             },
             {
               task: "imageVerify",
-              defaultModel: "gpt-4o (OpenAI) / gemini-1.5-flash (fallback)",
+              defaultModel: `Mac Studio / gpt-4o (OpenAI) / ${getGeminiVisionModel()} (fallback)`,
               provider: "openai/gemini",
             },
             {

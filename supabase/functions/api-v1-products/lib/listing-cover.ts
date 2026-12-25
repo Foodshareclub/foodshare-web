@@ -1,4 +1,5 @@
 /** Listing covers are durable Supabase references, never temporary search URLs. */
+import { consumeAiBudget, EnrichCloudBudgetExhausted } from "../../_shared/ai-budget.ts";
 import { RateLimitError, ServerError, ValidationError } from "../../_shared/errors.ts";
 import { checkRateLimit, uploadImage } from "../../api-v1-images/lib/storage.ts";
 import { downloadImage } from "../../_shared/image-utils.ts";
@@ -10,7 +11,8 @@ import {
   searchListingReference,
 } from "./listing-cover-search.ts";
 import { resolveRealisticCover } from "./realistic-covers-catalog.ts";
-import { type GeneratedCover, generateListingCover } from "./listing-cover-generation.ts";
+import { type GeneratedCover } from "./listing-cover-generation.ts";
+import { routeCoverGeneration } from "./cover-model-routing.ts";
 import { renderTitleCard } from "../../api-v1-images/lib/cover-title-card.ts";
 import { rasterType, sha256Hex, storeTitleCardFloor } from "../../_shared/cover-floor.ts";
 export { coverSearchContext } from "./listing-cover-search.ts";
@@ -82,6 +84,26 @@ export interface CoverDependencies {
   verify(url: string): Promise<Uint8Array>;
   /** Tier-3 floor renderer seam (tests); production uses renderTitleCard. */
   render?(title: string, description: string): Uint8Array;
+  /**
+   * AI-budget gate for the paid generate tier (design doc t_06350342
+   * §3.2-6). Default: consume_ai_budget('cover_generate') via the service
+   * client. A declined consume throws CoverBudgetExhausted BEFORE any
+   * provider call; the free Wikimedia search is never gated.
+   */
+  budget?(userId: string): Promise<boolean>;
+}
+
+/**
+ * Paid generate tier declined by the AI budget. Plain Error — deliberately
+ * NOT a RateLimitError subclass, so the overrides-loud catch routes it to
+ * the catalog/title-card floor on the default wiring (S6) while override
+ * callers (cover-search, AI enrichment) still surface it loudly.
+ */
+export class CoverBudgetExhausted extends Error {
+  constructor() {
+    super("Cover generation budget exhausted");
+    this.name = "CoverBudgetExhausted";
+  }
 }
 /**
  * An unmatched title is a client-actionable request problem (the caller can
@@ -156,7 +178,7 @@ export async function ensureListingCover(
     bytes = await dependencies.download(match.candidate.imageUrl);
     format = rasterType(bytes);
   } catch (error) {
-    if (!dependencies.generate) throw error;
+    if (error instanceof EnrichCloudBudgetExhausted || !dependencies.generate) throw error;
     generated = await dependencies.generate(input);
     bytes = "bytes" in generated
       ? generated.bytes
@@ -348,11 +370,28 @@ export async function createListingCover(
   // `overrides` to undefined on the floor path, so reading it there would
   // not type-check.
   const render = overrides?.render ?? runtime.render;
+  // Budget gate wraps the RESOLVED generate dependency (design doc
+  // t_06350342 §3.2-6): every Z.AI call is preceded by an atomic
+  // consume_ai_budget('cover_generate'). Because `generate` runs only in the
+  // inner catch after the Wikimedia search fails, the gate can never block
+  // the free search, and a search hit never consumes budget. A declined
+  // consume throws CoverBudgetExhausted (plain Error) before any provider
+  // call; the overrides-loud catch below routes it to the floor (default
+  // wiring) or rethrows (override callers) unchanged.
+  const resolvedGenerate = overrides?.generate ?? runtime.generate ??
+    ((coverInput: CoverInput) => routeCoverGeneration(coverInput));
+  const budgetGate = overrides?.budget ?? runtime.budget ??
+    ((gateUserId: string) => consumeAiBudget("cover_generate", gateUserId, 1));
   try {
     return await ensureListingCover(distinctInput, userId, {
       quota: overrides?.quota ?? runtime.quota ?? (() => checkRateLimit(userId, supabase)),
       search: overrides?.search ?? runtime.search ?? ((context) => searchListingReference(context)),
-      generate: overrides?.generate ?? runtime.generate ?? generateListingCover,
+      generate: resolvedGenerate
+        ? async (input: CoverInput) => {
+          if (!await budgetGate(userId)) throw new CoverBudgetExhausted();
+          return resolvedGenerate(input);
+        }
+        : undefined,
       download: overrides?.download ?? runtime.download ?? downloadImage,
       store,
       verify,
