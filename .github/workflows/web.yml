@@ -736,7 +736,7 @@ jobs:
       - name: Deploy via SSH
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          VPS_DEPLOY_HOST: ${{ secrets[matrix.host] }}
+          VPS_DEPLOY_HOST: ${{ secrets.VPS_BACKEND_HOST }}
           VPS_DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPO: ${{ github.repository }}

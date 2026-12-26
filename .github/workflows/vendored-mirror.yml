@@ -72,4 +72,5 @@ jobs:
       - name: The vendored copies are the backend's, byte-exact (hard gate)
         env:
           WAIT: "1800"
-        run: bun scripts/check-vendored-converged.ts --backend-dir .compat/backend --web-dir . --wait-seconds "${{ inputs.wait-seconds != '' && inputs.wait-seconds || env.WAIT }}"
+          INPUT_WAIT_SECONDS: ${{ inputs.wait-seconds }}
+        run: bun scripts/check-vendored-converged.ts --backend-dir .compat/backend --web-dir . --wait-seconds "${INPUT_WAIT_SECONDS:-$WAIT}"
