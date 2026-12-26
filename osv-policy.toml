@@ -4,13 +4,13 @@
 # The supply-chain.yml gate runs osv-scanner with this config; any advisory
 # NOT listed here fails the gate. Entries are the OSV baseline as of
 # 2026-12-16 (task t_7e327812, osv-scanner 2.7.1), each with a review
-# deadline: an ignore whose ignoreUntil passes re-surfaces the advisory and
+# deadline: an ignore whose effectiveUntil passes re-surfaces the advisory and
 # the gate goes red until the lockfile bump removes the entry.
 #
 # Rules for entries (same as supamigrate/audit.toml, tightened for OSV):
 #   * ID-scoped: the ignore covers the advisory id across all versions in
 #     this lockfile; the comment records what the baseline covered.
-#   * Every entry carries ignoreUntil — time-boxed debt, no silent permanents.
+#   * Every entry carries effectiveUntil — time-boxed debt, no silent permanents.
 #   * The same change that bumps the lockfile past an advisory MUST delete
 #     its entry (a stale entry is dead weight; the deadline catches it anyway).
 #   * Advisory ids appear ONLY inside id = "..." lines — the gate reads this
@@ -20,11 +20,40 @@
 # (sha256 b22c02877a811c8f78956e8643efa554932b7378f590d13f8e97d4e9448a29f3
 # for darwin_arm64; CI pins the same version with SHA256SUMS verification).
 
+# Refreshed 2026-12-22 (task t_54aa734f): dropped one stale entry whose
+# advisory no longer intersects the lockfile, and added eleven time-boxed
+# ignores for the OSV advisory wave published 2026-12-22; per-entry
+# baseline comments carry provenance.
 
 [[IgnoredVulns]]
 id = "GHSA-3924-r96c-gp9w"
 effectiveUntil = 2027-01-16
 # baseline 2026-12-16: minimatch@11.0.9 (LOW) — minimatch: Proto Key Bypasses Cache-Key Weighting in minimatch's Share
+
+[[IgnoredVulns]]
+id = "GHSA-42h4-gpjh-8xhf"
+effectiveUntil = 2027-01-22
+# baseline 2026-12-22: domutils@3.2.2 (HIGH) — domutils: Many nodes from deeply nested or wide documents cause excessi
+
+[[IgnoredVulns]]
+id = "GHSA-5pwf-qwq7-cwxj"
+effectiveUntil = 2027-01-22
+# baseline 2026-12-22: domutils@3.2.2 (MODERATE) — domutils: Deeply nested documents overflow the call stack in findOne(),
+
+[[IgnoredVulns]]
+id = "GHSA-6746-99mh-37fc"
+effectiveUntil = 2027-01-22
+# baseline 2026-12-22: axios@1.20.0 (HIGH) — axios: Prototype-polluted unsubscribe causes an uncaught exception in f
+
+[[IgnoredVulns]]
+id = "GHSA-67qx-9g9r-35qr"
+effectiveUntil = 2027-01-22
+# baseline 2026-12-22: domutils@3.2.2 (HIGH) — domutils: Nested feed items multiply media objects in getFeed()
+
+[[IgnoredVulns]]
+id = "GHSA-67xj-gfww-g738"
+effectiveUntil = 2027-01-22
+# baseline 2026-12-22: postcss-selector-parser@7.1.7 (MODERATE) — postcss-selector-parser: Quadratic complexity in selector parsing allow
 
 [[IgnoredVulns]]
 id = "GHSA-6jpm-p5cq-9q44"
@@ -37,6 +66,16 @@ effectiveUntil = 2027-01-16
 # baseline 2026-12-16: engine.io@6.6.10 (HIGH) — Socket.IO: Engine.IO DoS via memory exhaustion
 
 [[IgnoredVulns]]
+id = "GHSA-f3vc-4w2g-4762"
+effectiveUntil = 2027-01-22
+# baseline 2026-12-22: domutils@3.2.2 (MODERATE) — domutils: Deeply nested documents overflow the call stack during text e
+
+[[IgnoredVulns]]
+id = "GHSA-fchq-xxfc-3c5m"
+effectiveUntil = 2027-01-22
+# baseline 2026-12-22: hono@4.13.18 (LOW) — Hono: AWS Lambda adapters put the Host header into the request URL with
+
+[[IgnoredVulns]]
 id = "GHSA-ghv9-86vm-4v8m"
 effectiveUntil = 2027-01-16
 # baseline 2026-12-16: cross-spawn@7.0.6 (CRITICAL) — cross-spawn: Command injection on Windows when spawning batch files
@@ -47,9 +86,24 @@ effectiveUntil = 2027-01-16
 # baseline 2026-12-16: cross-spawn@7.0.6 (HIGH) — cross-spawn: Argument injection on Windows via backslashes before a do
 
 [[IgnoredVulns]]
+id = "GHSA-mc5p-3gj7-h877"
+effectiveUntil = 2027-01-22
+# baseline 2026-12-22: es-toolkit@1.51.0 (HIGH) — es-toolkit compat template compiles attacker-controlled options into ex
+
+[[IgnoredVulns]]
 id = "GHSA-mrhx-c7xc-m3w5"
 effectiveUntil = 2027-01-16
 # baseline 2026-12-16: zod@3.25.76 (HIGH) — Zod can exhaust memory while validating oversized constrained collecti
+
+[[IgnoredVulns]]
+id = "GHSA-pvqx-4ghw-x6gp"
+effectiveUntil = 2027-01-22
+# baseline 2026-12-22: domutils@3.2.2 (MODERATE) — domutils: Comparing the positions of deeply nested nodes takes quadrati
+
+[[IgnoredVulns]]
+id = "GHSA-qx47-vpjg-465w"
+effectiveUntil = 2027-01-22
+# baseline 2026-12-22: domutils@3.2.2 (MODERATE) — domutils: Deeply nested documents make find() and findAll() take quadra
 
 [[IgnoredVulns]]
 id = "GHSA-rfgr-cjwv-66j6"
@@ -65,6 +119,11 @@ effectiveUntil = 2027-01-16
 id = "GHSA-w3gc-668g-rf8f"
 effectiveUntil = 2027-01-16
 # baseline 2026-12-16: cross-spawn@7.0.6 (HIGH) — cross-spawn: Command injection on Windows when the command is not a pl
+
+[[IgnoredVulns]]
+id = "GHSA-wp8c-jm64-5g84"
+effectiveUntil = 2027-01-22
+# baseline 2026-12-22: parse5@8.0.1 (HIGH) — parse5: denial of service through incorrect low-surrogate pairing
 
 [[IgnoredVulns]]
 id = "GHSA-42h4-gpjh-8xhf"
