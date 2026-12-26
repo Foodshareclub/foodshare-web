@@ -450,119 +450,6 @@ UPSTASH_VECTOR_REST_URL=<your-url>
 UPSTASH_VECTOR_REST_TOKEN=<your-token>
 ```
 
-## Upstash QStash
-
-**Purpose:** Background jobs, scheduled tasks, webhooks
-
-**Client Location:** `src/lib/storage/qstash.ts`
-
-### Usage
-
-```typescript
-import {
-  publishMessage,
-  publishDelayed,
-  createSchedule,
-  getSchedule,
-  pauseSchedule,
-  resumeSchedule,
-  deleteSchedule,
-  listSchedules,
-  verifyRequest,
-  queueEmail,
-  queueImageProcessing,
-  JOB_TYPES,
-} from "@/lib/storage/qstash";
-
-// Publish a message to a URL endpoint
-const result = await publishMessage(
-  "https://your-app.com/api/process",
-  { taskId: "123" },
-  {
-    retries: 3,
-    delay: 60, // delay in seconds
-    deduplicationId: "unique-id",
-    contentBasedDeduplication: true,
-  }
-);
-if (result.success) {
-  console.log("Message ID:", result.messageId);
-}
-
-// Publish with delay
-const delayed = await publishDelayed(
-  "https://your-app.com/api/notify",
-  { userId: "abc" },
-  300 // 5 minutes delay
-);
-
-// Create a recurring schedule (cron)
-const schedule = await createSchedule(
-  "daily-cleanup",
-  "https://your-app.com/api/jobs/cleanup-expired",
-  "0 0 * * *", // Daily at midnight
-  { type: "expired-listings" }
-);
-
-// Get schedule info
-const info = await getSchedule("daily-cleanup");
-// Returns: { scheduleId, cron, destination, createdAt, isPaused }
-
-// Pause/resume schedules
-await pauseSchedule("daily-cleanup");
-await resumeSchedule("daily-cleanup");
-
-// List all schedules
-const schedules = await listSchedules();
-
-// Delete a schedule
-await deleteSchedule("daily-cleanup");
-
-// Queue common jobs
-await queueEmail("user@example.com", "Welcome!", "welcome", { name: "John" });
-await queueImageProcessing("https://...", "product-123");
-
-// Verify incoming webhook (in API route)
-export async function POST(request: Request) {
-  const isValid = await verifyRequest(request);
-  if (!isValid) {
-    return new Response("Unauthorized", { status: 401 });
-  }
-  // Process the job...
-}
-```
-
-### Publish Options
-
-| Option                      | Type      | Description                             |
-| --------------------------- | --------- | --------------------------------------- |
-| `delay`                     | `number`  | Delay in seconds before delivery        |
-| `notBefore`                 | `number`  | Unix timestamp for scheduled delivery   |
-| `retries`                   | `number`  | Number of retry attempts (default: 3)   |
-| `callback`                  | `string`  | URL to call after successful completion |
-| `failureCallback`           | `string`  | URL to call on failure                  |
-| `deduplicationId`           | `string`  | Unique ID to prevent duplicate messages |
-| `contentBasedDeduplication` | `boolean` | Deduplicate based on message content    |
-
-### Job Types
-
-```typescript
-JOB_TYPES.SEND_EMAIL; // 'send-email'
-JOB_TYPES.PROCESS_IMAGE; // 'process-image'
-JOB_TYPES.CLEANUP_EXPIRED; // 'cleanup-expired'
-JOB_TYPES.SYNC_SEARCH_INDEX; // 'sync-search-index'
-JOB_TYPES.GENERATE_EMBEDDINGS; // 'generate-embeddings'
-```
-
-### Environment Variables
-
-```bash
-QSTASH_URL=<your-url>
-QSTASH_TOKEN=<your-token>
-QSTASH_CURRENT_SIGNING_KEY=<signing-key>
-QSTASH_NEXT_SIGNING_KEY=<next-signing-key>
-```
-
 ## Upstash Search
 
 **Purpose:** Full-text search functionality
@@ -690,7 +577,7 @@ Managed via Edge Config.
 3. Install required SDKs:
 
 ```bash
-bun install @upstash/redis @upstash/vector @upstash/qstash @upstash/search
+bun install @upstash/redis @upstash/vector @upstash/search
 ```
 
 ## Architecture
@@ -700,15 +587,15 @@ bun install @upstash/redis @upstash/vector @upstash/qstash @upstash/search
 │                     Application Layer                        │
 └─────────────────────┬───────────────────────────────────────┘
                       │
-    ┌─────────────────┼─────────────────┐
-    │         │       │       │         │
-    ▼         ▼       ▼       ▼         ▼
-┌───────┐ ┌───────┐ ┌───────┐ ┌───────┐ ┌───────┐
-│ Redis │ │ Blob  │ │  R2   │ │Vector │ │QStash │
-│(Cache)│ │(Files)│ │(Files)│ │(Embed)│ │(Jobs) │
-└───────┘ └───────┘ └───────┘ └───────┘ └───────┘
-    │         │       │       │         │
-    └─────────┴───────┴───────┴─────────┘
+    ┌─────────────────┼───────┐
+    │         │       │       │
+    ▼         ▼       ▼       ▼
+┌───────┐ ┌───────┐ ┌───────┐ ┌───────┐
+│ Redis │ │ Blob  │ │  R2   │ │Vector │
+│(Cache)│ │(Files)│ │(Files)│ │(Embed)│
+└───────┘ └───────┘ └───────┘ └───────┘
+    │         │       │       │
+    └─────────┴───────┴───────┘
                       │
                       ▼
 ┌─────────────────────────────────────────────────────────────┐
