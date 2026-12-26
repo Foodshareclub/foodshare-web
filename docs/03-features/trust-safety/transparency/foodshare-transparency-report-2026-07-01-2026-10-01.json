@@ -1,0 +1,70 @@
+{
+  "period": {
+    "end": "2026-10-01T00:00:00+00:00",
+    "start": "2026-07-01T00:00:00+00:00"
+  },
+  "notices": {
+    "forum_received": 0,
+    "total_received": 0,
+    "forum_by_reason": {},
+    "listings_received": 0,
+    "listings_by_reason": {},
+    "open_at_generation": {
+      "forum": 0,
+      "listings": 0
+    },
+    "forum_notice_outcomes": {},
+    "actions_taken_on_listing_notices": {}
+  },
+  "coverage": {
+    "note": "No source carries a backfill before its first record; a reporting window starting earlier undercounts for that source. published reports must restate the coverage fields.",
+    "appeals_first_record": null,
+    "post_reports_first_record": "2025-12-06T23:31:19.596005+00:00",
+    "forum_reports_first_record": null,
+    "moderation_actions_first_record": null,
+    "forum_moderator_logs_first_record": null
+  },
+  "complaints": {
+    "by_action_type": {},
+    "appeals_received": 0,
+    "decisions_closed": 0,
+    "decisions_upheld": 0,
+    "decisions_rejected": 0,
+    "pending_at_generation": 0
+  },
+  "suspensions": {
+    "note": "DSA Art. 24(1)(b) cause categories (manifestly illegal content / unfounded notices / unfounded complaints) are not recorded by any enforcement surface in the estate; the breakdown is unrecorded, not zero.",
+    "users_banned": 0,
+    "forum_users_muted": 0,
+    "forum_users_banned": 0,
+    "forum_users_unmuted": 0,
+    "forum_users_unbanned": 0,
+    "art24_cause_breakdown": null
+  },
+  "generated_at": "2026-12-18T20:27:09.007808+00:00",
+  "schema_version": 1,
+  "time_to_action": {
+    "appeal_median_hours": null,
+    "notice_median_hours": null,
+    "appeal_decided_count": 0,
+    "notice_resolved_count": 0,
+    "notice_unresolved_count": 0
+  },
+  "content_actions": {
+    "warnings_sent": 0,
+    "automated_share": null,
+    "listings_hidden": 0,
+    "listings_removed": 0,
+    "automated_actions": 0,
+    "forum_posts_locked": 0,
+    "forum_posts_removed": 0,
+    "listings_reactivated": 0,
+    "forum_comments_removed": 0
+  },
+  "authority_orders": {
+    "note": "No intake surface exists for authority orders (DSA Art. 10 / Art. 15(1)(a)) in the estate; values are unrecorded, not zero.",
+    "injunctions": null,
+    "recorded_channel": false,
+    "information_orders": null
+  }
+}
