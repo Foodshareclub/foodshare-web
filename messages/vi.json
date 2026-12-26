@@ -1029,6 +1029,7 @@
   "storage_instructions": "H\u01b0\u1edbng d\u1eabn b\u1ea3o qu\u1ea3n",
   "use_by_date": "S\u1eed d\u1ee5ng tr\u01b0\u1edbc {date}",
   "moderation_queue": "H\u00e0ng \u0111\u1ee3i ki\u1ec3m duy\u1ec7t",
+  "moderation_sla": "SLA ki\u1ec3m duy\u1ec7t",
   "ModerationQueue": {
     "title": "H\u00e0ng \u0111\u1ee3i ki\u1ec3m duy\u1ec7t",
     "subtitle": "B\u00e1o c\u00e1o m\u1edbi xu\u1ea5t hi\u1ec7n \u1edf \u0111\u00e2y t\u1ef1 \u0111\u1ed9ng \u2014 kh\u00f4ng c\u1ea7n t\u1ea3i l\u1ea1i.",
@@ -1053,6 +1054,30 @@
     "actionPostRemoved": "X\u00f3a b\u00e0i \u0111\u0103ng",
     "actionUserBanned": "C\u1ea5m ng\u01b0\u1eddi d\u00f9ng",
     "resolveError": "Kh\u00f4ng th\u1ec3 x\u1eed l\u00fd b\u00e1o c\u00e1o"
+  },
+  "ModerationSla": {
+    "title": "SLA ki\u1ec3m duy\u1ec7t",
+    "subtitle": "Th\u1eddi gian \u0111\u1ebfn ph\u1ea3n h\u1ed3i \u0111\u1ea7u ti\u00ean cho b\u00e1o c\u00e1o n\u1ed9i dung. H\u1ea1n m\u1ee9c: {safety} gi\u1edd cho lo ng\u1ea1i an to\u00e0n, {others} gi\u1edd cho t\u1ea5t c\u1ea3 l\u00fd do kh\u00e1c.",
+    "openReports": "B\u00e1o c\u00e1o \u0111ang m\u1edf",
+    "oldestOpen": "L\u00e2u nh\u1ea5t c\u00f2n m\u1edf (gi\u1edd)",
+    "liveBreaches": "Vi ph\u1ea1m hi\u1ec7n t\u1ea1i",
+    "breachTitle": "B\u00e1o c\u00e1o qu\u00e1 h\u1ea1n",
+    "breachHint": "B\u00e1o c\u00e1o \u0111ang m\u1edf qu\u00e1 h\u1ea1n ph\u1ea3n h\u1ed3i, c\u0169 nh\u1ea5t tr\u01b0\u1edbc.",
+    "noBreaches": "Kh\u00f4ng c\u00f3 vi ph\u1ea1m \u2014 m\u1ecdi b\u00e1o c\u00e1o \u0111ang m\u1edf \u0111\u1ec1u trong h\u1ea1n m\u1ee9c.",
+    "tfrTitle": "Th\u1eddi gian ph\u1ea3n h\u1ed3i \u0111\u1ea7u ti\u00ean \u2014 30 ng\u00e0y qua",
+    "tfrHint": "B\u00e1o c\u00e1o \u0111\u00e3 gi\u1ea3i quy\u1ebft v\u00e0 b\u00e1c b\u1ecf \u0111\u01b0\u1ee3c t\u1ea1o trong 30 ng\u00e0y qua.",
+    "median": "Trung v\u1ecb",
+    "p95": "B\u00e1ch ph\u00e2n v\u1ecb 95",
+    "breachRate": "T\u1ef7 l\u1ec7 vi ph\u1ea1m",
+    "resolvedCount": "B\u00e1o c\u00e1o \u0111\u00e3 gi\u1ea3i quy\u1ebft",
+    "byReason": "Theo l\u00fd do",
+    "byReasonHint": "30 ng\u00e0y qua: s\u1ed1 b\u00e1o c\u00e1o v\u00e0 vi ph\u1ea1m theo l\u00fd do.",
+    "noResolved": "Kh\u00f4ng c\u00f3 b\u00e1o c\u00e1o \u0111\u00e3 gi\u1ea3i quy\u1ebft trong kho\u1ea3ng n\u00e0y.",
+    "colReason": "L\u00fd do",
+    "colPost": "B\u00e0i \u0111\u0103ng",
+    "colAge": "Tu\u1ed5i (gi\u1edd)",
+    "colCount": "S\u1ed1 l\u01b0\u1ee3ng",
+    "colBreaches": "Vi ph\u1ea1m"
   },
   "Events": {
     "title": "S\u1ef1 ki\u1ec7n c\u1ed9ng \u0111\u1ed3ng",

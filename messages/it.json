@@ -931,6 +931,7 @@
   "storage_instructions": "Istruzioni per la conservazione",
   "use_by_date": "Consumare entro {date}",
   "moderation_queue": "Coda di moderazione",
+  "moderation_sla": "SLA di moderazione",
   "ModerationQueue": {
     "title": "Coda di moderazione",
     "subtitle": "I nuovi report appaiono qui automaticamente, senza aggiornare.",
@@ -955,6 +956,30 @@
     "actionPostRemoved": "Rimuovi pubblicazione",
     "actionUserBanned": "Blocca utente",
     "resolveError": "Impossibile risolvere il report"
+  },
+  "ModerationSla": {
+    "title": "SLA di moderazione",
+    "subtitle": "Tempo fino alla prima risposta sulle segnalazioni di contenuti. Termini: {safety} h per le preoccupazioni di sicurezza, {others} h per tutti gli altri motivi.",
+    "openReports": "Segnalazioni aperte",
+    "oldestOpen": "Pi\u00f9 antica aperta (h)",
+    "liveBreaches": "Violazioni attive",
+    "breachTitle": "Segnalazioni oltre il termine",
+    "breachHint": "Segnalazioni aperte oltre il termine, dalla pi\u00f9 vecchia alla pi\u00f9 recente.",
+    "noBreaches": "Nessuna violazione \u2014 ogni segnalazione aperta \u00e8 entro il termine.",
+    "tfrTitle": "Tempo fino alla prima risposta \u2014 ultimi 30 giorni",
+    "tfrHint": "Segnalazioni risolte e respinte create negli ultimi 30 giorni.",
+    "median": "Mediana",
+    "p95": "Percentile 95",
+    "breachRate": "Tasso di violazione",
+    "resolvedCount": "Segnalazioni risolte",
+    "byReason": "Per motivo",
+    "byReasonHint": "Ultimi 30 giorni: numero di segnalazioni e violazioni per motivo.",
+    "noResolved": "Nessuna segnalazione risolta in questo periodo.",
+    "colReason": "Motivo",
+    "colPost": "Pubblicazione",
+    "colAge": "Et\u00e0 (h)",
+    "colCount": "Numero",
+    "colBreaches": "Violazioni"
   },
   "Events": {
     "title": "Eventi della comunit\u00e0",

@@ -1029,6 +1029,7 @@
   "storage_instructions": "Petunjuk penyimpanan",
   "use_by_date": "Gunakan sebelum {date}",
   "moderation_queue": "Antrean moderasi",
+  "moderation_sla": "SLA moderasi",
   "ModerationQueue": {
     "title": "Antrean moderasi",
     "subtitle": "Laporan baru muncul di sini secara otomatis \u2014 tanpa muat ulang.",
@@ -1053,6 +1054,30 @@
     "actionPostRemoved": "Hapus pos",
     "actionUserBanned": "Blokir pengguna",
     "resolveError": "Gagal menyelesaikan laporan"
+  },
+  "ModerationSla": {
+    "title": "SLA moderasi",
+    "subtitle": "Waktu hingga respons pertama untuk laporan konten. Batas waktu: {safety} jam untuk masalah keamanan, {others} jam untuk semua alasan lain.",
+    "openReports": "Laporan terbuka",
+    "oldestOpen": "Terlama terbuka (jam)",
+    "liveBreaches": "Pelanggaran aktif",
+    "breachTitle": "Laporan lewat batas waktu",
+    "breachHint": "Laporan terbuka lewat batas waktu respons, tertua lebih dulu.",
+    "noBreaches": "Tidak ada pelanggaran \u2014 semua laporan terbuka dalam batas waktu.",
+    "tfrTitle": "Waktu hingga respons pertama \u2014 30 hari terakhir",
+    "tfrHint": "Laporan selesai dan ditolak yang dibuat dalam 30 hari terakhir.",
+    "median": "Median",
+    "p95": "Persentil 95",
+    "breachRate": "Tingkat pelanggaran",
+    "resolvedCount": "Laporan selesai",
+    "byReason": "Per alasan",
+    "byReasonHint": "30 hari terakhir: jumlah laporan dan pelanggaran per alasan.",
+    "noResolved": "Tidak ada laporan selesai di periode ini.",
+    "colReason": "Alasan",
+    "colPost": "Pos",
+    "colAge": "Umur (jam)",
+    "colCount": "Jumlah",
+    "colBreaches": "Pelanggaran"
   },
   "Events": {
     "title": "Acara komunitas",

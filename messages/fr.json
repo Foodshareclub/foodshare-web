@@ -1133,6 +1133,7 @@
   "storage_instructions": "Instructions de conservation",
   "use_by_date": "\u00c0 consommer avant {date}",
   "moderation_queue": "File de mod\u00e9ration",
+  "moderation_sla": "SLA de mod\u00e9ration",
   "ModerationQueue": {
     "title": "File de mod\u00e9ration",
     "subtitle": "Les nouveaux signalements apparaissent ici automatiquement, sans actualisation.",
@@ -1157,6 +1158,30 @@
     "actionPostRemoved": "Supprimer la publication",
     "actionUserBanned": "Bannir l\u2019utilisateur",
     "resolveError": "Impossible de traiter le signalement"
+  },
+  "ModerationSla": {
+    "title": "SLA de mod\u00e9ration",
+    "subtitle": "D\u00e9lai de premi\u00e8re r\u00e9ponse sur les signalements de contenu. D\u00e9lais cibles : {safety} h pour les probl\u00e8mes de s\u00e9curit\u00e9, {others} h pour tous les autres motifs.",
+    "openReports": "Signalements ouverts",
+    "oldestOpen": "Plus ancien (h)",
+    "liveBreaches": "D\u00e9passements actifs",
+    "breachTitle": "Signalements hors d\u00e9lai",
+    "breachHint": "Signalements ouverts hors d\u00e9lai, du plus ancien au plus r\u00e9cent.",
+    "noBreaches": "Aucun d\u00e9passement \u2014 chaque signalement ouvert est dans les d\u00e9lais.",
+    "tfrTitle": "D\u00e9lai de premi\u00e8re r\u00e9ponse \u2014 30 derniers jours",
+    "tfrHint": "Signalements r\u00e9solus et rejet\u00e9s cr\u00e9\u00e9s au cours des 30 derniers jours.",
+    "median": "M\u00e9diane",
+    "p95": "95e centile",
+    "breachRate": "Taux de d\u00e9passement",
+    "resolvedCount": "Signalements r\u00e9solus",
+    "byReason": "Par motif",
+    "byReasonHint": "30 derniers jours : nombre de signalements et d\u00e9passements par motif.",
+    "noResolved": "Aucun signalement r\u00e9solu sur cette p\u00e9riode.",
+    "colReason": "Motif",
+    "colPost": "Publication",
+    "colAge": "Anciennet\u00e9 (h)",
+    "colCount": "Nombre",
+    "colBreaches": "D\u00e9passements"
   },
   "Events": {
     "title": "\u00c9v\u00e9nements communautaires",

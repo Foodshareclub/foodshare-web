@@ -930,6 +930,7 @@
   "storage_instructions": "Instru\u00e7\u00f5es de conserva\u00e7\u00e3o",
   "use_by_date": "Consumir antes de {date}",
   "moderation_queue": "Fila de modera\u00e7\u00e3o",
+  "moderation_sla": "SLA de modera\u00e7\u00e3o",
   "ModerationQueue": {
     "title": "Fila de modera\u00e7\u00e3o",
     "subtitle": "Novos reportes aparecem aqui automaticamente, sem precisar atualizar.",
@@ -954,6 +955,30 @@
     "actionPostRemoved": "Remover publica\u00e7\u00e3o",
     "actionUserBanned": "Bloquear usu\u00e1rio",
     "resolveError": "N\u00e3o foi poss\u00edvel resolver o reporte"
+  },
+  "ModerationSla": {
+    "title": "SLA de modera\u00e7\u00e3o",
+    "subtitle": "Tempo at\u00e9 a primeira resposta em den\u00fancias de conte\u00fado. Prazos: {safety} h para preocupa\u00e7\u00f5es de seguran\u00e7a, {others} h para todos os outros motivos.",
+    "openReports": "Den\u00fancias abertas",
+    "oldestOpen": "Mais antiga (h)",
+    "liveBreaches": "Viola\u00e7\u00f5es ativas",
+    "breachTitle": "Den\u00fancias fora do prazo",
+    "breachHint": "Den\u00fancias abertas fora do prazo, da mais antiga \u00e0 mais recente.",
+    "noBreaches": "Nenhuma viola\u00e7\u00e3o \u2014 toda den\u00fancia aberta est\u00e1 dentro do prazo.",
+    "tfrTitle": "Tempo at\u00e9 a primeira resposta \u2014 \u00faltimos 30 dias",
+    "tfrHint": "Den\u00fancias resolvidas e descartadas criadas nos \u00faltimos 30 dias.",
+    "median": "Mediana",
+    "p95": "Percentil 95",
+    "breachRate": "Taxa de viola\u00e7\u00e3o",
+    "resolvedCount": "Den\u00fancias resolvidas",
+    "byReason": "Por motivo",
+    "byReasonHint": "\u00daltimos 30 dias: n\u00famero de den\u00fancias e viola\u00e7\u00f5es por motivo.",
+    "noResolved": "Nenhuma den\u00fancia resolvida neste per\u00edodo.",
+    "colReason": "Motivo",
+    "colPost": "Publica\u00e7\u00e3o",
+    "colAge": "Idade (h)",
+    "colCount": "Total",
+    "colBreaches": "Viola\u00e7\u00f5es"
   },
   "Events": {
     "title": "Eventos da comunidade",

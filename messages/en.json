@@ -1291,6 +1291,7 @@
   "storage_instructions": "Storage instructions",
   "use_by_date": "Use by {date}",
   "moderation_queue": "Moderation Queue",
+  "moderation_sla": "Moderation SLA",
   "ModerationQueue": {
     "title": "Moderation Queue",
     "subtitle": "New reports appear here automatically — no refresh needed.",
@@ -1315,6 +1316,30 @@
     "actionPostRemoved": "Remove post",
     "actionUserBanned": "Ban user",
     "resolveError": "Could not resolve the report"
+  },
+  "ModerationSla": {
+    "title": "Moderation SLA",
+    "subtitle": "Time-to-first-response on content reports. Budgets: {safety} h for safety concerns, {others} h for all other reasons.",
+    "openReports": "Open reports",
+    "oldestOpen": "Oldest open (hours)",
+    "liveBreaches": "Live breaches",
+    "breachTitle": "Reports over budget",
+    "breachHint": "Open reports past their response budget, oldest first.",
+    "noBreaches": "No breaches — every open report is within budget.",
+    "tfrTitle": "Time to first response — last 30 days",
+    "tfrHint": "Resolved and dismissed reports created in the last 30 days.",
+    "median": "Median",
+    "p95": "95th percentile",
+    "breachRate": "Breach rate",
+    "resolvedCount": "Resolved reports",
+    "byReason": "By reason",
+    "byReasonHint": "Last 30 days: report count and breaches per reason.",
+    "noResolved": "No resolved reports in this window.",
+    "colReason": "Reason",
+    "colPost": "Post",
+    "colAge": "Age (hours)",
+    "colCount": "Count",
+    "colBreaches": "Breaches"
   },
   "Events": {
     "title": "Community events",

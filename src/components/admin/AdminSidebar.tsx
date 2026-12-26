@@ -25,6 +25,7 @@ import {
   ShieldAlert,
   Sparkles,
   Target,
+  Timer,
   TrendingUp,
   UserCircle,
   Users,
@@ -65,6 +66,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/listings", label: "listings", icon: ClipboardList },
       { href: "/admin/moderation", label: "moderation_queue", icon: ShieldAlert },
+      { href: "/admin/moderation-sla", label: "moderation_sla", icon: Timer },
       { href: "/admin/reports", label: "reports", icon: BarChart3 },
     ],
   },

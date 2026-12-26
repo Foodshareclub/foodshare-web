@@ -955,6 +955,7 @@
   "storage_instructions": "Lagerungshinweise",
   "use_by_date": "Verbrauchen bis {date}",
   "moderation_queue": "Moderations-Warteschlange",
+  "moderation_sla": "Moderations-SLA",
   "ModerationQueue": {
     "title": "Moderations-Warteschlange",
     "subtitle": "Neue Meldungen erscheinen hier automatisch \u2014 ohne Neuladen.",
@@ -979,6 +980,30 @@
     "actionPostRemoved": "Beitrag entfernen",
     "actionUserBanned": "Nutzer sperren",
     "resolveError": "Meldung konnte nicht bearbeitet werden"
+  },
+  "ModerationSla": {
+    "title": "Moderations-SLA",
+    "subtitle": "Zeit bis zur ersten Reaktion auf Inhaltsmeldungen. Fristen: {safety} Std. f\u00fcr Sicherheitsbedenken, {others} Std. f\u00fcr alle anderen Gr\u00fcnde.",
+    "openReports": "Offene Meldungen",
+    "oldestOpen": "\u00c4lteste offene (Std.)",
+    "liveBreaches": "Aktive \u00dcberschreitungen",
+    "breachTitle": "Meldungen nach Fristablauf",
+    "breachHint": "Offene Meldungen nach Fristablauf, \u00e4lteste zuerst.",
+    "noBreaches": "Keine \u00dcberschreitungen \u2014 jede offene Meldung liegt innerhalb der Frist.",
+    "tfrTitle": "Zeit bis zur ersten Reaktion \u2014 letzte 30 Tage",
+    "tfrHint": "Gel\u00f6ste und verworfene Meldungen, erstellt in den letzten 30 Tagen.",
+    "median": "Median",
+    "p95": "95. Perzentil",
+    "breachRate": "\u00dcberschreitungsrate",
+    "resolvedCount": "Gel\u00f6ste Meldungen",
+    "byReason": "Nach Grund",
+    "byReasonHint": "Letzte 30 Tage: Meldungszahl und \u00dcberschreitungen nach Grund.",
+    "noResolved": "Keine gel\u00f6sten Meldungen in diesem Zeitraum.",
+    "colReason": "Grund",
+    "colPost": "Beitrag",
+    "colAge": "Alter (Std.)",
+    "colCount": "Anzahl",
+    "colBreaches": "\u00dcberschreitungen"
   },
   "Events": {
     "title": "Community-Veranstaltungen",
