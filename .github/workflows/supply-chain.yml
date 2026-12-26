@@ -43,6 +43,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          no-cache: true
       - name: Install pinned osv-scanner (SHA256SUMS-verified)
         run: |
           set -euo pipefail
@@ -69,46 +74,9 @@ jobs:
       - name: SLSA-lite provenance record + verify
         run: |
           set -euo pipefail
-          export OSV_SHA=$(sha256sum osv-scanner | cut -d' ' -f1)
-          python3 - <<'PYEOF'
-          import datetime, hashlib, json, os
-          repo = os.environ["GITHUB_REPOSITORY"].split("/")[-1]
-          commit = os.environ["GITHUB_SHA"]
-          lockfiles = ["bun.lock"]
-
-          def digest(p):
-              return "sha256:" + hashlib.sha256(open(p, "rb").read()).hexdigest()
-
-          inputs = {lf: digest(lf) for lf in lockfiles}
-          report = json.load(open("osv-report.json"))
-          reported = sum(
-              len(p.get("vulnerabilities", []))
-              for r in report.get("results", [])
-              for p in r.get("packages", [])
-          )
-          rec = {
-              "schema": "slsa-lite/v1",
-              "repo": repo,
-              "commit": commit,
-              "buildType": "https://foodshare.club/slsa-lite/ci-gate",
-              "invocation": {"configSource": "GitHub Actions", "environment": repo},
-              "resolvedDependencies": {"lockfiles": inputs},
-              "toolchain": {
-                  "osv-scanner": os.environ["OSV_SCANNER_VERSION"],
-                  "osv-scanner-sha256": os.environ["OSV_SHA"],
-              },
-              "scan": {"vulnerabilities-reported": reported},
-              "generatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-          }
-          # SLSA-lite invariants: commit binding + input digests must hold.
-          assert rec["commit"] == commit, "provenance: commit binding failed"
-          assert rec["repo"] == repo, "provenance: repo binding failed"
-          for lf, dig in inputs.items():
-              assert digest(lf) == dig, f"provenance: digest mismatch for {lf}"
-          with open("provenance.json", "w") as f:
-              json.dump(rec, f, indent=2)
-          print(json.dumps(rec, indent=2))
-          PYEOF
+          OSV_SHA="$(sha256sum osv-scanner | cut -d' ' -f1)"
+          export OSV_SHA
+          bun scripts/supply-chain-provenance.ts bun.lock
 
       - name: Upload provenance + scan report
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
