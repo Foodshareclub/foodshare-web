@@ -1,32 +1,16 @@
 "use client";
 
-import { GeoSearchControl, OpenStreetMapProvider } from "leaflet-geosearch";
+import { GeoSearchControl, OpenStreetMapProvider, type SearchControlOptions } from "leaflet-geosearch";
 import { useEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
 import "leaflet-geosearch/dist/geosearch.css";
 import { MAP_CONFIG } from "@/lib/config";
 import icon from "@/assets/location-red.svg";
-import { type Control, type MarkerOptions, Icon } from "leaflet";
+import { type Control, Icon } from "leaflet";
 
-// leaflet-geosearch@4 declares the constructor as `(...options: any[])`,
-// which tsrs reports as having no construct signature (TS7009). The
-// library's options interface (SearchControlOptions in
-// dist/SearchControl.d.ts) is not re-exported from the package entry, so
-// the options this call passes are mirrored here and checked through the
-// cast. If the library's interface changes, this mirror is the place to
-// notice it.
-interface SearchMenuControlOptions {
-  style?: "button" | "bar";
-  notFoundMessage?: string;
-  provider: OpenStreetMapProvider;
-  showMarker?: boolean;
-  retainZoomLevel?: boolean;
-  autoClose?: boolean;
-  autoCompleteDelay?: number;
-  marker?: MarkerOptions;
-}
-
-const GeoSearchControlCtor = GeoSearchControl as unknown as new (options: SearchMenuControlOptions) => Control;
+// leaflet-geosearch@5 exposes SearchControlOptions cleanly, while tsrs still
+// requires an explicit construct signature cast on the factory return type.
+const GeoSearchControlCtor = GeoSearchControl as unknown as new (options: SearchControlOptions) => Control;
 
 export const SearchMenu = () => {
   const map = useMap();
@@ -65,7 +49,7 @@ export const SearchMenu = () => {
         showMarker: true,
         retainZoomLevel: true,
         autoClose: true,
-        autoCompleteDelay: 250,
+        autoComplete: false,
         marker: {
           icon: searchMarkerIcon,
           draggable: false,
