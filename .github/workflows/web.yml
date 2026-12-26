@@ -660,6 +660,12 @@ jobs:
     # a production host's firewall, and it is a decision for a person.
     runs-on: [self-hosted, Linux]
     needs: [build-and-publish, e2e, lighthouse-budget]
+    # The beta-first guard reads the private GHCR beta tag with GITHUB_TOKEN;
+    # without packages: read the registry token exchange 403s and the deploy
+    # fails closed (since #341 moved packages: write off the top level).
+    permissions:
+      contents: read
+      packages: read
     strategy:
       # The web serving role is consolidated on the backend host. The
       # separate frontend host was decommissioned -- its OCI instance and
