@@ -1203,5 +1203,18 @@
     "error_create_failed": "L'\u00e9v\u00e9nement n'a pas pu \u00eatre cr\u00e9\u00e9. Veuillez r\u00e9essayer.",
     "error_missing_event": "Cet \u00e9v\u00e9nement n'existe plus.",
     "error_invalid_response": "Cette r\u00e9ponse n'est pas valide."
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "Consentement aux cookies",
+      "title": "Vos choix de cookies",
+      "body": "Nous utilisons des cookies essentiels pour faire fonctionner FoodShare. Avec votre consentement, nous utilisons \u00e9galement des cookies analytiques pour comprendre comment le site est utilis\u00e9. Vous pouvez modifier ou retirer votre choix \u00e0 tout moment.",
+      "acceptAll": "Tout accepter",
+      "essentialOnly": "Essentiels uniquement",
+      "withdraw": "Retirer le consentement"
+    },
+    "footer": {
+      "settings": "Param\u00e8tres des cookies"
+    }
   }
 }

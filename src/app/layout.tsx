@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import "./globals.css";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
+import { ConsentBanner } from "@/components/consent/ConsentBanner";
 import { DevTools } from "@/components/dev";
 import Footer from "@/components/footer/Footer";
 import { NavbarWrapper } from "@/components/header/navbar/NavbarWrapper";
@@ -164,6 +165,7 @@ export default function RootLayout({ children, modal }: RootLayoutProps) {
         <Suspense fallback={null}>
           <GoogleAnalytics />
         </Suspense>
+        <ConsentBanner />
         <Suspense
           fallback={<main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none" aria-busy="true" />}
         >

@@ -12,6 +12,7 @@ import {
 } from "./SocialIcons";
 
 import LanguageSelector from "@/components/languageSelector/LanguageSelector";
+import { CookieSettingsLink } from "@/components/consent/CookieSettingsLink";
 import { CACHE_TAGS } from "@/lib/data/cache-keys";
 import { getTranslations } from "next-intl/server";
 import { cacheLife, cacheTag } from "next/cache";
@@ -144,6 +145,8 @@ export default async function Footer() {
               <a href="/contact" className="hover:underline hover:text-foreground transition-colors">
                 <span>{"Contact"}</span>
               </a>
+              <span aria-hidden="true">{"·"}</span>
+              <CookieSettingsLink />
               <span aria-hidden="true">{"·"}</span>
               <div className="flex items-center gap-1">
                 <span>{t("footer_made_with")}</span>

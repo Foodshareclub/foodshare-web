@@ -1099,5 +1099,18 @@
     "error_create_failed": "Kunde inte skapa evenemanget. F\u00f6rs\u00f6k igen.",
     "error_missing_event": "Det evenemanget finns inte l\u00e4ngre.",
     "error_invalid_response": "Det svaret \u00e4r inte giltigt."
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "Samtycke till cookies",
+      "title": "Dina cookie-val",
+      "body": "Vi anv\u00e4nder n\u00f6dv\u00e4ndiga cookies f\u00f6r att driva FoodShare. Med ditt samtycke anv\u00e4nder vi \u00e4ven analytiska cookies f\u00f6r att f\u00f6rst\u00e5 hur webbplatsen anv\u00e4nds. Du kan \u00e4ndra eller dra tillbaka ditt val n\u00e4r som helst.",
+      "acceptAll": "Acceptera alla",
+      "essentialOnly": "Endast n\u00f6dv\u00e4ndiga",
+      "withdraw": "Dra tillbaka samtycke"
+    },
+    "footer": {
+      "settings": "Cookie-inst\u00e4llningar"
+    }
   }
 }

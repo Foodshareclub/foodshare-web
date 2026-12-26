@@ -1001,5 +1001,18 @@
     "error_create_failed": "Nie uda\u0142o si\u0119 utworzy\u0107 wydarzenia. Spr\u00f3buj ponownie.",
     "error_missing_event": "To wydarzenie ju\u017c nie istnieje.",
     "error_invalid_response": "Ta odpowied\u017a jest nieprawid\u0142owa."
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "Zgoda na cookies",
+      "title": "Twoje wybory cookie",
+      "body": "U\u017cywamy niezb\u0119dnych plik\u00f3w cookie, aby FoodShare dzia\u0142a\u0142. Za Twoj\u0105 zgod\u0105 u\u017cywamy r\u00f3wnie\u017c analitycznych plik\u00f3w cookie, aby zrozumie\u0107, w jaki spos\u00f3b korzysta si\u0119 z witryny. Sw\u00f3j wyb\u00f3r mo\u017cesz zmieni\u0107 lub wycofa\u0107 w dowolnym momencie.",
+      "acceptAll": "Akceptuj wszystkie",
+      "essentialOnly": "Tylko niezb\u0119dne",
+      "withdraw": "Wycofaj zgod\u0119"
+    },
+    "footer": {
+      "settings": "Ustawienia cookie"
+    }
   }
 }

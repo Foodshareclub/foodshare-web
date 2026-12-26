@@ -1001,5 +1001,18 @@
     "error_create_failed": "Impossibile creare l'evento. Riprova.",
     "error_missing_event": "Quell'evento non esiste pi\u00f9.",
     "error_invalid_response": "Questa risposta non \u00e8 valida."
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "Consenso ai cookie",
+      "title": "Le tue scelte sui cookie",
+      "body": "Utilizziamo cookie essenziali per far funzionare FoodShare. Con il tuo consenso, utilizziamo anche cookie analitici per capire come viene utilizzato il sito. Puoi modificare o ritirare la tua scelta in qualsiasi momento.",
+      "acceptAll": "Accetta tutti",
+      "essentialOnly": "Solo essenziali",
+      "withdraw": "Ritira il consenso"
+    },
+    "footer": {
+      "settings": "Impostazioni cookie"
+    }
   }
 }

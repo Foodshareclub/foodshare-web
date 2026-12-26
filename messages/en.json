@@ -1361,5 +1361,18 @@
     "error_create_failed": "The event could not be created. Please try again.",
     "error_missing_event": "That event no longer exists.",
     "error_invalid_response": "That response is not valid."
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "Cookie consent",
+      "title": "Your cookie choices",
+      "body": "We use essential cookies to run FoodShare. With your consent, we also use analytics cookies to understand how the site is used. You can change or withdraw your choice at any time.",
+      "acceptAll": "Accept all",
+      "essentialOnly": "Essential only",
+      "withdraw": "Withdraw consent"
+    },
+    "footer": {
+      "settings": "Cookie settings"
+    }
   }
 }
