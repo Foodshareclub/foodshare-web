@@ -24,6 +24,11 @@ import {
 import { logAdminAction, requireAdmin } from "@/lib/data/admin-check";
 import { invalidateTag } from "@/lib/data/cache-invalidation";
 import { CACHE_TAGS } from "@/lib/data/cache-keys";
+import {
+  STATEMENT_HIDDEN,
+  STATEMENT_REMOVED,
+  statementOr,
+} from "@/lib/moderation-statements";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -68,7 +73,10 @@ async function guardAdmin(): Promise<AdminGuard> {
   try {
     return { ok: true, adminId: await requireAdmin() };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Admin access required" };
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Admin access required",
+    };
   }
 }
 
@@ -79,7 +87,10 @@ async function guardAdmin(): Promise<AdminGuard> {
 /**
  * Update a listing (admin can edit any listing)
  */
-export async function updateListing(id: number, data: UpdateListingData): Promise<ActionResult> {
+export async function updateListing(
+  id: number,
+  data: UpdateListingData,
+): Promise<ActionResult> {
   const auth = await guardAdmin();
   if (!auth.ok) return { success: false, error: auth.error };
 
@@ -96,7 +107,10 @@ export async function updateListing(id: number, data: UpdateListingData): Promis
       return { success: true };
     }
 
-    return { success: false, error: result.error?.message || "Failed to update listing" };
+    return {
+      success: false,
+      error: result.error?.message || "Failed to update listing",
+    };
   }
 
   // ==========================================================================
@@ -126,7 +140,10 @@ export async function updateListing(id: number, data: UpdateListingData): Promis
 
     return { success: true };
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Unknown error",
+    };
   }
 }
 
@@ -147,7 +164,10 @@ export async function activateListing(id: number): Promise<ActionResult> {
       return { success: true };
     }
 
-    return { success: false, error: result.error?.message || "Failed to activate listing" };
+    return {
+      success: false,
+      error: result.error?.message || "Failed to activate listing",
+    };
   }
 
   try {
@@ -169,14 +189,20 @@ export async function activateListing(id: number): Promise<ActionResult> {
 
     return { success: true };
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Unknown error",
+    };
   }
 }
 
 /**
  * Deactivate a listing
  */
-export async function deactivateListing(id: number, reason?: string): Promise<ActionResult> {
+export async function deactivateListing(
+  id: number,
+  reason?: string,
+): Promise<ActionResult> {
   const auth = await guardAdmin();
   if (!auth.ok) return { success: false, error: auth.error };
 
@@ -190,7 +216,10 @@ export async function deactivateListing(id: number, reason?: string): Promise<Ac
       return { success: true };
     }
 
-    return { success: false, error: result.error?.message || "Failed to deactivate listing" };
+    return {
+      success: false,
+      error: result.error?.message || "Failed to deactivate listing",
+    };
   }
 
   try {
@@ -208,7 +237,27 @@ export async function deactivateListing(id: number, reason?: string): Promise<Ac
 
     if (error) return { success: false, error: error.message };
 
-    await logAdminAction("deactivate_listing", "post", String(id), adminId, { reason });
+    // DSA: record the statement of reasons (best-effort — the enforcement
+    // already committed; the warn is the alertable signal).
+    const { error: statementError } = await supabase
+      .from("moderation_actions")
+      .insert({
+        action_type: "listing_hidden",
+        source: "admin_listing_action",
+        post_id: id,
+        actor_id: adminId,
+        statement_of_reasons: statementOr(reason, STATEMENT_HIDDEN),
+      });
+    if (statementError) {
+      console.warn(
+        `[moderation_actions] Failed to record hidden statement for post ${id}:`,
+        statementError,
+      );
+    }
+
+    await logAdminAction("deactivate_listing", "post", String(id), adminId, {
+      reason,
+    });
 
     invalidateTag(CACHE_TAGS.ADMIN_LISTINGS);
     invalidateTag(CACHE_TAGS.PRODUCTS);
@@ -216,14 +265,20 @@ export async function deactivateListing(id: number, reason?: string): Promise<Ac
 
     return { success: true };
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Unknown error",
+    };
   }
 }
 
 /**
  * Delete a listing permanently
  */
-export async function deleteListing(id: number): Promise<ActionResult> {
+export async function deleteListing(
+  id: number,
+  reason?: string,
+): Promise<ActionResult> {
   const auth = await guardAdmin();
   if (!auth.ok) return { success: false, error: auth.error };
 
@@ -236,12 +291,33 @@ export async function deleteListing(id: number): Promise<ActionResult> {
       return { success: true };
     }
 
-    return { success: false, error: result.error?.message || "Failed to delete listing" };
+    return {
+      success: false,
+      error: result.error?.message || "Failed to delete listing",
+    };
   }
 
   try {
     const { adminId } = auth;
     const supabase = await createClient();
+
+    // DSA: record BEFORE the delete — post_id FK is ON DELETE SET NULL, so the
+    // row must exist while the post does. Best-effort like the edge handler.
+    const { error: statementError } = await supabase
+      .from("moderation_actions")
+      .insert({
+        action_type: "listing_removed",
+        source: "admin_listing_action",
+        post_id: id,
+        actor_id: adminId,
+        statement_of_reasons: statementOr(reason, STATEMENT_REMOVED),
+      });
+    if (statementError) {
+      console.warn(
+        `[moderation_actions] Failed to record removal statement for post ${id}:`,
+        statementError,
+      );
+    }
 
     const { error } = await supabase.from("posts").delete().eq("id", id);
 
@@ -254,14 +330,19 @@ export async function deleteListing(id: number): Promise<ActionResult> {
 
     return { success: true };
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Unknown error",
+    };
   }
 }
 
 /**
  * Bulk activate listings
  */
-export async function bulkActivateListings(ids: number[]): Promise<ActionResult> {
+export async function bulkActivateListings(
+  ids: number[],
+): Promise<ActionResult> {
   const auth = await guardAdmin();
   if (!auth.ok) return { success: false, error: auth.error };
 
@@ -274,7 +355,10 @@ export async function bulkActivateListings(ids: number[]): Promise<ActionResult>
       return { success: true };
     }
 
-    return { success: false, error: result.error?.message || "Failed to bulk activate" };
+    return {
+      success: false,
+      error: result.error?.message || "Failed to bulk activate",
+    };
   }
 
   try {
@@ -288,23 +372,35 @@ export async function bulkActivateListings(ids: number[]): Promise<ActionResult>
 
     if (error) return { success: false, error: error.message };
 
-    await logAdminAction("bulk_activate_listings", "post", ids.join(","), adminId, {
-      count: ids.length,
-    });
+    await logAdminAction(
+      "bulk_activate_listings",
+      "post",
+      ids.join(","),
+      adminId,
+      {
+        count: ids.length,
+      },
+    );
 
     invalidateTag(CACHE_TAGS.ADMIN_LISTINGS);
     invalidateTag(CACHE_TAGS.PRODUCTS);
 
     return { success: true };
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Unknown error",
+    };
   }
 }
 
 /**
  * Bulk deactivate listings
  */
-export async function bulkDeactivateListings(ids: number[], reason?: string): Promise<ActionResult> {
+export async function bulkDeactivateListings(
+  ids: number[],
+  reason?: string,
+): Promise<ActionResult> {
   const auth = await guardAdmin();
   if (!auth.ok) return { success: false, error: auth.error };
 
@@ -317,7 +413,10 @@ export async function bulkDeactivateListings(ids: number[], reason?: string): Pr
       return { success: true };
     }
 
-    return { success: false, error: result.error?.message || "Failed to bulk deactivate" };
+    return {
+      success: false,
+      error: result.error?.message || "Failed to bulk deactivate",
+    };
   }
 
   try {
@@ -335,24 +434,55 @@ export async function bulkDeactivateListings(ids: number[], reason?: string): Pr
 
     if (error) return { success: false, error: error.message };
 
-    await logAdminAction("bulk_deactivate_listings", "post", ids.join(","), adminId, {
-      count: ids.length,
-      reason,
-    });
+    // DSA: one statement row per id (best-effort; enforcement already committed).
+    const { error: statementError } = await supabase
+      .from("moderation_actions")
+      .insert(
+        ids.map((listingId) => ({
+          action_type: "listing_hidden",
+          source: "admin_listing_action",
+          post_id: listingId,
+          actor_id: adminId,
+          statement_of_reasons: statementOr(reason, STATEMENT_HIDDEN),
+        })),
+      );
+    if (statementError) {
+      console.warn(
+        `[moderation_actions] Failed to record hidden statements for ${ids.length} posts:`,
+        statementError,
+      );
+    }
+
+    await logAdminAction(
+      "bulk_deactivate_listings",
+      "post",
+      ids.join(","),
+      adminId,
+      {
+        count: ids.length,
+        reason,
+      },
+    );
 
     invalidateTag(CACHE_TAGS.ADMIN_LISTINGS);
     invalidateTag(CACHE_TAGS.PRODUCTS);
 
     return { success: true };
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Unknown error",
+    };
   }
 }
 
 /**
  * Bulk delete listings
  */
-export async function bulkDeleteListings(ids: number[]): Promise<ActionResult> {
+export async function bulkDeleteListings(
+  ids: number[],
+  reason?: string,
+): Promise<ActionResult> {
   const auth = await guardAdmin();
   if (!auth.ok) return { success: false, error: auth.error };
 
@@ -365,34 +495,69 @@ export async function bulkDeleteListings(ids: number[]): Promise<ActionResult> {
       return { success: true };
     }
 
-    return { success: false, error: result.error?.message || "Failed to bulk delete" };
+    return {
+      success: false,
+      error: result.error?.message || "Failed to bulk delete",
+    };
   }
 
   try {
     const { adminId } = auth;
     const supabase = await createClient();
 
+    // DSA: record BEFORE the bulk delete — one row per id, post_id FK is ON
+    // DELETE SET NULL so the rows must exist while the posts do.
+    const { error: statementError } = await supabase
+      .from("moderation_actions")
+      .insert(
+        ids.map((listingId) => ({
+          action_type: "listing_removed",
+          source: "admin_listing_action",
+          post_id: listingId,
+          actor_id: adminId,
+          statement_of_reasons: statementOr(reason, STATEMENT_REMOVED),
+        })),
+      );
+    if (statementError) {
+      console.warn(
+        `[moderation_actions] Failed to record removal statements for ${ids.length} posts:`,
+        statementError,
+      );
+    }
+
     const { error } = await supabase.from("posts").delete().in("id", ids);
 
     if (error) return { success: false, error: error.message };
 
-    await logAdminAction("bulk_delete_listings", "post", ids.join(","), adminId, {
-      count: ids.length,
-    });
+    await logAdminAction(
+      "bulk_delete_listings",
+      "post",
+      ids.join(","),
+      adminId,
+      {
+        count: ids.length,
+      },
+    );
 
     invalidateTag(CACHE_TAGS.ADMIN_LISTINGS);
     invalidateTag(CACHE_TAGS.PRODUCTS);
 
     return { success: true };
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Unknown error",
+    };
   }
 }
 
 /**
  * Update admin notes for a listing
  */
-export async function updateAdminNotes(id: number, notes: string): Promise<ActionResult> {
+export async function updateAdminNotes(
+  id: number,
+  notes: string,
+): Promise<ActionResult> {
   const auth = await guardAdmin();
   if (!auth.ok) return { success: false, error: auth.error };
 
@@ -404,7 +569,10 @@ export async function updateAdminNotes(id: number, notes: string): Promise<Actio
       return { success: true };
     }
 
-    return { success: false, error: result.error?.message || "Failed to update notes" };
+    return {
+      success: false,
+      error: result.error?.message || "Failed to update notes",
+    };
   }
 
   try {
@@ -424,14 +592,20 @@ export async function updateAdminNotes(id: number, notes: string): Promise<Actio
 
     return { success: true };
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Unknown error",
+    };
   }
 }
 
 /**
  * Update user roles via user_roles junction table
  */
-export async function updateUserRoles(userId: string, roles: Record<string, boolean>): Promise<ActionResult> {
+export async function updateUserRoles(
+  userId: string,
+  roles: Record<string, boolean>,
+): Promise<ActionResult> {
   const auth = await guardAdmin();
   if (!auth.ok) return { success: false, error: auth.error };
   const { adminId } = auth;
@@ -451,21 +625,29 @@ export async function updateUserRoles(userId: string, roles: Record<string, bool
       return { success: true };
     }
 
-    return { success: false, error: result.error?.message || "Failed to update roles" };
+    return {
+      success: false,
+      error: result.error?.message || "Failed to update roles",
+    };
   }
 
   try {
     const supabase = createAdminClient();
 
     // Get all role IDs from roles table
-    const { data: allRoles, error: rolesError } = await supabase.from("roles").select("id,name");
+    const { data: allRoles, error: rolesError } = await supabase
+      .from("roles")
+      .select("id,name");
 
     if (rolesError) return { success: false, error: rolesError.message };
 
     const roleMap = new Map(allRoles?.map((r) => [r.name, r.id]) ?? []);
 
     // Delete existing user roles
-    const { error: deleteError } = await supabase.from("user_roles").delete().eq("profile_id", userId);
+    const { error: deleteError } = await supabase
+      .from("user_roles")
+      .delete()
+      .eq("profile_id", userId);
 
     if (deleteError) return { success: false, error: deleteError.message };
 
@@ -477,18 +659,25 @@ export async function updateUserRoles(userId: string, roles: Record<string, bool
       .map((roleId) => ({ profile_id: userId, role_id: roleId }));
 
     if (rolesToInsert.length > 0) {
-      const { error: insertError } = await supabase.from("user_roles").insert(rolesToInsert);
+      const { error: insertError } = await supabase
+        .from("user_roles")
+        .insert(rolesToInsert);
 
       if (insertError) return { success: false, error: insertError.message };
     }
 
-    await logAdminAction("update_user_roles", "profile", userId, adminId, { roles });
+    await logAdminAction("update_user_roles", "profile", userId, adminId, {
+      roles,
+    });
 
     invalidateTag(CACHE_TAGS.PROFILES);
     invalidateTag(CACHE_TAGS.ADMIN);
 
     return { success: true };
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : "Unknown error" };
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Unknown error",
+    };
   }
 }

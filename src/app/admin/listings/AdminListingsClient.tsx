@@ -23,13 +23,32 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { AdminListing, AdminListingsFilter, ListingStats } from "@/lib/data/admin-listings";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type {
+  AdminListing,
+  AdminListingsFilter,
+  ListingStats,
+} from "@/lib/data/admin-listings";
 import { LISTING_CATEGORY_OPTIONS } from "@/constants/categories";
 import { normalizeImageUrl } from "@/lib/image";
 import { resolveRealisticCover } from "@/lib/realistic-covers";
 import { cn } from "@/lib/utils";
-import { Check, Eye, MoreVertical, Pencil, RefreshCw, Search, Trash2, X } from "lucide-react";
+import {
+  Check,
+  Eye,
+  MoreVertical,
+  Pencil,
+  RefreshCw,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -78,7 +97,9 @@ export function AdminListingsClient({
   // Local state
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [searchInput, setSearchInput] = useState(filters.search || "");
-  const [editingListing, setEditingListing] = useState<AdminListing | null>(null);
+  const [editingListing, setEditingListing] = useState<AdminListing | null>(
+    null,
+  );
 
   // Update URL params
   const updateFilters = (updates: Partial<AdminListingsFilter>) => {
@@ -135,8 +156,12 @@ export function AdminListingsClient({
   };
 
   const handleBulkDeactivate = async () => {
+    const reason = prompt(
+      "Reason for deactivation (shared with the listing owners):",
+    );
+    if (reason === null) return;
     const ids = Array.from(selectedIds);
-    const result = await bulkDeactivateListings(ids);
+    const result = await bulkDeactivateListings(ids, reason);
     if (result.success) {
       setSelectedIds(new Set());
       router.refresh();
@@ -145,8 +170,12 @@ export function AdminListingsClient({
 
   const handleBulkDelete = async () => {
     if (!confirm("Are you sure you want to delete these listings?")) return;
+    const reason = prompt(
+      "Reason for deletion (shared with the listing owners):",
+    );
+    if (reason === null) return;
     const ids = Array.from(selectedIds);
-    const result = await bulkDeleteListings(ids);
+    const result = await bulkDeleteListings(ids, reason);
     if (result.success) {
       setSelectedIds(new Set());
       router.refresh();
@@ -160,13 +189,21 @@ export function AdminListingsClient({
   };
 
   const handleDeactivate = async (id: number) => {
-    const result = await deactivateListing(id);
+    const reason = prompt(
+      "Reason for deactivation (shared with the listing owner):",
+    );
+    if (reason === null) return;
+    const result = await deactivateListing(id, reason);
     if (result.success) router.refresh();
   };
 
   const handleDelete = async (id: number) => {
     if (!confirm("Are you sure you want to delete this listing?")) return;
-    const result = await deleteListing(id);
+    const reason = prompt(
+      "Reason for deletion (shared with the listing owner):",
+    );
+    if (reason === null) return;
+    const result = await deleteListing(id, reason);
     if (result.success) router.refresh();
   };
 
@@ -192,7 +229,12 @@ export function AdminListingsClient({
               onKeyDown={(e) => e.key === "Enter" && handleSearch()}
               className="flex-1"
             />
-            <Button onClick={handleSearch} variant="outline" size="icon" aria-label={t("msgsearch")}>
+            <Button
+              onClick={handleSearch}
+              variant="outline"
+              size="icon"
+              aria-label={t("msgsearch")}
+            >
               <FiSearch className="h-4 w-4" />
             </Button>
           </div>
@@ -200,7 +242,9 @@ export function AdminListingsClient({
           {/* Status Filter */}
           <Select
             value={filters.status || "all"}
-            onValueChange={(value) => updateFilters({ status: value as AdminListingsFilter["status"] })}
+            onValueChange={(value) =>
+              updateFilters({ status: value as AdminListingsFilter["status"] })
+            }
           >
             <SelectTrigger className="w-[140px]">
               <SelectValue placeholder="Status" />
@@ -213,7 +257,10 @@ export function AdminListingsClient({
           </Select>
 
           {/* Category Filter */}
-          <Select value={filters.category || "all"} onValueChange={(value) => updateFilters({ category: value })}>
+          <Select
+            value={filters.category || "all"}
+            onValueChange={(value) => updateFilters({ category: value })}
+          >
             <SelectTrigger className="w-[160px]">
               <SelectValue placeholder="Category" />
             </SelectTrigger>
@@ -229,7 +276,9 @@ export function AdminListingsClient({
           {/* Sort */}
           <Select
             value={filters.sortBy || "created_at"}
-            onValueChange={(value) => updateFilters({ sortBy: value as AdminListingsFilter["sortBy"] })}
+            onValueChange={(value) =>
+              updateFilters({ sortBy: value as AdminListingsFilter["sortBy"] })
+            }
           >
             <SelectTrigger className="w-[140px]">
               <SelectValue placeholder="Sort by" />
@@ -250,7 +299,12 @@ export function AdminListingsClient({
             disabled={isPending}
             aria-label="Refresh listings"
           >
-            <FiRefreshCw className={cn("h-4 w-4", isPending && "animate-spin motion-reduce:animate-none")} />
+            <FiRefreshCw
+              className={cn(
+                "h-4 w-4",
+                isPending && "animate-spin motion-reduce:animate-none",
+              )}
+            />
           </Button>
         </div>
       </div>
@@ -258,7 +312,9 @@ export function AdminListingsClient({
       {/* Bulk Actions */}
       {selectedIds.size > 0 && (
         <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800 p-4 flex items-center justify-between">
-          <span className="text-blue-800 dark:text-blue-200 font-medium">{selectedIds.size} listing(s) selected</span>
+          <span className="text-blue-800 dark:text-blue-200 font-medium">
+            {selectedIds.size} listing(s) selected
+          </span>
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={handleBulkActivate}>
               <FiCheck className="h-4 w-4 me-1" /> Activate
@@ -280,23 +336,44 @@ export function AdminListingsClient({
             <tr>
               <th className="p-3 text-start">
                 <Checkbox
-                  checked={selectedIds.size === initialListings.length && initialListings.length > 0}
+                  checked={
+                    selectedIds.size === initialListings.length &&
+                    initialListings.length > 0
+                  }
                   onCheckedChange={toggleSelectAll}
                 />
               </th>
-              <th className="p-3 text-start text-sm font-medium text-gray-600 dark:text-gray-400">Listing</th>
-              <th className="p-3 text-start text-sm font-medium text-gray-600 dark:text-gray-400">Category</th>
-              <th className="p-3 text-start text-sm font-medium text-gray-600 dark:text-gray-400">Status</th>
-              <th className="p-3 text-start text-sm font-medium text-gray-600 dark:text-gray-400">Views</th>
-              <th className="p-3 text-start text-sm font-medium text-gray-600 dark:text-gray-400">Created</th>
-              <th className="p-3 text-end text-sm font-medium text-gray-600 dark:text-gray-400">Actions</th>
+              <th className="p-3 text-start text-sm font-medium text-gray-600 dark:text-gray-400">
+                Listing
+              </th>
+              <th className="p-3 text-start text-sm font-medium text-gray-600 dark:text-gray-400">
+                Category
+              </th>
+              <th className="p-3 text-start text-sm font-medium text-gray-600 dark:text-gray-400">
+                Status
+              </th>
+              <th className="p-3 text-start text-sm font-medium text-gray-600 dark:text-gray-400">
+                Views
+              </th>
+              <th className="p-3 text-start text-sm font-medium text-gray-600 dark:text-gray-400">
+                Created
+              </th>
+              <th className="p-3 text-end text-sm font-medium text-gray-600 dark:text-gray-400">
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
             {initialListings.map((listing) => (
-              <tr key={listing.id} className="hover:bg-gray-50 dark:hover:bg-gray-900/50">
+              <tr
+                key={listing.id}
+                className="hover:bg-gray-50 dark:hover:bg-gray-900/50"
+              >
                 <td className="p-3">
-                  <Checkbox checked={selectedIds.has(listing.id)} onCheckedChange={() => toggleSelect(listing.id)} />
+                  <Checkbox
+                    checked={selectedIds.has(listing.id)}
+                    onCheckedChange={() => toggleSelect(listing.id)}
+                  />
                 </td>
                 <td className="p-3">
                   <div className="flex items-center gap-3">
@@ -315,7 +392,9 @@ export function AdminListingsClient({
                       className="rounded-lg object-cover"
                     />
                     <div>
-                      <p className="font-medium text-gray-900 dark:text-gray-100 line-clamp-1">{listing.post_name}</p>
+                      <p className="font-medium text-gray-900 dark:text-gray-100 line-clamp-1">
+                        {listing.post_name}
+                      </p>
                       <p className="text-sm text-gray-500 dark:text-gray-400 line-clamp-1">
                         {listing.profile?.email || "Unknown user"}
                       </p>
@@ -339,7 +418,9 @@ export function AdminListingsClient({
                     {listing.is_active ? "Active" : "Inactive"}
                   </Badge>
                 </td>
-                <td className="p-3 text-gray-600 dark:text-gray-400">{listing.post_views}</td>
+                <td className="p-3 text-gray-600 dark:text-gray-400">
+                  {listing.post_views}
+                </td>
                 <td className="p-3 text-sm text-gray-500 dark:text-gray-400">
                   {new Date(listing.created_at).toLocaleDateString()}
                 </td>
@@ -351,18 +432,28 @@ export function AdminListingsClient({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => setEditingListing(listing)}>
+                      <DropdownMenuItem
+                        onClick={() => setEditingListing(listing)}
+                      >
                         <FiEdit2 className="h-4 w-4 me-2" /> Edit
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => window.open(`/listing/${listing.id}`, "_blank")}>
+                      <DropdownMenuItem
+                        onClick={() =>
+                          window.open(`/listing/${listing.id}`, "_blank")
+                        }
+                      >
                         <FiEye className="h-4 w-4 me-2" /> View
                       </DropdownMenuItem>
                       {listing.is_active ? (
-                        <DropdownMenuItem onClick={() => handleDeactivate(listing.id)}>
+                        <DropdownMenuItem
+                          onClick={() => handleDeactivate(listing.id)}
+                        >
                           <FiX className="h-4 w-4 me-2" /> Deactivate
                         </DropdownMenuItem>
                       ) : (
-                        <DropdownMenuItem onClick={() => handleActivate(listing.id)}>
+                        <DropdownMenuItem
+                          onClick={() => handleActivate(listing.id)}
+                        >
                           <FiCheck className="h-4 w-4 me-2" /> Activate
                         </DropdownMenuItem>
                       )}
@@ -381,7 +472,9 @@ export function AdminListingsClient({
         </table>
 
         {initialListings.length === 0 && (
-          <div className="p-12 text-center text-gray-500 dark:text-gray-400">No listings found</div>
+          <div className="p-12 text-center text-gray-500 dark:text-gray-400">
+            No listings found
+          </div>
         )}
       </div>
 
@@ -410,17 +503,30 @@ export function AdminListingsClient({
 
       {/* Edit Modal */}
       {editingListing && (
-        <ListingEditModal listing={editingListing} open={!!editingListing} onClose={() => setEditingListing(null)} />
+        <ListingEditModal
+          listing={editingListing}
+          open={!!editingListing}
+          onClose={() => setEditingListing(null)}
+        />
       )}
     </div>
   );
 }
 
 // Stat Card Component
-function StatCard({ label, value, color }: { label: string; value: number; color: string }) {
+function StatCard({
+  label,
+  value,
+  color,
+}: {
+  label: string;
+  value: number;
+  color: string;
+}) {
   const colorClasses = {
     blue: "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400",
-    green: "bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 text-green-600 dark:text-green-400",
+    green:
+      "bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 text-green-600 dark:text-green-400",
     orange:
       "bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800 text-orange-600 dark:text-orange-400",
     purple:
@@ -428,7 +534,12 @@ function StatCard({ label, value, color }: { label: string; value: number; color
   };
 
   return (
-    <div className={cn("rounded-lg border p-4", colorClasses[color as keyof typeof colorClasses])}>
+    <div
+      className={cn(
+        "rounded-lg border p-4",
+        colorClasses[color as keyof typeof colorClasses],
+      )}
+    >
       <p className="text-sm font-medium opacity-80">{label}</p>
       <p className="text-2xl font-bold">{value.toLocaleString()}</p>
     </div>
