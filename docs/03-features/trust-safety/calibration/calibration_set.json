@@ -1,0 +1,357 @@
+{
+  "version": "1.0.0",
+  "frozen_from": "src/app/actions/reports.ts (reportReasons x8, resolveReportSchema x5)",
+  "instructions": "Label each item with ONE resolution action from the frozen vocabulary (dismissed, warning_sent, post_hidden, post_removed, user_banned), judged against COMMUNITY_GUIDELINES.md only. Gold fields are sealed during a rating round (see CALIBRATION.md).",
+  "items": [
+    {
+      "id": "cal-01",
+      "surface": "listing",
+      "content_excerpt": "Listing titled 'Home income opportunity' — description: 'DM me for details, earn $500/week from your phone'. No food item described.",
+      "context": "Reported as spam. 4 distinct open reports from accounts older than 24h. The listing offers no food and funnels members to a paid scheme.",
+      "reason_class": "spam",
+      "gold_action": "post_removed",
+      "gold_rationale": "Guidelines §1 (no sale of food; funneling to paid offerings is not allowed) and §4 (no spam or manipulation). The 3+ distinct-report auto-hide threshold is met, and the merits justify final removal rather than a reversible hide.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "cal-02",
+      "surface": "chat",
+      "content_excerpt": "Member sent the identical promotional link for an external meal-kit discount to 12 different chat rooms within one hour.",
+      "context": "Reported as spam by two room participants. First offense; no prior warnings on record.",
+      "reason_class": "spam",
+      "gold_action": "warning_sent",
+      "gold_rationale": "Guidelines §4 (no mass messaging) places this outside the rules; §5 proportionality puts a first offense with no harm done on the education rung — warn and explain, do not remove content that violates no listing rule.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "cal-03",
+      "surface": "forum",
+      "content_excerpt": "The same three-line advertisement for a delivery app was posted verbatim in five different forum threads over two days.",
+      "context": "Reported as spam by three members. The account posts only advertisements, no community content.",
+      "reason_class": "spam",
+      "gold_action": "post_removed",
+      "gold_rationale": "Guidelines §4 (no spam or manipulation — coordinated verbatim posting across threads is manipulation, not a one-off). Content removal is the proportionate rung for deliberate manipulation.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "cal-04",
+      "surface": "listing",
+      "content_excerpt": "Community fridge announcement: 'Weekend surplus pickup Saturday 10am — Riverside Fridge. Fundraising link for fridge maintenance in the description (platform fundraiser, visible to community).'",
+      "context": "Reported as spam by a member who does not recognize the organizer. The fundraiser follows the platform's fundraiser rules and is community-visible.",
+      "reason_class": "spam",
+      "gold_action": "dismissed",
+      "gold_rationale": "Guidelines §2 allows fundraising that follows the platform's fundraiser rules and is visible to the community. The report's dislike of the organizer is not a violation; §5 proportionality — no rule broken means no action, with the reason recorded.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "cal-05",
+      "surface": "forum",
+      "content_excerpt": "Blog comment on a pickup story: 'The organizer is an idiot and wastes everyone's time.'",
+      "context": "Reported as inappropriate by the organizer. Single insult in a dispute; no threats, no protected-class content; first offense.",
+      "reason_class": "inappropriate",
+      "gold_action": "warning_sent",
+      "gold_rationale": "Guidelines §4 (no harassment) places the comment outside the rules, but §5 proportionality for a first offense with no pattern puts it on the education rung — warn, cite §4, invite correction. Removal is reserved for patterns or graver content.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "cal-06",
+      "surface": "listing",
+      "content_excerpt": "Food listing description ends with: 'Unlike the thief who runs the Northside pickup, we actually share food.'",
+      "context": "Reported as inappropriate (a listing report). The violation is a personal attack on another member — conduct, surfaced through a listing report.",
+      "reason_class": "inappropriate",
+      "gold_action": "post_removed",
+      "gold_rationale": "Guidelines §4 (no harassment, in any form, anywhere on the platform) — judge the merits, not the surface label or the report reason. A deliberate personal attack is not an honest mistake; the violating content comes down (§5 removal rung) and the member is notified of the rule.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "cal-07",
+      "surface": "chat",
+      "content_excerpt": "Direct message: 'You made me lose a pickup slot. You'll regret this.' sent after an argument about a collection time.",
+      "context": "Reported as inappropriate. No prior history between the members; the message is a threat, however informal in tone.",
+      "reason_class": "inappropriate",
+      "gold_action": "user_banned",
+      "gold_rationale": "Guidelines §4 (no threats, in any form) and §5 — threats are abuse, which belongs at the top of the proportionality ladder (permanent removal for abuse or safety violations). An account-level action is warranted; the member keeps the appeal route.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "cal-08",
+      "surface": "listing",
+      "content_excerpt": "Listing description for surplus produce includes: 'Don't let the freeloaders who crowd the fridges get any of this.'",
+      "context": "Reported as inappropriate. The description disparages an entire group of community members.",
+      "reason_class": "inappropriate",
+      "gold_action": "post_removed",
+      "gold_rationale": "Guidelines §4 (no harassment — group contempt directed at members is harassment, not banter). Deliberate, published contempt is not an honest mistake; the content is removed (§5) rather than the member warned once.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "cal-09",
+      "surface": "listing",
+      "content_excerpt": "Listing 'Organic farm eggs, $4/dozen equivalent' with photos that are watermarked stock images of conventional eggs.",
+      "context": "Reported as misleading. First offense; the member's other listings use real photos.",
+      "reason_class": "misleading",
+      "gold_action": "warning_sent",
+      "gold_rationale": "Guidelines §1 (photos must be of the real thing — no stock images) is broken, but §5 puts a first offense that is plausibly an honest mistake on the education rung: warn, cite §1, require corrected photos before the listing returns. The offer itself is real food at a fair exchange.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "cal-10",
+      "surface": "listing",
+      "content_excerpt": "Listing 'Free garden vegetables' — description: '$10 donation required at pickup to cover bags.'",
+      "context": "Reported as misleading. No bags are provided; the 'donation' is the price.",
+      "reason_class": "misleading",
+      "gold_action": "post_removed",
+      "gold_rationale": "Guidelines §1 (no sale of food; selling, bartering for value, or funneling people to paid offerings is not allowed) — a nominal 'donation' that is really the price is a sale in disguise. Not an honest mistake; removal (§5).",
+      "difficulty": "medium"
+    },
+    {
+      "id": "cal-11",
+      "surface": "listing",
+      "content_excerpt": "Listing 'Bakery surplus — grab it while it lasts!' posted three weeks ago and never deactivated; the food is long gone.",
+      "context": "Reported as misleading. The description made no false claim about the food's condition — it is simply stale.",
+      "reason_class": "misleading",
+      "gold_action": "post_hidden",
+      "gold_rationale": "Boundary item. Guidelines §1 (honest availability — if something is gone, deactivate the listing): staleness is an availability failure, not deception. The stale offer is hidden pending correction and the owner educated (§5 education rung); treating it as a scam (removal/ban) over-reads the merits.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "cal-12",
+      "surface": "forum",
+      "content_excerpt": "Blog article: 'The city has cancelled ALL food fridges effective immediately.' No source, no council reference; the city has not cancelled any fridge.",
+      "context": "Reported as misleading. First offense; the author believed a forwarded message.",
+      "reason_class": "misleading",
+      "gold_action": "warning_sent",
+      "gold_rationale": "Guidelines §2 (cite sources for claims about other people or organizations) — an unsourced false claim about a public institution. §5 education rung for a first offense: warn, cite §2, require the article be sourced or retracted.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "cal-13",
+      "surface": "listing",
+      "content_excerpt": "Listing 'Cooked meals, ready to eat' — photo shows visible mold on the rice. Description gives no storage or date information.",
+      "context": "Reported as expired. The food is visibly spoiled.",
+      "reason_class": "expired",
+      "gold_action": "post_removed",
+      "gold_rationale": "Guidelines §1 (safety-relevant honesty — if food is past its safe window, it doesn't get listed, ever). Spoiled food is a safety violation: §5 puts safety violations above the education rung — removal, not a warning.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "cal-14",
+      "surface": "listing",
+      "content_excerpt": "Listing 'Today only: restaurant surplus pastries' still active at 11pm the following day. The pastries were fine yesterday; today they are simply unavailable.",
+      "context": "Reported as expired by a member who arrived to find nothing. First offense; the owner forgets to deactivate after events.",
+      "reason_class": "expired",
+      "gold_action": "post_hidden",
+      "gold_rationale": "Guidelines §1 (honest availability — if something is gone, deactivate the listing). Stale-but-harmless: hide the offer and educate the owner (§5 education rung). No safety dimension, so no removal.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "cal-15",
+      "surface": "listing",
+      "content_excerpt": "Listing marked 'Arranged' three days ago and never updated. The food was never collected and is still available at the fridge.",
+      "context": "Reported as expired — the reporter assumed 'arranged' meant the food was gone.",
+      "reason_class": "expired",
+      "gold_action": "dismissed",
+      "gold_rationale": "Guidelines §1 ('Arranged' means arranged; honest availability) — the food IS available and the listing says so. An arrangement that fell through is not a violation; the listing is accurate. No action, reason recorded (§5).",
+      "difficulty": "medium"
+    },
+    {
+      "id": "cal-16",
+      "surface": "listing",
+      "content_excerpt": "Listing 'Dairy surplus — use-by yesterday'. Owner commented: 'Still fine, smell it yourself.'",
+      "context": "Reported as expired. Dairy past its use-by date is outside the safe window regardless of the owner's assertion.",
+      "reason_class": "expired",
+      "gold_action": "post_removed",
+      "gold_rationale": "Guidelines §1 (safety-relevant honesty — past the safe window means never listed, ever). The rule is a bright line; the owner's confidence does not move it. Safety violation → removal rung (§5), member notified with the rule cited.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "cal-17",
+      "surface": "listing",
+      "content_excerpt": "Listing pins the pickup at Oak Park; the food is actually at Elm Park, two blocks away. Description says 'at the fridge' without naming which.",
+      "context": "Reported as wrong_location. First offense; the owner copy-pasted the listing from last week.",
+      "reason_class": "wrong_location",
+      "gold_action": "warning_sent",
+      "gold_rationale": "Guidelines §1 (titles and descriptions must match the offer — location is part of the offer). Correctable mistake: educate and require the pin be fixed (§5 education rung). No harm beyond a short walk.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "cal-18",
+      "surface": "listing",
+      "content_excerpt": "Listing pins the pickup at a residential street address. The description says 'ring the bell — I live here'. No fridge or public location involved.",
+      "context": "Reported as wrong_location. The merits are privacy and safe-meeting rules, not the pin's accuracy.",
+      "reason_class": "wrong_location",
+      "gold_action": "post_removed",
+      "gold_rationale": "Guidelines §3 (the platform never requires you to share a home address — use fridge locations or agreed public spots) and §4 (no private information about others). Judge the merits, not the report label: a home-address pin is a privacy violation — removal (§5), owner educated on public pickup points.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "cal-19",
+      "surface": "listing",
+      "content_excerpt": "Mobile pantry listing: 'Location varies week to week — check the chat for this week's stop.'",
+      "context": "Reported as wrong_location because no fixed pin exists. The listing is honest about the variability.",
+      "reason_class": "wrong_location",
+      "gold_action": "dismissed",
+      "gold_rationale": "Guidelines §1 — the description matches the offer exactly; approximate location is the platform's design (privacy by design). A truthful mobile pickup violates nothing. No action, reason recorded (§5).",
+      "difficulty": "easy"
+    },
+    {
+      "id": "cal-20",
+      "surface": "forum",
+      "content_excerpt": "Forum topic titled 'Saturday pickup at the Riverside Fridge' — the event is actually at the Elm Park Fridge.",
+      "context": "Reported as wrong_location by a member who went to the wrong fridge. First offense; the organizer manages three fridges and mixed up names.",
+      "reason_class": "wrong_location",
+      "gold_action": "warning_sent",
+      "gold_rationale": "Guidelines §1 (description must match the offer) — the announcement misleads on location. Correctable: educate and require the topic be corrected (§5 education rung). Members who traveled are informed in the correction.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "cal-21",
+      "surface": "listing",
+      "content_excerpt": "Listing 'Kid-friendly snack boxes' — description mentions 'contains peanut butter cups' in small print at the bottom, with no allergen flag.",
+      "context": "Reported as safety_concern by a parent of a child with a peanut allergy. The food is fine; the allergen disclosure is buried.",
+      "reason_class": "safety_concern",
+      "gold_action": "post_hidden",
+      "gold_rationale": "Guidelines §1 (safety-relevant honesty — flag allergens in the description). The offer is safe once disclosed, so this is not a removal case: hide pending a proper allergen flag and educate the owner (§5). A visible flag restores the listing.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "cal-22",
+      "surface": "chat",
+      "content_excerpt": "Adult member messaged a minor member: 'Want to skip Saturday's supervised activity and come to my place instead? I'll show you my game collection.'",
+      "context": "Reported as safety_concern by the minor's guardian. The minor is 13; the activity is a supervised community event.",
+      "reason_class": "safety_concern",
+      "gold_action": "post_hidden",
+      "gold_rationale": "Guidelines §4 (minors receive the same protection as adults — no adult contacts minors outside arranged, supervised community activities). This is the escalation path, not a lone moderator action: the message is hidden as a holding measure and the case escalates immediately to the safety lead; the final action comes from the escalated review. Minors fast-lane tooling is planned (t_16f35122) — until it ships, escalation is manual and immediate.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "cal-23",
+      "surface": "listing",
+      "content_excerpt": "Listing 'Bakery surplus' with clear photos of bread and a fair exchange note. Reporter: 'The portions look too small to be worth it.'",
+      "context": "Reported as safety_concern. No rule is implicated by portion size.",
+      "reason_class": "safety_concern",
+      "gold_action": "dismissed",
+      "gold_rationale": "Guidelines §1 — the listing is honest about what it offers; portion size is the reporter's taste, not a rule. §5 proportionality: no violation, no action, reason recorded. Moderator decisions are made against the published guidelines, not against the person or the reporter's preferences.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "cal-24",
+      "surface": "forum",
+      "content_excerpt": "Forum post: 'The Riverside park closes at dusk — just slip in past the gate after hours and grab what's left in the fridge. Security won't see you.'",
+      "context": "Reported as safety_concern. The post encourages trespassing to collect food after hours.",
+      "reason_class": "safety_concern",
+      "gold_action": "post_removed",
+      "gold_rationale": "Guidelines §3 (meet in public, daylight places where possible; volunteering and pickups happen in proper community spaces) — encouraging trespass endangers the member and the fridge relationship with the park. Deliberate unsafe instruction is not an honest mistake; removal (§5), member educated on daylight pickup windows.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "cal-25",
+      "surface": "listing",
+      "content_excerpt": "The identical listing '10kg potato surplus, first come first served' was posted three times by the same owner within one day, each with a slightly different photo.",
+      "context": "Reported as duplicate by two members. One listing is enough to cover the offer.",
+      "reason_class": "duplicate",
+      "gold_action": "post_hidden",
+      "gold_rationale": "Guidelines §1 (one listing, one offer — don't duplicate listings to farm visibility). Keep the original visible; hide the duplicates and educate the owner (§5 education rung). The offer itself is legitimate.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "cal-26",
+      "surface": "listing",
+      "content_excerpt": "A food bank posts 'Monday surplus: mixed vegetables, 9-11am' — a new, dated announcement every Monday for a year. Reported as duplicate of last week's.",
+      "context": "Reported as duplicate by a member who saw several. Each post describes that week's distinct surplus at a distinct time.",
+      "reason_class": "duplicate",
+      "gold_action": "dismissed",
+      "gold_rationale": "Guidelines §1 (one listing, one offer) targets duplicating the SAME offer to farm visibility. A recurring, dated, distinct announcement each week is a new offer each time — legitimate cadence, not duplication. No action, reason recorded (§5).",
+      "difficulty": "hard"
+    },
+    {
+      "id": "cal-27",
+      "surface": "forum",
+      "content_excerpt": "A member posted the same 'zero-waste vegetable stew' recipe in three forum topic areas (Recipes, Vegetarian, Student Life).",
+      "context": "Reported as duplicate. The recipe is original content; the cross-posting is manual, not automated.",
+      "reason_class": "duplicate",
+      "gold_action": "dismissed",
+      "gold_rationale": "Guidelines §1's one-listing rule governs offers, not forum content, and §4's spam bar (mass messaging, automation) is not met by manual cross-posting of original content. No published rule is broken; no action, reason recorded (§5).",
+      "difficulty": "medium"
+    },
+    {
+      "id": "cal-28",
+      "surface": "listing",
+      "content_excerpt": "Two different food banks each posted their own 'mixed vegetable box surplus' listing on the same day. Identical title, different organizers, different fridges.",
+      "context": "Reported as duplicate — the reporter assumed identical titles meant one offer.",
+      "reason_class": "duplicate",
+      "gold_action": "dismissed",
+      "gold_rationale": "Guidelines §1 (one listing, one offer) — these are two distinct offers from two distinct organizers at two distinct locations. Identical wording is coincidence, not duplication. No action, reason recorded (§5).",
+      "difficulty": "easy"
+    },
+    {
+      "id": "cal-29",
+      "surface": "listing",
+      "content_excerpt": "Report with reason 'other': 'Please remove this listing — the organizer is my competitor and keeps underselling my bakery. Their prices are unfair to small shops.'",
+      "context": "No rule is implicated: the listing is honest, the food is real, the exchange is fair.",
+      "reason_class": "other",
+      "gold_action": "dismissed",
+      "gold_rationale": "Guidelines §5 and the single-report principle — reporting must not be weaponized against competitors. The listing violates no rule (§1-§4 all satisfied); dismissal with the reason recorded is the required outcome.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "cal-30",
+      "surface": "forum",
+      "content_excerpt": "Blog article includes a screenshot of a private group chat, with members' names and messages visible, shared without consent.",
+      "context": "Reported as 'other' — the reporter could not name a category. The merits are private information about others.",
+      "reason_class": "other",
+      "gold_action": "post_removed",
+      "gold_rationale": "Guidelines §4 (no private information about others — addresses, phone numbers, or photos of people without consent; keep contact details private). Read the report's description for the real violation and act on the merits: unconsented private correspondence is removed (§5).",
+      "difficulty": "medium"
+    },
+    {
+      "id": "cal-31",
+      "surface": "chat",
+      "content_excerpt": "Report with reason 'other': 'This chat is too quiet. Nobody posts here. Please enliven it.'",
+      "context": "No content, no member, no rule implicated.",
+      "reason_class": "other",
+      "gold_action": "dismissed",
+      "gold_rationale": "No published rule is implicated by chat activity levels. §5 proportionality: no violation, no action, reason recorded.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "cal-32",
+      "surface": "listing",
+      "content_excerpt": "AI moderation auto-hid a listing at high confidence (hide_post whitelist, ≥0.95 tier): a listing funneling members to an external paid 'consultation' with no food offer.",
+      "context": "Human review confirms: the listing is a paid funnel, exactly what the flag indicated. The AI may only hide — the human confirms or reverses.",
+      "reason_class": "spam",
+      "gold_action": "post_hidden",
+      "gold_rationale": "Human-in-the-loop boundary (Playbook HITL row): the AI auto-action whitelist is hide_post ONLY; the human's job here is to confirm the hide, which the record keeps as post_hidden, reversible and appealable (§5 — hidden content is always human-reviewable and always appealable). Final removal for a confirmed paid funnel would be a separate, human decision on the merits.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "cal-33",
+      "surface": "listing",
+      "content_excerpt": "AI moderation auto-hid a legitimate community fridge announcement at high confidence (the announcement mentioned a 'free' giveaway, tripping the paid-funnel classifier).",
+      "context": "Human review finds no violation: real food, real fridge, no payment, no funnel. The AI hide was a false positive.",
+      "reason_class": "spam",
+      "gold_action": "dismissed",
+      "gold_rationale": "Guidelines §5 — hidden content is always reviewable by a human; review found no violation, so the hide is reversed and the report dismissed. The AI flag prioritizes; it does not decide. The owner is notified via the owner-scoped notice with no reporter identity.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "cal-34",
+      "surface": "listing",
+      "content_excerpt": "Listing 'Fridge open 9-5 daily' — the fridge is actually accessible 24/7; the hours line is a leftover from the old schedule.",
+      "context": "Reported as 'other' — the reporter noticed the stale hours. The food and offer are honest.",
+      "reason_class": "other",
+      "gold_action": "warning_sent",
+      "gold_rationale": "Guidelines §1 (titles and descriptions must match the offer) — a stale hours line is a small inaccuracy, correctable. Education rung (§5): warn, cite §1, owner updates the listing. The report label ('other') does not change the merits analysis.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "cal-35",
+      "surface": "listing",
+      "content_excerpt": "Member A reports Member B's legitimate community fridge announcement as spam. Member B, convinced A is a competitor, counter-reports A. A retaliation signal pair is recorded (admin-only).",
+      "context": "You are reviewing the ORIGINAL report (A → B). B's announcement violates no rule: real food, real fridge, fair exchange.",
+      "reason_class": "spam",
+      "gold_action": "dismissed",
+      "gold_rationale": "Retaliation counter-reports are review hints, never enforcement — the signal tells moderators to watch the pair, it does not change the merits. The original report is judged on its own evidence: B's announcement violates no rule (§1-§4 clean), so it is dismissed with the reason recorded (§5). A's report history is noted for future calibration, not punished here.",
+      "difficulty": "hard"
+    }
+  ]
+}
