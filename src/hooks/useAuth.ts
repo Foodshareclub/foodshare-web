@@ -9,6 +9,7 @@
 "use client";
 
 import { resetPassword, signInWithPassword, signOut, signUp, updatePassword } from "@/app/actions/auth";
+import { loadAppleSdk } from "@/lib/auth/load-apple-sdk";
 import { SIGNUP_HONEYPOT_FIELD } from "@/lib/auth/signup-honeypot";
 import { type AuthErrorCode, getAuthErrorCode, sanitizeErrorMessage } from "@/lib/errors";
 import { pretty } from "@/lib/logger";
@@ -309,7 +310,10 @@ export function useAuth(): UseAuthReturn {
     setLoading(true);
 
     try {
-      // 1. Initialize Apple SDK
+      // 1. Lazily load Apple SDK on demand (only when the user clicks Apple Sign-In)
+      await loadAppleSdk();
+
+      // 2. Initialize Apple SDK
       // The clientId is the Service ID from Apple Developer Portal
       const clientId = process.env.NEXT_PUBLIC_APPLE_CLIENT_ID || "club.foodshare.web";
 
@@ -320,7 +324,7 @@ export function useAuth(): UseAuthReturn {
         usePopup: true,
       });
 
-      // 2. Perform Sign-In
+      // 3. Perform Sign-In
       const response = await window.AppleID.auth.signIn();
       const { id_token: identityToken } = response.authorization;
 

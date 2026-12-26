@@ -2,7 +2,7 @@
 
 import { GlassCard } from "@/components/ui/glass";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { type LucideIcon, Minus, TrendingDown, TrendingUp } from "lucide-react";
 
 interface InsightCardProps {
@@ -58,7 +58,7 @@ export function InsightCard({
   }
 
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: delay * 0.1 }}
@@ -94,6 +94,6 @@ export function InsightCard({
           )}
         </div>
       </GlassCard>
-    </motion.div>
+    </m.div>
   );
 }

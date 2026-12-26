@@ -10,7 +10,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLeaderboardUserProfile } from "@/hooks/queries/useChallengeLeaderboard";
 import { cn, formatDate } from "@/lib/utils";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { Calendar, CheckCircle2, Flame, Target, Trophy } from "lucide-react";
 import Image from "next/image";
 import {
@@ -37,11 +37,11 @@ export function LeaderboardUserModal({ userId, open, onOpenChange }: Leaderboard
           {isLoading ? (
             <ModalSkeleton key="skeleton" />
           ) : profile ? (
-            <motion.div key="content" variants={modalContentVariants} initial="hidden" animate="visible" exit="exit">
+            <m.div key="content" variants={modalContentVariants} initial="hidden" animate="visible" exit="exit">
               <DialogHeader className="text-center pb-4">
                 {/* Avatar */}
                 <div className="flex justify-center mb-3">
-                  <motion.div
+                  <m.div
                     className={cn(
                       "relative h-20 w-20 rounded-full overflow-hidden",
                       "ring-4",
@@ -58,7 +58,7 @@ export function LeaderboardUserModal({ userId, open, onOpenChange }: Leaderboard
                         {displayName.charAt(0).toUpperCase()}
                       </div>
                     )}
-                  </motion.div>
+                  </m.div>
                 </div>
 
                 {/* Name */}
@@ -66,7 +66,7 @@ export function LeaderboardUserModal({ userId, open, onOpenChange }: Leaderboard
 
                 {/* Tier Badge */}
                 {tierConfig && (
-                  <motion.div
+                  <m.div
                     className="flex justify-center mt-2"
                     variants={tierBadgeVariants}
                     initial="hidden"
@@ -83,12 +83,12 @@ export function LeaderboardUserModal({ userId, open, onOpenChange }: Leaderboard
                       <span className="text-base">{tierConfig.emoji}</span>
                       <span>{tierConfig.label}</span>
                     </span>
-                  </motion.div>
+                  </m.div>
                 )}
               </DialogHeader>
 
               {/* Stats Grid */}
-              <motion.div
+              <m.div
                 className="grid grid-cols-2 gap-3 mb-4"
                 variants={modalStatsVariants}
                 initial="hidden"
@@ -114,7 +114,7 @@ export function LeaderboardUserModal({ userId, open, onOpenChange }: Leaderboard
                   label="Total XP"
                   value={formatXp(profile.totalXpEarned)}
                 />
-              </motion.div>
+              </m.div>
 
               {/* Completion Rate */}
               <div className="mb-4">
@@ -123,7 +123,7 @@ export function LeaderboardUserModal({ userId, open, onOpenChange }: Leaderboard
                   <span>{profile.completionRate}%</span>
                 </div>
                 <div className="h-2 bg-muted rounded-full overflow-hidden">
-                  <motion.div
+                  <m.div
                     className="h-full bg-gradient-to-r from-primary to-primary/70 rounded-full"
                     initial={{ width: 0 }}
                     animate={{ width: `${profile.completionRate}%` }}
@@ -139,14 +139,9 @@ export function LeaderboardUserModal({ userId, open, onOpenChange }: Leaderboard
                     <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
                     Recent Completions
                   </h4>
-                  <motion.div
-                    className="space-y-1.5"
-                    variants={challengeListVariants}
-                    initial="hidden"
-                    animate="visible"
-                  >
+                  <m.div className="space-y-1.5" variants={challengeListVariants} initial="hidden" animate="visible">
                     {profile.recentChallenges.map((challenge) => (
-                      <motion.div
+                      <m.div
                         key={challenge.id}
                         className="flex items-center justify-between p-2 rounded-lg bg-muted/50 text-xs"
                         variants={challengeItemVariants}
@@ -161,12 +156,12 @@ export function LeaderboardUserModal({ userId, open, onOpenChange }: Leaderboard
                           <DifficultyBadge difficulty={challenge.difficulty} />
                           <span className="text-orange-500 font-medium">+{challenge.xp} XP</span>
                         </div>
-                      </motion.div>
+                      </m.div>
                     ))}
-                  </motion.div>
+                  </m.div>
                 </div>
               )}
-            </motion.div>
+            </m.div>
           ) : null}
         </AnimatePresence>
       </DialogContent>
@@ -180,7 +175,7 @@ export function LeaderboardUserModal({ userId, open, onOpenChange }: Leaderboard
 
 function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <motion.div
+    <m.div
       className="flex flex-col items-center p-3 rounded-lg bg-muted/50 backdrop-blur-sm"
       variants={statItemVariants}
     >
@@ -189,7 +184,7 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
         <span className="text-lg font-bold">{value}</span>
       </div>
       <span className="text-xs text-muted-foreground">{label}</span>
-    </motion.div>
+    </m.div>
   );
 }
 

@@ -21,7 +21,12 @@
     "submitting": "Enviando\u2026",
     "success_title": "Recurso recebido",
     "success_body": "Um moderador analisar\u00e1 seu recurso e responder\u00e1 ao seu e-mail com a decis\u00e3o. Guarde a refer\u00eancia abaixo para acompanhamento.",
-    "privacy_note": "Seu recurso \u00e9 analisado em sigilo pelos moderadores e n\u00e3o \u00e9 publicado. Conservamos apenas pelo tempo necess\u00e1rio ao registro da decis\u00e3o."
+    "privacy_note": "Seu recurso \u00e9 analisado em sigilo pelos moderadores e n\u00e3o \u00e9 publicado. Conservamos apenas pelo tempo necess\u00e1rio ao registro da decis\u00e3o.",
+    "field_website": "Site"
+  },
+  "donation_card": {
+    "qr_alt": "C\u00f3digo QR do Venmo para {handle}",
+    "open_venmo": "Abrir {handle} no Venmo"
   },
   "reference_photo_disclaimer": "Foto de refer\u00eancia \u2014 n\u00e3o \u00e9 o artigo real",
   "search_filters": {

@@ -6,7 +6,7 @@
  * Optimized with custom hooks and modern UI
  */
 
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Activity, CheckCircle2, Clock, Mail, TrendingUp, XCircle, Zap } from "lucide-react";
 import type React from "react";
 
@@ -80,7 +80,7 @@ function StatCard({
   const colors = colorSchemes[colorScheme];
 
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay }}
@@ -106,7 +106,7 @@ function StatCard({
         </div>
         <div className={cn("rounded-lg p-2.5", colors.icon)}>{icon}</div>
       </div>
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -162,7 +162,7 @@ function ProviderCard({ provider, sent, failed, successRate, delay = 0 }: Provid
   };
 
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.4, delay }}
@@ -192,7 +192,7 @@ function ProviderCard({ provider, sent, failed, successRate, delay = 0 }: Provid
             <span className="font-medium text-foreground">{successRate.toFixed(1)}%</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-secondary">
-            <motion.div
+            <m.div
               initial={{ width: 0 }}
               animate={{ width: `${successRate}%` }}
               transition={{ duration: 0.8, delay: delay + 0.2 }}
@@ -218,7 +218,7 @@ function ProviderCard({ provider, sent, failed, successRate, delay = 0 }: Provid
           </div>
         </div>
       </div>
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -277,7 +277,7 @@ export function EmailStatsDashboard() {
 
   if (error || !stats) {
     return (
-      <motion.div
+      <m.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         className="rounded-xl border border-rose-200 dark:border-rose-800/50 bg-rose-50 dark:bg-rose-950/30 p-6 text-center"
@@ -285,7 +285,7 @@ export function EmailStatsDashboard() {
         <XCircle className="h-10 w-10 text-rose-500 mx-auto mb-3" />
         <p className="text-rose-700 dark:text-rose-300 font-medium">{error || "Failed to load statistics"}</p>
         <p className="text-rose-600/70 dark:text-rose-400/70 text-sm mt-1">Please try refreshing the page</p>
-      </motion.div>
+      </m.div>
     );
   }
 
@@ -328,7 +328,7 @@ export function EmailStatsDashboard() {
 
       {/* Provider Performance */}
       <div>
-        <motion.h3
+        <m.h3
           initial={{ opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.4, delay: 0.4 }}
@@ -336,7 +336,7 @@ export function EmailStatsDashboard() {
         >
           <Activity className="h-5 w-5 text-primary" />
           Provider Performance (24h)
-        </motion.h3>
+        </m.h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {stats.providerStats.map((providerStat, index) => (
             <ProviderCard

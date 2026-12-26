@@ -27,7 +27,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
 import { useRecoverySession } from "@/hooks/useRecoverySession";
 import { PASSWORD_RULES, scorePassword } from "@/lib/password-strength";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { AlertTriangle, CheckCircle, Eye, EyeOff, Loader2, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -106,8 +106,8 @@ export function ResetPasswordForm() {
       </div>
 
       <div className="container mx-auto max-w-[480px] py-8 md:py-16 px-4">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-          <div className="bg-card rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)] p-6 md:p-8 border border-border">
+        <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+          <div className="rounded-2xl border border-border bg-card p-6 shadow-md md:p-8">
             {session === "checking" && (
               <div className="text-center py-8" role="status" aria-live="polite">
                 <Loader2 className="w-12 h-12 animate-spin text-brand mx-auto mb-4" />
@@ -161,7 +161,7 @@ export function ResetPasswordForm() {
 
                 <div role="alert" aria-atomic="true">
                   {error && (
-                    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
+                    <m.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
                       <div className="rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-4">
                         <div className="flex items-center gap-3">
                           <AlertTriangle
@@ -173,7 +173,7 @@ export function ResetPasswordForm() {
                           </p>
                         </div>
                       </div>
-                    </motion.div>
+                    </m.div>
                   )}
                 </div>
 
@@ -313,7 +313,7 @@ export function ResetPasswordForm() {
               </>
             )}
           </div>
-        </motion.div>
+        </m.div>
       </div>
     </div>
   );

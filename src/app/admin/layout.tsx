@@ -1,5 +1,6 @@
 import { AdminBreadcrumb } from "@/components/admin/AdminBreadcrumb";
 import { AdminMobileHeader, AdminSidebar } from "@/components/admin/AdminSidebar";
+import { MotionScope } from "@/components/motion/MotionScope";
 import { getAuthSession } from "@/lib/data/auth";
 import { generateNoIndexMetadata } from "@/lib/metadata";
 import { redirect } from "next/navigation";
@@ -35,7 +36,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <div className="flex-shrink-0 px-4 md:px-6 pt-4">
           <AdminBreadcrumb />
         </div>
-        <div className="flex-1 min-h-0 px-4 md:px-6 pb-6">{children}</div>
+        <div className="flex-1 min-h-0 px-4 md:px-6 pb-6">
+          <MotionScope>{children}</MotionScope>
+        </div>
       </div>
     </div>
   );

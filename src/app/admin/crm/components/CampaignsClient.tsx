@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { EmailDashboardStats, RecentCampaign } from "@/lib/data/admin-email";
 import { cn } from "@/lib/utils";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import {
   AlertCircle,
   ArrowUpDown,
@@ -406,7 +406,7 @@ function CampaignCard({ campaign, onView }: { campaign: RecentCampaign; onView: 
       : new Date(campaign.createdAt).toLocaleDateString();
 
   return (
-    <motion.div
+    <m.div
       layout
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
@@ -455,7 +455,7 @@ function CampaignCard({ campaign, onView }: { campaign: RecentCampaign; onView: 
           </Button>
         </div>
       </div>
-    </motion.div>
+    </m.div>
   );
 }
 

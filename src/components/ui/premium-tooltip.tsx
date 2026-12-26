@@ -22,8 +22,8 @@ export function PremiumTooltip({ children, content, side = "top", className }: P
             sideOffset={8}
             className={cn(
               "z-50 overflow-hidden rounded-lg border border-border bg-popover px-3 py-2 text-sm text-popover-foreground",
-              "shadow-[0_4px_16px_rgba(0,0,0,0.1)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.3)]",
-              "animate-[scale-in_0.2s_ease-out]",
+              "shadow-md",
+              "motion-safe:animate-[scale-in_0.2s_ease-out]",
               className,
             )}
           >

@@ -190,7 +190,7 @@ export default function NavigateButtons({
             type="button"
             aria-label={displayTitle}
             onClick={navigateHandler}
-            className="pointer-events-auto bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 rounded-full px-5 md:px-6 py-2.5 h-11 font-semibold text-sm flex items-center gap-2 shadow-[0_6px_20px_rgba(0,0,0,0.25)] border border-white/15 dark:border-black/10 transition-all duration-200 hover:bg-black dark:hover:bg-neutral-100 hover:scale-105 hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)] active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className="pointer-events-auto bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 rounded-full px-5 md:px-6 py-2.5 h-11 font-semibold text-sm flex items-center gap-2 shadow-lg border border-white/15 dark:border-black/10 transition-all duration-200 motion-reduce:transition-none hover:bg-black dark:hover:bg-neutral-100 hover:scale-105 motion-reduce:hover:scale-100 hover:shadow-xl active:scale-95 motion-reduce:active:scale-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             {displayTitle.toLowerCase().includes("list") || displayTitle.toLowerCase().includes("posts") ? (
               <List className="size-4 shrink-0 text-current" aria-hidden="true" />
@@ -215,7 +215,7 @@ export default function NavigateButtons({
           <Button
             variant="glass-prominent"
             onClick={goToStart}
-            className="rounded-full size-12 text-foreground shadow-[0_4px_12px_rgba(0,0,0,0.15)] transition-all duration-300 motion-reduce:transition-none hover:scale-105 hover:shadow-[0_6px_16px_rgba(0,0,0,0.2)]"
+            className="rounded-full size-12 text-foreground shadow-md transition-all duration-300 motion-reduce:transition-none hover:scale-105 motion-reduce:hover:scale-100 hover:shadow-lg"
             style={{
               willChange: "transform",
             }}

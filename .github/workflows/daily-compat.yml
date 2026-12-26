@@ -21,8 +21,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Keep the stable Bun version aligned with package.json and mise.toml.
-  BUN_VERSION: "1.4.4"
   # Third-party GitHub Actions are JavaScript and run on the runner's own Node
   # runtime. That is the platform's requirement, not this project's toolchain —
   # everything below runs on Bun.
@@ -57,15 +55,17 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
       - run: bun install --frozen-lockfile
       # 'test' runs each spec in its own bun process: admin-mock fixtures
       # pollute across files when many-core runners parallelise file
       # execution inside a single `bun test` invocation.
       - name: Run ${{ matrix.job }}
+        env:
+          MATRIX_JOB: ${{ matrix.job }}
         run: |
-          if [ "${{ matrix.job }}" != "test" ]; then
-            bun run ${{ matrix.job }}
+          if [ "${MATRIX_JOB}" != "test" ]; then
+            bun run "${MATRIX_JOB}"
           else
             fail=0
             while IFS= read -r f; do
@@ -113,7 +113,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
       - run: bun install --frozen-lockfile
 
       - name: Install Playwright browsers
@@ -125,7 +125,10 @@ jobs:
         run: bun run build
 
       - name: Run Playwright shard
-        run: bunx --bun playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+        env:
+          SHARD_INDEX: ${{ matrix.shardIndex }}
+          SHARD_TOTAL: ${{ matrix.shardTotal }}
+        run: bun run playwright test --shard="${SHARD_INDEX}/${SHARD_TOTAL}"
 
       - name: Upload blob report
         if: failure()
@@ -160,7 +163,7 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: "1.4.4"
+          bun-version-file: package.json
 
       - name: Run compat checks
         env:
@@ -199,7 +202,7 @@ jobs:
     # ubuntu-latest (not self-hosted): the canary must not share the
     # self-hosted runners' failure modes; the full-dep install on a
     # clean GitHub runner is why the timeout is 20 minutes.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -209,7 +212,7 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Type-check with stable tsc

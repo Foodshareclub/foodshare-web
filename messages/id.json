@@ -20,7 +20,12 @@
     "submitting": "Mengirim\u2026",
     "success_title": "Banding diterima",
     "success_body": "Moderator akan meninjau banding Anda dan membalas email dengan keputusan. Simpan referensi di bawah untuk tindak lanjut.",
-    "privacy_note": "Banding Anda ditinjau secara pribadi oleh moderator dan tidak dipublikasikan. Kami menyimpannya hanya selama catatan keputusan memerlukan."
+    "privacy_note": "Banding Anda ditinjau secara pribadi oleh moderator dan tidak dipublikasikan. Kami menyimpannya hanya selama catatan keputusan memerlukan.",
+    "field_website": "Situs web"
+  },
+  "donation_card": {
+    "qr_alt": "Kode QR Venmo untuk {handle}",
+    "open_venmo": "Buka {handle} di Venmo"
   },
   "reference_photo_disclaimer": "Foto referensi \u2014 bukan barang sebenarnya",
   "search_filters": {

@@ -34,6 +34,9 @@ concurrency:
   group: vendored-mirror
   cancel-in-progress: true
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
 jobs:
   vendored:
     name: The vendored copies match backend main
@@ -71,5 +74,5 @@ jobs:
           fi
       - name: The vendored copies are the backend's, byte-exact (hard gate)
         env:
-          WAIT: "1800"
-        run: bun scripts/check-vendored-converged.ts --backend-dir .compat/backend --web-dir . --wait-seconds "${{ inputs.wait-seconds != '' && inputs.wait-seconds || env.WAIT }}"
+          WAIT_SECONDS: ${{ inputs.wait-seconds != '' && inputs.wait-seconds || '1800' }}
+        run: bun scripts/check-vendored-converged.ts --backend-dir .compat/backend --web-dir . --wait-seconds "${WAIT_SECONDS}"

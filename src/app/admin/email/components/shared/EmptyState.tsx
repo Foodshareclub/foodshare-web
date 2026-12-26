@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 
 export function EmptyState({
   icon,
@@ -22,13 +22,13 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
       className={cn("flex flex-col items-center justify-center py-12 text-center px-4", className)}
     >
-      <motion.div
+      <m.div
         initial={{ scale: 0.8 }}
         animate={{ scale: 1 }}
         transition={{ duration: 0.3, delay: 0.1 }}
@@ -39,43 +39,43 @@ export function EmptyState({
         </div>
         {/* Decorative ring */}
         <div className="absolute inset-0 rounded-2xl ring-1 ring-border/20" />
-      </motion.div>
+      </m.div>
 
       {message && <p className="text-muted-foreground max-w-xs">{message}</p>}
 
       {title && (
-        <motion.p
+        <m.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.2 }}
           className="font-semibold text-foreground"
         >
           {title}
-        </motion.p>
+        </m.p>
       )}
 
       {description && (
-        <motion.p
+        <m.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.3 }}
           className="text-sm text-muted-foreground mt-1.5 max-w-xs"
         >
           {description}
-        </motion.p>
+        </m.p>
       )}
 
       {action && (
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: 5 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
           className="mt-4"
         >
           {action}
-        </motion.div>
+        </m.div>
       )}
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -89,7 +89,7 @@ export function QuickTemplateButton({
   onClick: () => void;
 }) {
   return (
-    <motion.button
+    <m.button
       whileHover={{ scale: 1.01 }}
       whileTap={{ scale: 0.99 }}
       onClick={onClick}
@@ -103,6 +103,6 @@ export function QuickTemplateButton({
     >
       {icon && <div className="text-muted-foreground">{icon}</div>}
       <span className="text-sm font-medium">{label}</span>
-    </motion.button>
+    </m.button>
   );
 }

@@ -20,7 +20,12 @@
     "submitting": "Skickar\u2026",
     "success_title": "\u00d6verklagande mottaget",
     "success_body": "En moderator granskar ditt \u00f6verklagande och svarar via e-post med beslutet. Spara referensen nedan f\u00f6r uppf\u00f6ljning.",
-    "privacy_note": "Ditt \u00f6verklagande granskas konfidentiellt av moderatorer och publiceras inte. Vi sparar det endast s\u00e5 l\u00e4nge beslutregister kr\u00e4ver."
+    "privacy_note": "Ditt \u00f6verklagande granskas konfidentiellt av moderatorer och publiceras inte. Vi sparar det endast s\u00e5 l\u00e4nge beslutregister kr\u00e4ver.",
+    "field_website": "Webbplats"
+  },
+  "donation_card": {
+    "qr_alt": "Venmo QR-kod f\u00f6r {handle}",
+    "open_venmo": "\u00d6ppna {handle} p\u00e5 Venmo"
   },
   "reference_photo_disclaimer": "Referensbild \u2014 inte det faktiska f\u00f6rem\u00e5let",
   "search_filters": {

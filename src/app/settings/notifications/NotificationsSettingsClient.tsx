@@ -24,7 +24,7 @@ import { Switch } from "@/components/ui/switch";
 import type { AuthUser } from "@/lib/data/auth";
 import { createClient } from "@/lib/supabase/client";
 import type { FullNotificationPreferencesData } from "@/types";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import {
   Bell,
   Check,
@@ -340,7 +340,7 @@ export function NotificationsSettingsClient({ user, initialData }: Notifications
           </div>
 
           {savedToast && (
-            <motion.div
+            <m.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
@@ -348,7 +348,7 @@ export function NotificationsSettingsClient({ user, initialData }: Notifications
             >
               <Check className="w-3.5 h-3.5" />
               Saved to Cloud
-            </motion.div>
+            </m.div>
           )}
         </div>
 
@@ -358,19 +358,19 @@ export function NotificationsSettingsClient({ user, initialData }: Notifications
           </div>
         )}
 
-        <motion.div variants={containerVariants} initial="hidden" animate="visible" className="space-y-6">
+        <m.div variants={containerVariants} initial="hidden" animate="visible" className="space-y-6">
           {/* Telegram Card Component */}
-          <motion.div variants={itemVariants}>
+          <m.div variants={itemVariants}>
             <TelegramIntegrationCard
               userId={user.id}
               initialLinked={settings?.telegram_linked}
               initialUsername={settings?.telegram_username}
               onStatusChange={() => loadPreferences()}
             />
-          </motion.div>
+          </m.div>
 
           {/* Master Delivery Channels */}
-          <motion.div variants={itemVariants}>
+          <m.div variants={itemVariants}>
             <Glass variant="subtle" className="p-6 rounded-2xl">
               <h2 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-amber-500" />
@@ -430,10 +430,10 @@ export function NotificationsSettingsClient({ user, initialData }: Notifications
                 </div>
               </div>
             </Glass>
-          </motion.div>
+          </m.div>
 
           {/* Category-Level Notification Controls */}
-          <motion.div variants={itemVariants}>
+          <m.div variants={itemVariants}>
             <Glass variant="subtle" className="p-6 rounded-2xl">
               <h2 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
                 <Bell className="w-4 h-4 text-emerald-500" />
@@ -493,10 +493,10 @@ export function NotificationsSettingsClient({ user, initialData }: Notifications
                 </div>
               </div>
             </Glass>
-          </motion.div>
+          </m.div>
 
           {/* Quiet Hours & Schedule */}
-          <motion.div variants={itemVariants}>
+          <m.div variants={itemVariants}>
             <Glass variant="subtle" className="p-6 rounded-2xl">
               <div className="flex items-center justify-between">
                 <div className="flex items-start gap-3">
@@ -520,8 +520,8 @@ export function NotificationsSettingsClient({ user, initialData }: Notifications
                 </div>
               )}
             </Glass>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       </div>
     </div>
   );

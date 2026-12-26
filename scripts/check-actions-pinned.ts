@@ -15,6 +15,16 @@
 // 5. `actions/checkout` persists its auth token in `.git/config` by default,
 //    leaving `GITHUB_TOKEN` or `CROSS_REPO_TOKEN` readable to later steps.
 //    Every `actions/checkout` step must set `with.persist-credentials: false`.
+// 6. Every workflow must declare a top-level `concurrency:` block so superseded
+//    runs do not burn CI minutes or race each other.
+// 7. Every workflow must set `env.FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"`
+//    so JavaScript actions stay on Node 24 instead of silently falling back.
+// 8. Jobs must not use the floating `ubuntu-latest` runner label; pin an
+//    explicit version such as `ubuntu-24.04`.
+// 9. No `${{ ... }}` expression may be interpolated directly into a `run:`
+//    script body; pass values through `env:` instead (prevents both shell
+//    injection and subtle GitHub Actions expression-evaluation bugs such as
+//    falsy `0`).
 //
 // Structure comes from the parsed YAML, so a rule 3 pattern inside a comment
 // or a prose string does not fail the gate. Rule 4 scans the raw text of `run:`
@@ -177,12 +187,31 @@ function scanRunScripts(file: string, lines: string[]): void {
     }
     if (scriptLine === "" || scriptLine.trimStart().startsWith("#")) continue;
     for (const expr of scriptLine.matchAll(/\$\{\{([^}]*)\}\}/g)) {
-      const hit = UNTRUSTED.exec(expr[1] ?? "");
+      const inner = (expr[1] ?? "").trim();
+      const hit = UNTRUSTED.exec(inner);
       if (hit) {
         failures.push(`${file}:${index + 1}: untrusted expression "${hit[0]}" in run script; pass it through env:`);
+      } else {
+        failures.push(`${file}:${index + 1}: inline expression "\${{ ${inner} }}" in run script; pass it through env:`);
       }
     }
   }
+}
+
+/** Jobs using the floating `ubuntu-latest` runner label. */
+function findFloatingRunners(document: Mapping): string[] {
+  const found: string[] = [];
+  const jobs = isMapping(document.jobs) ? document.jobs : {};
+  for (const [jobName, job] of Object.entries(jobs)) {
+    if (!isMapping(job)) continue;
+    const runsOn = job["runs-on"];
+    if (typeof runsOn === "string" && runsOn.trim() === "ubuntu-latest") {
+      found.push(`jobs.${jobName}`);
+    } else if (Array.isArray(runsOn) && runsOn.some((label) => String(label).trim() === "ubuntu-latest")) {
+      found.push(`jobs.${jobName}`);
+    }
+  }
+  return found;
 }
 
 for (const file of files) {
@@ -206,9 +235,20 @@ for (const file of files) {
     if (!Object.hasOwn(document, "permissions")) {
       failures.push(`${file}: workflow has no top-level permissions: block`);
     }
+    if (!Object.hasOwn(document, "concurrency")) {
+      failures.push(`${file}: workflow has no top-level concurrency: block`);
+    }
+    const envBlock = isMapping(document.env) ? document.env : undefined;
+    if (String(envBlock?.FORCE_JAVASCRIPT_ACTIONS_TO_NODE24 ?? "") !== "true") {
+      failures.push(`${file}: workflow must set env.FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"`);
+    }
     if (triggers(document, "pull_request_target")) {
       failures.push(`${file}: forbidden trigger pull_request_target`);
     }
+  }
+
+  for (const jobLocation of findFloatingRunners(document)) {
+    failures.push(`${file}: ${jobLocation} uses floating runner ubuntu-latest; pin an explicit version`);
   }
 
   for (const path of findWriteAll(document, [])) {

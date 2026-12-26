@@ -20,7 +20,7 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import {
   AlertCircle,
   ArrowDown,
@@ -352,7 +352,7 @@ export function AutomationBuilder({
 
           {/* Result Message */}
           {result && (
-            <motion.div
+            <m.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               className={cn(
@@ -368,7 +368,7 @@ export function AutomationBuilder({
                 <AlertCircle className="h-5 w-5 flex-shrink-0" />
               )}
               <p className="font-medium text-sm">{result.message}</p>
-            </motion.div>
+            </m.div>
           )}
         </div>
 
@@ -519,7 +519,7 @@ function StepCard({
       {/* Connector line */}
       {index > 0 && <div className="absolute start-6 -top-2 w-0.5 h-2 bg-border" />}
 
-      <motion.button
+      <m.button
         layout
         onClick={onSelect}
         className={cn(
@@ -565,7 +565,7 @@ function StepCard({
 
         {/* Selection indicator */}
         {isSelected && <ChevronRight className="h-4 w-4 text-primary flex-shrink-0" />}
-      </motion.button>
+      </m.button>
 
       {/* Arrow to next step */}
       <div className="flex justify-center py-1">

@@ -22,7 +22,7 @@ import { resetPassword } from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { ArrowLeft, CheckCircle, Loader2, Mail } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -110,9 +110,9 @@ export function ForgotPasswordForm() {
 
       {/* Main Content */}
       <section className="container mx-auto max-w-[480px] py-8 md:py-16 px-4">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+        <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           {/* Card */}
-          <div className="bg-card rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)] p-6 md:p-8 border border-border">
+          <div className="rounded-2xl border border-border bg-card p-6 shadow-md md:p-8">
             {isSuccess ? (
               <SuccessState
                 email={email}
@@ -142,7 +142,7 @@ export function ForgotPasswordForm() {
               {t("logIn")}
             </Link>
           </p>
-        </motion.div>
+        </m.div>
       </section>
     </div>
   );
@@ -205,7 +205,7 @@ function FormState({
 
       {/* Error Alert */}
       {error && (
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
+        <m.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
           <div className="rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-4">
             <div className="flex items-center gap-3">
               <div className="flex-shrink-0">
@@ -227,7 +227,7 @@ function FormState({
               </p>
             </div>
           </div>
-        </motion.div>
+        </m.div>
       )}
 
       {/* Form */}
@@ -255,7 +255,7 @@ function FormState({
           <Button
             type="submit"
             disabled={isPending || !email}
-            className="w-full h-14 bg-gradient-to-r from-emerald-500 via-emerald-600 to-emerald-700 text-white font-semibold text-base rounded-xl hover:from-emerald-600 hover:via-emerald-700 hover:to-emerald-800 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(16,185,129,0.35)] active:translate-y-0 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+            className="h-14 w-full rounded-xl bg-emerald-600 text-base font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-emerald-700 hover:shadow-md active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           >
             {isPending ? (
               <span className="flex items-center gap-2">

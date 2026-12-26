@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import {
   Activity,
   AlertTriangle,
@@ -60,7 +60,7 @@ export function OverviewTab({ stats, campaigns, automations, providerHealth }: O
   const clickRateTrend = stats.avgClickRate > 2.5 ? "up" : "down";
 
   return (
-    <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
+    <m.div variants={container} initial="hidden" animate="show" className="space-y-6">
       {/* Bento Grid - Key Metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
@@ -109,7 +109,7 @@ export function OverviewTab({ stats, campaigns, automations, providerHealth }: O
       </div>
 
       {/* Provider Performance Grid */}
-      <motion.div variants={item}>
+      <m.div variants={item}>
         <Card className="border-border/50 bg-gradient-to-br from-card/80 to-card/40 backdrop-blur-sm overflow-hidden">
           <CardHeader className="pb-4">
             <div className="flex items-center justify-between">
@@ -133,12 +133,12 @@ export function OverviewTab({ stats, campaigns, automations, providerHealth }: O
             </div>
           </CardContent>
         </Card>
-      </motion.div>
+      </m.div>
 
       {/* Two Column Layout */}
       <div className="grid lg:grid-cols-5 gap-6">
         {/* Recent Campaigns - 3 columns */}
-        <motion.div variants={item} className="lg:col-span-3">
+        <m.div variants={item} className="lg:col-span-3">
           <Card className="h-full border-border/50 bg-gradient-to-br from-card/80 to-card/40 backdrop-blur-sm">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
@@ -161,14 +161,14 @@ export function OverviewTab({ stats, campaigns, automations, providerHealth }: O
             <CardContent className="pt-0">
               <div className="space-y-2">
                 {campaigns.slice(0, 4).map((campaign, i) => (
-                  <motion.div
+                  <m.div
                     key={campaign.id}
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: i * 0.1 }}
                   >
                     <CampaignListItem campaign={campaign} />
-                  </motion.div>
+                  </m.div>
                 ))}
                 {campaigns.length === 0 && (
                   <EmptyState
@@ -186,10 +186,10 @@ export function OverviewTab({ stats, campaigns, automations, providerHealth }: O
               </div>
             </CardContent>
           </Card>
-        </motion.div>
+        </m.div>
 
         {/* Active Automations - 2 columns */}
-        <motion.div variants={item} className="lg:col-span-2">
+        <m.div variants={item} className="lg:col-span-2">
           <Card className="h-full border-border/50 bg-gradient-to-br from-card/80 to-card/40 backdrop-blur-sm">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
@@ -212,14 +212,14 @@ export function OverviewTab({ stats, campaigns, automations, providerHealth }: O
             <CardContent className="pt-0">
               <div className="space-y-2">
                 {automations.slice(0, 4).map((automation, i) => (
-                  <motion.div
+                  <m.div
                     key={automation.id}
                     initial={{ opacity: 0, x: 20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: i * 0.1 }}
                   >
                     <AutomationListItem automation={automation} />
-                  </motion.div>
+                  </m.div>
                 ))}
                 {automations.length === 0 && (
                   <EmptyState
@@ -237,11 +237,11 @@ export function OverviewTab({ stats, campaigns, automations, providerHealth }: O
               </div>
             </CardContent>
           </Card>
-        </motion.div>
+        </m.div>
       </div>
 
       {/* Quick Stats Row */}
-      <motion.div variants={item} className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <m.div variants={item} className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <QuickStat
           label="Bounce Rate"
           value={`${stats.bounceRate}%`}
@@ -266,8 +266,8 @@ export function OverviewTab({ stats, campaigns, automations, providerHealth }: O
           status="neutral"
           icon={<Mail className="h-4 w-4" />}
         />
-      </motion.div>
-    </motion.div>
+      </m.div>
+    </m.div>
   );
 }
 
@@ -316,7 +316,7 @@ function MetricCard({
   const colors = colorConfig[color];
 
   return (
-    <motion.div variants={item}>
+    <m.div variants={item}>
       <Card
         className={cn(
           "relative overflow-hidden border-border/50 bg-gradient-to-br from-card/80 to-card/40 backdrop-blur-sm",
@@ -357,7 +357,7 @@ function MetricCard({
         {/* Decorative gradient */}
         <div className={cn("absolute bottom-0 inset-x-0 h-0.5 bg-gradient-to-r", colors.bg)} />
       </Card>
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -408,7 +408,7 @@ function ProviderCard({ provider }: { provider: ProviderHealth }) {
           </span>
         </div>
         <div className="h-1.5 rounded-full bg-border/50 overflow-hidden">
-          <motion.div
+          <m.div
             initial={{ width: 0 }}
             animate={{ width: `${Math.min(quotaPercent, 100)}%` }}
             transition={{ duration: 0.8, ease: "easeOut" }}
@@ -450,13 +450,13 @@ function QuickStat({
   };
 
   return (
-    <motion.div variants={item} className="flex items-center gap-3 p-3 rounded-xl border border-border/50 bg-card/50">
+    <m.div variants={item} className="flex items-center gap-3 p-3 rounded-xl border border-border/50 bg-card/50">
       <div className={cn("rounded-lg p-2", statusColors[status])}>{icon}</div>
       <div>
         <p className="text-xs text-muted-foreground">{label}</p>
         <p className="font-semibold">{value}</p>
       </div>
-    </motion.div>
+    </m.div>
   );
 }
 

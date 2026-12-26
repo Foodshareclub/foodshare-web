@@ -66,7 +66,7 @@ export function MobileNav({ items, label, className }: MobileNavProps) {
               key={item.href}
               href={item.href}
               className={cn(
-                "relative flex flex-col items-center gap-1 rounded-xl px-4 py-2 transition-all duration-300",
+                "relative flex flex-col items-center gap-1 rounded-xl px-4 py-2 transition-all duration-300 motion-reduce:transition-none",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                 isActive ? "text-primary" : "text-muted-foreground hover:text-foreground",
               )}
@@ -74,7 +74,12 @@ export function MobileNav({ items, label, className }: MobileNavProps) {
               {isActive && (
                 <div className="absolute -top-2 left-1/2 h-1 w-8 -translate-x-1/2 rounded-full bg-primary" />
               )}
-              <Icon className={cn("size-5 transition-transform duration-300", isActive && "scale-110")} />
+              <Icon
+                className={cn(
+                  "size-5 transition-transform duration-300 motion-reduce:transition-none",
+                  isActive && "scale-110 motion-reduce:scale-100",
+                )}
+              />
               <span className="text-xs font-medium">{item.label}</span>
             </Link>
           );

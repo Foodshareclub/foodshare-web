@@ -37,6 +37,10 @@ mock.module("framer-motion", () => {
   return {
     AnimatePresence,
     motion,
+    m: motion,
+    LazyMotion: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+    MotionConfig: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+    domAnimation: {},
   };
 });
 

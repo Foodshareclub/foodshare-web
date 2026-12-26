@@ -31,7 +31,7 @@ export const PremiumInput = forwardRef<HTMLInputElement, PremiumInputProps>(
             className={cn(
               "flex h-11 w-full rounded-xl border border-border bg-background px-4 text-sm text-foreground",
               "placeholder:text-muted-foreground/60",
-              "transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
+              "transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none",
               "hover:border-foreground/20",
               "focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none",
               "disabled:opacity-50 disabled:cursor-not-allowed",

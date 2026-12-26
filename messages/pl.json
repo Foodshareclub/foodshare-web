@@ -20,7 +20,12 @@
     "submitting": "Wysy\u0142anie\u2026",
     "success_title": "Odwo\u0142anie otrzymane",
     "success_body": "Moderator rozpatrzy Twoje odwo\u0142anie i odpowie e-mailem z decyzj\u0105. Zachowaj poni\u017csz\u0105 referencj\u0119 na wypadek pyta\u0144.",
-    "privacy_note": "Twoje odwo\u0142anie jest rozpatrywane poufnie przez moderator\u00f3w i nie jest publikowane. Przechowujemy je tylko tak d\u0142ugo, jak wymaga tego rejestr decyzji."
+    "privacy_note": "Twoje odwo\u0142anie jest rozpatrywane poufnie przez moderator\u00f3w i nie jest publikowane. Przechowujemy je tylko tak d\u0142ugo, jak wymaga tego rejestr decyzji.",
+    "field_website": "Strona internetowa"
+  },
+  "donation_card": {
+    "qr_alt": "Kod QR Venmo dla {handle}",
+    "open_venmo": "Otw\u00f3rz {handle} w Venmo"
   },
   "reference_photo_disclaimer": "Zdj\u0119cie pogl\u0105dowe \u2014 nie przedstawia oferowanego przedmiotu",
   "search_filters": {

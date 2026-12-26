@@ -3,7 +3,7 @@
 import { Card, CardContent } from "@/components/foodlytics/ui/card";
 import { FOODLYTICS_COPY } from "@/lib/foodlytics/constants";
 import { type UsCategoryRow, fetchUsFoodCategories } from "@/lib/foodlytics/queries";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { AlertTriangle, BarChart2, DollarSign, Droplet, Flame, RefreshCw, Scale, Terminal } from "lucide-react";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
@@ -210,7 +210,7 @@ export function UsWasteTracker({ initialCategories }: UsWasteTrackerProps) {
                       </div>
                       <AnimatePresence>
                         {isActive && (
-                          <motion.div
+                          <m.div
                             initial={{ opacity: 0, height: 0 }}
                             animate={{ opacity: 1, height: "auto" }}
                             exit={{ opacity: 0, height: 0 }}
@@ -237,7 +237,7 @@ export function UsWasteTracker({ initialCategories }: UsWasteTrackerProps) {
                               </span>
                               <span className="text-stone-300 italic">{c.source}</span>
                             </div>
-                          </motion.div>
+                          </m.div>
                         )}
                       </AnimatePresence>
                     </div>

@@ -28,7 +28,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: supply-chain-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
   OSV_SCANNER_VERSION: "2.7.1"
 
 concurrency:
@@ -39,7 +44,7 @@ concurrency:
 jobs:
   osv-provenance:
     name: OSV scan + provenance
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -48,6 +53,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
+          bun-version-file: package.json
       - name: Install pinned osv-scanner (SHA256SUMS-verified)
         run: |
           set -euo pipefail
