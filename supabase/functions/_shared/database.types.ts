@@ -11603,6 +11603,12 @@ export type Database = {
       };
         Returns: Array<Record<string, unknown>>;
       },
+      get_community_health_weekly: {
+        Args: {
+        p_limit?: number | null;
+      };
+        Returns: Json;
+      },
       get_comprehensive_quota_status: {
         Args: {
         p_organization_id?: string | null;
@@ -11807,6 +11813,10 @@ export type Database = {
         p_limit?: number | null;
       };
         Returns: Array<Record<string, unknown>>;
+      },
+      get_latest_transparency_snapshot: {
+        Args: Record<never, never>;
+        Returns: Json;
       },
       get_latitude: {
         Args: {
