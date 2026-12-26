@@ -142,6 +142,14 @@ jobs:
           )
           "$destination/gitleaks" detect --source . --redact --verbose --config .gitleaks.toml
 
+      - name: Lint GitHub Actions workflows
+        if: matrix.job == 'lint'
+        uses: ./.github/actions/actionlint
+
+      - name: Audit GitHub Actions workflows with zizmor
+        if: matrix.job == 'lint'
+        uses: ./.github/actions/zizmor
+
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
@@ -728,7 +736,7 @@ jobs:
       - name: Deploy via SSH
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          VPS_DEPLOY_HOST: ${{ secrets[matrix.host] }}
+          VPS_DEPLOY_HOST: ${{ secrets.VPS_BACKEND_HOST }}
           VPS_DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPO: ${{ github.repository }}
