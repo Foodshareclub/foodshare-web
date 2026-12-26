@@ -14,7 +14,7 @@ const CATEGORY_SHORTCUTS: Array<{ label: string; color: string }> = [
   { label: "Prepared Meals", color: "#ec4899" },
   { label: "Other", color: "#6b7280" },
 ];
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { AlertCircle, Bot, ChevronRight, HelpCircle, Info, RotateCcw, Send } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef } from "react";
@@ -194,7 +194,7 @@ export function AdvisorChat({
         <div className="flex-1 overflow-y-auto p-6 space-y-5 bg-black/10">
           <AnimatePresence initial={false}>
             {chatMessages.map((msg) => (
-              <motion.div
+              <m.div
                 key={msg.id}
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -254,12 +254,12 @@ export function AdvisorChat({
                   );
                 })()}
                 <span className="text-[9px] text-stone-500 font-bold mt-1 px-1">{msg.timestamp}</span>
-              </motion.div>
+              </m.div>
             ))}
           </AnimatePresence>
 
           {isChatLoading && (
-            <motion.div
+            <m.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               className="flex flex-col items-start max-w-[80%]"
@@ -272,7 +272,7 @@ export function AdvisorChat({
                 </div>
                 <span>Advisor is scanning sustainability guides...</span>
               </div>
-            </motion.div>
+            </m.div>
           )}
 
           {apiWarning && (

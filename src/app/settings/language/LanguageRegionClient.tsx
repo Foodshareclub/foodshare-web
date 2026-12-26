@@ -25,7 +25,7 @@ import { useLocationFilter } from "@/hooks/useLocationFilter";
 import { type Locale, getBrowserLocale, localeMetadata, locales } from "@/i18n/config";
 import { cn } from "@/lib/utils";
 import { useUIStore } from "@/store/zustand/useUIStore";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import {
   Check,
   ChevronRight,
@@ -248,7 +248,7 @@ export function LanguageRegionClient() {
 
       <div className="container mx-auto px-4 lg:px-8 py-6 lg:py-10 max-w-4xl">
         {/* Header */}
-        <motion.header
+        <m.header
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
@@ -269,11 +269,11 @@ export function LanguageRegionClient() {
             <kbd className="px-2 py-1 rounded bg-muted text-xs font-mono">⌘K</kbd>
             <span>to search languages</span>
           </div>
-        </motion.header>
+        </m.header>
 
         <div className="space-y-6">
           {/* Language Selection */}
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
@@ -292,7 +292,7 @@ export function LanguageRegionClient() {
 
               {/* Auto-detect banner */}
               {detectedLocale && detectedLocale !== currentLocale && (
-                <motion.div
+                <m.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
                   className="mb-4 p-4 rounded-lg bg-blue-500/10 border border-blue-500/20"
@@ -307,7 +307,7 @@ export function LanguageRegionClient() {
                       Switch
                     </Button>
                   </div>
-                </motion.div>
+                </m.div>
               )}
 
               {/* Popular languages */}
@@ -381,7 +381,7 @@ export function LanguageRegionClient() {
                     const isActive = locale === currentLocale;
 
                     return (
-                      <motion.button
+                      <m.button
                         key={locale}
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
@@ -417,19 +417,19 @@ export function LanguageRegionClient() {
 
                         {/* Active indicator */}
                         {isActive && (
-                          <motion.div
+                          <m.div
                             initial={{ scale: 0 }}
                             animate={{ scale: 1 }}
                             className="w-6 h-6 rounded-full bg-primary flex items-center justify-center"
                           >
                             <Check className="w-4 h-4 text-primary-foreground" />
-                          </motion.div>
+                          </m.div>
                         )}
 
                         {!isActive && (
                           <ChevronRight className="w-5 h-5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                         )}
-                      </motion.button>
+                      </m.button>
                     );
                   })}
                 </AnimatePresence>
@@ -441,10 +441,10 @@ export function LanguageRegionClient() {
                 </div>
               )}
             </Glass>
-          </motion.div>
+          </m.div>
 
           {/* Search Radius */}
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.2 }}
@@ -555,10 +555,10 @@ export function LanguageRegionClient() {
                 </div>
               </div>
             </Glass>
-          </motion.div>
+          </m.div>
 
           {/* Location Services */}
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.3 }}
@@ -589,10 +589,10 @@ export function LanguageRegionClient() {
                 )}
               </div>
             </Glass>
-          </motion.div>
+          </m.div>
 
           {/* Tips */}
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.4 }}
@@ -623,7 +623,7 @@ export function LanguageRegionClient() {
                 </div>
               </div>
             </Glass>
-          </motion.div>
+          </m.div>
         </div>
       </div>
     </div>
