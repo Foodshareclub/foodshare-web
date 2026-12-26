@@ -23,7 +23,7 @@ export function ProfileActions({ profileId, isAuthenticated }: ProfileActionsPro
         <button
           type="button"
           onClick={() => router.push(`/chat?user=${profileId}`)}
-          className="w-full sm:w-auto h-12 px-7 rounded-xl bg-gradient-to-r from-[#FF2D55] to-[#FF385C] hover:from-[#E6284D] hover:to-[#E03150] text-white font-semibold text-sm shadow-md hover:shadow-lg shadow-[#FF2D55]/20 hover:shadow-[#FF2D55]/30 active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
+          className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand px-7 text-sm font-semibold text-white shadow-sm transition-all hover:bg-brand-hover hover:shadow-md active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:w-auto"
         >
           <Mail className="size-4" aria-hidden="true" />
           <span>Send Message</span>
@@ -34,7 +34,7 @@ export function ProfileActions({ profileId, isAuthenticated }: ProfileActionsPro
       <button
         type="button"
         onClick={() => router.back()}
-        className="w-full sm:w-auto h-12 px-6 rounded-xl border border-border/80 text-foreground font-semibold text-sm hover:bg-muted/60 active:scale-[0.98] transition-all flex items-center justify-center cursor-pointer"
+        className="flex h-12 w-full cursor-pointer items-center justify-center rounded-xl border border-border/80 px-6 text-sm font-semibold text-foreground transition-all hover:bg-muted/60 active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:w-auto"
       >
         <span>← Back</span>
       </button>

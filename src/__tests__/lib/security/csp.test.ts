@@ -120,4 +120,11 @@ describe("buildContentSecurityPolicy", () => {
   it("is stable across calls (no duplicated or drifting directives)", () => {
     expect(buildContentSecurityPolicy()).toBe(buildContentSecurityPolicy());
   });
+
+  it("switches script-src to nonce + strict-dynamic when a nonce is supplied", () => {
+    const d = parse(buildContentSecurityPolicy({ nonce: "abc123XYZ==" }));
+    expect(d["script-src"]).toContain("'nonce-abc123XYZ=='");
+    expect(d["script-src"]).toContain("'strict-dynamic'");
+    expect(d["script-src"]).not.toContain("'unsafe-inline'");
+  });
 });

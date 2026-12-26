@@ -20,7 +20,12 @@
     "submitting": "Versturen\u2026",
     "success_title": "Beroep ontvangen",
     "success_body": "Een moderator beoordeelt je beroep en antwoordt per e-mail met de beslissing. Bewaar de onderstaande referentie voor vragen.",
-    "privacy_note": "Je beroep wordt vertrouwelijk beoordeeld door moderators en niet gepubliceerd. We bewaren het alleen zolang het beslisregister dat vereist."
+    "privacy_note": "Je beroep wordt vertrouwelijk beoordeeld door moderators en niet gepubliceerd. We bewaren het alleen zolang het beslisregister dat vereist.",
+    "field_website": "Website"
+  },
+  "donation_card": {
+    "qr_alt": "Venmo-QR-code voor {handle}",
+    "open_venmo": "Open {handle} op Venmo"
   },
   "reference_photo_disclaimer": "Voorbeeldfoto \u2014 niet het werkelijke artikel",
   "search_filters": {

@@ -52,7 +52,7 @@ export const MessagesWindow: React.FC<MessagesWindowType> = memo(
 
     return (
       <div
-        className={`${isSmaller ? "w-[52vw]" : "w-screen"} mx-3 rounded-2xl flex justify-between flex-col p-3 bg-white/25 backdrop-blur-[15px] backdrop-saturate-[180%] border border-white/30 shadow-[0_8px_32px_0_rgba(31,38,135,0.2)]`}
+        className={`${isSmaller ? "w-[52vw]" : "w-screen"} mx-3 rounded-2xl flex justify-between flex-col p-3 bg-white/25 backdrop-blur-[15px] backdrop-saturate-[180%] border border-white/30 shadow-lg`}
         style={{
           WebkitBackdropFilter: "blur(15px) saturate(180%)",
           animation: "glass-fade-in 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards",

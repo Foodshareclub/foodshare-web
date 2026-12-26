@@ -22,6 +22,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
 jobs:
   storage-hygiene:
     uses: Foodshareclub/foodshare-tools/.github/workflows/storage-hygiene.yml@f46aa3e05d983bf6b004b21d5147312aac965613 # main

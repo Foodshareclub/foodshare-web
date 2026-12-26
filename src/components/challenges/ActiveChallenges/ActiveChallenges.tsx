@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { useActiveChallenges, useCompleteChallenge } from "@/hooks/queries/useActiveChallenges";
 import { cn } from "@/lib/utils";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { CheckCircle2, Clock, Flame, Loader2, Sparkles, Trophy } from "lucide-react";
 import { useState } from "react";
 
@@ -94,7 +94,7 @@ export function ActiveChallenges({ className }: ActiveChallengesProps) {
 
   return (
     <>
-      <motion.div
+      <m.div
         className={cn("rounded-xl border border-border/50 bg-card/80 backdrop-blur-sm overflow-hidden", className)}
         variants={shouldReduceMotion ? undefined : containerVariants}
         initial="hidden"
@@ -117,7 +117,7 @@ export function ActiveChallenges({ className }: ActiveChallengesProps) {
         <div className="p-2 space-y-2">
           <AnimatePresence mode="popLayout">
             {challenges.map((challenge) => (
-              <motion.div
+              <m.div
                 key={challenge.id}
                 variants={shouldReduceMotion ? undefined : itemVariants}
                 exit="exit"
@@ -132,7 +132,7 @@ export function ActiveChallenges({ className }: ActiveChallengesProps) {
                 {/* Celebration overlay */}
                 <AnimatePresence>
                   {celebratingId === challenge.challengeId && (
-                    <motion.div
+                    <m.div
                       className="absolute inset-0 flex items-center justify-center bg-green-500/20 rounded-lg z-10"
                       variants={celebrationVariants}
                       initial="hidden"
@@ -144,7 +144,7 @@ export function ActiveChallenges({ className }: ActiveChallengesProps) {
                         <span className="font-semibold">Challenge Complete!</span>
                         <Trophy className="h-5 w-5 animate-bounce" />
                       </div>
-                    </motion.div>
+                    </m.div>
                   )}
                 </AnimatePresence>
 
@@ -201,11 +201,11 @@ export function ActiveChallenges({ className }: ActiveChallengesProps) {
                   )}
                   <span className="hidden sm:inline">Complete</span>
                 </Button>
-              </motion.div>
+              </m.div>
             ))}
           </AnimatePresence>
         </div>
-      </motion.div>
+      </m.div>
 
       {/* Confirmation Dialog */}
       <Dialog open={!!confirmingId} onOpenChange={() => setConfirmingId(null)}>

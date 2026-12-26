@@ -121,13 +121,17 @@ if (import.meta.main) {
    * this script touches a few hundred files.
    */
   const gzipSizeCache = new Map<string, number>();
+  const missingChunks = new Set<string>();
 
   function gzipSizeOf(relativePath: string): number {
     const cached = gzipSizeCache.get(relativePath);
     if (cached !== undefined) return cached;
 
     const absolute = join(ROOT, relativePath);
-    if (!existsSync(absolute)) return 0;
+    if (!existsSync(absolute)) {
+      missingChunks.add(relativePath);
+      return 0;
+    }
 
     const size = Bun.gzipSync(readFileSync(absolute), { level: 9 }).length;
     gzipSizeCache.set(relativePath, size);
@@ -174,23 +178,39 @@ if (import.meta.main) {
   const worstGzip = routeGzip[0];
   const worstRaw = routes.reduce((a, b) => (a.firstLoadUncompressedJsBytes > b.firstLoadUncompressedJsBytes ? a : b));
 
-  // single root import, which is why the global sheet is large.
-  const APP_DIR = join(ROOT, ".next", "server", "app");
-  let globalCssKB = 0;
-  let globalCssGzipKB = 0;
-  if (existsSync(APP_DIR) && existsSync(CHUNKS_DIR)) {
-    // _global-error.html is the error boundary: it links no stylesheets, so it
-    // would empty the intersection. It is not a page.
-    const pages = walk(APP_DIR)
-      .filter((f) => f.endsWith(".html") && !f.endsWith("_global-error.html"))
-      .map((f) => readFileSync(f, "utf8"));
-
-    const globalFiles = globalCssFiles(pages);
-    globalCssKB = globalFiles.reduce((sum, file) => sum + statSync(join(CHUNKS_DIR, file)).size / KB, 0);
-    globalCssGzipKB = Math.round(
-      globalFiles.reduce((sum, file) => sum + gzipSizeOf(join(".next", "static", "chunks", file)), 0) / KB,
+  if (missingChunks.size > 0) {
+    const sample = [...missingChunks].slice(0, 5).join("\n  ");
+    fail(
+      `Bundle check failed closed: ${missingChunks.size} chunk file(s) referenced by ${STATS_PATH} are missing:\n  ${sample}\nRun a complete 'bun run build' before checking bundle budgets.`,
     );
   }
+
+  // single root import, which is why the global sheet is large.
+  const APP_DIR = join(ROOT, ".next", "server", "app");
+  if (!existsSync(APP_DIR) || !existsSync(CHUNKS_DIR)) {
+    fail(
+      `Bundle check failed closed: expected ${APP_DIR} and ${CHUNKS_DIR} to exist. Run a complete 'bun run build' first.`,
+    );
+  }
+  // _global-error.html is the error boundary: it links no stylesheets, so it
+  // would empty the intersection. It is not a page.
+  const pages = walk(APP_DIR)
+    .filter((f) => f.endsWith(".html") && !f.endsWith("_global-error.html"))
+    .map((f) => readFileSync(f, "utf8"));
+
+  if (pages.length === 0) {
+    fail(`Bundle check failed closed: no prerendered HTML pages found under ${APP_DIR}.`);
+  }
+
+  const globalFiles = globalCssFiles(pages);
+  if (globalFiles.length === 0) {
+    fail(`Bundle check failed closed: no shared global CSS files found across ${pages.length} prerendered page(s).`);
+  }
+
+  const globalCssKB = globalFiles.reduce((sum, file) => sum + statSync(join(CHUNKS_DIR, file)).size / KB, 0);
+  const globalCssGzipKB = Math.round(
+    globalFiles.reduce((sum, file) => sum + gzipSizeOf(join(".next", "static", "chunks", file)), 0) / KB,
+  );
 
   /**
    * Budgets: committed constants, deliberately not derived from the build they

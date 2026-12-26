@@ -180,7 +180,7 @@ export function SuccessAnimation({
       <output
         className={cn(
           "flex flex-col items-center justify-center gap-4",
-          "transition-all duration-300 ease-out",
+          "transition-all duration-300 ease-out motion-reduce:transition-none",
           isAnimating ? "opacity-100 scale-100" : "opacity-0 scale-[0.8]",
           overlay && "fixed inset-0 z-50",
           className,
@@ -194,7 +194,7 @@ export function SuccessAnimation({
           <div
             className={cn(
               "absolute inset-0 rounded-full",
-              "transition-transform duration-300 ease-out",
+              "transition-transform duration-300 ease-out motion-reduce:transition-none",
               colors.bg,
               isAnimating ? "scale-100" : "scale-0",
             )}
@@ -229,7 +229,7 @@ export function SuccessAnimation({
           <div
             className={cn(
               "absolute inset-0 flex items-center justify-center",
-              "transition-all duration-300",
+              "transition-all duration-300 motion-reduce:transition-none",
               colors.icon,
               isAnimating ? "scale-100 opacity-100" : "scale-0 opacity-0",
             )}
@@ -247,7 +247,7 @@ export function SuccessAnimation({
               {particles.map((particle) => (
                 <div
                   key={particle.delay}
-                  className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 animate-success-particle"
+                  className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 animate-success-particle motion-reduce:animate-none"
                   style={
                     {
                       "--particle-x": `${particle.x}px`,
@@ -271,7 +271,7 @@ export function SuccessAnimation({
           <p
             className={cn(
               "font-semibold text-foreground text-center",
-              "transition-all duration-300",
+              "transition-all duration-300 motion-reduce:transition-none",
               config.message,
               isAnimating ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2.5",
             )}
@@ -286,7 +286,7 @@ export function SuccessAnimation({
           <p
             className={cn(
               "text-muted-foreground text-center max-w-xs",
-              "transition-all duration-300",
+              "transition-all duration-300 motion-reduce:transition-none",
               config.description,
               isAnimating ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2.5",
             )}
@@ -323,7 +323,7 @@ export function InlineSuccessIndicator({ show, className }: { show: boolean; cla
     <span
       className={cn(
         "inline-flex items-center justify-center w-5 h-5 rounded-full bg-green-500/10 text-green-500",
-        "transition-all duration-200",
+        "transition-all duration-200 motion-reduce:transition-none",
         show ? "scale-100 opacity-100" : "scale-0 opacity-0",
         className,
       )}

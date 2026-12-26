@@ -123,7 +123,7 @@ export const EmailInput: React.FC<EmailInputProps> = ({
     <div className="space-y-2">
       <div
         className={cn(
-          "flex flex-wrap gap-2 p-2 min-h-[44px] rounded-lg transition-all",
+          "flex flex-wrap gap-2 p-2 min-h-[44px] rounded-lg transition-all motion-reduce:transition-none",
           "glass-input focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
           error ? "border-red-500 focus-within:ring-red-500/50" : "",
           disabled && "opacity-60 cursor-not-allowed",

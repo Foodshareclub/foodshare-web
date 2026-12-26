@@ -19,11 +19,10 @@ export function GlassCard({ children, className, hover = true, intensity = "medi
     <div
       className={cn(
         "relative overflow-hidden rounded-2xl border backdrop-blur-xl backdrop-saturate-150",
-        "shadow-[0_8px_32px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.2)]",
-        "transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]",
+        "shadow-md",
+        "transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none",
         intensityStyles[intensity],
-        hover &&
-          "hover:shadow-[0_16px_48px_rgba(0,0,0,0.1)] dark:hover:shadow-[0_16px_48px_rgba(0,0,0,0.3)] hover:-translate-y-1",
+        hover && "hover:-translate-y-1 hover:shadow-xl motion-reduce:hover:translate-y-0",
         className,
       )}
     >

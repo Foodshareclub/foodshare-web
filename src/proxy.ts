@@ -1,5 +1,6 @@
 import { defaultLocale, isValidLocale } from "@/i18n/config";
 import { negotiateLocale, resolveRequestLocale } from "@/i18n/resolve";
+import { buildContentSecurityPolicy } from "@/lib/security/csp";
 import {
   HybridRateLimiter,
   MemorySlidingWindowLimiter,
@@ -619,39 +620,12 @@ export async function proxy(request: NextRequest) {
 
   let response = NextResponse.next({ request: { headers: requestHeaders } });
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookieOptions: {
-        domain: process.env.NEXT_PUBLIC_COOKIE_DOMAIN || undefined,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-      },
-      cookies: {
-        getAll: () => request.cookies.getAll(),
-        setAll: (cookiesToSet) => {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          // Reuse requestHeaders, not `request`: rebuilding from the raw
-          // request here would drop X-NEXT-INTL-LOCALE and silently send
-          // Server Components back to the default locale.
-          response = NextResponse.next({ request: { headers: requestHeaders } });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, {
-              ...options,
-              domain: process.env.NEXT_PUBLIC_COOKIE_DOMAIN || options.domain,
-            }),
-          );
-        },
-      },
-    },
-  );
-
   const isCI = process.env.CI === "true";
   let user = null;
 
   if (!isHealthCheck && !isCI) {
-    // Check if user has auth cookies before attempting refresh
+    // Check if user has auth cookies before constructing a Supabase client or
+    // attempting refresh. Anonymous visitors and health probes skip both.
     const hasAuthCookies =
       request.cookies.has("sb-access-token") ||
       request.cookies.has("sb-refresh-token") ||
@@ -664,6 +638,34 @@ export async function proxy(request: NextRequest) {
       console.warn("[Circuit] Supabase auth circuit open, skipping refresh");
       metricData.authRefreshFailed = true;
     } else {
+      const supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+          cookieOptions: {
+            domain: process.env.NEXT_PUBLIC_COOKIE_DOMAIN || undefined,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+          },
+          cookies: {
+            getAll: () => request.cookies.getAll(),
+            setAll: (cookiesToSet) => {
+              cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+              // Reuse requestHeaders, not `request`: rebuilding from the raw
+              // request here would drop X-NEXT-INTL-LOCALE and silently send
+              // Server Components back to the default locale.
+              response = NextResponse.next({ request: { headers: requestHeaders } });
+              cookiesToSet.forEach(({ name, value, options }) =>
+                response.cookies.set(name, value, {
+                  ...options,
+                  domain: process.env.NEXT_PUBLIC_COOKIE_DOMAIN || options.domain,
+                }),
+              );
+            },
+          },
+        },
+      );
+
       try {
         const { data, error } = await supabase.auth.getUser();
         if (error) {
@@ -727,6 +729,22 @@ export async function proxy(request: NextRequest) {
   // Add correlation ID to response headers for tracing
   response.headers.set("x-correlation-id", correlationId);
   response.headers.set("x-request-duration", `${Date.now() - startTime}ms`);
+
+  // Step 1 of the nonce CSP migration (src/lib/security/csp.ts): emit a
+  // per-request nonce policy in report-only mode on page responses so we
+  // gather real violation telemetry without breaking static shells.
+  if (!pathname.startsWith("/api/") && !isHealthCheck) {
+    const nonceBytes = new Uint8Array(16);
+    crypto.getRandomValues(nonceBytes);
+    const nonce = btoa(String.fromCharCode(...nonceBytes));
+    response.headers.set(
+      "Content-Security-Policy-Report-Only",
+      buildContentSecurityPolicy({
+        isDev: process.env.NODE_ENV !== "production",
+        nonce,
+      }),
+    );
+  }
 
   // Locale cookie (migrated from legacy `middleware.ts` — Next 16 uses `proxy.ts` only).
   //

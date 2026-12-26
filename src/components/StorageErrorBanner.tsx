@@ -140,7 +140,7 @@ export const StorageErrorBanner: React.FC = () => {
                     size="sm"
                     disabled={isClearing}
                     onClick={handleClearStorage}
-                    className="rounded-xl font-semibold px-4 md:px-6 bg-orange-500 text-white hover:bg-orange-600 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(255,140,66,0.3)] active:translate-y-0 active:bg-orange-700 transition-all duration-300 shadow-[0_4px_12px_rgba(255,140,66,0.2)]"
+                    className="rounded-xl bg-orange-600 px-4 font-semibold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-orange-700 hover:shadow-md active:translate-y-0 active:bg-orange-800 motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:px-6"
                   >
                     {isClearing ? "Clearing..." : "Clear Storage"}
                   </Button>
@@ -148,7 +148,7 @@ export const StorageErrorBanner: React.FC = () => {
                     size="sm"
                     variant="ghost"
                     onClick={handleDismiss}
-                    className="rounded-xl font-semibold text-orange-700 hover:bg-[rgba(255,140,66,0.15)] hover:-translate-y-px active:bg-[rgba(255,140,66,0.25)] active:translate-y-0 transition-all duration-300"
+                    className="rounded-xl font-semibold text-orange-700 transition-all duration-300 hover:-translate-y-px hover:bg-orange-500/15 active:translate-y-0 active:bg-orange-500/25 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                   >
                     Dismiss
                   </Button>

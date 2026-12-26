@@ -16,12 +16,11 @@ interface PremiumButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantStyles = {
-  primary:
-    "bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_2px_8px_rgba(255,45,85,0.3)] hover:shadow-[0_4px_16px_rgba(255,45,85,0.4)]",
+  primary: "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:shadow-md",
   secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
   outline: "border-2 border-primary/30 text-primary hover:bg-primary/5 hover:border-primary/50",
   ghost: "text-foreground hover:bg-muted",
-  glow: "bg-primary text-primary-foreground shadow-[0_0_20px_rgba(255,45,85,0.4)] hover:shadow-[0_0_30px_rgba(255,45,85,0.6)] animate-[pulse-glow_2s_ease-in-out_infinite]",
+  glow: "bg-primary text-primary-foreground shadow-md hover:shadow-lg motion-safe:animate-[pulse-glow_2s_ease-in-out_infinite]",
 };
 
 const sizeStyles = {
@@ -59,7 +58,7 @@ export const PremiumButton = forwardRef<HTMLButtonElement, PremiumButtonProps>(
 
     const inner = (
       <>
-        {loading && <Loader2 className="size-4 animate-spin" />}
+        {loading && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />}
         {!loading && icon && iconPosition === "left" && (
           <span className="transition-transform duration-300 group-hover:scale-110">{icon}</span>
         )}

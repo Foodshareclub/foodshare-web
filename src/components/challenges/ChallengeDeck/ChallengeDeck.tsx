@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import type { InitialProductStateType } from "@/types/product.types";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Shuffle, Sparkles, Wand2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { HeroDeckCard } from "./HeroDeckCard";
@@ -133,14 +133,14 @@ export function ChallengeDeck({
       </div>
 
       {/* Ambient glow behind deck - GPU composite layer */}
-      <motion.div
+      <m.div
         variants={prefersReducedMotion ? undefined : glowPulseVariants}
         animate="idle"
         className="absolute -inset-16 rounded-[4rem] bg-conic from-primary/30 via-teal-500/20 via-50% to-orange-500/30 blur-3xl opacity-60 -z-10 gpu-glow gpu-isolated"
       />
 
       {/* Secondary rotating glow - GPU rotation layer */}
-      <motion.div
+      <m.div
         animate={
           prefersReducedMotion
             ? {}
@@ -157,7 +157,7 @@ export function ChallengeDeck({
       />
 
       {/* Main deck container - GPU 3D container */}
-      <motion.div
+      <m.div
         variants={prefersReducedMotion ? undefined : heroEntryVariants}
         initial="hidden"
         animate="visible"
@@ -166,9 +166,9 @@ export function ChallengeDeck({
         {/* Particle burst on shuffle */}
         <AnimatePresence mode="wait">
           {showParticles && !prefersReducedMotion && (
-            <motion.div key="particles" className="absolute inset-0 pointer-events-none">
+            <m.div key="particles" className="absolute inset-0 pointer-events-none">
               {particles.map((particle) => (
-                <motion.div
+                <m.div
                   key={particle.id}
                   variants={particleBurstVariants(particle.angle, particle.distance)}
                   initial="initial"
@@ -184,12 +184,12 @@ export function ChallengeDeck({
                   }}
                 />
               ))}
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
 
         {/* Deck with cards - GPU composite layer */}
-        <motion.button
+        <m.button
           type="button"
           variants={prefersReducedMotion ? undefined : shuffleDeckVariants}
           animate={isShuffling ? "shuffle" : "idle"}
@@ -201,7 +201,7 @@ export function ChallengeDeck({
           aria-label={`Challenge: ${topCard?.post_name}. Press Enter to explore, S to shuffle.`}
         >
           {/* Subtle idle wobble wrapper */}
-          <motion.div
+          <m.div
             variants={prefersReducedMotion ? undefined : idleWobbleVariants}
             animate={!isShuffling && !isHovered ? "idle" : undefined}
             className="relative"
@@ -211,7 +211,7 @@ export function ChallengeDeck({
               <div className="w-64 sm:w-72 md:w-80" style={{ aspectRatio: "3/4" }} />
             </div>
 
-            <motion.div
+            <m.div
               variants={
                 prefersReducedMotion
                   ? undefined
@@ -228,7 +228,7 @@ export function ChallengeDeck({
               <HeroDeckCard challenge={topCard} isFaceUp={!isShuffling} className="group" isLarge />
 
               {/* Hover glow effect - GPU optimized */}
-              <motion.div
+              <m.div
                 animate={{
                   opacity: isHovered && !isShuffling ? 1 : 0,
                   scale: isHovered && !isShuffling ? 1 : 0.95,
@@ -236,13 +236,13 @@ export function ChallengeDeck({
                 transition={{ duration: 0.3 }}
                 className="absolute -inset-3 rounded-3xl bg-gradient-to-r from-primary/30 via-teal-500/25 to-orange-500/30 blur-xl -z-10 gpu-glow"
               />
-            </motion.div>
+            </m.div>
 
             {/* Background stacked cards (rendered after, positioned behind with lower z-index) */}
             {visibleCards.slice(1).map((challenge, idx) => {
               const index = idx + 1;
               return (
-                <motion.div
+                <m.div
                   key={challenge.id}
                   className="absolute inset-x-0 top-0 w-full h-full card-stack-item"
                   variants={
@@ -260,22 +260,22 @@ export function ChallengeDeck({
                   }}
                 >
                   <HeroDeckCard challenge={challenge} isFaceUp={false} isLarge />
-                </motion.div>
+                </m.div>
               );
             })}
-          </motion.div>
-        </motion.button>
+          </m.div>
+        </m.button>
 
         {/* Shuffle button and interactive hint in clean document flow below deck */}
         <div className="mt-6 flex flex-col items-center gap-3">
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4, type: "spring" }}
           >
             <div className="relative">
               {/* Animated glow behind button */}
-              <motion.div
+              <m.div
                 animate={{
                   opacity: [0.4, 0.7, 0.4],
                   scale: [1, 1.08, 1],
@@ -288,7 +288,7 @@ export function ChallengeDeck({
                 className="absolute -inset-1.5 bg-gradient-to-r from-primary via-teal-500 to-orange-500 rounded-full blur-lg opacity-50"
               />
               <div className="relative p-[2px] rounded-full bg-gradient-to-r from-primary via-teal-500 to-orange-500">
-                <motion.button
+                <m.button
                   variants={shuffleButtonVariants}
                   initial="idle"
                   animate={isShuffling ? "spinning" : "idle"}
@@ -311,21 +311,21 @@ export function ChallengeDeck({
                   )}
                   aria-label="Shuffle challenges"
                 >
-                  <motion.div
+                  <m.div
                     animate={isShuffling ? { rotate: 720 } : { rotate: 0 }}
                     transition={{ duration: 0.8, ease: [0.34, 1.56, 0.64, 1] }}
                   >
                     {isShuffling ? <Wand2 className="w-5 h-5 text-primary" /> : <Shuffle className="w-5 h-5" />}
-                  </motion.div>
+                  </m.div>
                   <span>{isShuffling ? "Magic!" : "Shuffle"}</span>
-                </motion.button>
+                </m.button>
               </div>
             </div>
-          </motion.div>
+          </m.div>
 
           {/* Idle pulsing glow effect - GPU optimized */}
           {!isHovered && !prefersReducedMotion && (
-            <motion.div
+            <m.div
               className="pointer-events-none absolute -inset-6 rounded-[2rem] bg-gradient-to-r from-primary/15 via-teal-500/15 to-orange-500/15 blur-2xl -z-10 gpu-glow gpu-scale"
               animate={{
                 opacity: [0.4, 0.7, 0.4],
@@ -340,18 +340,18 @@ export function ChallengeDeck({
           )}
 
           {/* Interactive hint */}
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}>
-            <motion.div
+          <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}>
+            <m.div
               variants={prefersReducedMotion ? undefined : hintBounceVariants}
               animate="idle"
               className="flex items-center gap-2 text-sm text-muted-foreground"
             >
               <Sparkles className="w-4 h-4 text-primary/70" aria-hidden="true" />
               <span>Tap the deck to explore</span>
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         </div>
-      </motion.div>
+      </m.div>
     </div>
   );
 }

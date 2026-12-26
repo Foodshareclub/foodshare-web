@@ -81,6 +81,12 @@ export interface CspOptions {
   extraImageSources?: string[];
   /** Development needs eval for React Fast Refresh and HMR. */
   isDev?: boolean;
+  /**
+   * Optional per-request nonce for report-only / strict CSP telemetry.
+   * When set, `script-src` switches to `'nonce-<nonce>' 'strict-dynamic'`
+   * instead of `'unsafe-inline'`.
+   */
+  nonce?: string;
 }
 
 /**
@@ -140,14 +146,16 @@ const SCRIPT_SRC = [
  * Build the policy string. Directives are joined with "; " and values with " ".
  */
 export function buildContentSecurityPolicy(options: CspOptions = {}): string {
-  const { extraConnectSources = [], extraImageSources = [], isDev = false } = options;
+  const { extraConnectSources = [], extraImageSources = [], isDev = false, nonce } = options;
 
   const connectSrc = [...CONNECT_SRC, ...supabaseOrigins(process.env.NEXT_PUBLIC_SUPABASE_URL), ...extraConnectSources];
 
+  const baseScriptSrc = nonce ? ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...SCRIPT_SRC.slice(2)] : SCRIPT_SRC;
+
   const scriptSrc = isDev
     ? // React Fast Refresh and Turbopack HMR both evaluate strings at runtime.
-      [...SCRIPT_SRC, "'unsafe-eval'"]
-    : SCRIPT_SRC;
+      [...baseScriptSrc, "'unsafe-eval'"]
+    : baseScriptSrc;
 
   const directives: Array<[string, string[]]> = [
     ["default-src", ["'self'"]],

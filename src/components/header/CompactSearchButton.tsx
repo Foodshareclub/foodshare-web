@@ -11,7 +11,7 @@ export default function CompactSearchButton({ onClick }: CompactSearchButtonProp
   return (
     <button
       type="button"
-      className="glass flex items-center gap-2 px-3 py-2 min-w-0 md:min-w-[180px] cursor-pointer rounded-3xl transition-all duration-200 ease-in-out hover:scale-[1.02] hover:shadow-[0_4px_12px_rgba(0,0,0,0.15)] w-full"
+      className="glass flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-2 rounded-3xl px-3 py-2 transition-all duration-200 ease-in-out hover:scale-[1.02] hover:shadow-md motion-reduce:transition-none motion-reduce:hover:scale-100 md:min-w-[180px]"
       onClick={onClick}
     >
       <div className="flex items-center gap-2">
