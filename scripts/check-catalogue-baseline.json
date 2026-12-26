@@ -1,7 +1,7 @@
 {
   "(root)": {
-    "identical-to-english": 381,
-    "stray-latin": 20,
+    "identical-to-english": 380,
+    "stray-latin": 18,
     "wrong-script": 510
   },
   "categories": {
@@ -23,5 +23,11 @@
   "Reports": {
     "identical-to-english": 12,
     "wrong-script": 21
+  },
+  "languageSettings": {
+    "stray-latin": 2
+  },
+  "nav": {
+    "stray-latin": 2
   }
 }

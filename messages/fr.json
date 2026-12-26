@@ -1,4 +1,5 @@
 {
+  "0": "{0}",
   "Appeals": {
     "meta_title": "Contester une d\u00e9cision de mod\u00e9ration",
     "meta_description": "Chaque d\u00e9cision FoodShare peut \u00eatre contest\u00e9e \u2014 d\u00e9posez un recours, examin\u00e9 par un mod\u00e9rateur qui n'a pas pris la d\u00e9cision initiale.",
@@ -28,7 +29,6 @@
     "within_km": "Dans un rayon de {distance} km",
     "location_error": "La localisation est indisponible. Autorisez son acc\u00e8s et r\u00e9essayez, ou choisissez toute distance."
   },
-  "0": "{0}",
   "categories": {
     "food": "Nourriture",
     "things": "Objets",
@@ -43,7 +43,8 @@
     "vegan": "V\u00e9gan",
     "challenges": "D\u00e9fis",
     "forum": "Forum",
-    "foodlytics": "Foodlytics"
+    "foodlytics": "Foodlytics",
+    "all": "Tout"
   },
   "profile": {
     "avatar": {

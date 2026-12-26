@@ -1,4 +1,5 @@
 {
+  "0": "{0}",
   "Appeals": {
     "meta_title": "Memohon keputusan moderasi",
     "meta_description": "Setiap tindakan FoodShare dapat ditantang \u2014 ajukan banding, ditinjau moderator yang tidak membuat keputusan awal.",
@@ -28,7 +29,6 @@
     "within_km": "Dalam {distance} km",
     "location_error": "Lokasi tidak tersedia. Izinkan akses lokasi dan coba lagi, atau pilih jarak berapa pun."
   },
-  "0": "{0}",
   "categories": {
     "food": "Makanan",
     "things": "Barang",
@@ -43,7 +43,8 @@
     "vegan": "Vegan",
     "challenges": "Tantangan",
     "forum": "Forum",
-    "foodlytics": "Foodlytics"
+    "foodlytics": "Foodlytics",
+    "all": "Semua"
   },
   "0_views": "{0} tampilan",
   "buttonvalue": "{buttonValue}",

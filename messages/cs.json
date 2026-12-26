@@ -1,4 +1,5 @@
 {
+  "0": "{0}",
   "Appeals": {
     "meta_title": "Odvol\u00e1n\u00ed proti rozhodnut\u00ed moderace",
     "meta_description": "Ka\u017ed\u00e9 rozhodnut\u00ed FoodShare lze zpochybnit \u2014 ode\u0161lete odvol\u00e1n\u00ed, kter\u00e9 posoud\u00ed moder\u00e1tor, kter\u00fd nevydal p\u016fvodn\u00ed rozhodnut\u00ed.",
@@ -28,7 +29,6 @@
     "within_km": "Do {distance} km",
     "location_error": "Poloha nen\u00ed dostupn\u00e1. Povolte p\u0159\u00edstup k poloze a zkuste to znovu, nebo zvolte libovolnou vzd\u00e1lenost."
   },
-  "0": "{0}",
   "categories": {
     "food": "J\u00eddlo",
     "things": "V\u011bci",
@@ -43,7 +43,8 @@
     "vegan": "Vegan",
     "challenges": "V\u00fdzvy",
     "forum": "F\u00f3rum",
-    "foodlytics": "Foodlytics"
+    "foodlytics": "Foodlytics",
+    "all": "V\u0161e"
   },
   "profile": {
     "avatar": {
