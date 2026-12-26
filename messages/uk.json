@@ -1001,5 +1001,20 @@
     "error_create_failed": "Не вдалося створити подію. Спробуйте знову.",
     "error_missing_event": "Цієї події вже немає.",
     "error_invalid_response": "Ця відповідь недійсна."
-  }
+  },
+  "referral_funnel_title": "Воронка рефералів",
+  "referral_funnel_window": "Останні {{days}} дн.",
+  "referral_funnel_loading": "Завантаження воронки рефералів…",
+  "referral_funnel_error": "Не вдалося завантажити воронку рефералів.",
+  "referral_funnel_empty": "У цьому вікні поки немає активності рефералів.",
+  "referral_funnel_step_invited": "Запрошені",
+  "referral_funnel_step_signed_up": "Зареєстровані",
+  "referral_funnel_step_first_claim": "Перша заявка",
+  "referral_funnel_dropoff": "Відтік {{pct}}%",
+  "referral_funnel_top_referrers": "Топ реферальних кодів",
+  "referral_funnel_col_code": "Код",
+  "referral_funnel_col_invites": "Запрошення",
+  "referral_funnel_col_signups": "Реєстрації",
+  "referral_funnel_col_claims": "Заявки",
+  "referral_funnel_by_variant": "За варіантом"
 }

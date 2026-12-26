@@ -1000,5 +1000,20 @@
     "error_create_failed": "N\u00e3o foi poss\u00edvel criar o evento. Tente novamente.",
     "error_missing_event": "Esse evento j\u00e1 n\u00e3o existe.",
     "error_invalid_response": "Essa resposta n\u00e3o \u00e9 v\u00e1lida."
-  }
+  },
+  "referral_funnel_title": "Funil de indica\u00e7\u00f5es",
+  "referral_funnel_window": "\u00daltimos {{days}} dias",
+  "referral_funnel_loading": "Carregando o funil de indica\u00e7\u00f5es\u2026",
+  "referral_funnel_error": "Falha ao carregar o funil de indica\u00e7\u00f5es.",
+  "referral_funnel_empty": "Ainda n\u00e3o h\u00e1 atividade de indica\u00e7\u00f5es neste per\u00edodo.",
+  "referral_funnel_step_invited": "Convidados",
+  "referral_funnel_step_signed_up": "Cadastrados",
+  "referral_funnel_step_first_claim": "Primeira solicita\u00e7\u00e3o",
+  "referral_funnel_dropoff": "{{pct}}% de abandono",
+  "referral_funnel_top_referrers": "C\u00f3digos de indica\u00e7\u00e3o principais",
+  "referral_funnel_col_code": "C\u00f3digo",
+  "referral_funnel_col_invites": "Convites",
+  "referral_funnel_col_signups": "Cadastros",
+  "referral_funnel_col_claims": "Solicita\u00e7\u00f5es",
+  "referral_funnel_by_variant": "Por variante"
 }

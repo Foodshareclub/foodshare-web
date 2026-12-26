@@ -1099,5 +1099,20 @@
     "error_create_failed": "Kh\u00f4ng th\u1ec3 t\u1ea1o s\u1ef1 ki\u1ec7n. Vui l\u00f2ng th\u1eed l\u1ea1i.",
     "error_missing_event": "S\u1ef1 ki\u1ec7n n\u00e0y kh\u00f4ng c\u00f2n t\u1ed3n t\u1ea1i.",
     "error_invalid_response": "Ph\u1ea3n h\u1ed3i n\u00e0y kh\u00f4ng h\u1ee3p l\u1ec7."
-  }
+  },
+  "referral_funnel_title": "Ph\u1ec5u gi\u1edbi thi\u1ec7u",
+  "referral_funnel_window": "{{days}} ng\u00e0y qua",
+  "referral_funnel_loading": "\u0110ang t\u1ea3i ph\u1ec5u gi\u1edbi thi\u1ec7u\u2026",
+  "referral_funnel_error": "Kh\u00f4ng t\u1ea3i \u0111\u01b0\u1ee3c ph\u1ec5u gi\u1edbi thi\u1ec7u.",
+  "referral_funnel_empty": "Ch\u01b0a c\u00f3 ho\u1ea1t \u0111\u1ed9ng gi\u1edbi thi\u1ec7u trong kho\u1ea3ng th\u1eddi gian n\u00e0y.",
+  "referral_funnel_step_invited": "\u0110\u01b0\u1ee3c m\u1eddi",
+  "referral_funnel_step_signed_up": "\u0110\u00e3 \u0111\u0103ng k\u00fd",
+  "referral_funnel_step_first_claim": "Y\u00eau c\u1ea7u \u0111\u1ea7u ti\u00ean",
+  "referral_funnel_dropoff": "R\u01a1i {{pct}}%",
+  "referral_funnel_top_referrers": "M\u00e3 gi\u1edbi thi\u1ec7u h\u00e0ng \u0111\u1ea7u",
+  "referral_funnel_col_code": "M\u00e3",
+  "referral_funnel_col_invites": "L\u1eddi m\u1eddi",
+  "referral_funnel_col_signups": "\u0110\u0103ng k\u00fd",
+  "referral_funnel_col_claims": "Y\u00eau c\u1ea7u",
+  "referral_funnel_by_variant": "Theo bi\u1ebfn th\u1ec3"
 }

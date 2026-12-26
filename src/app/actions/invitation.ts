@@ -3,6 +3,12 @@
 import { trackEvent } from "@/app/actions/analytics";
 import { createUnifiedEmailService } from "@/lib/email/unified-service";
 import { type ServerActionResult, serverActionError, successVoid } from "@/lib/errors";
+import {
+  inviteeEmailFingerprint,
+  recordReferralEvent,
+  referralCodeForUserId,
+  REFERRAL_EVENT_INVITE_SENT,
+} from "@/lib/referral";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -27,6 +33,10 @@ export async function sendInvitations(emails: string[]): Promise<ServerActionRes
       return serverActionError("No valid emails provided", "VALIDATION_ERROR");
     }
 
+    // Referral attribution (t_b4ba9978): deterministic PII-free code from
+    // the inviter's id; carried on the invite link and recorded per send.
+    const refCode = referralCodeForUserId(user.id);
+
     const emailService = await createUnifiedEmailService();
     const fromName = user.user_metadata?.first_name || "A FoodShare User";
 
@@ -40,7 +50,7 @@ export async function sendInvitations(emails: string[]): Promise<ServerActionRes
               <p>Your colleague ${fromName} (${user.email}) has invited you to join FoodShare.</p>
               <p>FoodShare helps teams share food and reduce waste.</p>
               <div style="margin: 30px 0;">
-                <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://foodshare.club"}" 
+                <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://foodshare.club"}/ref/${refCode}" 
                    style="background-color: #2F855A; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
                   Join FoodShare
                 </a>
@@ -68,6 +78,18 @@ export async function sendInvitations(emails: string[]): Promise<ServerActionRes
       count: validEmails.length,
       recipients: validEmails,
     });
+
+    // Referral funnel: one invite_sent event per invitee, best-effort
+    // (never blocks or fails the send path). Invitee identity is an
+    // 8-hex SHA-256 prefix — dedupe-able, not identifying.
+    await Promise.all(
+      validEmails.map((email) =>
+        recordReferralEvent(supabase, user.id, REFERRAL_EVENT_INVITE_SENT, {
+          ref_code: refCode,
+          invitee: inviteeEmailFingerprint(email),
+        }),
+      ),
+    );
 
     return successVoid();
   } catch (error) {

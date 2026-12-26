@@ -1203,5 +1203,20 @@
     "error_create_failed": "Ud\u00e1lost se nepoda\u0159ilo vytvo\u0159it. Zkuste to pros\u00edm znovu.",
     "error_missing_event": "Tato ud\u00e1lost ji\u017e neexistuje.",
     "error_invalid_response": "Tato odpov\u011b\u010f nen\u00ed platn\u00e1."
-  }
+  },
+  "referral_funnel_title": "Referraln\u00ed funnel",
+  "referral_funnel_window": "Posledn\u00edch {{days}} dn\u00ed",
+  "referral_funnel_loading": "Na\u010d\u00edt\u00e1n\u00ed referraln\u00edho funnelu\u2026",
+  "referral_funnel_error": "Nepoda\u0159ilo se na\u010d\u00edst referraln\u00ed funnel.",
+  "referral_funnel_empty": "Zat\u00edm \u017e\u00e1dn\u00e1 referraln\u00ed aktivita v tomto okn\u011b.",
+  "referral_funnel_step_invited": "Pozv\u00e1ni",
+  "referral_funnel_step_signed_up": "Registrov\u00e1ni",
+  "referral_funnel_step_first_claim": "Prvn\u00ed n\u00e1rok",
+  "referral_funnel_dropoff": "\u00dabytek {{pct}} %",
+  "referral_funnel_top_referrers": "Nejlep\u0161\u00ed referraln\u00ed k\u00f3dy",
+  "referral_funnel_col_code": "K\u00f3d",
+  "referral_funnel_col_invites": "Pozv\u00e1nky",
+  "referral_funnel_col_signups": "Registrace",
+  "referral_funnel_col_claims": "N\u00e1roky",
+  "referral_funnel_by_variant": "Podle varianty"
 }

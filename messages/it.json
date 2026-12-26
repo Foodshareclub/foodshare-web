@@ -1001,5 +1001,20 @@
     "error_create_failed": "Impossibile creare l'evento. Riprova.",
     "error_missing_event": "Quell'evento non esiste pi\u00f9.",
     "error_invalid_response": "Questa risposta non \u00e8 valida."
-  }
+  },
+  "referral_funnel_title": "Imbuto di referral",
+  "referral_funnel_window": "Ultimi {{days}} giorni",
+  "referral_funnel_loading": "Caricamento dell'imbuto di referral\u2026",
+  "referral_funnel_error": "Impossibile caricare l'imbuto di referral.",
+  "referral_funnel_empty": "Nessuna attivit\u00e0 di referral in questo periodo.",
+  "referral_funnel_step_invited": "Invitati",
+  "referral_funnel_step_signed_up": "Registrati",
+  "referral_funnel_step_first_claim": "Prima richiesta",
+  "referral_funnel_dropoff": "{{pct}}% di abbandono",
+  "referral_funnel_top_referrers": "Codici di referral principali",
+  "referral_funnel_col_code": "Codice",
+  "referral_funnel_col_invites": "Inviti",
+  "referral_funnel_col_signups": "Registrazioni",
+  "referral_funnel_col_claims": "Richieste",
+  "referral_funnel_by_variant": "Per variante"
 }

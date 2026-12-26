@@ -1099,5 +1099,20 @@
     "error_create_failed": "Acara tidak dapat dibuat. Silakan coba lagi.",
     "error_missing_event": "Acara tersebut sudah tidak ada.",
     "error_invalid_response": "Respons tersebut tidak valid."
-  }
+  },
+  "referral_funnel_title": "Corong rujukan",
+  "referral_funnel_window": "{{days}} hari terakhir",
+  "referral_funnel_loading": "Memuat corong rujukan\u2026",
+  "referral_funnel_error": "Gagal memuat corong rujukan.",
+  "referral_funnel_empty": "Belum ada aktivitas rujukan dalam jendela ini.",
+  "referral_funnel_step_invited": "Diundang",
+  "referral_funnel_step_signed_up": "Terdaftar",
+  "referral_funnel_step_first_claim": "Klaim pertama",
+  "referral_funnel_dropoff": "Drop-off {{pct}}%",
+  "referral_funnel_top_referrers": "Kode rujukan teratas",
+  "referral_funnel_col_code": "Kode",
+  "referral_funnel_col_invites": "Undangan",
+  "referral_funnel_col_signups": "Pendaftaran",
+  "referral_funnel_col_claims": "Klaim",
+  "referral_funnel_by_variant": "Berdasarkan varian"
 }

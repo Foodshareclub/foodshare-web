@@ -1025,5 +1025,20 @@
     "error_create_failed": "Die Veranstaltung konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
     "error_missing_event": "Diese Veranstaltung existiert nicht mehr.",
     "error_invalid_response": "Diese Antwort ist nicht g\u00fcltig."
-  }
+  },
+  "referral_funnel_title": "Empfehlungs-Funnel",
+  "referral_funnel_window": "Letzte {{days}} Tage",
+  "referral_funnel_loading": "Empfehlungs-Funnel wird geladen\u2026",
+  "referral_funnel_error": "Empfehlungs-Funnel konnte nicht geladen werden.",
+  "referral_funnel_empty": "Noch keine Empfehlungst\u00e4tigkeit in diesem Zeitraum.",
+  "referral_funnel_step_invited": "Eingeladen",
+  "referral_funnel_step_signed_up": "Registriert",
+  "referral_funnel_step_first_claim": "Erste Anfrage",
+  "referral_funnel_dropoff": "{{pct}}% Abbruchquote",
+  "referral_funnel_top_referrers": "Top-Empfehlungscodes",
+  "referral_funnel_col_code": "Code",
+  "referral_funnel_col_invites": "Einladungen",
+  "referral_funnel_col_signups": "Registrierungen",
+  "referral_funnel_col_claims": "Anfragen",
+  "referral_funnel_by_variant": "Nach Variante"
 }
