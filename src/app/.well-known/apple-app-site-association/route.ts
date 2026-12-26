@@ -46,6 +46,9 @@ export async function GET() {
     webcredentials: {
       apps: ["DCKVD6LKYV.com.flutterflow.foodshare"],
     },
+    appclips: {
+      apps: ["DCKVD6LKYV.com.flutterflow.foodshare.clip"],
+    },
   };
 
   return NextResponse.json(aasa, {
