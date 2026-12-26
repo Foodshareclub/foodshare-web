@@ -123,6 +123,18 @@ export interface HourlyActivity {
   eventCount: number;
 }
 
+/**
+ * Typed product-analytics summary (t_49785177). Mirrors the jsonb shape of
+ * the admin-guarded `get_product_event_summary` RPC over
+ * `metrics.product_events` — the clean, identifier-free event pipeline.
+ */
+export interface ProductEventSummary {
+  windowDays: number;
+  total: number;
+  byType: { eventType: string; count: number }[];
+  daily: { date: string; count: number }[];
+}
+
 // ============================================================================
 // Read Functions
 // ============================================================================
@@ -401,8 +413,16 @@ export async function getConversionFunnel(): Promise<ServerActionResult<FunnelSt
 
     return serverActionSuccess([
       { step: "Listings", count: listings, dropoff: 0 },
-      { step: "Requests", count: requests, dropoff: listings > 0 ? 1 - requests / listings : 0 },
-      { step: "Arranged", count: arranged, dropoff: requests > 0 ? 1 - arranged / requests : 0 },
+      {
+        step: "Requests",
+        count: requests,
+        dropoff: listings > 0 ? 1 - requests / listings : 0,
+      },
+      {
+        step: "Arranged",
+        count: arranged,
+        dropoff: requests > 0 ? 1 - arranged / requests : 0,
+      },
     ]);
   } catch (error) {
     console.error("Failed to fetch funnel:", error);
@@ -771,5 +791,48 @@ export async function getActivityByHour(): Promise<ServerActionResult<HourlyActi
   } catch (error) {
     console.error("Failed to fetch hourly activity:", error);
     return serverActionSuccess([]);
+  }
+}
+
+// ============================================================================
+// Product event pipeline (t_49785177)
+// ============================================================================
+
+/**
+ * Admin-guarded aggregate over the typed product-event pipeline
+ * (`metrics.product_events`). The RPC itself re-checks `is_admin()` and
+ * raises 42501 for non-admin callers; `requireAdmin()` here is the first
+ * gate, the RPC guard is the second — defense in depth, same shape as the
+ * rest of this file.
+ */
+export async function getProductEventSummary(days = 7): Promise<ServerActionResult<ProductEventSummary>> {
+  try {
+    await requireAdmin();
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("get_product_event_summary", {
+      p_days: days,
+    });
+    if (error) {
+      console.error("Failed to fetch product event summary:", error.message);
+      return serverActionError(error.message, "DATABASE_ERROR");
+    }
+    const row = data as {
+      window_days?: number;
+      total?: number;
+      by_type?: { event_type: string; count: number }[];
+      daily?: { date: string; count: number }[];
+    } | null;
+    return serverActionSuccess({
+      windowDays: row?.window_days ?? days,
+      total: row?.total ?? 0,
+      byType: (row?.by_type ?? []).map((t) => ({
+        eventType: t.event_type,
+        count: t.count,
+      })),
+      daily: (row?.daily ?? []).map((d) => ({ date: d.date, count: d.count })),
+    });
+  } catch (error) {
+    console.error("Failed to fetch product event summary:", error);
+    return serverActionError("Failed to load product events", "INTERNAL_ERROR");
   }
 }
