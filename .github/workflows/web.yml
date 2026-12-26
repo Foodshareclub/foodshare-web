@@ -24,6 +24,10 @@ concurrency:
 env:
   # Keep the stable Bun version aligned with package.json and mise.toml.
   BUN_VERSION: "1.4.4"
+  # cosign release for the image signing lane (t_668698c8). Keep in sync with
+  # the COSIGN_VERSION defaults in scripts/sign-and-attest-image.sh and
+  # scripts/verify-image-signature.sh; a bump is a reviewed change, not a drift.
+  COSIGN_VERSION: "3.1.7"
   # Third-party GitHub Actions are JavaScript and run on the runner's own Node
   # runtime. That is the platform's requirement, not this project's toolchain —
   # everything below runs on Bun, and `bun scripts/check-no-node.ts` fails the
@@ -459,6 +463,13 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     timeout-minutes: 30
+    # Job-level permissions replace the workflow's, so contents/packages stay here.
+    # `id-token: write` mints the GitHub OIDC token for keyless sigstore signing
+    # (t_668698c8); it is scoped to this job — the job that produces the image.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
     outputs:
       image-digest: ${{ steps.digest.outputs.digest }}
     steps:
@@ -553,6 +564,20 @@ jobs:
         env:
           PUSHED_DIGEST: ${{ steps.push.outputs.digest }}
         run: printf 'digest=%s\n' "$(printf '%s' "$PUSHED_DIGEST" | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+
+      # Image signing + provenance (t_668698c8): the digest just pushed is signed
+      # keyless (sigstore/Fulcio, GitHub OIDC) and carries a SLSA v1 provenance
+      # attestation bound to this commit. The deploy leg refuses to roll out a
+      # digest that does not verify against this workflow's identity
+      # (scripts/verify-image-signature.sh), and a signing failure reddens this
+      # job, so `deploy` (needs: build-and-publish) never runs.
+      - name: Sign image + attach provenance (keyless sigstore, SLSA v1)
+        env:
+          IMAGE_REF: ghcr.io/foodshareclub/foodshare-web@${{ steps.digest.outputs.digest }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          COSIGN_VERSION: ${{ env.COSIGN_VERSION }}
+        run: bash scripts/sign-and-attest-image.sh
 
       - name: Validate Quadlet units (single source of truth)
         run: |
@@ -665,6 +690,18 @@ jobs:
           DEPLOY_IMAGE: ghcr.io/foodshareclub/foodshare-web@${{ needs.build-and-publish.outputs.image-digest }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash scripts/assert-beta-first.sh "$DEPLOY_IMAGE"
+
+      # Signature gate (t_668698c8): the digest must carry the keyless sigstore
+      # signature and SLSA v1 provenance attestation that build-and-publish just
+      # attached, issued by THIS workflow on main. Any failure exits non-zero
+      # before the SSH rollout — the stable release is never touched.
+      - name: Verify image signature + provenance (fail-closed)
+        env:
+          DEPLOY_IMAGE: ghcr.io/foodshareclub/foodshare-web@${{ needs.build-and-publish.outputs.image-digest }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          COSIGN_VERSION: ${{ env.COSIGN_VERSION }}
+        run: bash scripts/verify-image-signature.sh "$DEPLOY_IMAGE"
 
       - name: Join Tailscale
         continue-on-error: true
