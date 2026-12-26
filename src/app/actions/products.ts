@@ -7,6 +7,7 @@ import { invalidatePostActivityCaches, invalidateTag } from "@/lib/data/cache-in
 import { CACHE_TAGS, getProductTags } from "@/lib/data/cache-keys";
 import { embedProduct } from "@/lib/embeddings";
 import { type ActionResult, validateWithSchema, withErrorHandling } from "@/lib/errors";
+import { geocodeAddress } from "@/lib/location/geocode";
 import { type ProductSearchDocument, indexProduct, removeProductFromSearch } from "@/lib/storage/search";
 import { createActionLogger } from "@/lib/structured-logger";
 import { createClient } from "@/lib/supabase/server";
@@ -146,10 +147,13 @@ export async function createProduct(formData: FormData): Promise<ActionResult<{ 
     };
   }
 
+  const rawPostType = getString("post_type");
+  const normalizedPostType = rawPostType === "business" ? "organisation" : rawPostType;
+
   const rawData = {
     post_name: getString("post_name"),
     post_description: getString("post_description"),
-    post_type: getString("post_type"),
+    post_type: normalizedPostType,
     category_mode: getOptionalString("category_mode"),
     post_address: getOptionalString("post_address") ?? "",
     available_hours: getOptionalString("available_hours"),
@@ -212,7 +216,19 @@ export async function createProduct(formData: FormData): Promise<ActionResult<{ 
       throw new Error("You must be signed in as the listing owner");
     }
 
-    const result = await createProductAPI(validation.data);
+    let createInput = validation.data;
+    if (createInput.latitude === undefined && createInput.longitude === undefined && createInput.post_address.trim()) {
+      const geocoded = await geocodeAddress(createInput.post_address);
+      if (geocoded) {
+        createInput = {
+          ...createInput,
+          latitude: geocoded.latitude,
+          longitude: geocoded.longitude,
+        };
+      }
+    }
+
+    const result = await createProductAPI(createInput);
     if (!result.success) return result;
 
     // Use the saved category everywhere; classification may have corrected the form's default.

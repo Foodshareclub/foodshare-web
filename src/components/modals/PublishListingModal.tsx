@@ -117,14 +117,56 @@ function PublishListingModal({ product, isOpen, onClose, setOpenEdit, value }: P
   const [error, setError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isLocating, setIsLocating] = useState(false);
+  const [gpsCoordinates, setGpsCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [profileCoordinates, setProfileCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
+
+  const handleLocateMe = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setError("Geolocation is not supported in your browser. Please enter your address below.");
+      return;
+    }
+
+    setIsLocating(true);
+    setError(null);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setGpsCoordinates({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        });
+        setIsLocating(false);
+      },
+      () => {
+        setIsLocating(false);
+        setError("Unable to read your device location. Make sure your pickup address includes city or street.");
+      },
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
+    );
+  };
+
+  const resolvedCoordinates =
+    gpsCoordinates ??
+    (userLocation?.latitude !== undefined && userLocation?.longitude !== undefined
+      ? { latitude: userLocation.latitude, longitude: userLocation.longitude }
+      : profileCoordinates);
 
   useEffect(() => {
     if (isOpen && id && !product) {
-      fetchUserAddress().then((result) => {
-        if (result.success && result.data?.generated_full_address) {
-          setUserSavedAddress(result.data.generated_full_address);
-        }
-      });
+      fetchUserAddress()
+        .then((result) => {
+          if (!result?.success || !result.data) return;
+          if (result.data.generated_full_address) {
+            setUserSavedAddress(result.data.generated_full_address);
+          }
+          if (Number.isFinite(result.data.lat) && Number.isFinite(result.data.long)) {
+            setProfileCoordinates({
+              latitude: Number(result.data.lat),
+              longitude: Number(result.data.long),
+            });
+          }
+        })
+        .catch(() => {});
     }
   }, [isOpen, id, product]);
 
@@ -292,9 +334,9 @@ function PublishListingModal({ product, isOpen, onClose, setOpenEdit, value }: P
       if (productObj.condition) formData.set("condition", productObj.condition);
       if (productObj.images) formData.set("images", JSON.stringify(productObj.images));
       if (productObj.profile_id) formData.set("profile_id", productObj.profile_id);
-      if (userLocation?.latitude !== undefined && userLocation?.longitude !== undefined) {
-        formData.set("latitude", userLocation.latitude.toString());
-        formData.set("longitude", userLocation.longitude.toString());
+      if (resolvedCoordinates) {
+        formData.set("latitude", resolvedCoordinates.latitude.toString());
+        formData.set("longitude", resolvedCoordinates.longitude.toString());
       }
 
       if (product) {
@@ -601,6 +643,9 @@ function PublishListingModal({ product, isOpen, onClose, setOpenEdit, value }: P
                   onTagsChange={form.setTags}
                   dietary={form.formData.dietaryLabels}
                   onDietaryToggle={form.toggleDietaryLabel}
+                  isLocating={isLocating}
+                  hasCoordinates={Boolean(resolvedCoordinates)}
+                  onLocateMe={handleLocateMe}
                 />
               </div>
             </div>

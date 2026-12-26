@@ -20,7 +20,16 @@ interface LocationPickupStepProps {
   dietary: string[];
   onDietaryToggle: (option: string) => void;
   showAddressError?: boolean;
+  isLocating?: boolean;
+  hasCoordinates?: boolean;
+  onLocateMe?: () => void;
 }
+
+const LOCATION_STEP_COPY = {
+  useCurrentLocation: "Use my location",
+  locating: "Locating...",
+  locationPinned: "GPS pinned",
+} as const;
 
 export function LocationPickupStep({
   address,
@@ -34,15 +43,39 @@ export function LocationPickupStep({
   dietary,
   onDietaryToggle,
   showAddressError,
+  isLocating = false,
+  hasCoordinates = false,
+  onLocateMe,
 }: LocationPickupStepProps) {
   return (
     <div className="space-y-4">
       {/* Pickup Location */}
       <div className="space-y-2">
-        <Label className="flex items-center gap-1">
-          Pickup Location
-          <RequiredStar />
-        </Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label className="flex items-center gap-1">
+            Pickup Location
+            <RequiredStar />
+          </Label>
+          <div className="flex items-center gap-2">
+            {hasCoordinates && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                <MapPin className="h-3 w-3" aria-hidden="true" />
+                {LOCATION_STEP_COPY.locationPinned}
+              </span>
+            )}
+            {onLocateMe && (
+              <button
+                type="button"
+                onClick={onLocateMe}
+                disabled={isLocating}
+                className="inline-flex h-7 items-center gap-1 rounded-full border border-border/80 bg-background/80 px-2.5 text-xs font-medium text-foreground hover:bg-muted/60 disabled:opacity-50"
+              >
+                <MapPin className="h-3 w-3 text-brand" aria-hidden="true" />
+                <span>{isLocating ? LOCATION_STEP_COPY.locating : LOCATION_STEP_COPY.useCurrentLocation}</span>
+              </button>
+            )}
+          </div>
+        </div>
         <div className="relative">
           <MapPin className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
