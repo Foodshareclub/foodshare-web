@@ -20,7 +20,12 @@
     "submitting": "Envoi\u2026",
     "success_title": "Recours re\u00e7u",
     "success_body": "Un mod\u00e9rateur examinera votre recours et r\u00e9pondra \u00e0 votre adresse e-mail avec la d\u00e9cision. Conservez la r\u00e9f\u00e9rence ci-dessous pour le suivi.",
-    "privacy_note": "Votre recours est examin\u00e9 en priv\u00e9 par les mod\u00e9rateurs et n'est pas publi\u00e9. Nous le conservons uniquement le temps n\u00e9cessaire au registre de la d\u00e9cision."
+    "privacy_note": "Votre recours est examin\u00e9 en priv\u00e9 par les mod\u00e9rateurs et n'est pas publi\u00e9. Nous le conservons uniquement le temps n\u00e9cessaire au registre de la d\u00e9cision.",
+    "field_website": "Site web"
+  },
+  "donation_card": {
+    "qr_alt": "Code QR Venmo pour {handle}",
+    "open_venmo": "Ouvrir {handle} sur Venmo"
   },
   "reference_photo_disclaimer": "Photo illustrative \u2014 pas celle de l\u2019article propos\u00e9",
   "search_filters": {

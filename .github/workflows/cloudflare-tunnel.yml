@@ -17,6 +17,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
 jobs:
   routes:
     name: Read and repair the estate's tunnel routes
@@ -35,7 +38,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: "1.4.4"
+          bun-version-file: package.json
 
       # The backend's own token cannot read the tunnel's routes: it is
       # refused by the account's tunnel API with "not authorized", and the
@@ -47,12 +50,13 @@ jobs:
       # name in the CNAME every hostname of the estate points at.
       - name: The estate's routes
         env:
+          APPLY_ROUTES: ${{ inputs.apply }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_TUNNEL_ID: 67dec0e5-44f0-40ee-a339-8ec6ad4bacc6
           ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
         run: |
-          if [ "${{ inputs.apply }}" = "true" ]; then
+          if [ "${APPLY_ROUTES}" = "true" ]; then
             bun .compat/backend/scripts/cloudflare-tunnel.ts --apply
           else
             bun .compat/backend/scripts/cloudflare-tunnel.ts

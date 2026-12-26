@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useDeckChallenges } from "@/hooks/queries/useChallenges";
 import type { AuthUser } from "@/lib/data/auth";
 import type { InitialProductStateType } from "@/types/product.types";
-import { motion } from "framer-motion";
+import { LazyMotion, MotionConfig, domAnimation, m } from "framer-motion";
 import { ChevronRight, Sparkles, Target, TrendingUp, Users } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -60,6 +60,7 @@ export function ChallengesClient({
   currentUserRank,
 }: ChallengesClientProps) {
   const [revealModalOpen, setRevealModalOpen] = useState(false);
+  const [hasOpenedModal, setHasOpenedModal] = useState(false);
   const [activeChallenge, setActiveChallenge] = useState<InitialProductStateType | null>(null);
   const isAuth = !!user;
 
@@ -69,29 +70,34 @@ export function ChallengesClient({
   // Handle deck card click - store the active card and open modal
   const handleDeckCardClick = (challenge: InitialProductStateType) => {
     setActiveChallenge(challenge);
+    setHasOpenedModal(true);
     setRevealModalOpen(true);
   };
 
   return (
-    <>
-      {/* Full-screen Hero with Deck as Centerpiece */}
-      <HeroSection
-        stats={stats}
-        isAuth={isAuth}
-        challenges={challenges}
-        onCardClick={handleDeckCardClick}
-        leaderboard={leaderboard}
-        currentUserRank={currentUserRank}
-      />
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={domAnimation} strict>
+        {/* Full-screen Hero with Deck as Centerpiece */}
+        <HeroSection
+          stats={stats}
+          isAuth={isAuth}
+          challenges={challenges}
+          onCardClick={handleDeckCardClick}
+          leaderboard={leaderboard}
+          currentUserRank={currentUserRank}
+        />
 
-      {/* Challenge Reveal Modal */}
-      <ChallengeRevealModal
-        open={revealModalOpen}
-        onOpenChange={setRevealModalOpen}
-        challenges={challenges}
-        activeChallenge={activeChallenge}
-      />
-    </>
+        {/* Challenge Reveal Modal — mounted lazily after first user interaction */}
+        {hasOpenedModal && (
+          <ChallengeRevealModal
+            open={revealModalOpen}
+            onOpenChange={setRevealModalOpen}
+            challenges={challenges}
+            activeChallenge={activeChallenge}
+          />
+        )}
+      </LazyMotion>
+    </MotionConfig>
   );
 }
 
@@ -126,7 +132,7 @@ function HeroSection({
           {/* Main content area */}
           <div className="flex flex-col items-center justify-center flex-1">
             {/* Top badge */}
-            <motion.div
+            <m.div
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
@@ -136,10 +142,10 @@ function HeroSection({
                 <Sparkles className="w-4 h-4" />
                 <span className="text-sm font-medium">Discover Your Next Challenge</span>
               </div>
-            </motion.div>
+            </m.div>
 
             {/* Main headline */}
-            <motion.div
+            <m.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
@@ -154,10 +160,10 @@ function HeroSection({
               <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto">
                 Shuffle through challenges, accept your mission, and earn XP while making a positive impact.
               </p>
-            </motion.div>
+            </m.div>
 
             {/* The Star: Challenge Deck */}
-            <motion.div
+            <m.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.5, type: "spring", stiffness: 200, damping: 20 }}
@@ -167,10 +173,10 @@ function HeroSection({
               <div className="absolute -inset-8 bg-gradient-to-r from-primary/20 via-teal-500/20 to-orange-500/20 rounded-[3rem] blur-2xl opacity-60" />
 
               <ChallengeDeck challenges={challenges} onCardClick={onCardClick} autoShuffle className="relative z-10" />
-            </motion.div>
+            </m.div>
 
             {/* Stats row */}
-            <motion.div
+            <m.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.7 }}
@@ -179,11 +185,11 @@ function HeroSection({
               <StatCard icon={Target} value={stats.totalChallenges} label="Challenges" />
               <StatCard icon={Users} value={stats.totalParticipants} label="Participants" />
               <StatCard icon={TrendingUp} value={formatNumber(stats.totalXpEarned)} label="XP Earned" />
-            </motion.div>
+            </m.div>
 
             {/* CTA for non-auth users */}
             {!isAuth && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }}>
+              <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }}>
                 <Button
                   asChild
                   size="lg"
@@ -194,12 +200,12 @@ function HeroSection({
                     <ChevronRight className="w-4 h-4" />
                   </Link>
                 </Button>
-              </motion.div>
+              </m.div>
             )}
           </div>
 
           {/* Sidebar: Active Challenges + Leaderboard */}
-          <motion.aside
+          <m.aside
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.6, type: "spring", stiffness: 200, damping: 25 }}
@@ -214,7 +220,7 @@ function HeroSection({
 
             {/* Leaderboard */}
             <ChallengeLeaderboard initialData={leaderboard} currentUserRank={currentUserRank} />
-          </motion.aside>
+          </m.aside>
         </div>
       </div>
     </div>
@@ -223,7 +229,7 @@ function HeroSection({
 
 function StatCard({ icon: Icon, value, label }: { icon: React.ElementType; value: number | string; label: string }) {
   return (
-    <motion.div
+    <m.div
       whileHover={{ scale: 1.05 }}
       className="flex items-center gap-2 px-4 py-2 rounded-xl bg-card/50 backdrop-blur-sm border border-border/50"
     >
@@ -234,7 +240,7 @@ function StatCard({ icon: Icon, value, label }: { icon: React.ElementType; value
         <div className="text-lg font-bold text-foreground">{value}</div>
         <div className="text-xs text-muted-foreground">{label}</div>
       </div>
-    </motion.div>
+    </m.div>
   );
 }
 

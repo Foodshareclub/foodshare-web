@@ -21,7 +21,12 @@
     "submitting": "Wird eingereicht\u2026",
     "success_title": "Einspruch eingegangen",
     "success_body": "Eine Moderatorin oder ein Moderator pr\u00fcft Ihren Einspruch und antwortet per E-Mail. Bewahren Sie die Referenz unten f\u00fcr R\u00fcckfragen auf.",
-    "privacy_note": "Ihr Einspruch wird vertraulich gepr\u00fcft und nicht ver\u00f6ffentlicht. Wir bewahren ihn nur so lange auf, wie es der Entscheidungsdatensatz erfordert."
+    "privacy_note": "Ihr Einspruch wird vertraulich gepr\u00fcft und nicht ver\u00f6ffentlicht. Wir bewahren ihn nur so lange auf, wie es der Entscheidungsdatensatz erfordert.",
+    "field_website": "Webseite"
+  },
+  "donation_card": {
+    "qr_alt": "Venmo-QR-Code f\u00fcr {handle}",
+    "open_venmo": "{handle} auf Venmo \u00f6ffnen"
   },
   "reference_photo_disclaimer": "Beispielfoto \u2014 nicht der tats\u00e4chliche Artikel",
   "search_filters": {

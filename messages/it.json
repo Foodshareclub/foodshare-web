@@ -20,7 +20,12 @@
     "submitting": "Invio\u2026",
     "success_title": "Ricorso ricevuto",
     "success_body": "Un moderatore esaminer\u00e0 il tuo ricorso e risponder\u00e0 via e-mail con la decisione. Conserva il riferimento qui sotto per il follow-up.",
-    "privacy_note": "Il tuo ricorso \u00e8 esaminato privatamente dai moderatori e non viene pubblicato. Lo conserviamo solo per il tempo necessario al registro della decisione."
+    "privacy_note": "Il tuo ricorso \u00e8 esaminato privatamente dai moderatori e non viene pubblicato. Lo conserviamo solo per il tempo necessario al registro della decisione.",
+    "field_website": "Sito web"
+  },
+  "donation_card": {
+    "qr_alt": "Codice QR Venmo per {handle}",
+    "open_venmo": "Apri {handle} su Venmo"
   },
   "reference_photo_disclaimer": "Foto di riferimento \u2014 non dell\u2019articolo reale",
   "search_filters": {

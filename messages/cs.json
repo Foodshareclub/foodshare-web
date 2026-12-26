@@ -20,7 +20,12 @@
     "submitting": "Odes\u00edl\u00e1n\u00ed\u2026",
     "success_title": "Odvol\u00e1n\u00ed p\u0159ijato",
     "success_body": "Moder\u00e1tor posoud\u00ed va\u0161e odvol\u00e1n\u00ed a odpov\u00ed e-mailem s rozhodnut\u00edm. Uschovejte n\u00ed\u017ee uvedenou referenci pro navazov\u00e1n\u00ed.",
-    "privacy_note": "Va\u0161e odvol\u00e1n\u00ed posuzuj\u00ed moder\u00e1to\u0159i d\u016fv\u011brn\u011b a nezve\u0159ej\u0148uje se. Uchov\u00e1v\u00e1me jej pouze po dobu, kterou vy\u017eaduje z\u00e1znam o rozhodnut\u00ed."
+    "privacy_note": "Va\u0161e odvol\u00e1n\u00ed posuzuj\u00ed moder\u00e1to\u0159i d\u016fv\u011brn\u011b a nezve\u0159ej\u0148uje se. Uchov\u00e1v\u00e1me jej pouze po dobu, kterou vy\u017eaduje z\u00e1znam o rozhodnut\u00ed.",
+    "field_website": "Webov\u00e1 str\u00e1nka"
+  },
+  "donation_card": {
+    "qr_alt": "Venmo QR k\u00f3d pro {handle}",
+    "open_venmo": "Otev\u0159\u00edt {handle} na Venmo"
   },
   "reference_photo_disclaimer": "Ilustra\u010dn\u00ed fotografie \u2014 nikoli skute\u010dn\u00fd p\u0159edm\u011bt",
   "search_filters": {
