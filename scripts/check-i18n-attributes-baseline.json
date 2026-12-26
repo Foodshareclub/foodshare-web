@@ -6,6 +6,7 @@
   "src/app/admin/ai-insights/reviews/page.tsx": 1,
   "src/app/admin/analytics/components/AIAnalyticsPanel.tsx": 2,
   "src/app/admin/analytics/components/AnalyticsDashboard.tsx": 17,
+  "src/app/admin/analytics/components/ReferralFunnelPanel.tsx": 5,
   "src/app/admin/analytics/components/SyncStatusBadge.tsx": 1,
   "src/app/admin/analytics/loading.tsx": 1,
   "src/app/admin/crm/components/CRMDashboard.tsx": 2,
