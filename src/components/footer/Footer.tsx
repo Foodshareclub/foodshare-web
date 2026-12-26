@@ -145,6 +145,15 @@ export default async function Footer() {
                 <span>{"Contact"}</span>
               </a>
               <span aria-hidden="true">{"·"}</span>
+              <a
+                href="https://status.foodshare.club"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:underline hover:text-foreground transition-colors"
+              >
+                <span>{"Status"}</span>
+              </a>
+              <span aria-hidden="true">{"·"}</span>
               <div className="flex items-center gap-1">
                 <span>{t("footer_made_with")}</span>
                 <Heart className="size-3 text-primary fill-primary" />
