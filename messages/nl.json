@@ -35,6 +35,7 @@
   },
   "0": "{0}",
   "categories": {
+    "all": "Alles",
     "food": "Eten",
     "things": "Spullen",
     "borrow": "Lenen",
