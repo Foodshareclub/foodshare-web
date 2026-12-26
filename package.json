@@ -107,7 +107,6 @@
     "@tiptap/starter-kit": "3.30.5",
     "@trigger.dev/sdk": "4.8.1",
     "@types/canvas-confetti": "1.9.0",
-    "@upstash/qstash": "2.11.3",
     "@upstash/ratelimit": "2.0.8",
     "@upstash/redis": "1.38.3",
     "@upstash/search": "0.1.7",
