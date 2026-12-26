@@ -31,4 +31,19 @@ describe("workflow contract", () => {
     const upload = workflow.jobs.build?.steps?.find((s) => s.name === "Upload Build Artifact");
     expect(upload?.with?.["retention-days"]).toBe(1);
   });
+
+  test("web.yml deploy job verifies live /api/ready revision after SSH deploy", () => {
+    const workflow = Bun.YAML.parse(readFileSync(resolve(ROOT, ".github/workflows/web.yml"), "utf8")) as {
+      jobs: {
+        deploy?: {
+          steps?: Array<{ name?: string; env?: Record<string, string>; run?: string }>;
+        };
+      };
+    };
+    const verify = workflow.jobs.deploy?.steps?.find((s) => s.name === "Verify live revision");
+    expect(verify).toBeDefined();
+    expect(verify?.run).toContain("/api/ready");
+    expect(verify?.run).toContain("body?.data?.revision");
+    expect(verify?.env?.DEPLOY_SHA).toBe("${{ github.sha }}");
+  });
 });
