@@ -20,7 +20,12 @@
     "submitting": "Submitting…",
     "success_title": "Appeal received",
     "success_body": "A moderator will review your appeal and reply to your contact email with the decision. Keep the reference below for follow-up.",
-    "privacy_note": "Your appeal is reviewed privately by moderators and is not published. We keep it only as long as the decision record requires."
+    "privacy_note": "Your appeal is reviewed privately by moderators and is not published. We keep it only as long as the decision record requires.",
+    "field_website": "Website"
+  },
+  "donation_card": {
+    "qr_alt": "Venmo QR code for {handle}",
+    "open_venmo": "Open {handle} on Venmo"
   },
   "reference_photo_disclaimer": "Reference photo — not the actual item",
   "cover_source_wikimedia": "Source: Wikimedia Commons",
