@@ -46,6 +46,12 @@ We use **"Latest-Wins" Concurrency**. Pushing a new commit to `main` will automa
 
 The `web.yml` workflow connects to the VPS over SSH and:
 
+- Verifies the candidate image's supply chain before anything is pulled or run:
+  `scripts/verify-deploy-image.sh` (t_504625c4) requires a keyless sigstore
+  signature and a SLSA provenance v1 attestation on the digest, both from the
+  pinned `web.yml@refs/heads/main` workflow identity. Unsigned or
+  digest-mismatched candidates are refused, fail closed, stable untouched. The
+  canary leg runs the same gate before it soaks the candidate.
 - Writes the environment file the unit reads from GitHub Secrets
 - Pulls the validated image and pins it in the unit's drop-in, then restarts the unit (services: `foodshare-web`, `cloudflared`)
 - `bun run translations:sync` (Updates Edge Function translations)
