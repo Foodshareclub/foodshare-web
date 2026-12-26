@@ -107,7 +107,7 @@ export function ResetPasswordForm() {
 
       <div className="container mx-auto max-w-[480px] py-8 md:py-16 px-4">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-          <div className="bg-card rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)] p-6 md:p-8 border border-border">
+          <div className="rounded-2xl border border-border bg-card p-6 shadow-md md:p-8">
             {session === "checking" && (
               <div className="text-center py-8" role="status" aria-live="polite">
                 <Loader2 className="w-12 h-12 animate-spin text-brand mx-auto mb-4" />

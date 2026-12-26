@@ -21,7 +21,12 @@
     "submitting": "Enviando\u2026",
     "success_title": "Apelaci\u00f3n recibida",
     "success_body": "Un moderador revisar\u00e1 tu apelaci\u00f3n y responder\u00e1 a tu correo con la decisi\u00f3n. Guarda la referencia de abajo para el seguimiento.",
-    "privacy_note": "Tu apelaci\u00f3n la revisan moderadores en privado y no se publica. La conservamos solo el tiempo necesario para el registro de la decisi\u00f3n."
+    "privacy_note": "Tu apelaci\u00f3n la revisan moderadores en privado y no se publica. La conservamos solo el tiempo necesario para el registro de la decisi\u00f3n.",
+    "field_website": "Sitio web"
+  },
+  "donation_card": {
+    "qr_alt": "C\u00f3digo QR de Venmo para {handle}",
+    "open_venmo": "Abrir {handle} en Venmo"
   },
   "reference_photo_disclaimer": "Foto de referencia \u2014 no es el art\u00edculo real",
   "search_filters": {

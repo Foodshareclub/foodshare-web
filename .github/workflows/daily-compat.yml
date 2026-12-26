@@ -63,9 +63,11 @@ jobs:
       # pollute across files when many-core runners parallelise file
       # execution inside a single `bun test` invocation.
       - name: Run ${{ matrix.job }}
+        env:
+          MATRIX_JOB: ${{ matrix.job }}
         run: |
-          if [ "${{ matrix.job }}" != "test" ]; then
-            bun run ${{ matrix.job }}
+          if [ "${MATRIX_JOB}" != "test" ]; then
+            bun run "${MATRIX_JOB}"
           else
             fail=0
             while IFS= read -r f; do
@@ -125,7 +127,10 @@ jobs:
         run: bun run build
 
       - name: Run Playwright shard
-        run: bunx --bun playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+        env:
+          SHARD_INDEX: ${{ matrix.shardIndex }}
+          SHARD_TOTAL: ${{ matrix.shardTotal }}
+        run: bun run playwright test --shard="${SHARD_INDEX}/${SHARD_TOTAL}"
 
       - name: Upload blob report
         if: failure()
@@ -160,7 +165,7 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: "1.4.4"
+          bun-version: ${{ env.BUN_VERSION }}
 
       - name: Run compat checks
         env:
@@ -199,7 +204,7 @@ jobs:
     # ubuntu-latest (not self-hosted): the canary must not share the
     # self-hosted runners' failure modes; the full-dep install on a
     # clean GitHub runner is why the timeout is 20 minutes.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

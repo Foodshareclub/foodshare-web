@@ -208,7 +208,7 @@ export const FormField = forwardRef<HTMLDivElement, FormFieldProps>(
         {/* Input wrapper with error styling */}
         <div
           className={cn(
-            "relative transition-all duration-200",
+            "relative transition-all duration-200 motion-reduce:transition-none",
             hasError && "[&>*]:border-destructive [&>*]:focus-visible:ring-destructive/30",
           )}
         >

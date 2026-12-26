@@ -11,7 +11,7 @@ import { Glass } from "@/components/ui/glass";
 import { type Locale, getLocaleDirection } from "@/i18n/config";
 import { AnimatePresence, motion } from "framer-motion";
 import { HelpCircle, LogOut, Menu, Palette, Settings, Shield, User } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
@@ -33,9 +33,8 @@ export function SettingsClient() {
   const offscreen = getLocaleDirection(useLocale() as Locale) === "rtl" ? "100%" : "-100%";
 
   const pathname = usePathname();
-  const tCategories = useTranslations("categories");
   const appearanceTitle = "Appearance";
-  const appearanceDescription = `Theme, contrast & ${tCategories("all").toLowerCase()} display`;
+  const appearanceDescription = "Theme, contrast & display";
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useKeyboardShortcuts();

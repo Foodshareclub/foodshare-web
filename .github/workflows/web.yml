@@ -99,6 +99,7 @@ jobs:
           - "check:namespace-keys"
           - "check:i18n-attributes"
           - "check:i18n-text"
+          - "translations:check"
           - test
           # The same suite in a random order. A test that passes only
           # because of what ran before it is a test that will fail on
@@ -109,7 +110,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          fetch-depth: 0
+          # Only the `lint` leg runs Gitleaks full-history scanning; shallow
+          # clones on the other matrix legs cut checkout time and bandwidth.
+          fetch-depth: ${{ matrix.job == 'lint' && '0' || '1' }}
           persist-credentials: false
 
       # Secret scan over the full history, before anything else in the leg.
@@ -155,7 +158,9 @@ jobs:
         run: bun audit || true
 
       - name: Run ${{ matrix.job }}
-        run: bun run ${{ matrix.job == 'test' && 'test:ci' || matrix.job }}
+        env:
+          MATRIX_SCRIPT: ${{ matrix.job == 'test' && 'test:ci' || matrix.job }}
+        run: bun run "${MATRIX_SCRIPT}"
 
       - name: Upload coverage
         if: matrix.job == 'test'
@@ -254,6 +259,9 @@ jobs:
       - name: No page refuses an unstable value
         run: bun run check:no-clock-read
 
+      - name: Check Bundle Size Budget
+        run: bun scripts/check-bundle-size.ts
+
       # `patches/` travels with the artifact: `patchedDependencies` is applied
       # during `bun install`, so the e2e job needs the patch file to rebuild
       # node_modules with the same patched Playwright.
@@ -271,9 +279,6 @@ jobs:
           name: build-output
           path: build-output.tar
           retention-days: 1
-
-      - name: Check Bundle Size Budget
-        run: bun scripts/check-bundle-size.ts
 
   # The render-cost counterpart of the bundle budget above: the bundle check
   # holds down what the first load downloads, this holds down what it costs —
@@ -392,7 +397,10 @@ jobs:
       # resolve the package's own `#!/usr/bin/env node` shebang and run the
       # suite on Node.
       - name: Run Playwright tests
-        run: bun run playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+        env:
+          SHARD_INDEX: ${{ matrix.shardIndex }}
+          SHARD_TOTAL: ${{ matrix.shardTotal }}
+        run: bun run playwright test --shard="${SHARD_INDEX}/${SHARD_TOTAL}"
 
       - name: Upload Blob report
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
