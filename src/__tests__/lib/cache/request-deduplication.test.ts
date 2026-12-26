@@ -34,9 +34,7 @@ mock.module("@/lib/redis", () => ({
   },
 }));
 
-const { createRequestDeduplicator, getWindowedKey, defaultDeduplicator } = await import(
-  "@/lib/request-deduplication"
-);
+const { createRequestDeduplicator, getWindowedKey, defaultDeduplicator } = await import("@/lib/request-deduplication");
 
 const BASE_TIME = Date.parse("2026-06-01T00:00:00Z");
 
