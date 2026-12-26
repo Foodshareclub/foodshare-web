@@ -33,7 +33,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  BUN_VERSION: "1.4.4"
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
   OSV_SCANNER_VERSION: "2.7.1"
 

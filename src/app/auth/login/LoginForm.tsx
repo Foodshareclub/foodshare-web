@@ -28,7 +28,7 @@ import { SIGNUP_HONEYPOT_FIELD } from "@/lib/auth/signup-honeypot";
 import { OAUTH_PROVIDERS, hasEnabledProviders } from "@/lib/config/oauth";
 import { safeInternalPath } from "@/lib/security/redirect";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { CheckCircle2, Eye, EyeOff, KeyRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -291,7 +291,7 @@ export function LoginForm() {
 
       {/* Main Content */}
       <div className="container mx-auto max-w-[480px] py-8 md:py-16 px-4">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+        <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           {/* Card */}
           <div className="rounded-2xl border border-border bg-card p-6 shadow-md md:p-8">
             {/* Welcome Message */}
@@ -316,7 +316,7 @@ export function LoginForm() {
             */}
             <div role="alert" aria-atomic="true">
               {signupSuccessEmail && !authError && !callbackError && (
-                <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
+                <m.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
                   <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-4">
                     <div className="flex items-center gap-3">
                       <div className="flex-shrink-0">
@@ -327,10 +327,10 @@ export function LoginForm() {
                       </p>
                     </div>
                   </div>
-                </motion.div>
+                </m.div>
               )}
               {(callbackError || authError || passkeyError) && (
-                <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
+                <m.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
                   <div className="rounded-xl bg-red-50 border border-red-200 p-4">
                     <div className="flex items-center gap-3">
                       <div className="flex-shrink-0">
@@ -353,7 +353,7 @@ export function LoginForm() {
                       </p>
                     </div>
                   </div>
-                </motion.div>
+                </m.div>
               )}
             </div>
 
@@ -629,7 +629,7 @@ export function LoginForm() {
               ),
             })}
           </p>
-        </motion.div>
+        </m.div>
       </div>
     </div>
   );
