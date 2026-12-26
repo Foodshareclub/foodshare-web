@@ -1,7 +1,10 @@
 import { getAllUserChats, getChatMessages } from "@/lib/data/chat";
+import { generateNoIndexMetadata } from "@/lib/metadata";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { ChatPageClient } from "./ChatPageClient";
+
+export const metadata = generateNoIndexMetadata("Messages", "Chat with neighbors and food sharers");
 
 type SearchParams = Promise<{
   food?: string;

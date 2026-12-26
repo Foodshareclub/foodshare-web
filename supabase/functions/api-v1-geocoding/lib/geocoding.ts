@@ -12,6 +12,7 @@
  */
 
 import { z } from "../../_shared/schemas/common.ts";
+import { classifyIp } from "../../_shared/ip.ts";
 import { logger } from "../../_shared/logger.ts";
 import { type Coordinates, geocodeAddress } from "../../_shared/geocoding.ts";
 // Type-only: `processQueueItem` annotates its client parameter with the
@@ -175,50 +176,6 @@ function recordIpApiFailure(): void {
 // IP Geolocation: IP Validation
 // =============================================================================
 
-function isPrivateIP(ipAddress: string): boolean {
-  // Only accept literal IPv4/IPv6 address forms — reject anything else
-  // (hostnames, path fragments, URL parts) so untrusted notification metadata
-  // can never be interpolated into the outbound request path.
-  const isIPv4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(ipAddress);
-  const isIPv6 = /^[\da-fA-F:]+$/.test(ipAddress) && ipAddress.includes(":");
-  if (!isIPv4 && !isIPv6) {
-    return true;
-  }
-
-  return (
-    ipAddress === "127.0.0.1" ||
-    ipAddress === "::1" ||
-    ipAddress === "localhost" ||
-    ipAddress.startsWith("192.168.") ||
-    ipAddress.startsWith("10.") ||
-    ipAddress.startsWith("172.16.") ||
-    ipAddress.startsWith("172.17.") ||
-    ipAddress.startsWith("172.18.") ||
-    ipAddress.startsWith("172.19.") ||
-    ipAddress.startsWith("172.20.") ||
-    ipAddress.startsWith("172.21.") ||
-    ipAddress.startsWith("172.22.") ||
-    ipAddress.startsWith("172.23.") ||
-    ipAddress.startsWith("172.24.") ||
-    ipAddress.startsWith("172.25.") ||
-    ipAddress.startsWith("172.26.") ||
-    ipAddress.startsWith("172.27.") ||
-    ipAddress.startsWith("172.28.") ||
-    ipAddress.startsWith("172.29.") ||
-    ipAddress.startsWith("172.30.") ||
-    ipAddress.startsWith("172.31.") ||
-    ipAddress.startsWith("169.254.") ||
-    ipAddress.startsWith("100.64.") ||
-    ipAddress.startsWith("0.") ||
-    ipAddress.startsWith("fe80:") ||
-    ipAddress.startsWith("fc00:") ||
-    ipAddress.startsWith("fd00:") ||
-    ipAddress.startsWith("::ffff:127.") ||
-    ipAddress.startsWith("::ffff:10.") ||
-    ipAddress.startsWith("::ffff:192.168.")
-  );
-}
-
 // =============================================================================
 // IP Geolocation: Service
 // =============================================================================
@@ -252,10 +209,15 @@ export async function getLocationFromIP(
   ipAddress: string,
   requestId: string,
 ): Promise<GeoLocation | null> {
-  if (!ipAddress || isPrivateIP(ipAddress)) {
+  const classification = classifyIp(ipAddress);
+  if (classification !== "public") {
     logger.info("Geolocation skip", {
       requestId,
-      reason: isPrivateIP(ipAddress) ? "private_ip" : "no_ip",
+      reason: classification === "missing"
+        ? "no_ip"
+        : classification === "invalid"
+        ? "invalid_ip"
+        : "private_ip",
     });
     return null;
   }

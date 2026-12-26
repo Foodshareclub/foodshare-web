@@ -333,7 +333,6 @@ const KNOWN_MISSING = [
   "create_chat_room_safe",
   "find_orphan_images",
   "get_nearby_products",
-  "get_request_count",
   "get_web_vitals_summary",
   "notify_nearby_users_bulk",
 ];

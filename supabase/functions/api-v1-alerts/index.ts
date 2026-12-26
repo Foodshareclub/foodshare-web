@@ -13,6 +13,8 @@
  * - Vault access failures
  * - Database connection pool exhaustion (>80% utilization)
  * - Enrich queue pending depth (>100; listing cover upgrade backlog)
+ * - Row-count delta anomaly (|delta| > 250 per 15m on core tables;
+ *   suppressed during recorded deploy windows — t_45aadfc3)
  *
  * Notification Channels:
  * - Telegram (the estate's working lane; credentials provisioned in Vault)

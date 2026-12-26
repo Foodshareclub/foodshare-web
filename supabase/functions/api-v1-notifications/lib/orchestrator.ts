@@ -159,31 +159,34 @@ export async function sendNotification(
       };
     }
 
-    // 4. Handle digest batching
-    const firstDigest = preferenceResults.find(
-      (r) => r.frequency && r.frequency !== "instant",
-    );
-    if (firstDigest && !bypassPreferences) {
-      await queueForDigest(request, firstDigest.frequency!, context);
-
-      return {
-        success: true,
-        notificationId,
-        userId: request.userId,
-        channels: [],
-        scheduled: true,
-        reason: `queued_for_${firstDigest.frequency}_digest`,
-        timestamp: new Date().toISOString(),
-      };
+    // Each channel has its own cadence. A weekly email must not suppress
+    // an instant push or authorize a second delivery on another channel.
+    const allowedChannels: NotificationChannel[] = [];
+    let queued = false;
+    for (const [index, channel] of channels.entries()) {
+      const result = preferenceResults[index];
+      if (!result?.send) continue;
+      if (result.frequency && result.frequency !== "instant") {
+        if (result.frequency === "never") continue;
+        await queueForDigest({ ...request, channels: [channel] }, result.frequency, context);
+        queued = true;
+      } else {
+        allowedChannels.push(channel);
+      }
     }
 
-    // 5. Filter blocked channels
-    const allowedChannels = channels.filter((_channel, index) => {
-      const result = preferenceResults[index];
-      return result?.send === true;
-    });
-
     if (allowedChannels.length === 0) {
+      if (queued) {
+        return {
+          success: true,
+          notificationId,
+          userId: request.userId,
+          channels: [],
+          scheduled: true,
+          reason: "queued_for_digest",
+          timestamp: new Date().toISOString(),
+        };
+      }
       logger.info("All channels blocked by preferences", {
         requestId: context.requestId,
         userId: request.userId,
@@ -216,7 +219,7 @@ export async function sendNotification(
     await handleFallbacks(request, channelResults, context);
 
     const duration = performance.now() - startTime;
-    const success = channelResults.some((r) => r.success);
+    const success = queued || channelResults.some((r) => r.success);
 
     logger.info("Notification delivery completed", {
       requestId: context.requestId,
@@ -235,6 +238,7 @@ export async function sendNotification(
       notificationId,
       userId: request.userId,
       channels: channelResults,
+      scheduled: queued || undefined,
       timestamp: new Date().toISOString(),
     };
   } catch (error) {
@@ -568,23 +572,27 @@ export function formatEmailHtml(request: SendRequest): string {
 // Scheduling & Queueing
 // =============================================================================
 
-async function scheduleNotification(
+export async function scheduleNotification(
   request: SendRequest,
   scheduledFor: string,
   context: NotificationContext,
 ): Promise<void> {
   try {
-    await context.supabase.from("notification_queue").insert({
+    const { error } = await context.supabase.from("notification_queue").insert({
       user_id: request.userId,
       // The column is `notification_type`. `type` is not a column of
       // `notification_queue`, so the insert was rejected in full and the
       // scheduled notification was never queued.
       notification_type: request.type,
+      title: request.title,
+      body: request.body,
       payload: request,
-      status: "pending",
+      status: "deferred",
       scheduled_for: scheduledFor,
       created_at: new Date().toISOString(),
     });
+
+    if (error) throw error;
 
     logger.info("Notification scheduled", {
       userId: request.userId,
@@ -595,10 +603,11 @@ async function scheduleNotification(
     logger.error("Failed to schedule notification", error as Error, {
       userId: request.userId,
     });
+    throw new Error("Failed to queue notification");
   }
 }
 
-async function queueForDigest(
+export async function queueForDigest(
   request: SendRequest,
   frequency: string,
   context: NotificationContext,
@@ -628,17 +637,19 @@ async function queueForDigest(
         scheduledFor = new Date(now.getTime() + 60 * 60 * 1000);
     }
 
-    await context.supabase.from("notification_digest_queue").insert({
+    const { error } = await context.supabase.from("notification_digest_queue").insert({
       user_id: request.userId,
       notification_type: request.type,
       category: mapTypeToCategory(request.type),
       title: request.title,
       body: request.body,
-      data: request.data || {},
+      data: { ...request.data, digestChannel: request.channels?.[0] },
       frequency,
       scheduled_for: scheduledFor.toISOString(),
       created_at: now.toISOString(),
     });
+
+    if (error) throw error;
 
     logger.info("Notification queued for digest", {
       userId: request.userId,
@@ -650,6 +661,7 @@ async function queueForDigest(
     logger.error("Failed to queue for digest", error as Error, {
       userId: request.userId,
     });
+    throw new Error("Failed to queue notification");
   }
 }
 

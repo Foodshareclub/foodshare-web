@@ -42,7 +42,7 @@
 import { uuidSchema, z } from "../_shared/schemas/common.ts";
 import { createAPIHandler, type HandlerContext } from "../_shared/api-handler.ts";
 import { createHealthHandler } from "../_shared/health-handler.ts";
-import { ValidationError } from "../_shared/errors.ts";
+import { AuthenticationError, ValidationError } from "../_shared/errors.ts";
 
 // Thread handlers
 import {
@@ -180,6 +180,12 @@ async function handlePost(
 ): Promise<Response> {
   const { query } = ctx;
 
+  // View tracking is public. The POST route runs optional auth so `view` works
+  // without a bearer; every other POST action still requires a signed-in user.
+  if (query.action !== "view" && !ctx.userId) {
+    throw new AuthenticationError();
+  }
+
   switch (query.action) {
     case "create":
       return createPost(ctx);
@@ -278,7 +284,9 @@ Deno.serve(createAPIHandler({
     POST: {
       querySchema: forumQuerySchema,
       handler: handlePost,
-      requireAuth: true,
+      // `action=view` is public; handlePost rejects unauthenticated callers
+      // for every other action.
+      requireAuth: false,
       idempotent: true,
     },
     PUT: {

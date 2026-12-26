@@ -1,77 +1,70 @@
 import { describe, expect, it } from "bun:test";
-import { dbToUrlType, getProductDetailUrl, urlToDbType } from "@/utils/categoryMapping";
+import {
+  dbToUrlType,
+  getPostDetailSegment,
+  getProductCanonicalUrl,
+  getProductDetailUrl,
+  urlToDbType,
+} from "@/utils/categoryMapping";
 
 /**
  * The detail-URL contract for internal navigation.
  *
- * `next.config.ts` 308-redirects the 14 category-prefixed detail paths
- * (`/thing/:id+`, `/fridge/:id+`, …) to `/product/:id*` so that externally
- * indexed links keep working. Next evaluates redirects *before* the filesystem
- * (`redirects.md`: "Redirects are checked before the filesystem"), and a 308
- * makes the client router perform a hard navigation
- * (`segment-cache/navigation.js` → `completeHardNavigation`).
- *
- * Generating the canonical `/product/[id]` directly avoids redundant 308
- * round trips so internal links soft-navigate cleanly in the same tab to the
- * standalone listing detail page. This test exists to stop someone
- * reintroducing category-prefixed detail URLs.
+ * Every post-backed category renders directly at its singular category path
+ * (`/food/4`, `/thing/123`, `/pantry/2046`, `/organisation/9`, ...).
+ * Plural aliases (`/things/123`) and legacy `/product/4` links redirect
+ * cleanly to the singular category URL, while internal links emit the exact
+ * destination URL so navigation completes in one hop with no redirect.
  */
 describe("getProductDetailUrl", () => {
-  it("targets /product for every post-backed category", () => {
-    for (const postType of [
-      "food",
-      "thing",
-      "borrow",
-      "wanted",
-      "foodbank",
-      "pantry",
-      "fridge",
-      "business",
-      "volunteer",
-      "zerowaste",
-      "vegan",
-    ]) {
-      expect(getProductDetailUrl(postType, 42)).toBe("/product/42");
-    }
+  it("targets each category's singular detail route", () => {
+    expect(getProductDetailUrl("food", 4)).toBe("/food/4");
+    expect(getProductDetailUrl("thing", 42)).toBe("/thing/42");
+    expect(getProductDetailUrl("things", 42)).toBe("/thing/42");
+    expect(getProductDetailUrl("borrow", 42)).toBe("/borrow/42");
+    expect(getProductDetailUrl("wanted", 42)).toBe("/wanted/42");
+    expect(getProductDetailUrl("foodbank", 42)).toBe("/foodbank/42");
+    expect(getProductDetailUrl("foodBank", 42)).toBe("/foodbank/42");
+    expect(getProductDetailUrl("pantry", 42)).toBe("/pantry/42");
+    expect(getProductDetailUrl("fridge", 42)).toBe("/fridge/42");
+    expect(getProductDetailUrl("business", 42)).toBe("/organisation/42");
+    expect(getProductDetailUrl("organisation", 42)).toBe("/organisation/42");
+    expect(getProductDetailUrl("volunteer", 42)).toBe("/volunteer/42");
+    expect(getProductDetailUrl("zerowaste", 42)).toBe("/zerowaste/42");
+    expect(getProductDetailUrl("vegan", 42)).toBe("/vegan/42");
+    expect(getProductDetailUrl("vegan-food", 42)).toBe("/vegan/42");
   });
 
   it("is case-insensitive on post_type", () => {
-    expect(getProductDetailUrl("Food", 1)).toBe("/product/1");
-    expect(getProductDetailUrl("BUSINESS", 1)).toBe("/product/1");
+    expect(getProductDetailUrl("Food", 1)).toBe("/food/1");
+    expect(getProductDetailUrl("BUSINESS", 1)).toBe("/organisation/1");
+    expect(getProductDetailUrl("THING", 1)).toBe("/thing/1");
   });
 
-  it("treats a nullish post_type as food", () => {
-    expect(getProductDetailUrl(null, 7)).toBe("/product/7");
-    expect(getProductDetailUrl(undefined, 7)).toBe("/product/7");
-    expect(getProductDetailUrl("", 7)).toBe("/product/7");
+  it("treats nullish, empty, and 'all' post_types as food", () => {
+    expect(getProductDetailUrl(null, 7)).toBe("/food/7");
+    expect(getProductDetailUrl(undefined, 7)).toBe("/food/7");
+    expect(getProductDetailUrl("", 7)).toBe("/food/7");
+    expect(getProductDetailUrl("all", 7)).toBe("/food/7");
   });
 
-  it("keeps challenges on /challenge, which is a real page not a redirect", () => {
-    // Challenges live in the `challenges` table, not `posts`, so they must not
-    // be routed through /product. This is also the only path that makes the
-    // `@modal/(.)challenge` intercept reachable.
+  it("keeps challenges and forums on their own routes", () => {
     expect(getProductDetailUrl("challenge", 42)).toBe("/challenge/42");
     expect(getProductDetailUrl("challenges", 42)).toBe("/challenge/42");
+    expect(getProductDetailUrl("forum", 42)).toBe("/forum/42");
   });
 
   it("emits no URL that next.config.ts redirects away", () => {
-    // The 14 redirected detail prefixes. An internal link to any of these
-    // becomes a 308 and a hard navigation, so none may be generated.
     const redirectedPrefixes = [
-      "listing",
-      "products",
-      "thing",
-      "things",
-      "borrow",
-      "wanted",
-      "fridge",
-      "foodbank",
-      "organisation",
-      "organisations",
-      "volunteer",
-      "volunteers",
-      "zerowaste",
-      "vegan",
+      "/listing",
+      "/products",
+      "/things",
+      "/foodbanks",
+      "/pantries",
+      "/fridges",
+      "/organisations",
+      "/business",
+      "/volunteers",
     ];
 
     for (const postType of [
@@ -95,7 +88,20 @@ describe("getProductDetailUrl", () => {
   });
 
   it("accepts string ids", () => {
-    expect(getProductDetailUrl("thing", "123")).toBe("/product/123");
+    expect(getProductDetailUrl("thing", "123")).toBe("/thing/123");
+  });
+
+  it("builds category-prefixed canonical URLs for SEO and sitemaps", () => {
+    expect(getPostDetailSegment("business")).toBe("organisation");
+    expect(
+      getProductCanonicalUrl(
+        { id: 4, post_type: "food", post_slug: "apples", post_name: "Apples" },
+        "https://foodshare.club",
+      ),
+    ).toBe("https://foodshare.club/food/4-apples");
+    expect(
+      getProductCanonicalUrl({ id: 9, post_type: "thing", post_name: "Cast Iron Pan" }, "https://foodshare.club/"),
+    ).toBe("https://foodshare.club/thing/9-cast-iron-pan");
   });
 });
 

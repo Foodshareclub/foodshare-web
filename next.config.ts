@@ -193,77 +193,52 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       // Require a detail segment: an optional catch-all also redirects category indexes to /product (404).
-      // Legacy /listing/* routes → /product/:id* (single hop to agnostic product)
+      // Legacy /listing/* routes → /product/:id* (routed to the listing's category page)
       {
         source: "/listing/:id+",
         destination: "/product/:id*",
         permanent: true,
       },
-      // Legacy /products/:id routes → /product/:id
+      // Legacy /products/:id routes → /product/:id* (routed to the listing's category page)
       {
         source: "/products/:id+",
         destination: "/product/:id*",
         permanent: true,
       },
-      // Type-prefixed detail aliases → agnostic product (slug now contains category)
-      {
-        source: "/thing/:id+",
-        destination: "/product/:id*",
-        permanent: true,
-      },
+      // Plural / alias detail prefixes → singular category detail routes
       {
         source: "/things/:id+",
-        destination: "/product/:id*",
+        destination: "/thing/:id*",
         permanent: true,
       },
       {
-        source: "/borrow/:id+",
-        destination: "/product/:id*",
+        source: "/foodbanks/:id+",
+        destination: "/foodbank/:id*",
         permanent: true,
       },
       {
-        source: "/wanted/:id+",
-        destination: "/product/:id*",
+        source: "/pantries/:id+",
+        destination: "/pantry/:id*",
         permanent: true,
       },
       {
-        source: "/fridge/:id+",
-        destination: "/product/:id*",
-        permanent: true,
-      },
-      {
-        source: "/foodbank/:id+",
-        destination: "/product/:id*",
-        permanent: true,
-      },
-      {
-        source: "/organisation/:id+",
-        destination: "/product/:id*",
+        source: "/fridges/:id+",
+        destination: "/fridge/:id*",
         permanent: true,
       },
       {
         source: "/organisations/:id+",
-        destination: "/product/:id*",
+        destination: "/organisation/:id*",
         permanent: true,
       },
       {
-        source: "/volunteer/:id+",
-        destination: "/product/:id*",
+        source: "/business/:id+",
+        destination: "/organisation/:id*",
         permanent: true,
       },
       {
         source: "/volunteers/:id+",
-        destination: "/product/:id*",
-        permanent: true,
-      },
-      {
-        source: "/zerowaste/:id+",
-        destination: "/product/:id*",
-        permanent: true,
-      },
-      {
-        source: "/vegan/:id+",
-        destination: "/product/:id*",
+        destination: "/volunteer/:id*",
         permanent: true,
       },
       // /community → /forum (community is now the forum)

@@ -128,9 +128,24 @@ type ChatRoom = {
   last_message_sent_by: string;
   last_message_seen_by: string;
   last_message_time: string;
-  posts?: { id: number; post_name: string; images: string[]; post_type: string };
-  sharer_profile?: { id: string; first_name: string; second_name: string; avatar_url: string };
-  requester_profile?: { id: string; first_name: string; second_name: string; avatar_url: string };
+  posts?: {
+    id: number;
+    post_name: string;
+    images: string[];
+    post_type: string;
+  };
+  sharer_profile?: {
+    id: string;
+    first_name: string;
+    second_name: string;
+    avatar_url: string;
+  };
+  requester_profile?: {
+    id: string;
+    first_name: string;
+    second_name: string;
+    avatar_url: string;
+  };
 };
 
 // Chat message
@@ -141,7 +156,12 @@ type ChatMessage = {
   text: string;
   image: string;
   timestamp: string;
-  profiles?: { id: string; first_name: string; second_name: string; avatar_url: string };
+  profiles?: {
+    id: string;
+    first_name: string;
+    second_name: string;
+    avatar_url: string;
+  };
 };
 
 // Normalized message format (used by ChatPageClient)
@@ -348,7 +368,11 @@ The chat system provides a unified interface for food sharing conversations.
 ### Unified Chat Functions
 
 ```typescript
-import { getAllUserChats, getTotalUnreadCount, type UnifiedChatRoom } from "@/lib/data/chat";
+import {
+  getAllUserChats,
+  getTotalUnreadCount,
+  type UnifiedChatRoom,
+} from "@/lib/data/chat";
 ```
 
 #### Get All User Chats
@@ -466,7 +490,9 @@ useEffect(() => {
 // Handle read receipt updates in UnifiedChatContainer
 onMessageRead: (messageId, readBy) => {
   setMessages((prev) =>
-    prev.map((m) => (m.id === messageId ? { ...m, readBy: [...(m.readBy || []), readBy] } : m))
+    prev.map((m) =>
+      m.id === messageId ? { ...m, readBy: [...(m.readBy || []), readBy] } : m,
+    ),
   );
 };
 ```
@@ -506,6 +532,114 @@ import { useOnlineStatus } from "@/hooks/useUnifiedChat";
 const isOnline = useOnlineStatus(userId);
 // Automatically tracks visibility changes and broadcasts presence
 ```
+
+## Realtime Delivery and Polling Fallback
+
+### Server-side delivery contract
+
+Realtime `postgres_changes` events are only delivered for tables that are members of the
+`supabase_realtime` publication, and Supabase filters events by the subscriber's RLS.
+The chat delivery contract therefore lives in the backend corpus
+(`foodshare-backend/supabase/migrations/20261217080000_chat_realtime_delivery.sql` — see
+`docs/oracle.md` for the live catalog):
+
+- `room_participants` and `rooms` are members of the `supabase_realtime` publication
+  (idempotent membership; safe to re-apply).
+- `rooms` uses `REPLICA IDENTITY FULL` so UPDATE events (e.g. `last_message_*`) carry the
+  full row for the room-list/unread channel.
+- A participant-scoped SELECT policy on `room_participants` lets the _recipient_ of a
+  message read the room's message rows (previously own-rows-only), which is what makes
+  both the Realtime delivery and the polling fallback work for the receiving user.
+
+The contract is proven by `supabase/tests/chat_realtime_delivery_contract.sql` +
+`scripts/test-chat-realtime-database.ts` in the backend repo (disposable PG17 cluster).
+
+### Web client
+
+`useUnifiedChat` subscribes to:
+
+| Channel               | Event                                    | Purpose                         |
+| --------------------- | ---------------------------------------- | ------------------------------- |
+| `room:<roomId>`       | INSERT on `room_participants` (filtered) | New messages in the open room   |
+| `presence:<roomId>`   | presence + typing/read broadcasts        | Presence, typing, read receipts |
+| `subscribeToAllRooms` | UPDATE on `rooms`                        | Room list previews + unread     |
+
+There is **no polling on the happy path** — delivery is push-based.
+
+### Polling fallback (degraded mode)
+
+When the message channel's subscribe status reports `CHANNEL_ERROR`, `TIMED_OUT`, or
+`CLOSED`, the hook starts a fallback poller and exposes `isRealtimeDegraded: true`:
+
+- Re-fetches the room's messages (`room_participants`, `timestamp` greater than a
+  10-second overlap window anchored at degradation start) every
+  `CHAT_FALLBACK_POLL_MS` (15s default; injectable via the `fallbackPollMs` option).
+- Delivers only rows from other users that it has not delivered before (id dedupe),
+  mirroring the realtime path's own-message skip.
+- Stops immediately on `SUBSCRIBED` (recovery) or unmount.
+
+The 10-second overlap window absorbs client/DB clock skew; the id dedupe makes any
+overlap harmless. Coverage note: the fallback covers messages sent _after_ degradation
+began; a room re-open (fresh initial fetch) is the recovery path for anything earlier.
+
+### Reconnect with backoff (connection lifecycle)
+
+Degradation is not terminal: both the message channel and the presence channel are
+rebuilt with exponential backoff (`src/lib/realtime/reconnect.ts` — 1s doubling to a
+30s ceiling, jittered to avoid synchronised reconnect storms). A browser `online`
+event resets the attempt counter and retries immediately, so a device that comes back
+online does not wait out the current backoff slot. `SUBSCRIBED` on the rebuilt channel
+clears the degraded state and stops the poller. (The presence channel previously
+removed itself on error and never re-subscribed; that dead path is gone.)
+
+### Offline outbox (send resilience)
+
+Sends that cannot complete — device offline, or a retryable failure (rate limit,
+database error, transport throw) — park in a persistent outbox
+(`src/lib/chat/offlineOutbox.ts`, localStorage, 50-entry cap, 7-day TTL) instead of
+being lost. `useChatOutbox` drains it on the next `online` event, on mount (survives
+reload), and on manual retry; the drain is single-flight, so concurrent triggers can
+never double-send. Every message carries a stable `clientId` generated at compose
+time: the optimistic bubble, the queue entry, and every retry share it, and the queue
+dedupes on it. Permanent rejections (validation/auth/forbidden/not-found) drop the
+entry rather than retrying forever.
+
+Known residual: if the server committed the insert but the response was lost
+(ambiguous failure), the retry re-sends the same `clientId` and the row could duplicate
+until a server-side idempotency column (`client_message_id` + unique index) lands —
+tracked as a follow-up card. The client-side guarantees above eliminate every
+client-caused duplicate path (double-tap, concurrent flush, retry races).
+
+### App client
+
+- **iOS** subscribes to the same `room_participants` INSERT channel via
+  `SupabaseMessagingRepository+Realtime` (`realtimeV2`); pull-to-refresh (`.refreshable`)
+  is the documented manual fallback.
+- **Android (Skip)** uses the on-demand HTTP path
+  (`AndroidMessagingRepository` → `/functions/v1/api-v1-chat`); `subscribe` is a
+  no-op there. Android Realtime parity is tracked as a separate follow-up card.
+
+### Latency
+
+| Mode                     | Latency                                      |
+| ------------------------ | -------------------------------------------- |
+| Baseline (pre-contract)  | Manual refresh only — unbounded              |
+| Realtime (post-contract) | Push delivery, sub-second in practice        |
+| Degraded fallback        | ≤15s poll interval while the channel is down |
+
+### Tests
+
+- Backend: `bun run test:chat:realtime:db` (publication membership, replica identity,
+  participant RLS both directions, non-participant isolation, re-apply idempotence).
+- Web: `src/__tests__/hooks/useUnifiedChat.realtime-fallback.test.ts` (dedupe, own-message
+  skip, fallback start/stop, room + timestamp scoping of the poll query).
+- Web: `src/__tests__/hooks/useUnifiedChat.reconnect.test.ts` (backoff rebuild of both
+  channels, immediate retry on `online`, healthy-channel no-churn).
+- Web: `src/__tests__/hooks/useChatOutbox.network-loss.test.ts` (the network-loss
+  scenario: queue offline → drain online exactly once, reload survival, single-flight,
+  same-clientId retry, drop-on-permanent-rejection).
+- Web: `src/__tests__/lib/chat/offlineOutbox.test.ts` + `src/__tests__/lib/realtime/reconnect.test.ts`
+  (storage semantics, backoff curve).
 
 ## API Routes
 
@@ -548,7 +682,9 @@ const response = await fetch(`/api/chat/messages?roomId=${roomId}`);
 const { messages } = await response.json();
 
 // With pagination
-const response = await fetch(`/api/chat/messages?roomId=${roomId}&limit=20&offset=40`);
+const response = await fetch(
+  `/api/chat/messages?roomId=${roomId}&limit=20&offset=40`,
+);
 ```
 
 **Error Responses:**

@@ -89,18 +89,7 @@ export const dbToUrlType = (dbType: string): string => {
 };
 
 /**
- * Detail URLs for entities that have a real detail page outside `/product`.
- *
- * Everything else resolves to the canonical `/product/[id]` route. `next.config.ts`
- * 308-redirects all the category-prefixed detail paths (`/thing/:id+`,
- * `/fridge/:id+`, …) to `/product/:id*` for external/legacy inbound SEO
- * traffic, and Next evaluates redirects *before* the filesystem — so a link to
- * `/thing/123` is answered with a 308, which the client router turns into a
- * hard navigation.
- *
- * Generating `/product/[id]` directly avoids extra 308 round trips so internal
- * links soft-navigate cleanly in the same tab straight to the standalone listing
- * page with its embedded interactive map. The redirects stay for external links.
+ * Detail URLs for entities that live outside `posts` (`/challenge/[id]`, `/forum/[slug]`).
  */
 const NON_PRODUCT_DETAIL_SLUG: Record<string, string> = {
   challenge: "challenge",
@@ -108,31 +97,68 @@ const NON_PRODUCT_DETAIL_SLUG: Record<string, string> = {
 };
 
 /**
- * Generate the canonical detail page URL.
- *
- * @param postType - The database post_type value (e.g., "thing", "fridge", "business")
- * @param id - The entity ID
- * @returns The detail page URL (e.g., "/product/123", "/challenge/42")
- *
- * Challenges keep their own prefix because they live in the `challenges` table,
- * not `posts`, and `/challenge/[id]` is a real page rather than a redirect.
+ * Canonical detail route segments for `posts`-backed categories.
+ * Keeps every listing on its true category path (`/food/4`, `/thing/42`,
+ * `/pantry/2046`, `/organisation/9`, ...) instead of `/product/...`.
  */
-export const getProductDetailUrl = (postType: string | undefined | null, id: number | string): string => {
-  // Normalise through URL_TO_DB_MAP so plural ("challenges") and camelCase
-  // ("foodBank") variants resolve the same way, and the post_type actually
-  // stored on the row is always the singular column value.
-  const normalized = postType ? urlToDbType(postType) : "food";
-  const ownSlug = NON_PRODUCT_DETAIL_SLUG[normalized];
-  return ownSlug ? `/${ownSlug}/${id}` : `/product/${id}`;
+export const POST_DETAIL_ROUTE_BY_DB_TYPE = {
+  food: "food",
+  thing: "thing",
+  borrow: "borrow",
+  wanted: "wanted",
+  foodbank: "foodbank",
+  pantry: "pantry",
+  fridge: "fridge",
+  business: "organisation",
+  organisation: "organisation",
+  volunteer: "volunteer",
+  zerowaste: "zerowaste",
+  vegan: "vegan",
+} as const;
+
+export const POST_DETAIL_SEGMENTS = [
+  "food",
+  "thing",
+  "borrow",
+  "wanted",
+  "foodbank",
+  "pantry",
+  "fridge",
+  "organisation",
+  "volunteer",
+  "zerowaste",
+  "vegan",
+] as const;
+
+export type PostDetailSegment = (typeof POST_DETAIL_SEGMENTS)[number];
+
+/**
+ * Resolve the canonical top-level URL segment for any listing/entity type.
+ * Always falls back to `"food"` when unknown, empty, or `"all"`.
+ */
+export const getPostDetailSegment = (postType: string | undefined | null): string => {
+  const raw = typeof postType === "string" ? postType.trim() : "";
+  const normalized = raw ? urlToDbType(raw) : "food";
+  return (
+    NON_PRODUCT_DETAIL_SLUG[normalized] ??
+    POST_DETAIL_ROUTE_BY_DB_TYPE[normalized as keyof typeof POST_DETAIL_ROUTE_BY_DB_TYPE] ??
+    "food"
+  );
 };
 
 /**
- * The canonical `/product/[id]` path segment for a listing, e.g. `123-tomatoes`.
+ * Generate the canonical detail page URL.
  *
- * `/product/[id]/page.tsx` treats this as canonical and self-redirects any
- * mismatched slug, so this must be the single definition of it — the sitemap,
- * the ItemList JSON-LD and the page's own canonical check all have to agree or
- * structured data disagrees with the page.
+ * @param postType - The database post_type or category slug (e.g., "food", "thing", "fridge", "business")
+ * @param id - The entity ID
+ * @returns The detail page URL (e.g., "/food/4", "/thing/123", "/organisation/5", "/challenge/42")
+ */
+export const getProductDetailUrl = (postType: string | undefined | null, id: number | string): string => {
+  return `/${getPostDetailSegment(postType)}/${id}`;
+};
+
+/**
+ * The canonical `{id}-{slug}` path segment for a listing, e.g. `4-apples`.
  */
 export const getProductCanonicalSlug = (product: {
   id: number;
@@ -145,6 +171,7 @@ export const getProductCanonicalSlug = (product: {
 
 /** Absolute canonical URL for a listing. Use for sitemap and JSON-LD. */
 export const getProductCanonicalUrl = (
-  product: { id: number; post_slug?: string | null; post_name?: string | null },
+  product: { id: number; post_type?: string | null; post_slug?: string | null; post_name?: string | null },
   siteUrl: string,
-): string => `${siteUrl.replace(/\/$/, "")}/product/${getProductCanonicalSlug(product)}`;
+): string =>
+  `${siteUrl.replace(/\/$/, "")}/${getPostDetailSegment(product.post_type)}/${getProductCanonicalSlug(product)}`;

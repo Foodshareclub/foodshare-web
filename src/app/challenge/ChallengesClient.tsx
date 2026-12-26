@@ -115,12 +115,12 @@ function HeroSection({
   currentUserRank: UserRankInfo | null;
 }) {
   return (
-    <div className="relative min-h-[calc(100vh-4rem)] overflow-hidden bg-gradient-to-br from-background via-primary/5 to-teal-500/5">
+    <div className="relative min-h-[calc(100dvh-4rem)] overflow-hidden bg-gradient-to-br from-background via-primary/5 to-teal-500/5">
       {/* GPU-accelerated background orbs */}
       <FloatingOrbs opacity={0.5} />
 
       {/* Content */}
-      <div className="relative min-h-[calc(100vh-4rem)] px-4 sm:px-6 lg:px-8 py-12">
+      <div className="relative min-h-[calc(100dvh-4rem)] px-4 sm:px-6 lg:px-8 py-12">
         {/* Main content wrapper with sidebar layout on large screens */}
         <div className="flex flex-col xl:flex-row xl:items-start xl:justify-center gap-8 xl:gap-12 max-w-7xl mx-auto">
           {/* Main content area */}

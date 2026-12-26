@@ -60,12 +60,14 @@ async function firstListing(page: Page) {
   }).toPass({ timeout: FEED_TIMEOUT });
   const href = await titleLink.getAttribute("href").catch(() => null);
   const title = (await titleLink.innerText()).trim();
-  expect(href).toMatch(/^\/product\/\d+$/);
+  expect(href).toMatch(
+    /^\/(?:food|thing|borrow|wanted|foodbank|pantry|fridge|organisation|volunteer|zerowaste|vegan)\/\d+$/,
+  );
   return { card, titleLink, href: href!, title };
 }
 async function expectDetails(page: Page, href: string, title: string) {
-  const id = href.split("/").at(-1)!;
-  await expect(page).toHaveURL(new RegExp("/product/" + id + "(?:-|$|[?#])"));
+  const escapedHref = href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await expect(page).toHaveURL(new RegExp(`${escapedHref}(?:-|$|[?#])`));
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator("main").getByRole("tablist")).toHaveCount(0);
   await expect(page.locator("main").getByRole("navigation", { name: "Breadcrumbs" })).toBeVisible();

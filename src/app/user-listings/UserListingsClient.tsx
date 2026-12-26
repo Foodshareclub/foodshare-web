@@ -1,12 +1,12 @@
 "use client";
 
 import { refreshUserListingsCache } from "@/app/actions/products";
+import { ListingModerationNoticePanel } from "@/components/moderation/ListingModerationNotice";
 import { ProductCard } from "@/components/productCard/ProductCard";
 import { Badge } from "@/components/ui/badge";
-import { type Locale, getLocaleDirection } from "@/i18n/config";
+import type { ListingModerationNotice } from "@/lib/data/moderation-notices";
 import { cn } from "@/lib/utils";
 import type { InitialProductStateType } from "@/types/product.types";
-import { useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { UserListingsEmptyState } from "./components/UserListingsEmptyState";
@@ -16,10 +16,11 @@ import { type FilterStatus, type SortOption, USER_LISTINGS_COPY } from "./compon
 
 interface UserListingsClientProps {
   listings: InitialProductStateType[];
+  /** DSA Art. 17 notices keyed by listing id (owner-scoped RPC; t_9a2157dc). */
+  notices?: Record<number, ListingModerationNotice>;
 }
 
-export function UserListingsClient({ listings }: UserListingsClientProps) {
-  const offscreen = getLocaleDirection(useLocale() as Locale) === "rtl" ? "translate-x-8" : "-translate-x-8";
+export function UserListingsClient({ listings, notices }: UserListingsClientProps) {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
@@ -97,7 +98,7 @@ export function UserListingsClient({ listings }: UserListingsClientProps) {
           inactiveCount={inactiveCount}
           isRefreshing={isRefreshing}
           onRefresh={handleRefresh}
-          offscreenClass={isLoaded ? "translate-x-0 opacity-100" : `${offscreen} opacity-0`}
+          offscreenClass={isLoaded ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}
         />
 
         <section
@@ -138,7 +139,14 @@ export function UserListingsClient({ listings }: UserListingsClientProps) {
               {filteredListings.map((listing, idx) => (
                 <div
                   key={listing.id}
-                  style={idx >= 8 ? { contentVisibility: "auto", containIntrinsicSize: "auto 380px" } : undefined}
+                  style={
+                    idx >= 8
+                      ? {
+                          contentVisibility: "auto",
+                          containIntrinsicSize: "auto 380px",
+                        }
+                      : undefined
+                  }
                   className={cn(
                     "transform transition-all duration-300 hover:scale-[1.02] hover:z-10",
                     !listing.is_active && "opacity-50 grayscale-[30%] hover:opacity-70 hover:grayscale-0",
@@ -154,6 +162,9 @@ export function UserListingsClient({ listings }: UserListingsClientProps) {
                     )}
                     <ProductCard product={listing} />
                   </div>
+                  {/* DSA Art. 17 / AI-Act Art. 50 transparency notice +
+                      human-review appeal path (t_9a2157dc). */}
+                  {notices?.[listing.id] && <ListingModerationNoticePanel notice={notices[listing.id]} />}
                 </div>
               ))}
             </div>

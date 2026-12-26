@@ -12,7 +12,7 @@ export * from "./admin.ts";
 
 // Export other handlers
 
-import type { NotificationContext } from "../types.ts";
+import type { NotificationChannel, NotificationContext } from "../types.ts";
 import { logger } from "../../../_shared/logger.ts";
 
 /**
@@ -642,6 +642,7 @@ function parseFcmEvents(body: unknown): WebhookEvent[] {
 export async function handleDigestProcess(
   body: unknown,
   context: NotificationContext,
+  deliver?: typeof import("../orchestrator.ts").sendToChannel,
 ): Promise<{
   success: boolean;
   data?: unknown;
@@ -699,7 +700,8 @@ export async function handleDigestProcess(
       };
     }
 
-    let usersProcessed = 0;
+    const recipients = new Set<string>();
+    let delivered = 0;
     let emailsSent = 0;
     let emailsFailed = 0;
     let pushSent = 0;
@@ -709,10 +711,10 @@ export async function handleDigestProcess(
 
     // Process each user's digest
     for (const userDigest of userDigests) {
-      usersProcessed++;
+      recipients.add(userDigest.user_id);
       const items = userDigest.items || [];
       const notificationIds = items.map((item: { id: string }) => item.id);
-      allNotificationIds.push(...notificationIds);
+      let accepted = false;
 
       if (dryRun) {
         logger.info("Dry run: would send digest", {
@@ -722,60 +724,47 @@ export async function handleDigestProcess(
         continue;
       }
 
-      // Send email digest (for daily and weekly only)
-      if (frequency !== "hourly") {
-        try {
-          const { sendToChannel } = await import("../orchestrator.ts");
-          const emailResult = await sendToChannel("email", {
-            userId: userDigest.user_id,
-            type: "digest",
-            title: createDigestTitle(items, frequency),
-            body: createDigestBody(items),
-            data: {
-              frequency,
-              itemCount: String(items.length),
-            },
-          }, context);
-
-          if (emailResult.success) {
-            emailsSent++;
-          } else {
-            emailsFailed++;
-          }
-        } catch (e) {
-          emailsFailed++;
-          errors.push(
-            `Email failed for ${userDigest.user_id}: ${(e as Error).message}`,
-          );
-        }
+      const channel = items[0]?.data?.digestChannel as NotificationChannel;
+      if (
+        !["push", "email", "sms", "in_app", "telegram"].includes(channel) ||
+        items.some((item: { data?: { digestChannel?: string } }) =>
+          item.data?.digestChannel !== channel
+        )
+      ) {
+        errors.push("Invalid digest channel");
+        continue;
       }
-
-      // Send push notification
       try {
-        const { sendToChannel } = await import("../orchestrator.ts");
-        const pushResult = await sendToChannel("push", {
+        const sendToChannel = deliver ?? (await import("../orchestrator.ts")).sendToChannel;
+        const result = await sendToChannel(channel, {
           userId: userDigest.user_id,
           type: "digest",
           title: createDigestTitle(items, frequency),
           body: createDigestBody(items),
-          data: {
-            type: "digest",
-            frequency,
-            itemCount: String(items.length),
-          },
+          data: { type: "digest", frequency, itemCount: String(items.length) },
           collapseKey: `digest-${frequency}`,
         }, context);
-
-        if (pushResult.success) {
-          pushSent++;
-        } else {
-          pushFailed++;
-        }
+        accepted = result.success;
       } catch {
-        pushFailed++;
+        // Failed rows remain pending for the next scheduled run.
+      }
+      if (channel === "email") {
+        if (accepted) emailsSent++;
+        else emailsFailed++;
+      }
+      if (channel === "push") {
+        if (accepted) pushSent++;
+        else pushFailed++;
+      }
+      if (accepted) {
+        delivered++;
+        allNotificationIds.push(...notificationIds);
+      } else {
+        errors.push("No channel accepted the digest");
       }
     }
 
+    const usersProcessed = recipients.size;
     // Mark notifications as sent (unless dry run)
     if (!dryRun && allNotificationIds.length > 0) {
       const { error: markError } = await context.supabase.rpc(
@@ -803,11 +792,12 @@ export async function handleDigestProcess(
     });
 
     return {
-      success: true,
+      success: errors.length === 0,
+      error: errors.length > 0 ? "Digest processing encountered errors" : undefined,
       data: {
         frequency,
         usersProcessed,
-        notificationsSent: emailsSent + pushSent,
+        notificationsSent: delivered,
         emailsSent,
         emailsFailed,
         pushSent,

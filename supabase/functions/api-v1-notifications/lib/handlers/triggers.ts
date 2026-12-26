@@ -18,8 +18,12 @@ import type {
 } from "../types.ts";
 import type { RegistrationEnrichment } from "../registration.ts";
 import {
+  clearOAuthSignupContext,
   collectRegistrationEnrichment,
-  fetchRegistrationMetadata,
+  fetchOAuthSignupContext,
+  fetchRegistrationAuthData,
+  mergeOAuthSignupContext,
+  needsOAuthSignupContext,
   scrubRegistrationSecrets,
 } from "../registration.ts";
 import { logger } from "../../../_shared/logger.ts";
@@ -216,7 +220,7 @@ export function renderNewUserTelegramMessage(
   const handle = typeof rawHandle === "string" ? truncate(rawHandle, 64) : null;
   const username = handle ? `@${escapeHtml(handle)}` : null;
   const source = telegramId
-    ? `🤖 <b>Telegram Bot</b> ${username ? `(${username})` : `[ID: ${telegramId}]`}`
+    ? `🤖 <b>Telegram Bot</b> ${username ? `(${username})` : `[ID: ${escapeHtml(telegramId)}]`}`
     : `🌐 <b>Web / App</b>`;
 
   const isVerified = record.email_verified === true ||
@@ -330,6 +334,22 @@ export interface NewUserDeliveryProof {
   text?: string;
 }
 
+// Keep this in sync with cleanup_probe_registrations() and scripts/deploy.sh.
+export function isSyntheticRegistration(email: string | null | undefined): boolean {
+  return /^(?:success\+(?:notifier-check-|signup-(?:(?:native|web)-)?capture-)[0-9]+@simulator\.amazonses\.com|fs-probe-[0-9]+@example\.com|tamerlanium\+fsprobe[0-9]+@gmail\.com|canary-notify-[0-9]+@foodshare\.club)$/i
+    .test(email?.trim() ?? "");
+}
+
+export function isRegistrationDeliveryProbe(
+  email: string | null | undefined,
+  flag: unknown,
+): boolean {
+  return (flag === true || flag === "true") &&
+    /^success\+signup-(?:(?:native|web)-)?capture-[0-9]+@simulator\.amazonses\.com$/i.test(
+      email?.trim() ?? "",
+    );
+}
+
 export async function handleTriggerNewUser(
   body: unknown,
   context: NotificationContext,
@@ -368,7 +388,8 @@ export async function handleTriggerNewUser(
     return { success: false, error: "Missing record data" };
   }
 
-  const configError = missingTelegramConfig();
+  const synthetic = isSyntheticRegistration(record.email);
+  const configError = synthetic ? null : missingTelegramConfig();
   if (configError) {
     logger.error("New user trigger aborted", {
       requestId: context.requestId,
@@ -377,24 +398,55 @@ export async function handleTriggerNewUser(
     return { success: false, error: configError };
   }
 
-  const metadata = await fetchRegistrationMetadata(context, record.id);
+  const authData = await fetchRegistrationAuthData(context, record.id);
+  const oauthSignup = needsOAuthSignupContext(
+    authData.metadata,
+    authData.oauthProvider,
+  );
+  let metadata = authData.metadata;
+  let oauthContextLinked = false;
+  if (oauthSignup) {
+    // OAuth callbacks bypass the gateway signup pre-function. GoTrue's
+    // after-user-created hook links the captured callback context just after
+    // this profile trigger can fire, so poll briefly before rendering.
+    const oauthContext = await fetchOAuthSignupContext(context, record.id);
+    if (oauthContext) {
+      metadata = mergeOAuthSignupContext(metadata, oauthContext);
+      oauthContextLinked = true;
+    }
+  }
+  // Only the synthetic SES addresses used by scripts/deploy.sh can request a proof.
+  const probe = isRegistrationDeliveryProbe(record.email, metadata.delivery_proof);
   const enrichment = await collectRegistrationEnrichment(
     record,
     metadata,
     context.requestId,
   );
   const message = renderNewUserTelegramMessage(record, enrichment);
-  const sentId = await sendMessage(getAdminChatId(), message, {
-    disable_web_page_preview: true,
-  });
+  let sentId: number | null = null;
+  if (synthetic) {
+    logger.info("Probe signup — admin registration notification suppressed", {
+      requestId: context.requestId,
+      profileId: record.id,
+    });
+  } else {
+    sentId = await sendMessage(getAdminChatId(), message, {
+      disable_web_page_preview: true,
+    });
+  }
   const sent = !!sentId;
 
   // The raw IP and user agent exist to build this notification. The admin
   // message carries the raw user agent and the resolved location, but never
   // the raw IP. Remove both raw values from the auth record after sending.
-  await scrubRegistrationSecrets(context, record.id, metadata);
+  // OAuth-captured values were never written to auth metadata, so scrub the
+  // original snapshot and clear the short-lived context row instead.
+  await scrubRegistrationSecrets(context, record.id, authData.metadata);
+  if (oauthSignup) {
+    await clearOAuthSignupContext(context, record.id);
+  }
 
-  if (!sent) {
+  if (!sent && !synthetic) {
     logger.error("New user notification was not delivered", {
       requestId: context.requestId,
       profileId: record.id,
@@ -402,8 +454,6 @@ export async function handleTriggerNewUser(
     });
   }
 
-  const probe = metadata.delivery_proof === true ||
-    metadata.delivery_proof === "true";
   const deliveryProof: NewUserDeliveryProof = {
     profileId: record.id ?? null,
     device: enrichment.device?.label ?? null,
@@ -421,13 +471,18 @@ export async function handleTriggerNewUser(
     deviceInferred: deliveryProof.deviceInferred,
     hasLocation: deliveryProof.locationAvailable,
     locationSource: enrichment.location?.source ?? null,
+    oauthContextLinked,
     sent,
   });
 
   return {
-    success: sent,
-    message: sent ? "Notification sent" : "Failed to send notification",
-    ...(sent ? { enrichment: deliveryProof } : {}),
+    success: synthetic || sent,
+    message: synthetic
+      ? "Probe signup — admin notification suppressed"
+      : sent
+      ? "Notification sent"
+      : "Failed to send notification",
+    ...(probe || sent ? { enrichment: deliveryProof } : {}),
   };
 }
 
@@ -833,7 +888,7 @@ export async function handleTriggerUserVerified(
   const handle = typeof rawHandle === "string" ? truncate(rawHandle, 64) : null;
   const username = handle ? `@${escapeHtml(handle)}` : null;
   const source = telegramId
-    ? `🤖 <b>Telegram Bot</b> ${username ? `(${username})` : `[ID: ${telegramId}]`}`
+    ? `🤖 <b>Telegram Bot</b> ${username ? `(${username})` : `[ID: ${escapeHtml(telegramId)}]`}`
     : `🌐 <b>Web / App</b>`;
 
   let message = `🎉 <b>User Email Verified!</b>\n━━━━━━━━━━━━━━━━━━━━\n\n`;
@@ -902,6 +957,12 @@ export async function handleTrigger(
 
       case "new-listing":
         return handleTriggerNewListing(body, context);
+
+      // Authenticated preflight for the in-stack canary and deploy smoke.
+      // It proves the service-credential path works without sending a
+      // message or touching registration metadata.
+      case "canary":
+        return { success: true, message: "Canary acknowledged" };
 
       default:
         return {

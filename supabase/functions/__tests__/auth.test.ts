@@ -70,6 +70,10 @@ function createMockAuthContext(profile: MockProfile | null, options: {
       },
       corsHeaders: { "Access-Control-Allow-Origin": "*" },
       requestId: "test-req-123",
+      // AuthContext requires the originating request (t_0eb37326: the Play
+      // Integrity gate reads client-platform headers off it; an undeclared
+      // mock request passes the gate through).
+      request: new Request("http://localhost/api-v1-auth/verify/confirm"),
     },
     getLastUpdate: () => lastUpdate,
   };

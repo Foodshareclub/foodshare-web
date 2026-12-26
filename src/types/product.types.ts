@@ -60,6 +60,10 @@ export type InitialProductStateType = {
   metadata?: Record<string, unknown> | null;
   /** Database revision captured when this listing was loaded for editing. */
   version?: number | null;
+  /** Food-safety fields (t_ca445aa1): ISO dates YYYY-MM-DD, date-only. */
+  prepared_at?: string | null;
+  use_by?: string | null;
+  storage_instructions?: string | null;
   reviews?: Array<ReviewsType>;
 };
 

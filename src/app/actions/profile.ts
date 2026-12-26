@@ -651,3 +651,37 @@ export async function completeOnboardingAction(data?: {
     return serverActionError("Failed to complete onboarding", "INTERNAL_ERROR");
   }
 }
+
+/**
+ * Record the volunteer's food-safety training acknowledgement
+ * (t_9645d8f0, follow-up to t_72709523).
+ *
+ * Calls the mark_food_safety_training_acknowledged RPC: the server stamps
+ * profiles.food_safety_training_acknowledged_at (first acknowledgement wins)
+ * and RLS scopes the update to the caller's own profile row, so no timestamp
+ * is supplied by the client. Mirrors the mobile onboarding acknowledgement.
+ */
+export async function acknowledgeFoodSafetyTrainingAction(): Promise<ServerActionResult<void>> {
+  const logger = await createActionLogger("acknowledgeFoodSafetyTrainingAction");
+  try {
+    const { supabase, user, error: authError } = await verifyAuth();
+    if (authError || !supabase || !user) {
+      return serverActionError(authError || "Not authenticated", "UNAUTHORIZED");
+    }
+
+    const { error } = await supabase.rpc("mark_food_safety_training_acknowledged");
+
+    if (error) {
+      logger.error("Failed to record food-safety training acknowledgement", error as Error);
+      return serverActionError(error.message, "DATABASE_ERROR");
+    }
+
+    invalidateTag(CACHE_TAGS.PROFILES);
+
+    logger.info("Food-safety training acknowledgement recorded successfully");
+    return successVoid();
+  } catch (error) {
+    logger.error("Error in acknowledgeFoodSafetyTrainingAction", error as Error);
+    return serverActionError("Failed to record food-safety training acknowledgement", "INTERNAL_ERROR");
+  }
+}

@@ -26,10 +26,19 @@ on:
         required: false
         default: false
 
+permissions:
+  contents: read
+
+concurrency:
+  # Serialize overlapping runs; never cancel a run that is mid-maintenance.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   maintenance:
     name: VPS Maintenance
     runs-on: self-hosted
+    timeout-minutes: 15
     steps:
       - name: Perform Maintenance via SSH
         env:

@@ -1025,7 +1025,9 @@ export async function handleDeepLinkToken(
       "\n\n" +
       msg.divider("─", 30) +
       "\n\n" +
-      `${emoji.ROCKET} Use the menu below or open the app to get started:`;
+      `${emoji.ROCKET} Use the menu below or open the app to get started:` +
+      "\n\n" +
+      t(lang, "welcome.disclosure");
 
     const keyboard = {
       inline_keyboard: [

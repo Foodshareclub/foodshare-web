@@ -59,7 +59,7 @@ function VolunteersPageSkeleton() {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 page-px py-7">
       {VOLUNTEER_CARD_SKELETON_KEYS.map((k) => (
-        <div key={k} className="glass rounded-2xl p-5 animate-pulse">
+        <div key={k} className="glass rounded-2xl p-5 animate-pulse motion-reduce:animate-none">
           <div className="flex justify-center mb-4">
             <div className="w-24 h-24 rounded-full bg-muted" />
           </div>

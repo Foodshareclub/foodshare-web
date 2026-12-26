@@ -31,10 +31,19 @@ type Status = "idle" | "success" | "error";
  * honeypot input follows the signup trap's convention: mundane name, no
  * human can see or reach it, any value is rejected.
  */
-export function AppealForm() {
+export function AppealForm({
+  initialAction,
+  initialReference,
+}: {
+  /** Pre-typed appeal class from a transparency-notice link (t_9a2157dc).
+   * Seeded initial state only — the edge endpoint's schema is the rule. */
+  initialAction?: string;
+  /** Pre-filled reference (the moderation action id from the notice link). */
+  initialReference?: string;
+} = {}) {
   const t = useTranslations("Appeals");
-  const [actionType, setActionType] = useState("");
-  const [referenceId, setReferenceId] = useState("");
+  const [actionType, setActionType] = useState(initialAction ?? "");
+  const [referenceId, setReferenceId] = useState(initialReference ?? "");
   const [contactEmail, setContactEmail] = useState("");
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState<Status>("idle");
@@ -128,7 +137,7 @@ export function AppealForm() {
           unreachable for humans, any value means bot. Server-side enforcement
           is the rule; this markup is the trap. */}
       <div className="absolute -start-[9999px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
-        <label htmlFor="appeal-website">Website</label>
+        <label htmlFor="appeal-website">{t("field_website")}</label>
         <input id="appeal-website" type="text" name="website" tabIndex={-1} autoComplete="off" />
       </div>
 

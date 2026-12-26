@@ -25,7 +25,7 @@ import { getProductDetailUrl } from "@/utils/categoryMapping";
  */
 export const generateProductPopupHTML = (product: InitialProductStateType, productType: string): string => {
   const name = product.post_name ?? "";
-  const postType = product.post_type ?? productType;
+  const postType = product.post_type || productType;
   const imageUrl = product.images?.[0];
 
   const imageHtml = imageUrl
@@ -42,8 +42,7 @@ export const generateProductPopupHTML = (product: InitialProductStateType, produ
   const distanceHtml =
     typeof distance === "number" ? `<p class="product-popup-distance">📍 ${distance.toFixed(1)} km away</p>` : "";
 
-  // Canonical detail URL — `/product/{id}` for post-backed types, so this no
-  // longer round-trips through the legacy 308 redirect (`/thing/{id}` → `/product/{id}`).
+  // Canonical category detail URL (`/${category}/{id}`), avoiding redirect hops.
   const href = escapeHtml(getProductDetailUrl(postType, product.id));
 
   return `

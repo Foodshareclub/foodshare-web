@@ -6,6 +6,7 @@
  * Routes:
  * - GET  /api-v1-localization              → UI string bundles (simple, fast)
  * - GET  /api-v1-localization/translations  → UI strings with delta sync, user context
+ * - POST /api-v1-localization/translate → Legacy single-text translation (alias of translate-content)
  * - POST /api-v1-localization/translate-content → Dynamic content via self-hosted LLM
  * - POST /api-v1-localization/prewarm       → Prewarm translation cache (fire-and-forget)
  * - POST /api-v1-localization/translate-batch → Batch translate content to all locales
@@ -57,6 +58,9 @@ type HandlerFn = (
 
 // Lazy handler maps — each handler is loaded only when its route is first accessed
 const postHandlerLoaders: Record<string, () => Promise<HandlerFn>> = {
+  // Older mobile builds still call /translate with { text, targetLanguage }.
+  // The handler accepts both field names and returns the legacy response keys.
+  "translate": lazyImport(() => import("./handlers/translate-content.ts")),
   "translate-content": lazyImport(() => import("./handlers/translate-content.ts")),
   "prewarm": lazyImport(() => import("./handlers/prewarm.ts")),
   "translate-batch": lazyImport(() => import("./handlers/translate-batch.ts")),
@@ -155,6 +159,11 @@ async function routeRequest(ctx: HandlerContext): Promise<Response> {
             path: "/api-v1-localization/translations",
             method: "GET",
             description: "UI strings with delta sync",
+          },
+          {
+            path: "/api-v1-localization/translate",
+            method: "POST",
+            description: "Legacy single-text translation (alias of translate-content)",
           },
           {
             path: "/api-v1-localization/translate-content",

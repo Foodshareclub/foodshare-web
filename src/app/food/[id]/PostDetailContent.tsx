@@ -14,8 +14,10 @@ import { getCoverCredit } from "@/lib/cover-provenance";
 import type { AuthUser } from "@/lib/data/auth";
 import { formatListingAuthorLabel } from "@/lib/data/author-display";
 import { normalizeImageUrl } from "@/lib/image";
+import { siteConfig } from "@/lib/metadata";
 import { cn } from "@/lib/utils";
 import type { InitialProductStateType } from "@/types/product.types";
+import { getProductDetailUrl } from "@/utils/categoryMapping";
 import { hasExactPublicLocation } from "@/utils/publicPlaces";
 import {
   AlertTriangle,
@@ -35,7 +37,7 @@ import {
   Truck,
   User,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
@@ -65,7 +67,23 @@ export function PostDetailContent({
   locationSlot,
 }: PostDetailContentProps) {
   const t = useTranslations();
+  const formatter = useFormatter();
   const router = useRouter();
+
+  // Date-only values ("YYYY-MM-DD") are parsed into a local date so western
+  // timezones do not render the previous day (UTC-midnight shift).
+  const formatFoodSafetyDate = (value: string) => {
+    const parts = value.split("-").map(Number);
+    if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return value;
+    const [year, month, day] = parts;
+    const date = new Date(year, month - 1, day);
+    if (Number.isNaN(date.getTime())) return value;
+    return formatter.dateTime(date, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  };
 
   const isAuth = !!user;
   const userId = user?.id || "";
@@ -76,7 +94,8 @@ export function PostDetailContent({
   const [isSaved, setIsSaved] = useState(false);
   const [likeCount, setLikeCount] = useState(post.post_like_counter || 0);
   const [isPendingSave, startSaveTransition] = useTransition();
-  const validImages = [...new Set(post.images?.map(normalizeImageUrl).filter((url): url is string => !!url))];
+  const rawImages = Array.isArray(post.images) ? post.images : [];
+  const validImages = [...new Set(rawImages.map(normalizeImageUrl).filter((url): url is string => !!url))];
   const coverCredit = getCoverCredit(post.metadata);
 
   // Rating and review count summary
@@ -137,13 +156,13 @@ export function PostDetailContent({
   const safeCoords = getSafeDisplayCoordinates(post);
   const neighborhoodMapHref = buildNeighborhoodMapHref(post.post_type, safeCoords);
   const directionsHref = buildDirectionsHref(safeCoords);
-  const hasMeaningfulHours = Boolean(post.available_hours?.trim().replace(/[-–—.\s]/g, ""));
-  const displayHours = hasMeaningfulHours
-    ? post.available_hours.trim()
-    : post.partner_status
-      ? "See hours & notes"
-      : "Anytime";
-  const shareUrl = `https://foodshare.club/product/${post.id}`;
+  const availableHoursText = typeof post.available_hours === "string" ? post.available_hours.trim() : "";
+  const hasMeaningfulHours = Boolean(availableHoursText.replace(/[-–—.\s]/g, ""));
+  const displayHours = hasMeaningfulHours ? availableHoursText : post.partner_status ? "See hours & notes" : "Anytime";
+  const detailPath = getProductDetailUrl(post.post_type, post.id);
+  const shareUrl = `${siteConfig.url}${detailPath}`;
+  const descriptionText = typeof post.post_description === "string" ? post.post_description.trim() : "";
+  const transportationText = typeof post.transportation === "string" ? post.transportation.trim() : "";
   const section = "border-t border-border py-6 sm:py-8";
 
   const primaryAction = canEdit ? (
@@ -335,7 +354,7 @@ export function PostDetailContent({
                 <span>{DETAIL_LABELS.pickupModeTitle}</span>
               </div>
               <p className="mt-1.5 text-sm font-semibold capitalize text-foreground">
-                {post.transportation?.trim() || DETAIL_LABELS.pickupModeFallback}
+                {transportationText || DETAIL_LABELS.pickupModeFallback}
               </p>
             </div>
           </div>
@@ -357,7 +376,7 @@ export function PostDetailContent({
           {/* Description */}
           <SacramentoDonationCard listing={post} />
 
-          {post.post_description?.trim() && (
+          {descriptionText && (
             <section className={section} aria-labelledby="pd-about">
               <div
                 className={isCommunitySite ? "rounded-2xl border border-primary/15 bg-primary/5 p-5 sm:p-6" : undefined}
@@ -366,11 +385,46 @@ export function PostDetailContent({
                   {t("description")}
                 </h2>
                 <p className="max-w-prose whitespace-pre-line text-base leading-relaxed text-foreground/90 [text-wrap:pretty] [overflow-wrap:anywhere]">
-                  {post.post_description.trim()}
+                  {descriptionText}
                 </p>
               </div>
             </section>
           )}
+
+          {/* Food safety (t_ca445aa1): prepared date, use-by date, storage notes */}
+          {post.prepared_at || post.use_by || post.storage_instructions ? (
+            <section
+              id="pd-food-safety"
+              className={cn(section, "scroll-mt-48")}
+              aria-labelledby="pd-food-safety-heading"
+            >
+              <h2 id="pd-food-safety-heading" className="mb-3 font-display text-xl font-semibold">
+                {t("food_safety")}
+              </h2>
+              <dl className="space-y-2 text-base">
+                {post.prepared_at ? (
+                  <div className="flex gap-2">
+                    <dt className="shrink-0 text-muted-foreground">{t("prepared_at")}</dt>
+                    <dd className="font-medium text-foreground">{formatFoodSafetyDate(post.prepared_at)}</dd>
+                  </div>
+                ) : null}
+                {post.use_by ? (
+                  <div className="flex gap-2">
+                    <dt className="shrink-0 text-muted-foreground">{t("use_by")}</dt>
+                    <dd className="font-medium text-foreground">{formatFoodSafetyDate(post.use_by)}</dd>
+                  </div>
+                ) : null}
+                {post.storage_instructions ? (
+                  <div className="flex gap-2">
+                    <dt className="shrink-0 text-muted-foreground">{t("storage_instructions")}</dt>
+                    <dd className="whitespace-pre-line text-foreground/90 [overflow-wrap:anywhere]">
+                      {post.storage_instructions}
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+            </section>
+          ) : null}
 
           {/* Location & Embedded Interactive Map (Non-tabbed) */}
           <section id="pd-where" className={cn(section, "scroll-mt-48")} aria-labelledby="pd-where-heading">
@@ -461,7 +515,10 @@ export function PostDetailContent({
               <li>
                 {t("posted")}{" "}
                 <span className="font-semibold text-foreground">
-                  {new Date(post.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                  {new Date(post.created_at).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                  })}
                 </span>
               </li>
             </ul>
@@ -570,7 +627,11 @@ function AboutPostCard({ post, className }: { post: InitialProductStateType; cla
         <div className="flex items-center justify-between py-3">
           <dt className="text-muted-foreground">{t("posted")}</dt>
           <dd className="font-medium text-foreground">
-            {new Date(post.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
+            {new Date(post.created_at).toLocaleDateString("en-US", {
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+            })}
           </dd>
         </div>
         <div className="flex items-center justify-between py-3">

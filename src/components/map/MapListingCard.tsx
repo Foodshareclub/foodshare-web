@@ -43,7 +43,7 @@ export function MapListingCard({ item, productType, selected, highlighted, onHov
   return (
     <Link
       id={`map-card-${item.id}`}
-      href={getProductDetailUrl(productType, item.id)}
+      href={getProductDetailUrl(item.post_type || productType, item.id)}
       aria-current={selected ? "true" : undefined}
       onMouseEnter={() => onHover?.(item.id)}
       onMouseLeave={() => onHover?.(null)}
@@ -103,7 +103,7 @@ export function MapPreviewCard({
       className="relative flex items-center gap-3 rounded-xl border border-border bg-background p-3 shadow-lg"
     >
       <Link
-        href={getProductDetailUrl(productType, item.id)}
+        href={getProductDetailUrl(item.post_type || productType, item.id)}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted">

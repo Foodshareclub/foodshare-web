@@ -54,6 +54,26 @@ export const appleSignInSchema = z.object({
 });
 
 // =============================================================================
+// OAuth Signup Context (service-only; called by the Kong capture plugin)
+// =============================================================================
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const oauthContextSchema = z.object({
+  state: z.string().regex(UUID_PATTERN, "state must be a UUID").nullable()
+    .optional(),
+  provider: z.string().regex(/^[a-z0-9_]{1,32}$/, "provider is invalid")
+    .nullable().optional(),
+  subject: z.string().min(1).max(255).nullable().optional(),
+  client_ip: z.string().min(1).max(64).nullable().optional(),
+  user_agent: z.string().max(500).nullable().optional(),
+}).refine((value) => Boolean(value.state || value.provider), {
+  message: "state or provider is required",
+}).refine((value) => !value.subject || Boolean(value.provider), {
+  message: "subject requires a provider",
+});
+
+// =============================================================================
 // Inferred Types
 // =============================================================================
 

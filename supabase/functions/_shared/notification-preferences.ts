@@ -96,8 +96,8 @@ export async function shouldSendNotification(
 ): Promise<ShouldSendResult> {
   const { category, channel, bypassPreferences } = options;
 
-  // Always send if bypassing preferences
-  if (bypassPreferences) {
+  // Priority cannot substitute for marketing consent.
+  if (bypassPreferences && category !== "marketing") {
     return { send: true, frequency: "instant" };
   }
 
@@ -123,7 +123,7 @@ export async function shouldSendNotification(
     }
 
     return {
-      send: data?.send ?? true,
+      send: category === "marketing" ? data?.send === true : data?.send ?? true,
       reason: data?.reason,
       frequency: data?.frequency || "instant",
       scheduleFor: data?.schedule_for,
@@ -220,6 +220,8 @@ export async function checkNotificationPreferences(
 export function mapTypeToCategory(type: string): NotificationCategory {
   const mapping: Record<string, NotificationCategory> = {
     // Posts
+    new_listing_nearby: "posts",
+    listing_favorited: "posts",
     new_listing: "posts",
     listing_update: "posts",
     listing_expired: "posts",
@@ -242,6 +244,7 @@ export function mapTypeToCategory(type: string): NotificationCategory {
     comment_mention: "comments",
 
     // Chats
+    new_message: "chats",
     message: "chats",
     chat_message: "chats",
     room_message: "chats",
@@ -262,6 +265,7 @@ export function mapTypeToCategory(type: string): NotificationCategory {
     account: "system",
 
     // Marketing
+    marketing_campaign: "marketing",
     promo: "marketing",
     newsletter: "marketing",
     announcement: "marketing",

@@ -250,6 +250,7 @@
 /* Map height utility */
 @utility h-map {
   height: calc(100vh - 140px);
+  height: calc(100dvh - 140px);
 }
 
 /* Page padding utility - consistent horizontal padding across breakpoints */

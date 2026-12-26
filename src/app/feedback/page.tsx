@@ -14,7 +14,7 @@ export default async function FeedbackPage() {
 
   return (
     <div className="min-h-screen bg-muted/30 dark:bg-background">
-      <PageHeader title="Send Feedback" />
+      <PageHeader title="Send Feedback" headingAs="p" />
 
       <div className="container mx-auto max-w-[560px] py-8 px-4">
         {/* Header */}

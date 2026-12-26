@@ -10,6 +10,7 @@ import { getSecret } from "../../_shared/vault.ts";
 import { AppError } from "../../_shared/errors.ts";
 import { isDisposableEmailDomain } from "../../_shared/disposable-email.ts";
 import { AuthContext } from "./types.ts";
+import { enforcePlayIntegrity } from "../../_shared/play-integrity.ts";
 import { appleSignInSchema } from "./schemas.ts";
 import * as jose from "jose";
 
@@ -21,6 +22,11 @@ export async function handleAppleSignIn(
   ctx: AuthContext,
 ): Promise<Response> {
   const { corsHeaders, supabase } = ctx;
+
+  // t_0eb37326: Apple sign-in creates accounts, a signup surface. Declaring
+  // Android clients must carry a Play Integrity verdict (fail-closed under
+  // enforce; see docs/play-integrity.md).
+  await enforcePlayIntegrity(ctx.request.headers, "signup", null);
 
   // 1. Validate body
   const parsed = appleSignInSchema.parse(body);

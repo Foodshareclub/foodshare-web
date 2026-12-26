@@ -1,47 +1,28 @@
-import { getChallengeById } from "@/lib/data/challenges";
-import { getProductById } from "@/lib/data/products";
-import { slugify } from "@/lib/utils";
-import { notFound, permanentRedirect } from "next/navigation";
+import {
+  generateCategoryListingMetadata,
+  generateCategoryListingStaticParams,
+  renderCategoryListingPage,
+} from "@/lib/listings/detail-route";
 
 interface PageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ type?: string }>;
 }
 
+export async function generateStaticParams() {
+  return generateCategoryListingStaticParams("food");
+}
+
 /**
- * Legacy /food/[id] — 308 to agnostic /product/[id]-[slug]
- * Keeps SEO equity, single-hop with keyword slug
- * Challenge type redirects to /challenge/[id]
+ * Canonical food listing detail page (`/food/[id]` or `/food/[id]-[slug]`).
+ * Replaces the legacy 308 redirect to `/product/[id]` so listings stay on `/food/...`.
  */
-export default async function FoodLegacyRedirect({ params, searchParams }: PageProps) {
+export default async function FoodDetailPage({ params, searchParams }: PageProps) {
   const [{ id }, search] = await Promise.all([params, searchParams]);
-  const productId = Number.parseInt(id, 10);
-  if (Number.isNaN(productId)) notFound();
-
-  const isChallenge = search.type === "challenge";
-  if (isChallenge) {
-    const challenge = await getChallengeById(productId).catch(() => null);
-    if (!challenge) notFound();
-    permanentRedirect(`/challenge/${productId}`);
-  }
-
-  const product = await getProductById(productId).catch(() => null);
-  if (!product) notFound();
-
-  const rawSlug = product.post_slug || slugify(product.post_name || "item");
-  const slug = slugify(rawSlug);
-  permanentRedirect(`/product/${productId}-${slug}`);
+  return renderCategoryListingPage({ expectedSegment: "food", idParam: id, searchType: search.type });
 }
 
 export async function generateMetadata({ params, searchParams }: PageProps) {
-  // No metadata — redirect only. Provide minimal to avoid 500.
   const [{ id }, search] = await Promise.all([params, searchParams]);
-  const productId = Number.parseInt(id, 10);
-  if (Number.isNaN(productId)) return { title: "Not Found" };
-  if (search.type === "challenge") {
-    return { title: "Redirecting..." };
-  }
-  const product = await getProductById(productId).catch(() => null);
-  if (!product) return { title: "Not Found" };
-  return { title: "Redirecting..." };
+  return generateCategoryListingMetadata({ expectedSegment: "food", idParam: id, searchType: search.type });
 }

@@ -32,6 +32,7 @@ import { createAPIHandler, type HandlerContext } from "../_shared/api-handler.ts
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { logger } from "../_shared/logger.ts";
 import { AppError } from "../_shared/errors.ts";
+import { deliverDeferred } from "./lib/deferred.ts";
 import { parseRoute } from "../_shared/routing.ts";
 import { authenticate, getServiceClient, selectWebhookBody } from "./lib/auth.ts";
 import {
@@ -77,6 +78,8 @@ async function routeRequest(ctx: HandlerContext): Promise<Response> {
   const isStats = segments[0] === "stats";
   const isWebhook = segments[0] === "webhook";
   const isTrigger = segments[0] === "trigger";
+  const isDeferred = segments.length === 2 && segments[0] === "deferred" &&
+    segments[1] === "deliver";
   const isDigestProcess = segments[0] === "digest" && segments[1] === "process";
   const isAdmin = segments[0] === "admin";
 
@@ -100,7 +103,7 @@ async function routeRequest(ctx: HandlerContext): Promise<Response> {
       authMode = "service";
       usePermissiveCors = true;
     }
-  } else if (isDigestProcess) {
+  } else if (isDigestProcess || isDeferred) {
     authMode = "service";
   } else if (isAdmin) {
     authMode = "admin";
@@ -181,6 +184,11 @@ async function routeRequest(ctx: HandlerContext): Promise<Response> {
   // =========================================================================
   // Service Routes
   // =========================================================================
+
+  if (isDeferred && method === "POST") {
+    const result = await deliverDeferred(ctx.body, context);
+    return jsonResponse(result, result.success ? 200 : 500);
+  }
 
   if (isDigestProcess && method === "POST") {
     const result = await handleDigestProcess(ctx.body, context);

@@ -77,17 +77,17 @@ function NavbarSkeleton() {
       <div className="bg-background w-full fixed top-0 z-[100] border-b border-border">
         <div className="flex items-center justify-between gap-4 px-4 md:px-7 xl:px-20 pt-4 pb-1.5">
           <div className="w-[140px]">
-            <div className="h-8 w-24 bg-muted rounded animate-pulse" />
+            <div className="h-8 w-24 bg-muted rounded animate-pulse motion-reduce:animate-none" />
           </div>
           <div className="flex-1 flex justify-center">
-            <div className="h-10 w-96 bg-muted rounded-full animate-pulse" />
+            <div className="h-10 w-96 bg-muted rounded-full animate-pulse motion-reduce:animate-none" />
           </div>
           <div className="w-[140px] flex justify-end">
-            <div className="h-10 w-10 bg-muted rounded-full animate-pulse" />
+            <div className="h-10 w-10 bg-muted rounded-full animate-pulse motion-reduce:animate-none" />
           </div>
         </div>
         <div className="flex justify-center px-4 md:px-7 xl:px-20 py-3">
-          <div className="h-12 w-full max-w-[850px] bg-muted rounded-full animate-pulse" />
+          <div className="h-12 w-full max-w-[850px] bg-muted rounded-full animate-pulse motion-reduce:animate-none" />
         </div>
       </div>
       <div style={{ height: "170px" }} />

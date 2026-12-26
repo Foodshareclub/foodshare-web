@@ -18,7 +18,9 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useActionToast } from "@/hooks/useActionToast";
+import { useChatOutbox, type DeliverOutcome } from "@/hooks/useChatOutbox";
 import { useUnifiedChat } from "@/hooks/useUnifiedChat";
+import type { QueuedChatMessage } from "@/lib/chat/offlineOutbox";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, ArrowLeft, ImageIcon, MoreVertical, RotateCcw, Send, Smile } from "lucide-react";
@@ -79,7 +81,6 @@ export function UnifiedChatContainer({
   const [inputValue, setInputValue] = useState("");
   const [isPending, startTransition] = useTransition();
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-  const [failedMessages, setFailedMessages] = useState<Map<string, { text: string; retries: number }>>(new Map());
   const [isAccepting, setIsAccepting] = useState(false);
   const [localIsAccepted, setLocalIsAccepted] = useState(chatRoom.isAccepted ?? false);
   const [isCompleting, setIsCompleting] = useState(false);
@@ -130,89 +131,113 @@ export function UnifiedChatContainer({
     }
   }, [chatRoom.id, chatRoom.hasUnread]);
 
+  // Offline resilience (t_9fa2d559): failed sends park in a persistent
+  // outbox and drain on the next `online` event. Permanent rejections
+  // (auth/validation/forbidden/not-found) drop the entry — retrying those
+  // can never succeed; rate-limit/database/transport failures stay queued.
+  const deliverQueuedMessage = useCallback(async (entry: QueuedChatMessage): Promise<DeliverOutcome> => {
+    const formData = new FormData();
+    formData.set("roomId", entry.roomId);
+    formData.set("text", entry.text);
+    if (entry.image) formData.set("image", entry.image);
+    // Carry the stored clientId as the idempotency key so a flush retry that
+    // follows an ambiguous failure collapses to the original row server-side
+    // instead of duplicating it (t_743b04fa).
+    formData.set("clientMessageId", entry.clientId);
+    try {
+      const result = await sendFoodChatMessage(formData);
+      if (result.success) return "sent";
+      const code = result.error?.code;
+      if (code === "VALIDATION_ERROR" || code === "UNAUTHORIZED" || code === "FORBIDDEN" || code === "NOT_FOUND") {
+        return "drop";
+      }
+      return "retry";
+    } catch {
+      return "retry";
+    }
+  }, []);
+
+  const {
+    pending: queuedMessages,
+    isFlushing: isOutboxFlushing,
+    enqueue: enqueueOutboxMessage,
+    flushNow: flushOutbox,
+  } = useChatOutbox({ roomId: chatRoom.id, deliver: deliverQueuedMessage });
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInputValue(e.target.value);
     sendTypingIndicator(e.target.value.length > 0);
   };
 
-  const handleSendMessage = useCallback(
-    async (retryText?: string) => {
-      const messageText = retryText || inputValue.trim();
-      if (!messageText || isPending) return;
+  const handleSendMessage = useCallback(async () => {
+    const messageText = inputValue.trim();
+    if (!messageText || isPending) return;
 
-      if (!retryText) {
-        setInputValue("");
-        sendTypingIndicator(false);
-      }
+    setInputValue("");
+    sendTypingIndicator(false);
 
-      const optimisticMessage: Message = {
-        id: `temp-${Date.now()}`,
-        text: messageText,
-        senderId: userId,
-        timestamp: new Date().toISOString(),
-        isOwn: true,
-      };
-      setMessages((prev) => [...prev, optimisticMessage]);
+    // One clientId per logical message: the optimistic bubble, the outbox
+    // entry and every retry share it, so a message can never be queued or
+    // delivered twice by the client.
+    const clientId = crypto.randomUUID();
+    const optimisticMessage: Message = {
+      id: clientId,
+      text: messageText,
+      senderId: userId,
+      timestamp: new Date().toISOString(),
+      isOwn: true,
+    };
+    setMessages((prev) => [...prev, optimisticMessage]);
 
-      startTransition(async () => {
-        const formData = new FormData();
-        formData.set("roomId", chatRoom.id);
-        formData.set("text", messageText);
-        const result = await sendFoodChatMessage(formData);
-        if (!result.success) {
-          // Remove optimistic message
-          setMessages((prev) => prev.filter((m) => m.id !== optimisticMessage.id));
+    const queueEntry = {
+      clientId,
+      roomId: chatRoom.id,
+      text: messageText,
+      image: null,
+      createdAt: Date.now(),
+    };
 
-          // Track failed message for retry
-          const existingRetry = failedMessages.get(optimisticMessage.id);
-          const retries = existingRetry?.retries || 0;
-
-          if (retries < 3) {
-            setFailedMessages((prev) =>
-              new Map(prev).set(optimisticMessage.id, {
-                text: messageText,
-                retries: retries + 1,
-              }),
-            );
-            toast.error("Failed to send message", "Tap retry to try again");
-          } else {
-            // Max retries reached
-            setFailedMessages((prev) => {
-              const next = new Map(prev);
-              next.delete(optimisticMessage.id);
-              return next;
-            });
-            toast.error("Message failed", "Please try again later");
-          }
-        } else {
-          // Success - remove from failed messages if it was a retry
-          if (retryText) {
-            setFailedMessages((prev) => {
-              const next = new Map(prev);
-              // Remove all entries with this text
-              for (const [key, val] of next) {
-                if (val.text === retryText) next.delete(key);
-              }
-              return next;
-            });
-          }
-        }
-      });
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      // Offline: park it now; the online event (or the next mount) drains.
+      setMessages((prev) => prev.filter((m) => m.id !== clientId));
+      enqueueOutboxMessage(queueEntry);
       inputRef.current?.focus();
-    },
-    [chatRoom.id, failedMessages, inputValue, isPending, sendTypingIndicator, toast, userId],
-  );
+      return;
+    }
 
-  // Retry a failed message
-  const handleRetryMessage = useCallback(
-    (failedId: string) => {
-      const failed = failedMessages.get(failedId);
-      if (failed) {
-        handleSendMessage(failed.text);
+    startTransition(async () => {
+      const formData = new FormData();
+      formData.set("roomId", chatRoom.id);
+      formData.set("text", messageText);
+      // First attempt carries the same key the outbox retry will use, so an
+      // ambiguous failure (committed server-side, response lost) collapses on
+      // replay instead of duplicating (t_743b04fa).
+      formData.set("clientMessageId", clientId);
+      let outcome: DeliverOutcome;
+      try {
+        const result = await sendFoodChatMessage(formData);
+        if (result.success) {
+          outcome = "sent";
+        } else {
+          const code = result.error?.code;
+          outcome =
+            code === "VALIDATION_ERROR" || code === "UNAUTHORIZED" || code === "FORBIDDEN" || code === "NOT_FOUND"
+              ? "drop"
+              : "retry";
+        }
+      } catch {
+        outcome = "retry";
       }
-    },
-    [failedMessages, handleSendMessage],
-  );
+      if (outcome === "sent") return;
+      // Remove optimistic message; the queued strip carries it from here.
+      setMessages((prev) => prev.filter((m) => m.id !== clientId));
+      if (outcome === "retry") {
+        enqueueOutboxMessage(queueEntry);
+        toast.error("Failed to send message", "Tap retry to try again");
+      }
+    });
+    inputRef.current?.focus();
+  }, [chatRoom.id, enqueueOutboxMessage, inputValue, isPending, sendTypingIndicator, toast, userId]);
 
   // Accept request and share address
   const handleAcceptAndShareAddress = async () => {
@@ -275,7 +300,11 @@ export function UnifiedChatContainer({
     yesterday.setDate(yesterday.getDate() - 1);
     if (date.toDateString() === today.toDateString()) return getText("today");
     if (date.toDateString() === yesterday.toDateString()) return getText("yesterday");
-    return date.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+    return date.toLocaleDateString(undefined, {
+      weekday: "long",
+      month: "short",
+      day: "numeric",
+    });
   };
 
   const otherParticipant = chatRoom.participants[0];
@@ -403,24 +432,24 @@ export function UnifiedChatContainer({
               </div>
             ))}
 
-            {/* Failed messages with retry */}
+            {/* Queued / failed messages with retry (persistent outbox) */}
             <AnimatePresence>
-              {failedMessages.size > 0 && (
+              {queuedMessages.length > 0 && (
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
                   className="space-y-2 py-2"
                 >
-                  {Array.from(failedMessages.entries()).map(([id, { text, retries }]) => (
-                    <div key={id} className="flex items-center justify-end gap-2">
+                  {queuedMessages.map((entry) => (
+                    <div key={entry.clientId} className="flex items-center justify-end gap-2">
                       <div className="flex items-center gap-2 max-w-[75%] sm:max-w-[65%]">
                         <div className="rounded-2xl px-4 py-2.5 bg-destructive/10 border border-destructive/30 rounded-br-md">
-                          <p className="text-sm text-destructive break-words">{text}</p>
+                          <p className="text-sm text-destructive break-words">{entry.text}</p>
                           <div className="flex items-center gap-1.5 mt-1.5 justify-end">
                             <AlertCircle className="h-3 w-3 text-destructive" />
                             <span className="text-[10px] text-destructive font-medium">
-                              Failed to send {retries > 1 ? `(${retries}/3)` : ""}
+                              Failed to send {entry.attempts > 1 ? `(${entry.attempts})` : ""}
                             </span>
                           </div>
                         </div>
@@ -428,11 +457,11 @@ export function UnifiedChatContainer({
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                          onClick={() => handleRetryMessage(id)}
-                          disabled={isPending}
+                          onClick={() => flushOutbox()}
+                          disabled={isPending || isOutboxFlushing}
                           aria-label="Retry sending message"
                         >
-                          <RotateCcw className={cn("h-4 w-4", isPending && "animate-spin")} />
+                          <RotateCcw className={cn("h-4 w-4", (isPending || isOutboxFlushing) && "animate-spin")} />
                         </Button>
                       </div>
                     </div>
@@ -556,7 +585,12 @@ export function UnifiedChatContainer({
             </AnimatePresence>
           </div>
 
-          <motion.div animate={{ scale: inputValue.trim() ? 1 : 0.9, opacity: inputValue.trim() ? 1 : 0.5 }}>
+          <motion.div
+            animate={{
+              scale: inputValue.trim() ? 1 : 0.9,
+              opacity: inputValue.trim() ? 1 : 0.5,
+            }}
+          >
             <Button
               onClick={() => handleSendMessage()}
               disabled={!inputValue.trim() || isPending}

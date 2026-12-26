@@ -2,6 +2,7 @@
 
 import { deleteProduct, updateProduct } from "@/app/actions/products";
 import { DeleteConfirmationModal } from "@/components/modals/ConfirmationModal";
+import { ListingModerationNoticePanel } from "@/components/moderation/ListingModerationNotice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,7 @@ import { useLocale } from "next-intl";
 
 import { type Locale, getLocaleDirection } from "@/i18n/config";
 import { getPostTypeConfig } from "@/lib/constants";
+import type { ListingModerationNotice } from "@/lib/data/moderation-notices";
 import { isValidImageUrl } from "@/lib/image";
 import { cn } from "@/lib/utils";
 import type { InitialProductStateType } from "@/types/product.types";
@@ -28,12 +30,14 @@ const PublishListingModal = dynamic(() => import("@/components/modals/PublishLis
 
 interface MyPostsClientProps {
   posts: InitialProductStateType[];
+  /** DSA Art. 17 notices keyed by post id (owner-scoped RPC; t_9a2157dc). */
+  notices?: Record<number, ListingModerationNotice>;
 }
 
 type FilterStatus = "all" | "active" | "inactive";
 type SortOption = "newest" | "oldest" | "name" | "views";
 
-export function MyPostsClient({ posts }: MyPostsClientProps) {
+export function MyPostsClient({ posts, notices }: MyPostsClientProps) {
   // The mobile category drawer slides in from the inline start. `start-0` puts
   // the panel there, and a physical `-translate-x-full` would slide it in from
   // the left whatever the anchor said — which is how the settings drawer ended
@@ -341,6 +345,7 @@ export function MyPostsClient({ posts }: MyPostsClientProps) {
                   <PostCard
                     key={post.id}
                     post={post}
+                    notice={notices?.[post.id]}
                     onEdit={() => setEditingPost(post)}
                     onDelete={() => setDeletingPost(post)}
                     onToggleStatus={() => handleToggleStatus(post)}
@@ -373,13 +378,16 @@ export function MyPostsClient({ posts }: MyPostsClientProps) {
 // Post Card Component
 interface PostCardProps {
   post: InitialProductStateType;
+  /** DSA Art. 17 / AI-Act Art. 50 transparency notice, when the listing was
+   * restricted by moderation (t_9a2157dc). Absent for owner-hidden posts. */
+  notice?: ListingModerationNotice;
   onEdit: () => void;
   onDelete: () => void;
   onToggleStatus: () => void;
   isUpdating: boolean;
 }
 
-function PostCard({ post, onEdit, onDelete, onToggleStatus, isUpdating }: PostCardProps) {
+function PostCard({ post, notice, onEdit, onDelete, onToggleStatus, isUpdating }: PostCardProps) {
   const typeInfo = getPostTypeConfig(post.post_type);
 
   const formattedDate = new Date(post.created_at).toLocaleDateString("en-US", {
@@ -470,6 +478,9 @@ function PostCard({ post, onEdit, onDelete, onToggleStatus, isUpdating }: PostCa
             <Trash2 className="h-3 w-3" />
           </Button>
         </div>
+        {/* DSA Art. 17 / AI-Act Art. 50 transparency notice + human-review
+            appeal path (t_9a2157dc) — only for moderation-restricted listings. */}
+        {notice && <ListingModerationNoticePanel notice={notice} />}
       </div>
     </div>
   );

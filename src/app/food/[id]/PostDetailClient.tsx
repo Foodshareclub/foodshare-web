@@ -5,13 +5,30 @@ import { Button } from "@/components/ui/button";
 import type { AuthUser } from "@/lib/data/auth";
 import { cn } from "@/lib/utils";
 import type { InitialProductStateType } from "@/types/product.types";
-import { ArrowLeft } from "lucide-react";
+import { getProductDetailUrl } from "@/utils/categoryMapping";
+import { ArrowLeft, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Component, type ReactNode } from "react";
 import { PostDetailContent } from "./PostDetailContent";
 import { DETAIL_LABELS, getCategoryNavMeta } from "./listing-detail-helpers";
+
+class MapErrorBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { hasError: boolean }> {
+  override state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  override componentDidCatch() {}
+
+  override render() {
+    if (this.state.hasError) return this.props.fallback;
+    return this.props.children;
+  }
+}
 
 // Dynamically import Leaflet (requires client-side rendering)
 const Leaflet = dynamic(() => import("@/components/leaflet/Leaflet"), {
@@ -99,7 +116,7 @@ export function PostDetailClient({ post, user, isAdmin = false }: PostDetailClie
               </li>
               <li className="min-w-0">
                 <Link
-                  href={`/product/${post.id}`}
+                  href={getProductDetailUrl(post.post_type, post.id)}
                   aria-current="page"
                   className="rounded-xs font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
@@ -110,7 +127,26 @@ export function PostDetailClient({ post, user, isAdmin = false }: PostDetailClie
           </nav>
         </div>
 
-        <PostDetailContent post={post} user={user} isAdmin={isAdmin} locationSlot={<Leaflet product={post} />} />
+        <PostDetailContent
+          post={post}
+          user={user}
+          isAdmin={isAdmin}
+          locationSlot={
+            <MapErrorBoundary
+              fallback={
+                <div className="flex h-full min-h-[340px] flex-col items-center justify-center gap-3 bg-muted p-6 text-center">
+                  <MapPin className="size-8 text-muted-foreground" aria-hidden="true" />
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-foreground">{DETAIL_LABELS.mapEmptyTitle}</p>
+                    <p className="text-xs text-muted-foreground">{DETAIL_LABELS.mapEmptyDescription}</p>
+                  </div>
+                </div>
+              }
+            >
+              <Leaflet product={post} />
+            </MapErrorBoundary>
+          }
+        />
       </div>
     </div>
   );

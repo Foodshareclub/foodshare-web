@@ -10,12 +10,14 @@ import { OpenStatus } from "@/components/OpenStatus";
 import { ImageCarousel } from "./ImageCarousel";
 import { ProductCardActions } from "./ProductCardActions";
 import { ProductCardWrapper } from "./ProductCardWrapper";
+import { UseByChip } from "./UseByChip";
 import { LISTING_PHOTO } from "./listing-layout";
 
 type ProductCardProps = {
   product: InitialProductStateType;
   coverUrl?: string;
   distanceLabel?: string;
+  index?: number;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
   onClick?: () => void;
@@ -31,6 +33,7 @@ export function ProductCard({
   product,
   coverUrl,
   distanceLabel,
+  index,
   onMouseEnter,
   onMouseLeave,
   onClick,
@@ -90,9 +93,14 @@ export function ProductCard({
   ]
     .filter(Boolean)
     .join(" · ");
+  const isPriorityLcp = index !== undefined && index < 4;
+  const deferOffscreen = index === undefined || index >= 8;
   const cardContent = (
     <article
-      className="group/card relative flex h-full min-w-0 flex-col @container/card rounded-2xl focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
+      className={cn(
+        deferOffscreen && "listing-card-cv",
+        "group/card relative flex h-full min-w-0 flex-col @container/card rounded-2xl focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+      )}
       aria-label={product.post_name}
     >
       {/* 1. Media: photo first, shared ratio with the skeleton */}
@@ -111,6 +119,7 @@ export function ProductCard({
           postType={product.post_type}
           cover={getCoverCredit(product.metadata)}
           coverUrl={coverUrl}
+          priority={isPriorityLcp}
         />
       </div>
       {/* 2. Two lines of metadata */}
@@ -141,9 +150,10 @@ export function ProductCard({
         </div>
         {/* Line 2: listing authority */}
         {authorityText && <p className="truncate text-[13px] leading-snug text-muted-foreground">{authorityText}</p>}
-        {/* Line 3: area and pickup window, status on the end */}
+        {/* Line 3: area and pickup window, use-by chip, status on the end */}
         <div className="flex items-center justify-between gap-2 text-[13px] leading-snug">
           <p className="min-w-0 flex-1 truncate text-muted-foreground">{detailLine}</p>
+          {product.use_by ? <UseByChip useBy={product.use_by} /> : null}
           {partnerStatus || product.opening_hours ? (
             <OpenStatus hours={product.opening_hours} timezone={product.timezone} />
           ) : product.is_arranged ? (

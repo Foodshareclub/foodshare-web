@@ -618,12 +618,12 @@ export function LoginForm() {
           <p className="text-[13px] text-muted-foreground text-center mt-6 leading-relaxed">
             {t.rich("legalConsent", {
               terms: (chunks) => (
-                <Link href="/terms" className="text-foreground font-semibold underline hover:text-[#FF2D55]">
+                <Link href="/terms" className="text-foreground font-semibold underline hover:text-primary">
                   {chunks}
                 </Link>
               ),
               privacy: (chunks) => (
-                <Link href="/privacy" className="text-foreground font-semibold underline hover:text-[#FF2D55]">
+                <Link href="/privacy" className="text-foreground font-semibold underline hover:text-primary">
                   {chunks}
                 </Link>
               ),

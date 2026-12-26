@@ -15,6 +15,7 @@ import {
 } from "../api-v1-localization/lib/route-policy.ts";
 import type { HandlerContext } from "../_shared/api-handler.ts";
 import { applyPublishedFilter } from "../api-v1-localization/handlers/get-translations.ts";
+import translateContentHandler from "../api-v1-localization/handlers/translate-content.ts";
 
 // The policy reads the secret at call time. Set it once for this test module
 // so the positive service cases do not depend on test ordering.
@@ -62,8 +63,39 @@ Deno.test("localization policy: sync-to-redis requires an owner or service", () 
 });
 
 Deno.test("localization policy: public POST routes stay public", () => {
+  authorizeLocalizationPost(context(), "translate");
   authorizeLocalizationPost(context(), "translate-content");
   authorizeLocalizationPost(context(), "get-translations");
+});
+
+Deno.test("localization: legacy translate accepts targetLanguage and returns the mobile contract", async () => {
+  const response = await translateContentHandler(
+    new Request("https://local.test/api-v1-localization/translate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: "Hello", targetLanguage: "en-US" }),
+    }),
+    {},
+  );
+  assertEquals(response.status, 200);
+  const payload = await response.json();
+  assertEquals(payload.translatedText, "Hello");
+  assertEquals(payload.sourceLanguage, "en");
+  assertEquals(payload.targetLanguage, "en");
+  assertEquals(payload.success, true);
+});
+
+Deno.test("localization: legacy translate reads targetLanguage for validation", async () => {
+  const response = await translateContentHandler(
+    new Request("https://local.test/api-v1-localization/translate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: "Hello", targetLanguage: "xx" }),
+    }),
+    {},
+  );
+  assertEquals(response.status, 400);
+  assertEquals((await response.json()).error, "Unsupported locale: xx");
 });
 
 Deno.test("localization policy: a service route accepts the service key", () => {

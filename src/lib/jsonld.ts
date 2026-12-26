@@ -131,8 +131,8 @@ export function buildAggregateRating(
  * Uses Product schema with offer for free items
  *
  * @param canonicalSlug - Optional "{id}-{slug}" canonical path segment.
- *   If provided, the @id and offer URL use /product/{canonicalSlug}.
- *   Falls back to the legacy /food/{id} path for backward compatibility.
+ *   If provided with `detailSegment`, the @id and offer URL use /{detailSegment}/{canonicalSlug}.
+ *   Falls back to /food/{id} when omitted.
  */
 export function generateProductJsonLd({
   id,
@@ -146,6 +146,7 @@ export function generateProductJsonLd({
   authorUrl,
   aggregateRating,
   canonicalSlug,
+  detailSegment,
 }: {
   id: number;
   name: string;
@@ -158,8 +159,10 @@ export function generateProductJsonLd({
   authorUrl?: string;
   aggregateRating?: { ratingValue: number; reviewCount: number };
   canonicalSlug?: string;
+  detailSegment?: string;
 }) {
-  const canonicalPath = canonicalSlug ? `/product/${canonicalSlug}` : `/food/${id}`;
+  const segment = (detailSegment || "food").replace(/^\/+|\/+$/g, "");
+  const canonicalPath = canonicalSlug ? `/${segment}/${canonicalSlug}` : `/${segment}/${id}`;
   const canonicalUrl = `${siteConfig.url}${canonicalPath}`;
   return {
     "@context": "https://schema.org",

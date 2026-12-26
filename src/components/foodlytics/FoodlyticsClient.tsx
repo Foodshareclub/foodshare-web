@@ -103,7 +103,7 @@ export function FoodlyticsClient() {
   };
 
   return (
-    <div className="min-h-screen bg-[#120e0c] text-stone-200 font-sans antialiased flex flex-col flex-1 pb-12">
+    <div className="min-h-screen bg-background text-foreground font-sans antialiased flex flex-col flex-1 pb-12">
       <FloatingOrbs opacity={0.15} />
       <FoodlyticsHeader />
 

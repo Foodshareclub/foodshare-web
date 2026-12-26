@@ -20,6 +20,8 @@ type ImageCarouselProps = {
   cover?: CoverCredit | null;
   /** Optional pre-resolved unique cover URL computed for feed deduplication */
   coverUrl?: string;
+  /** Whether the card is above the fold and should prioritize LCP image loading */
+  priority?: boolean;
 };
 
 const STATIC_PLACEHOLDER_URLS = new Set([
@@ -37,6 +39,7 @@ export function ImageCarousel({
   postType,
   cover,
   coverUrl,
+  priority = false,
 }: ImageCarouselProps) {
   const t = useTranslations();
   const [activeIndex, setActiveIndex] = useState(0);
@@ -126,6 +129,8 @@ export function ImageCarousel({
               src={image}
               alt={postName}
               fill
+              priority={priority && index === 0}
+              fetchPriority={priority && index === 0 ? "high" : undefined}
               onLoad={() => setLoadedImages((previous) => ({ ...previous, [image]: true }))}
               onError={() => setImageErrors((previous) => ({ ...previous, [image]: true }))}
               sizes="(min-width: 1880px) 290px, (min-width: 1640px) 330px, (min-width: 1200px) 25vw, (min-width: 950px) 33vw, (min-width: 550px) 50vw, 100vw"
