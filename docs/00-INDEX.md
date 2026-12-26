@@ -49,6 +49,7 @@
 
 ## Monitoring & Operations
 
+- [Graceful Degradation](./04-deployment/GRACEFUL_DEGRADATION.md) - What shows when the DB/functions are down: cached content, queued writes, clear errors
 - [Sentry Integration](./SENTRY_INTEGRATION.md) - Error tracking and performance monitoring
 
 ## Outreach & Growth
