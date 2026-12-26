@@ -1,0 +1,23 @@
+{
+  "id": "reducer-consecutive-undo-future-order",
+  "surface": "claim-reducer",
+  "foundBy": "history-reducer.property.test.ts Property 1 (model-based), seed -1678994284",
+  "note": "Two consecutive UNDOs leave future in visit order [x-state, empty-state]; the first test model reversed this slice and failed here. Production behavior was correct; this fixture pins the ordering as a regression.",
+  "input": {
+    "actions": [
+      { "type": "SET", "payload": { "title": "", "description": "x" } },
+      { "type": "SET", "payload": { "title": "", "description": "" } },
+      { "type": "UNDO" },
+      { "type": "UNDO" },
+      { "type": "SET", "payload": { "title": "", "description": "" } }
+    ]
+  },
+  "expected": {
+    "past": [],
+    "present": { "title": "", "description": "" },
+    "future": [
+      { "title": "", "description": "x" },
+      { "title": "", "description": "" }
+    ]
+  }
+}
