@@ -1,8 +1,10 @@
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 
 import type { InitialProductStateType } from "@/types/product.types";
 
 export function SacramentoDonationCard({ listing }: { listing: InitialProductStateType }) {
+  const t = useTranslations("donation_card");
   const card = listing.metadata?.donationCard;
   if (!card || typeof card !== "object" || (listing.post_type !== "pantry" && listing.post_type !== "fridge")) {
     return null;
@@ -27,7 +29,7 @@ export function SacramentoDonationCard({ listing }: { listing: InitialProductSta
     <section className="flex flex-wrap items-center gap-5 rounded-2xl border border-primary/15 bg-primary/5 p-5">
       <Image
         src={qrImageUrl}
-        alt={`Venmo QR code for ${handle}`}
+        alt={t("qr_alt", { handle })}
         unoptimized
         width={144}
         height={144}
@@ -40,7 +42,7 @@ export function SacramentoDonationCard({ listing }: { listing: InitialProductSta
           className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
           href={url}
         >
-          Open {handle} on Venmo
+          {t("open_venmo", { handle })}
         </a>
       </div>
     </section>
