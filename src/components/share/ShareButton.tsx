@@ -9,9 +9,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  mintReferralCode,
+  trackShareCompleted,
+  trackShareInitiated,
+  withReferralParam,
+  type ShareChannel,
+  type ShareTargetType,
+} from "@/lib/analytics/share-instrumentation";
 import { cn } from "@/lib/utils";
 import { Check, Link2, Mail, MessageCircle, Share2 } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 // Social media brand icons as simple SVG components
 const TwitterXIcon = ({ className }: { className?: string }) => (
@@ -45,7 +53,27 @@ interface ShareButtonProps {
   className?: string;
   variant?: "icon" | "default";
   defaultOpen?: boolean;
+  /**
+   * Share target for growth instrumentation (card t_56ccb0ae). When both are
+   * set, the button lazily mints the caller's referral code and emits
+   * `share_initiated`/`share_completed` under the analytics-consent gate.
+   * Omit both to share without instrumentation (unchanged behavior).
+   */
+  targetType?: ShareTargetType;
+  targetId?: string;
 }
+
+/**
+ * Platform menu → plan channel enum. Telegram has no slot in the plan's
+ * `share_completed` channel list; it shares a link, so it maps to "link".
+ */
+const PLATFORM_SHARE_CHANNELS = {
+  twitter: "twitter",
+  facebook: "facebook",
+  whatsapp: "whatsapp",
+  telegram: "link",
+  email: "email",
+} as const satisfies Record<string, ShareChannel>;
 
 export function ShareButton({
   url,
@@ -54,66 +82,103 @@ export function ShareButton({
   className,
   variant = "icon",
   defaultOpen = false,
+  targetType,
+  targetId,
 }: ShareButtonProps) {
   const [copied, setCopied] = useState(false);
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   const canNativeShare = typeof navigator !== "undefined" && !!navigator.share;
 
+  // Referral code, minted lazily on first share interaction (a user gesture,
+  // not a page load). Platform shares open synchronously and read the ref
+  // without awaiting; async handlers (copy/native) await the mint directly.
+  const referralCodeRef = useRef<string | null>(null);
+  const mintStartedRef = useRef(false);
+  const startMintReferral = useCallback(() => {
+    if (!targetType || !targetId || mintStartedRef.current) return;
+    mintStartedRef.current = true;
+    void mintReferralCode().then((code) => {
+      referralCodeRef.current = code;
+    });
+  }, [targetType, targetId]);
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      setIsOpen(open);
+      if (open) startMintReferral();
+    },
+    [startMintReferral],
+  );
+
   const handleNativeShare = useCallback(async () => {
-    if (canNativeShare) {
-      try {
-        await navigator.share({
-          title,
-          text: description || title,
-          url,
-        });
-      } catch {
-        // User cancelled or error - fall through to dropdown
-      }
+    if (!canNativeShare) return;
+    const target = targetType && targetId ? { targetType, targetId } : null;
+    const code = target ? await mintReferralCode() : referralCodeRef.current;
+    if (code) referralCodeRef.current = code;
+    trackShareInitiated(target, "native", code);
+    try {
+      await navigator.share({
+        title,
+        text: description || title,
+        url: withReferralParam(url, code),
+      });
+      trackShareCompleted(target, "native", code);
+    } catch {
+      // User cancelled or error - fall through to dropdown; a cancelled
+      // share emits no share_completed event.
     }
-  }, [canNativeShare, title, description, url]);
+  }, [canNativeShare, title, description, url, targetType, targetId]);
 
   const handleCopyLink = useCallback(async () => {
+    const target = targetType && targetId ? { targetType, targetId } : null;
+    const code = target ? await mintReferralCode() : null;
+    if (code) referralCodeRef.current = code;
+    const shareUrl = withReferralParam(url, code);
+    trackShareInitiated(target, "clipboard", code);
     try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => {
-        setCopied(false);
-        setIsOpen(false);
-      }, 1500);
+      await navigator.clipboard.writeText(shareUrl);
     } catch {
       // Fallback for older browsers
       const textArea = document.createElement("textarea");
-      textArea.value = url;
+      textArea.value = shareUrl;
       document.body.appendChild(textArea);
       textArea.select();
       document.execCommand("copy");
       document.body.removeChild(textArea);
-      setCopied(true);
-      setTimeout(() => {
-        setCopied(false);
-        setIsOpen(false);
-      }, 1500);
     }
-  }, [url]);
+    setCopied(true);
+    setTimeout(() => {
+      setCopied(false);
+      setIsOpen(false);
+    }, 1500);
+    trackShareCompleted(target, "clipboard", code);
+  }, [url, targetType, targetId]);
 
-  const shareLinks = {
-    twitter: `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`,
-    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
-    whatsapp: `https://wa.me/?text=${encodeURIComponent(`${title} ${url}`)}`,
-    telegram: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`,
-    email: `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(`${description || title}\n\n${url}`)}`,
-  };
+  const buildShareLinks = (shareUrl: string) => ({
+    twitter: `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(shareUrl)}`,
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
+    whatsapp: `https://wa.me/?text=${encodeURIComponent(`${title} ${shareUrl}`)}`,
+    telegram: `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(title)}`,
+    email: `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(`${description || title}\n\n${shareUrl}`)}`,
+  });
 
-  const openShareLink = (platform: keyof typeof shareLinks) => {
-    window.open(shareLinks[platform], "_blank", "noopener,noreferrer,width=600,height=400");
+  const openShareLink = (platform: keyof ReturnType<typeof buildShareLinks>) => {
+    const target = targetType && targetId ? { targetType, targetId } : null;
+    // Popup safety forbids awaiting the mint here: use the cached ref when
+    // present, otherwise share the plain URL and start the mint so the next
+    // share carries it.
+    startMintReferral();
+    const code = referralCodeRef.current;
+    const shareUrl = withReferralParam(url, code);
+    trackShareInitiated(target, "link", code);
+    window.open(buildShareLinks(shareUrl)[platform], "_blank", "noopener,noreferrer,width=600,height=400");
     setIsOpen(false);
+    trackShareCompleted(target, PLATFORM_SHARE_CHANNELS[platform], code);
   };
 
   // Always show dropdown to ensure copy link is accessible on all devices
   return (
-    <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
+    <DropdownMenu open={isOpen} onOpenChange={handleOpenChange}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"

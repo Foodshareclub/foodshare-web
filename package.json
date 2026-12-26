@@ -67,7 +67,8 @@
     "verify:sentry": "bun scripts/verify-sentry.ts",
     "format": "bun fmt --no-script",
     "format:check": "bun fmt --no-script --check",
-    "format:changed": "bun scripts/check-changed-format.ts"
+    "format:changed": "bun scripts/check-changed-format.ts",
+    "test:share-instrumentation:db": "bun scripts/test-share-instrumentation-db.ts"
   },
   "dependencies": {
     "@ai-sdk/openai": "3.0.41",
