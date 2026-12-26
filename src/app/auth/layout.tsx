@@ -1,3 +1,4 @@
+import { MotionScope } from "@/components/motion/MotionScope";
 import { generatePageMetadata } from "@/lib/metadata";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -26,5 +27,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <MotionScope>{children}</MotionScope>;
 }

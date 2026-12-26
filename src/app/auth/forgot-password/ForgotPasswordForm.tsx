@@ -22,7 +22,7 @@ import { resetPassword } from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { ArrowLeft, CheckCircle, Loader2, Mail } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -110,7 +110,7 @@ export function ForgotPasswordForm() {
 
       {/* Main Content */}
       <section className="container mx-auto max-w-[480px] py-8 md:py-16 px-4">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+        <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           {/* Card */}
           <div className="rounded-2xl border border-border bg-card p-6 shadow-md md:p-8">
             {isSuccess ? (
@@ -142,7 +142,7 @@ export function ForgotPasswordForm() {
               {t("logIn")}
             </Link>
           </p>
-        </motion.div>
+        </m.div>
       </section>
     </div>
   );
@@ -205,7 +205,7 @@ function FormState({
 
       {/* Error Alert */}
       {error && (
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
+        <m.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
           <div className="rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-4">
             <div className="flex items-center gap-3">
               <div className="flex-shrink-0">
@@ -227,7 +227,7 @@ function FormState({
               </p>
             </div>
           </div>
-        </motion.div>
+        </m.div>
       )}
 
       {/* Form */}

@@ -21,8 +21,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Keep the stable Bun version aligned with package.json and mise.toml.
-  BUN_VERSION: "1.4.4"
   # Third-party GitHub Actions are JavaScript and run on the runner's own Node
   # runtime. That is the platform's requirement, not this project's toolchain —
   # everything below runs on Bun, and `bun scripts/check-no-node.ts` fails the
@@ -66,7 +64,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
 
       # One owner of the vendored list: the same comparison the local
       # pre-push gate and the sync's self-proof use. Fails the workflow —
@@ -148,7 +146,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -176,7 +174,10 @@ jobs:
     # The vendored mirror is a hard gate: a divergent vendored tree is
     # the dangling-42c2b998 class, and it must not reach the production
     # image.
-    needs: [validate, vendored]
+    # PR verification (build, bundle-size, Lighthouse, E2E) runs even when
+    # origin/main has pre-existing backend mirror drift; vendored remains a
+    # hard blocking gate on build-and-publish and deploy.
+    needs: [validate]
     timeout-minutes: 30
     outputs:
       build-artifact: build-output
@@ -187,7 +188,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -306,7 +307,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: "${{ env.BUN_VERSION }}"
+          bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - name: Download Build Artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -360,7 +361,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -428,7 +429,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
 
       # Install the pinned Playwright from the lockfile. `bun add -d
       # @playwright/test` would pull the newest release instead, so the merge
@@ -483,7 +484,9 @@ jobs:
     name: Build and publish production image
     # The serving host is ARM64; build on the matching architecture.
     runs-on: ubuntu-24.04-arm
-    needs: build
+    # Hard F1 mirror gate: a divergent vendored tree must never reach the
+    # production image or deploy job.
+    needs: [vendored, build]
     permissions:
       contents: read
       packages: write
@@ -639,7 +642,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
