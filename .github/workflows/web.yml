@@ -142,6 +142,14 @@ jobs:
           )
           "$destination/gitleaks" detect --source . --redact --verbose --config .gitleaks.toml
 
+      - name: Lint GitHub Actions workflows
+        if: matrix.job == 'lint'
+        uses: ./.github/actions/actionlint
+
+      - name: Audit GitHub Actions workflows with zizmor
+        if: matrix.job == 'lint'
+        uses: ./.github/actions/zizmor
+
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true

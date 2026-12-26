@@ -10,9 +10,10 @@ repositories unless the user explicitly changes the destination.
 3. Validate the actual changes. Mobile changes retain fresh Swift-to-Kotlin,
    iOS, Android and runtime parity gates. Documentation changes require review,
    link and whitespace checks.
-4. Commit and deliver to `origin/main` with a normal fast-forward push or the
-   required protected-branch review and merge. Report a rejected push and follow
-   repository protections. A local diff, feature branch or unmerged PR is pending
+4. Commit and deliver directly to `origin/main` with a normal fast-forward push.
+   Do not open a pull request unless the user asks or branch protection rejects
+   the push; then follow the required protected-branch review and merge and
+   report the rejection. A local diff, feature branch or unmerged PR is pending
    delivery. Never silently include other sessions' edits or branch commits.
 5. Verify the exact remote SHA and inspect its CI runs. Report passed, failed
    and pending checks accurately. Coordinate updates in a shared checkout.
