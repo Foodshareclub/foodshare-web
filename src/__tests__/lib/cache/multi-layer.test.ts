@@ -275,40 +275,55 @@ describe("MultiLayerCache — getOrFetch", () => {
   });
 });
 
-describe("MultiLayerCache — L2 tag/pattern invalidation (characterization)", () => {
+describe("MultiLayerCache — L2 tag/pattern invalidation", () => {
   /**
-   * DEFECT CHARACTERIZATION (filed separately): `IndexedDBCache` creates its
-   * L2 indexes on the keyPaths "expiresAt" and "tags", but records are stored
-   * as `{ key, entry }` — both keyPaths resolve to `undefined` on the record,
-   * and IndexedDB does not index records whose index key is undefined. The
-   * "tags" and "expiresAt" index cursors therefore never match, and
-   * `deleteByTag` / `cleanupExpired` are no-ops against L2 in a real browser.
-   *
-   * The shim reproduces real IndexedDB semantics here (undefined index keys
-   * are not indexed), so these tests pin the CURRENT behaviour. When the
-   * defect is fixed (indexes moved onto the entry, or records flattened),
-   * these assertions must be inverted — that is the point of the pin.
+   * REGRESSION PIN (was a defect characterization, inverted by the fix):
+   * `IndexedDBCache` once stored records as `{ key, entry }` while creating
+   * its indexes on the keyPaths "expiresAt" and "tags" — both resolved to
+   * `undefined` on the record, so IndexedDB never indexed anything and
+   * `deleteByTag` / `cleanupExpired` were L2 no-ops. Records are now stored
+   * flattened (`{ key, expiresAt, tags, entry }`), the indexes match, and
+   * these tests assert the corrected behaviour. The shim reproduces real
+   * IndexedDB semantics (undefined index keys are not indexed), so a
+   * regression to the old record shape fails here exactly as it would in a
+   * real browser.
    */
 
-  it("deleteByTag() removes L1 matches but leaves L2 entries in place (index keyPath defect)", async () => {
+  it("deleteByTag() removes matching entries from both L1 and L2", async () => {
     const cache = new MultiLayerCache();
     await cache.set("tagged", "value", { tags: ["products"], ttl: 60_000 });
 
     const removed = await cache.deleteByTag("products");
-    // Only the L1 deletion is counted; the L2 index never matches.
-    expect(removed).toBe(1);
+    // L1 and L2 each held one matching entry.
+    expect(removed).toBe(2);
 
-    // L2 still holds the entry: a cold-L1 instance reads it back.
+    // L2 no longer holds the entry: a cold-L1 instance finds nothing.
     const fresh = new MultiLayerCache();
-    expect(await fresh.get("tagged")).toBe("value");
+    expect(await fresh.get("tagged")).toBeNull();
   });
 
-  it("cleanup() reports 0 deletions because the expiresAt index never matches (same defect)", async () => {
+  it("deleteByTag() leaves non-matching L2 entries in place", async () => {
+    const cache = new MultiLayerCache();
+    await cache.set("keep", "value", { tags: ["lists"], ttl: 60_000 });
+
+    const removed = await cache.deleteByTag("products");
+    expect(removed).toBe(0);
+
+    const fresh = new MultiLayerCache();
+    expect(await fresh.get("keep")).toBe("value");
+  });
+
+  it("cleanup() purges expired L2 entries and reports the deletions", async () => {
     const cache = new MultiLayerCache();
     await cache.set("expire-me", "value", { ttl: 10 });
+    await cache.set("stay-fresh", "value", { ttl: 60_000 });
     setSystemTime(BASE_TIME + 1_000);
 
-    expect(await cache.cleanup()).toBe(0);
+    expect(await cache.cleanup()).toBe(1);
+
+    const fresh = new MultiLayerCache();
+    expect(await fresh.get("expire-me")).toBeNull();
+    expect(await fresh.get("stay-fresh")).toBe("value");
   });
 });
 
