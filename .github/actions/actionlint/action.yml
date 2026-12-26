@@ -46,4 +46,7 @@ runs:
           tar -xzf "$asset" actionlint
         )
         "$destination/actionlint" --version
-        "$destination/actionlint" -color=false
+        # SC2016 is intentional in web.yml's deploy step: the single-quoted
+        # lines are the remote script sent over SSH, where $ must stay literal
+        # until the remote shell expands it. Ignore only that info-level rule.
+        "$destination/actionlint" -color=false -ignore 'SC2016'
