@@ -122,11 +122,11 @@ export function ProductCard({
           priority={isPriorityLcp}
         />
       </div>
-      {/* 2. Two lines of metadata */}
-      <div className="flex flex-1 flex-col gap-0.5 pt-3">
-        {/* Line 1: title, rating or "New" */}
+      {/* 2. Card metadata: Title+Rating, dedicated Location/Hours line, Footer Authority+Status */}
+      <div className="flex flex-1 flex-col gap-1 pt-3">
+        {/* Row 1: title on start, rating or "New" on end */}
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="truncate text-[15px] font-semibold leading-snug text-foreground">
+          <h3 className="truncate text-[15px] font-semibold leading-snug text-foreground @[280px]/card:text-base">
             <Link
               href={productUrl}
               className="rounded-xs after:absolute after:inset-0 after:z-0 after:rounded-2xl hover:underline focus-visible:outline-none"
@@ -148,30 +148,32 @@ export function ProductCard({
             )}
           </span>
         </div>
-        {/* Line 2: listing authority */}
-        {authorityText && <p className="truncate text-[13px] leading-snug text-muted-foreground">{authorityText}</p>}
-        {/* Line 3: area and pickup window, use-by chip, status on the end */}
-        <div className="flex items-center justify-between gap-2 text-[13px] leading-snug">
-          <p className="min-w-0 flex-1 truncate text-muted-foreground">{detailLine}</p>
-          {product.use_by ? <UseByChip useBy={product.use_by} /> : null}
-          {partnerStatus || product.opening_hours ? (
-            <OpenStatus hours={product.opening_hours} timezone={product.timezone} />
-          ) : product.is_arranged ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
-              <span className="size-1.5 rounded-full bg-amber-500" aria-hidden="true" />
-              {"Reserved"}
-            </span>
-          ) : isFreeType ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-              <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-              {"Free"}
-            </span>
-          ) : (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-              <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-              {"Available"}
-            </span>
-          )}
+        {/* Row 2: full-width location, distance, and pickup window */}
+        {detailLine && <p className="truncate text-[13px] leading-snug text-muted-foreground">{detailLine}</p>}
+        {/* Row 3: authority attribution + food-safety / availability status anchored at bottom */}
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1 text-[13px] leading-snug">
+          {authorityText && <p className="min-w-0 truncate text-muted-foreground">{authorityText}</p>}
+          <div className="ms-auto flex shrink-0 items-center gap-1.5">
+            {product.use_by ? <UseByChip useBy={product.use_by} /> : null}
+            {partnerStatus || product.opening_hours ? (
+              <OpenStatus hours={product.opening_hours} timezone={product.timezone} />
+            ) : product.is_arranged ? (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                <span className="size-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+                {"Reserved"}
+              </span>
+            ) : isFreeType ? (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                {"Free"}
+              </span>
+            ) : (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                {"Available"}
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </article>

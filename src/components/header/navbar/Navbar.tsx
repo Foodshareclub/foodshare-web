@@ -3,7 +3,6 @@
 import { signOut } from "@/app/actions/auth";
 import { GradientBackground } from "@/components/gpu/GradientBackground";
 import { LISTING_CONTAINER } from "@/components/productCard/listing-layout";
-import { useAdvancedScroll } from "@/hooks/useAdvancedScroll";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/zustand";
 import { useTranslations } from "next-intl";
@@ -20,7 +19,7 @@ import { PATH } from "@/utils";
 
 /**
  * Navbar Component - Airbnb Pattern Implementation
- * Note: React Compiler handles memoization automatically
+ * Uses CSS Scroll-State sticky elevation (no React scroll-Y listener re-renders).
  */
 function Navbar({
   userId,
@@ -34,6 +33,7 @@ function Navbar({
   email = "",
   signalOfNewMessage = [],
   mapMode = false,
+  showCategoryBar = true,
   initialUnreadCount = 0,
 }: NavbarProps) {
   const _t = useTranslations();
@@ -60,12 +60,6 @@ function Navbar({
       useAuthStore.getState().reset();
     }
   };
-  const { scrollY } = useAdvancedScroll({
-    compactThreshold: 100,
-    hideThreshold: 150,
-    showOnScrollUp: false,
-    hideOnScrollDown: false,
-  });
 
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -128,77 +122,64 @@ function Navbar({
   const handleNavigateToLogout = async () => await logout();
   const handleNavigateToDashboard = () => router.push("/admin");
 
-  const navbarShadow =
-    scrollY > 10
-      ? "0 1px 3px hsl(var(--foreground) / 0.06), 0 8px 24px hsl(var(--foreground) / 0.04), 0 16px 48px hsl(var(--foreground) / 0.02)"
-      : "0 1px 2px hsl(var(--foreground) / 0.04)";
-
-  const navbarBg = scrollY > 10 ? "bg-background/80 backdrop-blur-xl backdrop-saturate-150" : "bg-background";
-
   return (
     <>
-      {/* SINGLE MERGED NAVBAR - Always Visible */}
-      <header
-        className={cn(
-          "navbar sticky top-0 z-[100] isolate w-full border-b border-border/50 transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]",
-          navbarBg,
-        )}
-        style={{
-          boxShadow: navbarShadow,
-          backfaceVisibility: "hidden" as const,
-          perspective: 1000,
-        }}
-      >
-        <GradientBackground />
-        {/* Stable primary row; search moves below the actions on smaller screens. */}
-        <div
-          className={cn(
-            LISTING_CONTAINER,
-            "relative z-20 grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-3 py-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:py-3.5",
-          )}
-        >
-          {/* Keep the logo and actions outside the scrollable category region. */}
-          <div className="shrink-0">
-            <NavbarLogo onNavigate={handleLogoClick} />
-          </div>
-
-          <div className="col-start-2 row-start-1 flex shrink-0 justify-end lg:col-start-3">
-            <NavbarActions
-              isAuth={isAuth}
-              isAdmin={isAdmin}
-              userId={userId}
-              imgUrl={imgUrl}
-              firstName={firstName}
-              secondName={secondName}
-              email={email}
-              signalOfNewMessage={signalOfNewMessage}
-              initialUnreadCount={initialUnreadCount}
-              onNavigateToMyLists={handleNavigateToMyLists}
-              onNavigateToLogout={handleNavigateToLogout}
-              onNavigateToAccSettings={handleNavigateToAccountSettings}
-              onNavigateToHelp={handleNavigateToHelp}
-              onNavigateToAboutUs={handleNavigateToAboutUs}
-              onNavigateToMyMessages={handleNavigateToMyMessages}
-              onNavigateToDashboard={handleNavigateToDashboard}
-            />
-          </div>
-          {activeCategory !== "foodwastelytics" && activeCategory !== "forum" && (
-            <div className="col-span-2 row-start-2 w-full min-w-0 max-w-[720px] justify-self-center lg:col-span-1 lg:col-start-2 lg:row-start-1">
-              <SearchBar key={activeCategory} onSearchClick={handleSearchClick} defaultCategory={activeCategory} />
+      {/* SINGLE MERGED NAVBAR - z-40 keeps z-50 modals/drawers above header chrome */}
+      <header className="navbar sticky top-0 z-40 isolate w-full [container-name:site-navbar] [container-type:scroll-state]">
+        <div className="navbar-stuck-surface relative border-b border-border/50 bg-background shadow-2xs transition-shadow duration-300 motion-reduce:transition-none">
+          <GradientBackground />
+          {/* Stable primary row; search moves below the actions on smaller screens. */}
+          <div
+            className={cn(
+              LISTING_CONTAINER,
+              "relative z-20 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2.5 py-2.5 sm:gap-x-6 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:py-3",
+            )}
+          >
+            {/* Keep the logo and actions outside the scrollable category region. */}
+            <div className="shrink-0">
+              <NavbarLogo onNavigate={handleLogoClick} />
             </div>
-          )}
-        </div>
-        <div className="border-t border-border/60">
-          <div className={cn(LISTING_CONTAINER, "flex items-center")}>
-            <div className="min-w-0 flex-1">
-              <CategoryNavigation
-                categories={translatedCategories}
-                activeCategory={activeCategory}
-                onCategoryChange={handleCategoryChange}
-                className="gap-3 py-2 sm:gap-5"
+
+            <div className="col-start-2 row-start-1 flex shrink-0 justify-end lg:col-start-3">
+              <NavbarActions
+                isAuth={isAuth}
+                isAdmin={isAdmin}
+                userId={userId}
+                imgUrl={imgUrl}
+                firstName={firstName}
+                secondName={secondName}
+                email={email}
+                signalOfNewMessage={signalOfNewMessage}
+                initialUnreadCount={initialUnreadCount}
+                onNavigateToMyLists={handleNavigateToMyLists}
+                onNavigateToLogout={handleNavigateToLogout}
+                onNavigateToAccSettings={handleNavigateToAccountSettings}
+                onNavigateToHelp={handleNavigateToHelp}
+                onNavigateToAboutUs={handleNavigateToAboutUs}
+                onNavigateToMyMessages={handleNavigateToMyMessages}
+                onNavigateToDashboard={handleNavigateToDashboard}
               />
             </div>
+            {activeCategory !== "foodwastelytics" && activeCategory !== "forum" && (
+              <div className="col-span-2 row-start-2 w-full min-w-0 max-w-[720px] justify-self-center lg:col-span-1 lg:col-start-2 lg:row-start-1">
+                <SearchBar key={activeCategory} onSearchClick={handleSearchClick} defaultCategory={activeCategory} />
+              </div>
+            )}
           </div>
+          {showCategoryBar && (
+            <div className="border-t border-border/60">
+              <div className={cn(LISTING_CONTAINER, "flex items-center")}>
+                <div className="min-w-0 flex-1">
+                  <CategoryNavigation
+                    categories={translatedCategories}
+                    activeCategory={activeCategory}
+                    onCategoryChange={handleCategoryChange}
+                    className="gap-2.5 py-1.5 sm:gap-4"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </header>
     </>
