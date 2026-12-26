@@ -9,6 +9,7 @@
 import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
 import type { Theme } from "@/store/zustand/useUIStore";
+import { useTranslations } from "next-intl";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 
@@ -411,6 +412,7 @@ function ThemeToggle({ className, size = "md", showDropdown = true }: ThemeToggl
 // Simple inline toggle for mobile drawer (CSS transitions)
 function ThemeToggleInline({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();
+  const t = useTranslations();
 
   const themes: { value: Theme; label: string; icon: React.ReactNode }[] = [
     { value: "light", label: "Light", icon: <SunIcon className="w-4 h-4" /> },
@@ -419,14 +421,20 @@ function ThemeToggleInline({ className }: { className?: string }) {
   ];
 
   return (
-    <div className={cn("flex items-center gap-1 p-1 bg-muted/50 rounded-xl", className)}>
+    <div
+      className={cn("flex items-center gap-1 p-1 bg-muted/50 rounded-xl", className)}
+      role="group"
+      aria-label={t("appearance")}
+    >
       {themes.map(({ value, label, icon }) => (
         <button
           type="button"
           key={value}
+          aria-label={label}
+          aria-pressed={theme === value}
           onClick={() => setTheme(value)}
           className={cn(
-            "flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium",
+            "flex min-h-11 min-w-11 items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium",
             "transition-all duration-150 ease-out",
             "hover:scale-[1.02] active:scale-[0.98]",
             theme === value ? "bg-background text-foreground shadow-md" : "text-muted-foreground hover:text-foreground",
