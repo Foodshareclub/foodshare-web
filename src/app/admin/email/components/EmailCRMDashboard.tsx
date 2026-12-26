@@ -23,7 +23,7 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ProviderHealth } from "@/lib/data/admin-email";
 import { cn } from "@/lib/utils";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import {
   Activity,
   BarChart3,
@@ -265,14 +265,7 @@ export function EmailCRMDashboard({ initialData }: EmailCRMDashboardProps) {
                   >
                     <span className={cn(isActive && config.color)}>{config.icon}</span>
                     <span className="hidden sm:inline">{config.label}</span>
-                    {isActive && (
-                      <motion.div
-                        layoutId="activeTab"
-                        className="absolute bottom-0 inset-x-0 h-0.5 bg-primary"
-                        initial={false}
-                        transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                      />
-                    )}
+                    {isActive && <div aria-hidden="true" className="absolute bottom-0 inset-x-0 h-0.5 bg-primary" />}
                   </button>
                 );
               })}
@@ -284,7 +277,7 @@ export function EmailCRMDashboard({ initialData }: EmailCRMDashboardProps) {
         <section className="flex-1 overflow-y-auto overflow-x-hidden bg-gradient-to-b from-transparent to-muted/10">
           <div className="p-6">
             <AnimatePresence mode="wait">
-              <motion.div
+              <m.div
                 key={activeTab}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -306,7 +299,7 @@ export function EmailCRMDashboard({ initialData }: EmailCRMDashboardProps) {
                 {activeTab === "queue" && <QueueTab queueStats={queueStats} circuitBreakers={circuitBreakers} />}
                 {activeTab === "compose" && <ComposeTab />}
                 {activeTab === "providers" && <ProvidersTab providerHealth={providerHealth} />}
-              </motion.div>
+              </m.div>
             </AnimatePresence>
           </div>
         </section>
@@ -348,7 +341,7 @@ function ProviderHealthPill({ provider }: { provider: ProviderHealth }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <motion.div
+        <m.div
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           className={cn(
@@ -378,7 +371,7 @@ function ProviderHealthPill({ provider }: { provider: ProviderHealth }) {
 
           {/* Mini Progress */}
           <div className="w-12 h-1 rounded-full bg-border/50 overflow-hidden">
-            <motion.div
+            <m.div
               initial={{ width: 0 }}
               animate={{ width: `${Math.min(quotaPercent, 100)}%` }}
               transition={{ duration: 0.5, ease: "easeOut" }}
@@ -388,7 +381,7 @@ function ProviderHealthPill({ provider }: { provider: ProviderHealth }) {
               )}
             />
           </div>
-        </motion.div>
+        </m.div>
       </TooltipTrigger>
       <TooltipContent side="bottom" className="p-3">
         <div className="space-y-2">
@@ -449,7 +442,7 @@ function QuotaDisplay({ used, limit, percent }: { used: number; limit: number; p
             strokeWidth="2"
             className="text-border/50"
           />
-          <motion.path
+          <m.path
             d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
             fill="none"
             stroke="currentColor"

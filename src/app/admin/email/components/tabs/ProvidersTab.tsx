@@ -16,7 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import {
   Activity,
   AlertTriangle,
@@ -149,9 +149,9 @@ export function ProvidersTab({ providerHealth }: { providerHealth: ProviderHealt
 
   return (
     <TooltipProvider>
-      <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
+      <m.div variants={container} initial="hidden" animate="show" className="space-y-6">
         {/* Header Stats */}
-        <motion.div variants={item} className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <m.div variants={item} className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <QuickStat label="Total Providers" value="4" icon={<Server className="h-4 w-4" />} color="blue" />
           <QuickStat
             label="Healthy"
@@ -171,19 +171,19 @@ export function ProvidersTab({ providerHealth }: { providerHealth: ProviderHealt
             icon={<TrendingUp className="h-4 w-4" />}
             color="amber"
           />
-        </motion.div>
+        </m.div>
 
         {/* Provider Cards Grid */}
-        <motion.div variants={item}>
+        <m.div variants={item}>
           <div className="grid md:grid-cols-2 gap-6">
             {providers.map((provider, index) => (
               <ProviderDetailCard key={provider.provider} provider={provider} index={index} />
             ))}
           </div>
-        </motion.div>
+        </m.div>
 
         {/* Smart Routing Section */}
-        <motion.div variants={item}>
+        <m.div variants={item}>
           <Card className="border-border/50 bg-gradient-to-br from-card/80 to-card/40 backdrop-blur-sm overflow-hidden">
             <CardHeader className="pb-4">
               <div className="flex items-center justify-between">
@@ -211,22 +211,22 @@ export function ProvidersTab({ providerHealth }: { providerHealth: ProviderHealt
             <CardContent className="pt-0">
               <div className="space-y-3">
                 {ROUTING_RULES.map((rule, index) => (
-                  <motion.div
+                  <m.div
                     key={rule.id}
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: index * 0.1 }}
                   >
                     <RoutingRuleCard rule={rule} />
-                  </motion.div>
+                  </m.div>
                 ))}
               </div>
             </CardContent>
           </Card>
-        </motion.div>
+        </m.div>
 
         {/* Configuration Section */}
-        <motion.div variants={item}>
+        <m.div variants={item}>
           <Card className="border-border/50 bg-gradient-to-br from-card/80 to-card/40 backdrop-blur-sm">
             <CardHeader className="pb-4">
               <div className="flex items-center gap-3">
@@ -247,8 +247,8 @@ export function ProvidersTab({ providerHealth }: { providerHealth: ProviderHealt
               </div>
             </CardContent>
           </Card>
-        </motion.div>
-      </motion.div>
+        </m.div>
+      </m.div>
     </TooltipProvider>
   );
 }
@@ -317,11 +317,7 @@ function ProviderDetailCard({ provider, index }: { provider: ProviderHealth; ind
   const StatusIcon = status.icon;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ delay: index * 0.1 }}
-    >
+    <m.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: index * 0.1 }}>
       <Card
         className={cn(
           "group relative overflow-hidden border-border/50 hover:shadow-xl hover:shadow-black/5 transition-all duration-300",
@@ -388,7 +384,7 @@ function ProviderDetailCard({ provider, index }: { provider: ProviderHealth; ind
               </span>
             </div>
             <div className="relative h-3 rounded-full bg-muted/50 overflow-hidden">
-              <motion.div
+              <m.div
                 initial={{ width: 0 }}
                 animate={{ width: `${Math.min(quotaPercent, 100)}%` }}
                 transition={{ duration: 1, ease: "easeOut", delay: index * 0.2 }}
@@ -428,7 +424,7 @@ function ProviderDetailCard({ provider, index }: { provider: ProviderHealth; ind
           </div>
         </CardContent>
       </Card>
-    </motion.div>
+    </m.div>
   );
 }
 

@@ -19,7 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { AdminListing } from "@/lib/data/admin-listings";
 import { LISTING_CATEGORY_OPTIONS } from "@/constants/categories";
 import { cn } from "@/lib/utils";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import {
   Activity,
   AlertTriangle,
@@ -479,7 +479,7 @@ export function ListingEditModal({ listing, open, onClose }: Props) {
           <div className="border-t border-border/50 px-6 py-4 bg-muted/30">
             <AnimatePresence mode="wait">
               {error && (
-                <motion.div
+                <m.div
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
@@ -487,10 +487,10 @@ export function ListingEditModal({ listing, open, onClose }: Props) {
                 >
                   <AlertTriangle className="h-4 w-4" />
                   {error}
-                </motion.div>
+                </m.div>
               )}
               {success && (
-                <motion.div
+                <m.div
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
@@ -498,7 +498,7 @@ export function ListingEditModal({ listing, open, onClose }: Props) {
                 >
                   <CheckCircle className="h-4 w-4" />
                   Changes saved successfully!
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
 

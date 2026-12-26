@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { CheckCircle2, Mail, MapPin, PartyPopper, Sparkles } from "lucide-react";
 import { CHAT_BANNER_COPY } from "./chat-copy";
 
@@ -30,7 +30,7 @@ export function ChatExchangeBanners({
     <>
       <AnimatePresence>
         {isSharer && !isAccepted && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
@@ -52,12 +52,12 @@ export function ChatExchangeBanners({
                 >
                   {isAccepting ? (
                     <>
-                      <motion.div
+                      <m.div
                         animate={{ rotate: 360 }}
                         transition={{ duration: 1, repeat: Number.POSITIVE_INFINITY, ease: "linear" }}
                       >
                         <Sparkles className="h-4 w-4" />
-                      </motion.div>
+                      </m.div>
                       {CHAT_BANNER_COPY.acceptingLabel}
                     </>
                   ) : (
@@ -69,13 +69,13 @@ export function ChatExchangeBanners({
                 </Button>
               </div>
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
 
       <AnimatePresence>
         {isAccepted && !isCompleted && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
@@ -97,12 +97,12 @@ export function ChatExchangeBanners({
                 >
                   {isCompleting ? (
                     <>
-                      <motion.div
+                      <m.div
                         animate={{ rotate: 360 }}
                         transition={{ duration: 1, repeat: Number.POSITIVE_INFINITY, ease: "linear" }}
                       >
                         <Sparkles className="h-4 w-4" />
-                      </motion.div>
+                      </m.div>
                       {CHAT_BANNER_COPY.completingLabel}
                     </>
                   ) : (
@@ -114,13 +114,13 @@ export function ChatExchangeBanners({
                 </Button>
               </div>
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
 
       <AnimatePresence>
         {isCompleted && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
@@ -140,7 +140,7 @@ export function ChatExchangeBanners({
                 </p>
               </div>
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </>

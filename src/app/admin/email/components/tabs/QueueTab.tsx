@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CircuitBreakerState, QueueStats } from "@/lib/data/admin-email";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Activity, AlertTriangle, CheckCircle2, Clock, Inbox, RefreshCw, Shield, Trash2, XCircle } from "lucide-react";
 
 interface QueueTabProps {
@@ -40,10 +40,10 @@ export function QueueTab({ queueStats, circuitBreakers }: QueueTabProps) {
   const totalInQueue = queueStats.pending + queueStats.processing + queueStats.failed;
 
   return (
-    <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
+    <m.div variants={container} initial="hidden" animate="show" className="space-y-6">
       {/* Queue Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <motion.div variants={item}>
+        <m.div variants={item}>
           <StatCard
             icon={<Clock className="h-5 w-5" />}
             label="Pending"
@@ -51,8 +51,8 @@ export function QueueTab({ queueStats, circuitBreakers }: QueueTabProps) {
             color="amber"
             description="Waiting to send"
           />
-        </motion.div>
-        <motion.div variants={item}>
+        </m.div>
+        <m.div variants={item}>
           <StatCard
             icon={<Activity className="h-5 w-5" />}
             label="Processing"
@@ -60,8 +60,8 @@ export function QueueTab({ queueStats, circuitBreakers }: QueueTabProps) {
             color="blue"
             description="Currently sending"
           />
-        </motion.div>
-        <motion.div variants={item}>
+        </m.div>
+        <m.div variants={item}>
           <StatCard
             icon={<AlertTriangle className="h-5 w-5" />}
             label="Failed"
@@ -69,8 +69,8 @@ export function QueueTab({ queueStats, circuitBreakers }: QueueTabProps) {
             color="rose"
             description="Will retry"
           />
-        </motion.div>
-        <motion.div variants={item}>
+        </m.div>
+        <m.div variants={item}>
           <StatCard
             icon={<XCircle className="h-5 w-5" />}
             label="Dead Letter"
@@ -78,11 +78,11 @@ export function QueueTab({ queueStats, circuitBreakers }: QueueTabProps) {
             color="slate"
             description="Permanent failures"
           />
-        </motion.div>
+        </m.div>
       </div>
 
       {/* Circuit Breaker Status */}
-      <motion.div variants={item}>
+      <m.div variants={item}>
         <Card>
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
@@ -109,10 +109,10 @@ export function QueueTab({ queueStats, circuitBreakers }: QueueTabProps) {
             )}
           </CardContent>
         </Card>
-      </motion.div>
+      </m.div>
 
       {/* Queue Health Overview */}
-      <motion.div variants={item}>
+      <m.div variants={item}>
         <Card>
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
@@ -200,8 +200,8 @@ export function QueueTab({ queueStats, circuitBreakers }: QueueTabProps) {
             </div>
           </CardContent>
         </Card>
-      </motion.div>
-    </motion.div>
+      </m.div>
+    </m.div>
   );
 }
 
