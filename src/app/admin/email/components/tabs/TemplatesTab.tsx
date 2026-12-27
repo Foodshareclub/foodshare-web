@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { EmailTemplate } from "@/lib/data/admin-email";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import {
   CheckCircle2,
   Copy,
@@ -125,7 +125,7 @@ export function TemplatesTab({ templates }: TemplatesTabProps) {
       </div>
 
       {/* Category Sections */}
-      <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
+      <m.div variants={container} initial="hidden" animate="show" className="space-y-6">
         {categories.map((category) => {
           const categoryTemplates = groupedTemplates[category];
           if (!categoryTemplates || categoryTemplates.length === 0) return null;
@@ -134,7 +134,7 @@ export function TemplatesTab({ templates }: TemplatesTabProps) {
           const Icon = config.icon;
 
           return (
-            <motion.div key={category} variants={item}>
+            <m.div key={category} variants={item}>
               <Card className={cn("border", config.border)}>
                 <CardHeader className="pb-3">
                   <div className="flex items-center gap-3">
@@ -158,10 +158,10 @@ export function TemplatesTab({ templates }: TemplatesTabProps) {
                   </div>
                 </CardContent>
               </Card>
-            </motion.div>
+            </m.div>
           );
         })}
-      </motion.div>
+      </m.div>
     </div>
   );
 }

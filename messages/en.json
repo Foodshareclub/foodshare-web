@@ -36,6 +36,7 @@
   },
   "0": "{0}",
   "categories": {
+    "all": "All",
     "food": "Food",
     "things": "Things",
     "borrow": "Borrow",
