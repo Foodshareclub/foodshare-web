@@ -15,7 +15,7 @@
 
 import { createAPIHandler, type HandlerContext } from "../_shared/api-handler.ts";
 import { logger } from "../_shared/logger.ts";
-import { isDevelopment } from "../_shared/utils.ts";
+import { isDevelopment, timingSafeEqual } from "../_shared/utils.ts";
 import { getAdminClient } from "../_shared/supabase.ts";
 import {
   deleteMessage,
@@ -240,6 +240,39 @@ function jsonOk(body: unknown, ctx: HandlerContext, status = 200): Response {
 }
 
 // ============================================================================
+// Admin endpoint auth
+// ============================================================================
+
+/**
+ * Reads the admin credential from request headers only.
+ *
+ * The credential must NEVER travel in the query string: request URLs are
+ * replicated into access logs, proxies, and error tracking (e.g.
+ * `trackError` in the handler factory logs `request.url`), so a
+ * query-param secret accumulates in the log store. Accepted forms:
+ *   * `X-Admin-Secret: <secret>`
+ *   * `Authorization: Bearer <secret>`
+ * Comparisons are constant time; an unset ADMIN_SECRET is never treated
+ * as a match, so callers fail closed instead of matching an empty header.
+ */
+function readAdminSecret(request: Request): string | null {
+  const header = request.headers.get("x-admin-secret")?.trim();
+  if (header) return header;
+  const auth = request.headers.get("authorization");
+  if (!auth) return null;
+  const match = /^Bearer\s+(.+)$/i.exec(auth.trim());
+  return match ? match[1].trim() : null;
+}
+
+function hasAdminAuth(request: Request): boolean {
+  const expected = Deno.env.get("ADMIN_SECRET");
+  if (!expected) return false; // unset secret never matches — fail closed
+  const presented = readAdminSecret(request);
+  if (!presented) return false;
+  return timingSafeEqual(presented, expected);
+}
+
+// ============================================================================
 // Route Handlers
 // ============================================================================
 
@@ -255,13 +288,14 @@ async function handleGet(ctx: HandlerContext): Promise<Response> {
   const url = new URL(ctx.request.url);
   const pathname = url.pathname;
 
-  // Admin endpoint protection – require adminSecret query param
-  const adminSecret = url.searchParams.get("adminSecret");
-  const expectedSecret = Deno.env.get("ADMIN_SECRET");
+  // Admin endpoint protection – header-borne credential, constant-time
+  // compare. The query string is never consulted: URLs and their query
+  // strings are replicated into access logs, proxies, and error tracking.
   if (
     pathname.endsWith("/setup-webhook") || pathname.endsWith("/metrics") ||
     pathname.endsWith("/chat-id")
   ) {
+    const expectedSecret = Deno.env.get("ADMIN_SECRET");
     if (!expectedSecret) {
       if (isDevelopment()) {
         logger.warn("ADMIN_SECRET not configured – allowing admin endpoints in dev mode");
@@ -269,11 +303,13 @@ async function handleGet(ctx: HandlerContext): Promise<Response> {
         logger.error("ADMIN_SECRET required for admin endpoints");
         return jsonOk({ error: "Admin secret required" }, ctx, 401);
       }
-    } else if (adminSecret !== expectedSecret) {
-      logger.warn("Invalid admin secret");
-      return jsonOk({ error: "Invalid admin secret" }, ctx, 401);
+    } else if (!hasAdminAuth(ctx.request)) {
+      logger.warn("Invalid admin credentials");
+      return jsonOk({ error: "Invalid admin credentials" }, ctx, 401);
     }
-  } // Webhook setup endpoint
+  }
+
+  // Webhook setup endpoint
   if (pathname.endsWith("/setup-webhook")) {
     const webhookUrl = url.searchParams.get("url");
     if (!webhookUrl) {
