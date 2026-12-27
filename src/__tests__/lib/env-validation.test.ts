@@ -35,7 +35,6 @@ const SERVICE_ROLE_KEY = ["unit", "test", "service", "role", "key"].join("-");
 const UPSTASH_TOKEN = ["unit", "test", "upstash", "value"].join("-");
 const VECTOR_TOKEN = ["unit", "test", "vector", "value"].join("-");
 const KV_TOKEN = ["unit", "test", "kv", "value"].join("-");
-const QSTASH_TOKEN_VALUE = ["unit", "test", "qstash", "value"].join("-");
 const RESEND_KEY_VALUE = ["unit", "test", "resend", "value"].join("-");
 const GROQ_KEY_VALUE = ["unit", "test", "groq", "value"].join("-");
 
@@ -555,7 +554,6 @@ describe("getConfiguredServices", () => {
       "UPSTASH_VECTOR_REST_TOKEN",
       "KV_REST_API_URL",
       "KV_REST_API_TOKEN",
-      "QSTASH_TOKEN",
       "R2_ACCOUNT_ID",
       "R2_ACCESS_KEY_ID",
       "RESEND_API_KEY",
@@ -600,12 +598,6 @@ describe("getConfiguredServices", () => {
     expect(getConfiguredServices().kv).toBe(false);
     process.env.KV_REST_API_TOKEN = KV_TOKEN;
     expect(getConfiguredServices().kv).toBe(true);
-  });
-
-  it("detects qstash from the token alone", () => {
-    clearServiceKeys();
-    process.env.QSTASH_TOKEN = QSTASH_TOKEN_VALUE;
-    expect(getConfiguredServices().qstash).toBe(true);
   });
 
   it("requires account id and access key for r2 (secret key not checked)", () => {
@@ -655,7 +647,6 @@ describe("logConfiguredServices", () => {
     for (const key of [
       "UPSTASH_REDIS_REST_URL",
       "UPSTASH_REDIS_REST_TOKEN",
-      "QSTASH_TOKEN",
       "RESEND_API_KEY",
       "NEXT_PUBLIC_SENTRY_DSN",
       "NEXT_PUBLIC_GA_MEASUREMENT_ID",
@@ -672,13 +663,13 @@ describe("logConfiguredServices", () => {
   });
 
   it("lists the configured service names", () => {
-    process.env.QSTASH_TOKEN = QSTASH_TOKEN_VALUE;
     process.env.RESEND_API_KEY = RESEND_KEY_VALUE;
+    process.env.GROQ_API_KEY = GROQ_KEY_VALUE;
     const cap = captureConsole();
     try {
       logConfiguredServices();
-      expect(cap.infos[0]).toContain("qstash");
       expect(cap.infos[0]).toContain("resend");
+      expect(cap.infos[0]).toContain("groq");
     } finally {
       cap.restore();
     }
