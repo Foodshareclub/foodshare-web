@@ -69,8 +69,10 @@ CREATE TABLE IF NOT EXISTS public.privacy_dsar_requests (
     FOREIGN KEY (identity_verified_by) REFERENCES public.profiles(id)
     ON DELETE SET NULL
 );
+-- migration-safety: allow create-index-not-concurrent (table created above in this migration)
 CREATE INDEX IF NOT EXISTS privacy_dsar_requests_status_idx
   ON public.privacy_dsar_requests (status, received_at);
+-- migration-safety: allow create-index-not-concurrent (table created above in this migration)
 CREATE INDEX IF NOT EXISTS privacy_dsar_requests_profile_idx
   ON public.privacy_dsar_requests (profile_id, received_at);
 
@@ -88,6 +90,7 @@ CREATE TABLE IF NOT EXISTS public.privacy_dsar_exports (
   CONSTRAINT privacy_dsar_exports_profile_id_fkey
     FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE
 );
+-- migration-safety: allow create-index-not-concurrent (table created above in this migration)
 CREATE UNIQUE INDEX IF NOT EXISTS privacy_dsar_exports_request_uidx
   ON public.privacy_dsar_exports (request_id);
 
@@ -106,6 +109,7 @@ CREATE TABLE IF NOT EXISTS public.privacy_dsar_audit (
   CONSTRAINT privacy_dsar_audit_profile_id_fkey
     FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE SET NULL
 );
+-- migration-safety: allow create-index-not-concurrent (table created above in this migration)
 CREATE INDEX IF NOT EXISTS privacy_dsar_audit_request_idx
   ON public.privacy_dsar_audit (request_id, created_at);
 
