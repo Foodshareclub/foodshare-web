@@ -29,8 +29,15 @@ const mockState = {
   isAdmin: false,
   queryCalls: [] as string[],
   rpcCalls: [] as string[],
-  queryResult: { data: [] as unknown[], error: null as { message: string } | null, count: 0 },
-  rpcResult: { data: [] as unknown[], error: null as { message: string } | null },
+  queryResult: {
+    data: [] as unknown[] | null,
+    error: null as { message: string } | null,
+    count: 0,
+  },
+  rpcResult: {
+    data: [] as unknown[],
+    error: null as { message: string } | null,
+  },
 };
 
 /** Awaitable query builder; resolves to mockState.queryResult (user_roles is special-cased). */
@@ -64,7 +71,10 @@ function chainable(table: string) {
       mockState.queryCalls.push(table);
       const result =
         table === "user_roles"
-          ? { data: mockState.isAdmin ? [{ roles: { name: "admin" } }] : [], error: null }
+          ? {
+              data: mockState.isAdmin ? [{ roles: { name: "admin" } }] : [],
+              error: null,
+            }
           : mockState.queryResult;
       Promise.resolve(result).then(resolve, reject);
     },
@@ -84,7 +94,12 @@ function rpcChainable(name: string) {
 
 mock.module("@/lib/supabase/server", () => ({
   createClient: mock(async () => ({
-    auth: { getUser: mock(async () => ({ data: { user: mockState.user }, error: null })) },
+    auth: {
+      getUser: mock(async () => ({
+        data: { user: mockState.user },
+        error: null,
+      })),
+    },
     from: (table: string) => chainable(table),
     rpc: (name: string) => rpcChainable(name),
   })),
@@ -94,7 +109,12 @@ mock.module("@/lib/supabase/server", () => ({
 
 mock.module("@/lib/supabase/admin", () => ({
   createAdminClient: mock(() => ({
-    auth: { getUser: mock(async () => ({ data: { user: mockState.user }, error: null })) },
+    auth: {
+      getUser: mock(async () => ({
+        data: { user: mockState.user },
+        error: null,
+      })),
+    },
     from: (table: string) => chainable(table),
     rpc: (name: string) => rpcChainable(name),
   })),
@@ -310,7 +330,12 @@ describe("analytics-data envelope — success shape", () => {
     if (!r.success) throw new Error("unreachable");
     expect(Object.keys(r.data).sort()).toEqual(["channels", "codes", "totals", "weeks", "windowDays"]);
     expect(r.data.windowDays).toBe(90);
-    expect(r.data.totals).toEqual({ shares: 0, landings: 0, signups: 0, codesMinted: 0 });
+    expect(r.data.totals).toEqual({
+      shares: 0,
+      landings: 0,
+      signups: 0,
+      codesMinted: 0,
+    });
   });
 
   it("fetchCohortRetentionState answers with a null-data envelope on an empty RPC", async () => {
@@ -324,7 +349,11 @@ describe("analytics-data envelope — success shape", () => {
 describe("analytics-data envelope — error path", () => {
   it("fetchAnalyticsSummary surfaces a table-query failure as DATABASE_ERROR", async () => {
     signIn(true);
-    mockState.queryResult = { data: null, error: { message: "boom" }, count: 0 };
+    mockState.queryResult = {
+      data: null,
+      error: { message: "boom" },
+      count: 0,
+    };
     const r = await fetchAnalyticsSummary();
     expect(r.success).toBe(false);
     if (r.success) throw new Error("unreachable");
