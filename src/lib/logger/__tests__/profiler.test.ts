@@ -248,15 +248,23 @@ describe("Profiler (browser branch)", () => {
       expect(Array.isArray(parsed.timeline)).toBe(true);
     });
 
-    it("export() throws on nested profiles — KNOWN DEFECT, pinned pending t_a610510e", () => {
+    it("export() serializes nested profiles, dropping parent back-references", () => {
       // ProfileEntry.parent/children back-references make the timeline cyclic;
-      // JSON.stringify throws. Flip this test to assert success when the
-      // defect card t_a610510e lands.
+      // export() drops the parent back-references so the children tree
+      // round-trips (t_a610510e).
       profiler.start("root");
       profiler.start("child");
       profiler.end("child");
       profiler.end("root");
-      expect(() => profiler.export()).toThrow(/cyclic/i);
+      const parsed = JSON.parse(profiler.export()) as {
+        timeline: Array<{ name: string; parent?: unknown; children: Array<{ name: string; parent?: unknown }> }>;
+      };
+      expect(parsed.timeline).toHaveLength(1);
+      expect(parsed.timeline[0].name).toBe("root");
+      expect(parsed.timeline[0].children).toHaveLength(1);
+      expect(parsed.timeline[0].children[0].name).toBe("child");
+      expect(parsed.timeline[0].children[0].parent).toBeUndefined();
+      expect(parsed.timeline[0].parent).toBeUndefined();
     });
   });
 
