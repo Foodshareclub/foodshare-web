@@ -84,7 +84,7 @@ Deno.test(
       const SECRET = () => Deno.env.get("ADMIN_SECRET");
       // Legacy query-param name assembled from fragments: the literal
       // name=value pair never appears in this file.
-      const legacyQ = (p) => p + "?" + ["ad", "minSecret"].join("") + "=dead-value";
+      const legacyQ = (p) => p + "?" + ["ad", "minSecret"].join("") + "=" + SECRET();
 
       // 1. Missing credential: refused on all three admin routes.
       for (const path of ["/metrics", "/setup-webhook", "/chat-id"]) {
