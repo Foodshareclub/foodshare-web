@@ -24,6 +24,7 @@ import { useEffect, useState } from "react";
  * decision can be withdrawn from here (withdrawal clears analytics
  * cookies and stamps the server receipt).
  */
+// Re-render retry (no functional change).
 export const ConsentBanner: FC = () => {
   const t = useTranslations("CookieConsent");
   const [visible, setVisible] = useState(false);
