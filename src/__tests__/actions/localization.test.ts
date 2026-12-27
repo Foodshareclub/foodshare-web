@@ -118,13 +118,8 @@ mock.module("@/lib/supabase/server", () => ({
             record.gte.push([col, val]);
             return builder;
           },
-          then: (
-            resolve: (v: FakeResult) => void,
-            reject: (e: unknown) => void,
-          ) => {
-            Promise.resolve(
-              state.tableResults[table] ?? { data: null, error: null },
-            ).then(resolve, reject);
+          then: (resolve: (v: FakeResult) => void, reject: (e: unknown) => void) => {
+            Promise.resolve(state.tableResults[table] ?? { data: null, error: null }).then(resolve, reject);
           },
         };
         return builder;
@@ -144,10 +139,7 @@ const rows: RawRow[] = [
 
 const errorRows: ErrRow[] = [{ locale: "en" }, { locale: "en" }];
 
-function seedFallback(
-  analytics: unknown = rows,
-  errors: unknown = errorRows,
-): void {
+function seedFallback(analytics: unknown = rows, errors: unknown = errorRows): void {
   state.tableResults = {
     translation_analytics: { data: analytics, error: null },
     translation_errors: { data: errors, error: null },
@@ -185,9 +177,7 @@ describe("localization — envelope (exact {data, error} shape, RPC-first pass-t
     };
     state.rpcResult = { data: rpcPayload, error: null };
     const result = await getLocalizationAnalytics();
-    expect(state.rpcCalls).toEqual([
-      { fn: "get_localization_analytics", args: { time_window: "24 hours" } },
-    ]);
+    expect(state.rpcCalls).toEqual([{ fn: "get_localization_analytics", args: { time_window: "24 hours" } }]);
     expect(result.data).toBe(rpcPayload);
     expect(result.error).toBeNull();
     // The fallback legs are never issued when the RPC succeeds.
@@ -234,10 +224,7 @@ describe("localization — fallback schema (direct-query aggregation)", () => {
       },
     ]);
 
-    expect(state.tableQueries.map((q) => q.table)).toEqual([
-      "translation_analytics",
-      "translation_errors",
-    ]);
+    expect(state.tableQueries.map((q) => q.table)).toEqual(["translation_analytics", "translation_errors"]);
     expect(state.tableQueries[0].select).toBe("*");
     expect(state.tableQueries[1].select).toBe("locale");
     for (const query of state.tableQueries) {
@@ -250,9 +237,7 @@ describe("localization — fallback schema (direct-query aggregation)", () => {
       expect(ts).toBeGreaterThanOrEqual(before - 24 * 60 * 60 * 1000 - 5000);
       expect(ts).toBeLessThanOrEqual(after - 24 * 60 * 60 * 1000 + 5000);
     }
-    expect(state.tableQueries[0].gte[0][1]).toBe(
-      state.tableQueries[1].gte[0][1],
-    );
+    expect(state.tableQueries[0].gte[0][1]).toBe(state.tableQueries[1].gte[0][1]);
   });
 
   it("degrades an RPC error to the fallback query instead of surfacing an error envelope", async () => {
@@ -304,9 +289,7 @@ describe("localization — error paths (malformed/downstream failures -> error e
       data: null,
       error: "permission denied for table translation_analytics",
     });
-    expect(state.tableQueries.map((q) => q.table)).toEqual([
-      "translation_analytics",
-    ]);
+    expect(state.tableQueries.map((q) => q.table)).toEqual(["translation_analytics"]);
   });
 
   it("catches a rejected RPC into the error envelope with the thrown message", async () => {
@@ -359,9 +342,7 @@ describe("localization — auth (no in-action gate; session plumbing failures re
 
   it("rejects with the plumbing error when createClient throws — no envelope is produced", async () => {
     state.createClientThrows = new Error("cookie corrupted");
-    await expect(getLocalizationAnalytics()).rejects.toThrow(
-      "cookie corrupted",
-    );
+    await expect(getLocalizationAnalytics()).rejects.toThrow("cookie corrupted");
     expect(state.rpcCalls).toHaveLength(0);
     expect(state.tableQueries).toHaveLength(0);
   });
