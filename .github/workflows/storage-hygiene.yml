@@ -19,7 +19,10 @@ permissions:
 
 concurrency:
   # Idempotent probe/scan: a newer run supersedes an older one still in flight.
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # The `-caller` suffix is load-bearing: the called tools workflow declares
+  # the same group name, and identical caller/callee groups deadlock the run
+  # (GitHub cancels with "deadlock was detected for concurrency group").
+  group: ${{ github.workflow }}-caller-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -27,4 +30,4 @@ env:
 
 jobs:
   storage-hygiene:
-    uses: Foodshareclub/foodshare-tools/.github/workflows/storage-hygiene.yml@f46aa3e05d983bf6b004b21d5147312aac965613 # main
+    uses: Foodshareclub/foodshare-tools/.github/workflows/storage-hygiene.yml@419407500968f66c0a103cd952abeab7e16751e6 # main
