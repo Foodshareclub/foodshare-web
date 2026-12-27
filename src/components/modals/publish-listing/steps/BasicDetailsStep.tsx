@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import React from "react";
 import { CharacterProgressRing, TitleSuggestions, VoiceInput } from "../components";
-import { MAX_DESCRIPTION_LENGTH, categoryConfig, conditionOptions } from "../constants";
+import { MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH, categoryConfig, conditionOptions } from "../constants";
 
 interface BasicDetailsStepProps {
   category: string;
@@ -79,7 +79,8 @@ export function BasicDetailsStep({
         <div className="relative">
           <Input
             value={title}
-            onChange={(e) => onTitleChange(e.target.value)}
+            onChange={(e) => onTitleChange(e.target.value.slice(0, MAX_TITLE_LENGTH))}
+            maxLength={MAX_TITLE_LENGTH}
             placeholder={titlePlaceholder}
             className={showTitleError ? "border-destructive pe-8" : "pe-8"}
           />
