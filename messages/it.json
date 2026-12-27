@@ -35,6 +35,7 @@
   },
   "0": "{0}",
   "categories": {
+    "all": "Tutto",
     "food": "Cibo",
     "things": "Oggetti",
     "borrow": "Prestito",

@@ -35,6 +35,7 @@
     "location_error": "La ubicaci\u00f3n no est\u00e1 disponible. Permite el acceso a la ubicaci\u00f3n e int\u00e9ntalo de nuevo, o elige cualquier distancia."
   },
   "categories": {
+    "all": "Todo",
     "food": "Comida",
     "things": "Cosas",
     "borrow": "Prestar",

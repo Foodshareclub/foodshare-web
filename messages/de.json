@@ -35,6 +35,7 @@
     "location_error": "Der Standort ist nicht verf\u00fcgbar. Erlaube den Standortzugriff und versuche es erneut oder w\u00e4hle eine beliebige Entfernung."
   },
   "categories": {
+    "all": "Alle",
     "food": "Essen",
     "things": "Sachen",
     "borrow": "Ausleihen",
