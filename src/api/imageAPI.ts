@@ -92,6 +92,52 @@ async function fetchWithRetry(url: string, init: RequestInit): Promise<Response>
   throw lastError ?? { type: "unknown", message: "Upload failed", retriable: false };
 }
 
+/**
+ * Unwrap Edge Function `ok()` envelope (`{ success, data: payload, meta }`)
+ * when present while supporting direct `ImageUploadResponse` payloads.
+ */
+function unwrapUploadResponse(raw: unknown): ImageUploadResponse {
+  if (raw && typeof raw === "object") {
+    const outer = raw as Record<string, unknown>;
+    const candidate =
+      outer.data && typeof outer.data === "object" && "data" in outer.data && "success" in outer.data
+        ? (outer.data as Record<string, unknown>)
+        : outer;
+    if ("success" in candidate && "data" in candidate) {
+      return candidate as unknown as ImageUploadResponse;
+    }
+  }
+  return raw as ImageUploadResponse;
+}
+
+function unwrapBatchResponse(raw: unknown): BatchUploadResponse | null {
+  if (!raw || typeof raw !== "object") return null;
+  const outer = raw as Record<string, unknown>;
+  const candidate =
+    outer.data && typeof outer.data === "object" && "results" in outer.data
+      ? (outer.data as Record<string, unknown>)
+      : outer;
+
+  if (!Array.isArray(candidate.results)) return null;
+  const normalizedResults = candidate.results.map(unwrapUploadResponse).filter((r) => Boolean(r?.data?.url));
+  const summary = (candidate.summary as BatchUploadResponse["summary"] | undefined) ?? {
+    total: normalizedResults.length,
+    succeeded: normalizedResults.length,
+    failed: 0,
+    totalSavedBytes: 0,
+    processingTime: 0,
+  };
+
+  return {
+    success: Boolean(candidate.success) && normalizedResults.length > 0 && summary.failed === 0,
+    results: normalizedResults,
+    summary: {
+      ...summary,
+      succeeded: normalizedResults.length,
+    },
+  };
+}
+
 export const imageAPI = {
   /**
    * Upload a single image through the Edge Function.
@@ -111,13 +157,16 @@ export const imageAPI = {
         body: formData,
       });
 
-      const json = await response.json();
+      const raw = await response.json();
+      const json = unwrapUploadResponse(raw);
 
-      if (!json.success) {
-        return { data: null, error: new Error(json.error || "Upload failed") };
+      if (!json?.success || !json?.data?.url) {
+        const errMsg = (raw as { error?: { message?: string } | string })?.error;
+        const message = typeof errMsg === "string" ? errMsg : errMsg?.message || "Upload failed";
+        return { data: null, error: new Error(message) };
       }
 
-      return { data: json as ImageUploadResponse, error: null };
+      return { data: json, error: null };
     } catch (error) {
       const uploadError = error as UploadError;
       const message = uploadError.type
@@ -133,13 +182,24 @@ export const imageAPI = {
    * Upload multiple images through the Edge Function batch endpoint.
    *
    * Calls the /batch endpoint which processes images sequentially server-side.
-   * Falls back to sequential single uploads if /batch fails.
+   * Falls back to sequential single uploads if /batch fails or yields zero URLs.
    */
   async uploadBatch(
     files: File[],
     options: ImageUploadOptions = {},
     onProgress?: (completed: number, total: number) => void,
   ): Promise<ImageAPIResult<BatchUploadResponse>> {
+    if (files.length === 0) {
+      return {
+        data: {
+          success: true,
+          results: [],
+          summary: { total: 0, succeeded: 0, failed: 0, totalSavedBytes: 0, processingTime: 0 },
+        },
+        error: null,
+      };
+    }
+
     try {
       const token = await getAuthToken();
       const headers: Record<string, string> = {};
@@ -157,9 +217,12 @@ export const imageAPI = {
           body: formData,
         });
 
-        const json = await response.json();
-        onProgress?.(files.length, files.length);
-        return { data: json as BatchUploadResponse, error: null };
+        const raw = await response.json();
+        const unwrapped = unwrapBatchResponse(raw);
+        if (unwrapped && unwrapped.results.length === files.length && unwrapped.summary.failed === 0) {
+          onProgress?.(files.length, files.length);
+          return { data: unwrapped, error: null };
+        }
       } catch {
         // Batch endpoint failed — fall back to sequential single uploads
       }
@@ -170,6 +233,7 @@ export const imageAPI = {
       let failed = 0;
       let totalSavedBytes = 0;
       const startTime = Date.now();
+      let lastErrorMessage: string | null = null;
 
       for (let i = 0; i < files.length; i++) {
         const result = await this.uploadImage(files[i], options);
@@ -178,9 +242,10 @@ export const imageAPI = {
         if (result.data) {
           results.push(result.data);
           succeeded++;
-          totalSavedBytes += result.data.metadata.savedBytes;
+          totalSavedBytes += result.data.metadata?.savedBytes ?? 0;
         } else {
           failed++;
+          lastErrorMessage = result.error?.message || lastErrorMessage;
         }
       }
 
@@ -197,7 +262,7 @@ export const imageAPI = {
       };
 
       if (failed > 0 && succeeded === 0) {
-        return { data: null, error: new Error("All image uploads failed. Please try again.") };
+        return { data: null, error: new Error(lastErrorMessage || "All image uploads failed. Please try again.") };
       }
 
       return { data: batchResponse, error: null };
