@@ -12,6 +12,8 @@
   "src/app/admin/analytics/components/GeoHeatMap.tsx": 10,
   "src/app/admin/analytics/page.tsx": 2,
   "src/app/admin/analytics/sync/page.tsx": 10,
+  "src/app/admin/community-health/components/CommunityHealthDashboard.tsx": 10,
+  "src/app/admin/community-health/page.tsx": 3,
   "src/app/admin/crm/components/CRMDashboard.tsx": 46,
   "src/app/admin/crm/components/CRMDashboardClient.tsx": 49,
   "src/app/admin/email/audience/error.tsx": 2,
