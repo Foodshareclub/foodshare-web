@@ -8,10 +8,10 @@
  * arguments handed to setTimeout (exponential doubling, capped), and the
  * fail-closed path (max attempts -> "error" status) is exercised end to end.
  *
- * Note: unsubscribe is exercised with explicit subscription ids. The
- * auto-id unsubscribe leak (subscribe() stores the raw config, so an
- * auto-generated id never matches the stored sub) is a known defect filed
- * separately; these tests pin the behavior that works, not the leak.
+ * Note: unsubscribe is exercised with both explicit and auto-generated
+ * subscription ids. The auto-id leak (subscribe() stored the raw config, so
+ * a generated id never matched the stored sub) is fixed by stamping the id
+ * onto the stored config; the regression test below pins the teardown.
  */
 
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
@@ -139,6 +139,19 @@ describe("RealtimeManager", () => {
       const handle = manager.subscribe({ table: "products", event: "INSERT", onData: () => {} });
       expect(typeof handle.id).toBe("string");
       expect(handle.id.length).toBeGreaterThan(0);
+    });
+
+    it("removes an auto-id subscription on unsubscribe (regression: id stamped on stored config)", () => {
+      const manager = RealtimeManager.getInstance({ enableBatching: false });
+      const handle = manager.subscribe({ table: "products", event: "INSERT", onData: () => {} });
+      expect(typeof handle.id).toBe("string");
+      expect(manager.getMetrics().subscriptionCount).toBe(1);
+      expect(createdChannels).toHaveLength(1);
+
+      handle.unsubscribe();
+      expect(manager.getMetrics().subscriptionCount).toBe(0);
+      expect(removedChannels).toHaveLength(1);
+      expect(removedChannels[0]).toBe(createdChannels[0]);
     });
 
     it("derives channel names from schema, table and filter", () => {
