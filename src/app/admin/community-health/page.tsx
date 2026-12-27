@@ -7,16 +7,9 @@ import {
   getTransparencyReportCurrentQuarter,
 } from "@/lib/data/trust-safety";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CommunityHealthDashboardLazy } from "./LazyDashboard";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { Suspense } from "react";
-
-// Lazy-load CommunityHealthDashboard (includes Recharts ~290KB) — only loads
-// on this route. Same lazy pattern as the analytics page; server-page variant
-// per the crm/email-automation precedent (no ssr:false needed here).
-const CommunityHealthDashboard = dynamic(() =>
-  import("@/app/admin/community-health/components/CommunityHealthDashboard").then((m) => m.CommunityHealthDashboard),
-);
 
 interface PageProps {
   searchParams: Promise<{ weeks?: string }>;
@@ -54,7 +47,7 @@ async function CommunityHealthContent({ weeks }: { weeks: number }) {
     qtd,
     nowMs: Date.now(),
   });
-  return <CommunityHealthDashboard viewModel={viewModel} />;
+  return <CommunityHealthDashboardLazy viewModel={viewModel} />;
 }
 
 export default async function AdminCommunityHealthPage({ searchParams }: PageProps) {
