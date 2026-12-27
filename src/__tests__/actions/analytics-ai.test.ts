@@ -47,11 +47,7 @@ mock.module("@/lib/email/vault", () => ({
   getMotherDuckToken: mock(async () => mockState.token),
 }));
 
-import {
-  askAnalyticsQuestion,
-  generateWeeklyReport,
-  getAIInsights,
-} from "@/app/actions/analytics-ai";
+import { askAnalyticsQuestion, generateWeeklyReport, getAIInsights } from "@/app/actions/analytics-ai";
 
 const realFetch = globalThis.fetch;
 
@@ -185,7 +181,7 @@ describe("analytics-ai success envelopes", () => {
 
   it("getAIInsights returns the parsed insight array", async () => {
     authedAdmin();
-    const insight = { type: "trend", title: "t", description: "d", confidence: 0.9 };
+    const insight = { type: "trend" as const, title: "t", description: "d", confidence: 0.9 };
     mockState.fetchQueue = [
       { body: { data: [{ daily: [], categories: [], engagement: {} }] } },
       { body: { data: [{ result: { insights: JSON.stringify([insight]) } }] } },
