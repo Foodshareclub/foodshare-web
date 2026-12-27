@@ -23,10 +23,7 @@ export const STATEMENT_REACTIVATED = "Your listing was restored after review.";
  * Moderator reason when it meets the DB floor (10 code points, not UTF-16
  * units), else the standardized fallback. Mirrors the edge `statementOr`.
  */
-export function statementOr(
-  reason: string | undefined,
-  fallback: string,
-): string {
+export function statementOr(reason: string | undefined, fallback: string): string {
   const trimmed = reason?.trim();
   return trimmed && [...trimmed].length >= 10 ? trimmed : fallback;
 }
@@ -37,7 +34,5 @@ export function statementOr(
  */
 export function banStatement(reason: string): string {
   const trimmed = reason.trim();
-  return [...trimmed].length >= 10
-    ? trimmed
-    : `Account suspension. Moderator note: ${trimmed}`;
+  return [...trimmed].length >= 10 ? trimmed : `Account suspension. Moderator note: ${trimmed}`;
 }

@@ -24,11 +24,7 @@ import {
 import { logAdminAction, requireAdmin } from "@/lib/data/admin-check";
 import { invalidateTag } from "@/lib/data/cache-invalidation";
 import { CACHE_TAGS } from "@/lib/data/cache-keys";
-import {
-  STATEMENT_HIDDEN,
-  STATEMENT_REMOVED,
-  statementOr,
-} from "@/lib/moderation-statements";
+import { STATEMENT_HIDDEN, STATEMENT_REMOVED, statementOr } from "@/lib/moderation-statements";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -87,10 +83,7 @@ async function guardAdmin(): Promise<AdminGuard> {
 /**
  * Update a listing (admin can edit any listing)
  */
-export async function updateListing(
-  id: number,
-  data: UpdateListingData,
-): Promise<ActionResult> {
+export async function updateListing(id: number, data: UpdateListingData): Promise<ActionResult> {
   const auth = await guardAdmin();
   if (!auth.ok) return { success: false, error: auth.error };
 
@@ -199,10 +192,7 @@ export async function activateListing(id: number): Promise<ActionResult> {
 /**
  * Deactivate a listing
  */
-export async function deactivateListing(
-  id: number,
-  reason?: string,
-): Promise<ActionResult> {
+export async function deactivateListing(id: number, reason?: string): Promise<ActionResult> {
   const auth = await guardAdmin();
   if (!auth.ok) return { success: false, error: auth.error };
 
@@ -239,20 +229,15 @@ export async function deactivateListing(
 
     // DSA: record the statement of reasons (best-effort — the enforcement
     // already committed; the warn is the alertable signal).
-    const { error: statementError } = await supabase
-      .from("moderation_actions")
-      .insert({
-        action_type: "listing_hidden",
-        source: "admin_listing_action",
-        post_id: id,
-        actor_id: adminId,
-        statement_of_reasons: statementOr(reason, STATEMENT_HIDDEN),
-      });
+    const { error: statementError } = await supabase.from("moderation_actions").insert({
+      action_type: "listing_hidden",
+      source: "admin_listing_action",
+      post_id: id,
+      actor_id: adminId,
+      statement_of_reasons: statementOr(reason, STATEMENT_HIDDEN),
+    });
     if (statementError) {
-      console.warn(
-        `[moderation_actions] Failed to record hidden statement for post ${id}:`,
-        statementError,
-      );
+      console.warn(`[moderation_actions] Failed to record hidden statement for post ${id}:`, statementError);
     }
 
     await logAdminAction("deactivate_listing", "post", String(id), adminId, {
@@ -275,10 +260,7 @@ export async function deactivateListing(
 /**
  * Delete a listing permanently
  */
-export async function deleteListing(
-  id: number,
-  reason?: string,
-): Promise<ActionResult> {
+export async function deleteListing(id: number, reason?: string): Promise<ActionResult> {
   const auth = await guardAdmin();
   if (!auth.ok) return { success: false, error: auth.error };
 
@@ -303,20 +285,15 @@ export async function deleteListing(
 
     // DSA: record BEFORE the delete — post_id FK is ON DELETE SET NULL, so the
     // row must exist while the post does. Best-effort like the edge handler.
-    const { error: statementError } = await supabase
-      .from("moderation_actions")
-      .insert({
-        action_type: "listing_removed",
-        source: "admin_listing_action",
-        post_id: id,
-        actor_id: adminId,
-        statement_of_reasons: statementOr(reason, STATEMENT_REMOVED),
-      });
+    const { error: statementError } = await supabase.from("moderation_actions").insert({
+      action_type: "listing_removed",
+      source: "admin_listing_action",
+      post_id: id,
+      actor_id: adminId,
+      statement_of_reasons: statementOr(reason, STATEMENT_REMOVED),
+    });
     if (statementError) {
-      console.warn(
-        `[moderation_actions] Failed to record removal statement for post ${id}:`,
-        statementError,
-      );
+      console.warn(`[moderation_actions] Failed to record removal statement for post ${id}:`, statementError);
     }
 
     const { error } = await supabase.from("posts").delete().eq("id", id);
@@ -340,9 +317,7 @@ export async function deleteListing(
 /**
  * Bulk activate listings
  */
-export async function bulkActivateListings(
-  ids: number[],
-): Promise<ActionResult> {
+export async function bulkActivateListings(ids: number[]): Promise<ActionResult> {
   const auth = await guardAdmin();
   if (!auth.ok) return { success: false, error: auth.error };
 
@@ -372,15 +347,9 @@ export async function bulkActivateListings(
 
     if (error) return { success: false, error: error.message };
 
-    await logAdminAction(
-      "bulk_activate_listings",
-      "post",
-      ids.join(","),
-      adminId,
-      {
-        count: ids.length,
-      },
-    );
+    await logAdminAction("bulk_activate_listings", "post", ids.join(","), adminId, {
+      count: ids.length,
+    });
 
     invalidateTag(CACHE_TAGS.ADMIN_LISTINGS);
     invalidateTag(CACHE_TAGS.PRODUCTS);
@@ -397,10 +366,7 @@ export async function bulkActivateListings(
 /**
  * Bulk deactivate listings
  */
-export async function bulkDeactivateListings(
-  ids: number[],
-  reason?: string,
-): Promise<ActionResult> {
+export async function bulkDeactivateListings(ids: number[], reason?: string): Promise<ActionResult> {
   const auth = await guardAdmin();
   if (!auth.ok) return { success: false, error: auth.error };
 
@@ -435,34 +401,23 @@ export async function bulkDeactivateListings(
     if (error) return { success: false, error: error.message };
 
     // DSA: one statement row per id (best-effort; enforcement already committed).
-    const { error: statementError } = await supabase
-      .from("moderation_actions")
-      .insert(
-        ids.map((listingId) => ({
-          action_type: "listing_hidden",
-          source: "admin_listing_action",
-          post_id: listingId,
-          actor_id: adminId,
-          statement_of_reasons: statementOr(reason, STATEMENT_HIDDEN),
-        })),
-      );
+    const { error: statementError } = await supabase.from("moderation_actions").insert(
+      ids.map((listingId) => ({
+        action_type: "listing_hidden",
+        source: "admin_listing_action",
+        post_id: listingId,
+        actor_id: adminId,
+        statement_of_reasons: statementOr(reason, STATEMENT_HIDDEN),
+      })),
+    );
     if (statementError) {
-      console.warn(
-        `[moderation_actions] Failed to record hidden statements for ${ids.length} posts:`,
-        statementError,
-      );
+      console.warn(`[moderation_actions] Failed to record hidden statements for ${ids.length} posts:`, statementError);
     }
 
-    await logAdminAction(
-      "bulk_deactivate_listings",
-      "post",
-      ids.join(","),
-      adminId,
-      {
-        count: ids.length,
-        reason,
-      },
-    );
+    await logAdminAction("bulk_deactivate_listings", "post", ids.join(","), adminId, {
+      count: ids.length,
+      reason,
+    });
 
     invalidateTag(CACHE_TAGS.ADMIN_LISTINGS);
     invalidateTag(CACHE_TAGS.PRODUCTS);
@@ -479,10 +434,7 @@ export async function bulkDeactivateListings(
 /**
  * Bulk delete listings
  */
-export async function bulkDeleteListings(
-  ids: number[],
-  reason?: string,
-): Promise<ActionResult> {
+export async function bulkDeleteListings(ids: number[], reason?: string): Promise<ActionResult> {
   const auth = await guardAdmin();
   if (!auth.ok) return { success: false, error: auth.error };
 
@@ -507,37 +459,26 @@ export async function bulkDeleteListings(
 
     // DSA: record BEFORE the bulk delete — one row per id, post_id FK is ON
     // DELETE SET NULL so the rows must exist while the posts do.
-    const { error: statementError } = await supabase
-      .from("moderation_actions")
-      .insert(
-        ids.map((listingId) => ({
-          action_type: "listing_removed",
-          source: "admin_listing_action",
-          post_id: listingId,
-          actor_id: adminId,
-          statement_of_reasons: statementOr(reason, STATEMENT_REMOVED),
-        })),
-      );
+    const { error: statementError } = await supabase.from("moderation_actions").insert(
+      ids.map((listingId) => ({
+        action_type: "listing_removed",
+        source: "admin_listing_action",
+        post_id: listingId,
+        actor_id: adminId,
+        statement_of_reasons: statementOr(reason, STATEMENT_REMOVED),
+      })),
+    );
     if (statementError) {
-      console.warn(
-        `[moderation_actions] Failed to record removal statements for ${ids.length} posts:`,
-        statementError,
-      );
+      console.warn(`[moderation_actions] Failed to record removal statements for ${ids.length} posts:`, statementError);
     }
 
     const { error } = await supabase.from("posts").delete().in("id", ids);
 
     if (error) return { success: false, error: error.message };
 
-    await logAdminAction(
-      "bulk_delete_listings",
-      "post",
-      ids.join(","),
-      adminId,
-      {
-        count: ids.length,
-      },
-    );
+    await logAdminAction("bulk_delete_listings", "post", ids.join(","), adminId, {
+      count: ids.length,
+    });
 
     invalidateTag(CACHE_TAGS.ADMIN_LISTINGS);
     invalidateTag(CACHE_TAGS.PRODUCTS);
@@ -554,10 +495,7 @@ export async function bulkDeleteListings(
 /**
  * Update admin notes for a listing
  */
-export async function updateAdminNotes(
-  id: number,
-  notes: string,
-): Promise<ActionResult> {
+export async function updateAdminNotes(id: number, notes: string): Promise<ActionResult> {
   const auth = await guardAdmin();
   if (!auth.ok) return { success: false, error: auth.error };
 
@@ -602,10 +540,7 @@ export async function updateAdminNotes(
 /**
  * Update user roles via user_roles junction table
  */
-export async function updateUserRoles(
-  userId: string,
-  roles: Record<string, boolean>,
-): Promise<ActionResult> {
+export async function updateUserRoles(userId: string, roles: Record<string, boolean>): Promise<ActionResult> {
   const auth = await guardAdmin();
   if (!auth.ok) return { success: false, error: auth.error };
   const { adminId } = auth;
@@ -635,19 +570,14 @@ export async function updateUserRoles(
     const supabase = createAdminClient();
 
     // Get all role IDs from roles table
-    const { data: allRoles, error: rolesError } = await supabase
-      .from("roles")
-      .select("id,name");
+    const { data: allRoles, error: rolesError } = await supabase.from("roles").select("id,name");
 
     if (rolesError) return { success: false, error: rolesError.message };
 
     const roleMap = new Map(allRoles?.map((r) => [r.name, r.id]) ?? []);
 
     // Delete existing user roles
-    const { error: deleteError } = await supabase
-      .from("user_roles")
-      .delete()
-      .eq("profile_id", userId);
+    const { error: deleteError } = await supabase.from("user_roles").delete().eq("profile_id", userId);
 
     if (deleteError) return { success: false, error: deleteError.message };
 
@@ -659,9 +589,7 @@ export async function updateUserRoles(
       .map((roleId) => ({ profile_id: userId, role_id: roleId }));
 
     if (rolesToInsert.length > 0) {
-      const { error: insertError } = await supabase
-        .from("user_roles")
-        .insert(rolesToInsert);
+      const { error: insertError } = await supabase.from("user_roles").insert(rolesToInsert);
 
       if (insertError) return { success: false, error: insertError.message };
     }
