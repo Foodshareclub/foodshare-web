@@ -20,7 +20,7 @@ import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEmailTemplates } from "@/hooks/queries/useEmailCRM";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import {
   AlertCircle,
   CheckCircle,
@@ -454,7 +454,7 @@ export function ComposeTab() {
 
                 {/* Result */}
                 {result && (
-                  <motion.div
+                  <m.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
                     className={cn(
@@ -470,7 +470,7 @@ export function ComposeTab() {
                       <AlertCircle className="h-5 w-5 flex-shrink-0" />
                     )}
                     <p className="font-medium text-sm">{result.message}</p>
-                  </motion.div>
+                  </m.div>
                 )}
 
                 {/* Actions */}
