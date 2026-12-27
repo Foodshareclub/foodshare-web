@@ -24,6 +24,12 @@ mock.module("@/lib/data/admin-check", () => ({
     if (!mockState.isAdmin) throw new Error("Admin access required");
     return Promise.resolve("admin-1");
   }),
+  // analytics.ts also imports guardAdmin for the referral-funnel path.
+  guardAdmin: mock(() =>
+    mockState.isAdmin
+      ? Promise.resolve({ ok: true, adminId: "admin-1" })
+      : Promise.resolve({ ok: false, error: "Admin access required" }),
+  ),
 }));
 
 mock.module("@/lib/supabase/admin", () => ({
