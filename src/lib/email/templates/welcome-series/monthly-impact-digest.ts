@@ -1,5 +1,14 @@
 import type { EmailTemplateDefinition } from "./types";
-import { BRAND_COLOR, emailAccentBox, emailButton, emailCard, emailContent, emailHeader, emailStats, emailWrapper } from "./layout";
+import {
+  BRAND_COLOR,
+  emailAccentBox,
+  emailButton,
+  emailCard,
+  emailContent,
+  emailHeader,
+  emailStats,
+  emailWrapper,
+} from "./layout";
 
 // ============================================================================
 // TEMPLATE 7: Monthly Impact Digest

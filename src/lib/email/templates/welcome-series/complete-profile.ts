@@ -1,5 +1,14 @@
 import type { EmailTemplateDefinition } from "./types";
-import { BRAND_COLOR, emailAccentBox, emailButton, emailCard, emailContent, emailFeatureItem, emailHeader, emailWrapper } from "./layout";
+import {
+  BRAND_COLOR,
+  emailAccentBox,
+  emailButton,
+  emailCard,
+  emailContent,
+  emailFeatureItem,
+  emailHeader,
+  emailWrapper,
+} from "./layout";
 
 // ============================================================================
 // TEMPLATE 2: Complete Profile
