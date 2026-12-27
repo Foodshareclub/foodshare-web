@@ -9,10 +9,10 @@ interface PremiumBadgeProps {
 }
 
 const variantStyles = {
-  default: "bg-primary text-primary-foreground shadow-[0_2px_8px_rgba(255,45,85,0.3)]",
+  default: "bg-primary text-primary-foreground shadow-sm",
   outline: "border border-primary/30 text-primary bg-transparent",
   soft: "bg-primary/10 text-primary",
-  glow: "bg-primary text-primary-foreground shadow-[0_0_20px_rgba(255,45,85,0.4)] animate-[pulse-glow_2s_ease-in-out_infinite]",
+  glow: "bg-primary text-primary-foreground shadow-md motion-safe:animate-[pulse-glow_2s_ease-in-out_infinite]",
 };
 
 const sizeStyles = {

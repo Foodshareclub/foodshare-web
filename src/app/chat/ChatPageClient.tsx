@@ -10,13 +10,14 @@
 import { ChatErrorBoundary } from "@/components/chat/ChatErrorBoundary";
 import { UnifiedChatContainer } from "@/components/chat/UnifiedChatContainer";
 import { UnifiedChatList } from "@/components/chat/UnifiedChatList";
+import { MotionScope } from "@/components/motion/MotionScope";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useOnlineStatus, useUnifiedChat, useUnreadCount } from "@/hooks/useUnifiedChat";
 import type { UnifiedChatRoom } from "@/lib/data/chat";
 import { cn } from "@/lib/utils";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { MessageCircle, Users, WifiOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -164,93 +165,95 @@ export function ChatPageClient({
   const foodChatsCount = chatRooms.length;
 
   return (
-    <div className="h-full min-h-0 flex flex-col bg-background overflow-hidden relative">
-      {/* Subtle background pattern */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-40 dark:opacity-20">
-        <div className="absolute -top-32 -end-32 w-80 h-80 bg-primary/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-32 -start-32 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl" />
-      </div>
+    <MotionScope>
+      <div className="h-full min-h-0 flex flex-col bg-background overflow-hidden relative">
+        {/* Subtle background pattern */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-40 dark:opacity-20">
+          <div className="absolute -top-32 -end-32 w-80 h-80 bg-primary/10 rounded-full blur-3xl" />
+          <div className="absolute -bottom-32 -start-32 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl" />
+        </div>
 
-      {/* Main content - fills available space, no page scroll */}
-      <div className="flex-1 min-h-0 flex overflow-hidden relative z-10">
-        <div className={cn("flex w-full h-full", isDesktop ? "p-4 gap-4" : "p-0")}>
-          {/* Left Sidebar - Chat List (independently scrollable) */}
-          <AnimatePresence mode="wait" initial={false}>
-            {(isDesktop || showList) && (
-              <motion.aside
-                key="sidebar"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-                className={cn(
-                  "flex flex-col min-h-0",
-                  isDesktop ? "w-[340px] lg:w-[380px] flex-shrink-0" : "w-full absolute inset-0 z-20 bg-background",
-                )}
-              >
-                <div
+        {/* Main content - fills available space, no page scroll */}
+        <div className="flex-1 min-h-0 flex overflow-hidden relative z-10">
+          <div className={cn("flex w-full h-full", isDesktop ? "p-4 gap-4" : "p-0")}>
+            {/* Left Sidebar - Chat List (independently scrollable) */}
+            <AnimatePresence mode="wait" initial={false}>
+              {(isDesktop || showList) && (
+                <m.aside
+                  key="sidebar"
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
                   className={cn(
-                    "flex-1 min-h-0 flex flex-col overflow-hidden",
+                    "flex flex-col min-h-0",
+                    isDesktop ? "w-[340px] lg:w-[380px] flex-shrink-0" : "w-full absolute inset-0 z-20 bg-background",
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "flex-1 min-h-0 flex flex-col overflow-hidden",
+                      isDesktop && "rounded-2xl border border-border bg-card shadow-sm",
+                    )}
+                  >
+                    <UnifiedChatList
+                      chatRooms={chatRooms}
+                      activeChatId={selectedChat?.id}
+                      onSelectChat={handleSelectChat}
+                      onlineUserIds={onlineUserIds}
+                      currentUserId={userId}
+                    />
+                  </div>
+                </m.aside>
+              )}
+            </AnimatePresence>
+
+            {/* Right Main Chat Area (independently scrollable) */}
+            <AnimatePresence mode="wait" initial={false}>
+              {(isDesktop || !showList) && (
+                <m.main
+                  key="main"
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  className={cn(
+                    "flex-1 min-h-0 flex flex-col overflow-hidden min-w-0",
                     isDesktop && "rounded-2xl border border-border bg-card shadow-sm",
                   )}
                 >
-                  <UnifiedChatList
-                    chatRooms={chatRooms}
-                    activeChatId={selectedChat?.id}
-                    onSelectChat={handleSelectChat}
-                    onlineUserIds={onlineUserIds}
-                    currentUserId={userId}
-                  />
-                </div>
-              </motion.aside>
-            )}
-          </AnimatePresence>
+                  {/* Connection status indicator */}
+                  {connectionStatus === "reconnecting" && (
+                    <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50">
+                      <Badge variant="outline" className="bg-amber-500/10 text-amber-600 border-amber-500/30 gap-1.5">
+                        <WifiOff className="h-3 w-3" />
+                        Reconnecting...
+                      </Badge>
+                    </div>
+                  )}
 
-          {/* Right Main Chat Area (independently scrollable) */}
-          <AnimatePresence mode="wait" initial={false}>
-            {(isDesktop || !showList) && (
-              <motion.main
-                key="main"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-                className={cn(
-                  "flex-1 min-h-0 flex flex-col overflow-hidden min-w-0",
-                  isDesktop && "rounded-2xl border border-border bg-card shadow-sm",
-                )}
-              >
-                {/* Connection status indicator */}
-                {connectionStatus === "reconnecting" && (
-                  <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50">
-                    <Badge variant="outline" className="bg-amber-500/10 text-amber-600 border-amber-500/30 gap-1.5">
-                      <WifiOff className="h-3 w-3" />
-                      Reconnecting...
-                    </Badge>
-                  </div>
-                )}
-
-                {selectedChat ? (
-                  <ChatErrorBoundary>
-                    <UnifiedChatContainer
-                      userId={userId}
-                      userName={userName}
-                      userAvatar={userAvatar}
-                      chatRoom={selectedChat}
-                      initialMessages={messages}
-                      onBack={!isDesktop ? handleBackToList : undefined}
-                      isLoadingMessages={isLoadingMessages}
-                    />
-                  </ChatErrorBoundary>
-                ) : (
-                  <EmptyState hasChats={chatRooms.length > 0} foodChatsCount={foodChatsCount} getText={getText} />
-                )}
-              </motion.main>
-            )}
-          </AnimatePresence>
+                  {selectedChat ? (
+                    <ChatErrorBoundary>
+                      <UnifiedChatContainer
+                        userId={userId}
+                        userName={userName}
+                        userAvatar={userAvatar}
+                        chatRoom={selectedChat}
+                        initialMessages={messages}
+                        onBack={!isDesktop ? handleBackToList : undefined}
+                        isLoadingMessages={isLoadingMessages}
+                      />
+                    </ChatErrorBoundary>
+                  ) : (
+                    <EmptyState hasChats={chatRooms.length > 0} foodChatsCount={foodChatsCount} getText={getText} />
+                  )}
+                </m.main>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </div>
-    </div>
+    </MotionScope>
   );
 }
 
@@ -263,7 +266,7 @@ type EmptyStateProps = {
 function EmptyState({ hasChats, foodChatsCount, getText }: EmptyStateProps) {
   return (
     <div className="flex-1 min-h-0 flex items-center justify-center p-6 bg-muted/20 dark:bg-muted/10">
-      <motion.div
+      <m.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
@@ -296,7 +299,7 @@ function EmptyState({ hasChats, foodChatsCount, getText }: EmptyStateProps) {
             </span>
           </div>
         )}
-      </motion.div>
+      </m.div>
     </div>
   );
 }

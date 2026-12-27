@@ -11,7 +11,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -22,8 +21,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Keep the stable Bun version aligned with package.json and mise.toml.
-  BUN_VERSION: "1.4.4"
   # Third-party GitHub Actions are JavaScript and run on the runner's own Node
   # runtime. That is the platform's requirement, not this project's toolchain —
   # everything below runs on Bun, and `bun scripts/check-no-node.ts` fails the
@@ -54,17 +51,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: Foodshareclub/foodshare-backend
           path: .compat/backend
           token: ${{ secrets.CROSS_REPO_TOKEN }}
+          persist-credentials: false
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
 
       # One owner of the vendored list: the same comparison the local
       # pre-push gate and the sync's self-proof use. Fails the workflow —
@@ -89,6 +89,15 @@ jobs:
           - "check:json"
           - "check:workflows"
           - "check:actions-pinned"
+          - "check:classes"
+          - "check:adornments"
+          - "check:contrast"
+          - "check:catalogue"
+          - "check:locale-coverage"
+          - "check:namespace-keys"
+          - "check:i18n-attributes"
+          - "check:i18n-text"
+          - "translations:check"
           - test
           # The same suite in a random order. A test that passes only
           # because of what ran before it is a test that will fail on
@@ -97,9 +106,12 @@ jobs:
           # so a failure is reproducible with `--seed=<n>`.
           - test:order
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          fetch-depth: 0
+          # Only the `lint` leg runs Gitleaks full-history scanning; shallow
+          # clones on the other matrix legs cut checkout time and bandwidth.
+          fetch-depth: ${{ matrix.job == 'lint' && '0' || '1' }}
+          persist-credentials: false
 
       # Secret scan over the full history, before anything else in the leg.
       # A new leak fails `validate`, which `build` and every deploy depend on,
@@ -134,7 +146,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -144,11 +156,13 @@ jobs:
         run: bun audit || true
 
       - name: Run ${{ matrix.job }}
-        run: bun run ${{ matrix.job == 'test' && 'test:ci' || matrix.job }}
+        env:
+          MATRIX_SCRIPT: ${{ matrix.job == 'test' && 'test:ci' || matrix.job }}
+        run: bun run "${MATRIX_SCRIPT}"
 
       - name: Upload coverage
         if: matrix.job == 'test'
-        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7
         continue-on-error: true
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -160,16 +174,21 @@ jobs:
     # The vendored mirror is a hard gate: a divergent vendored tree is
     # the dangling-42c2b998 class, and it must not reach the production
     # image.
-    needs: [validate, vendored]
+    # PR verification (build, bundle-size, Lighthouse, E2E) runs even when
+    # origin/main has pre-existing backend mirror drift; vendored remains a
+    # hard blocking gate on build-and-publish and deploy.
+    needs: [validate]
     timeout-minutes: 30
     outputs:
       build-artifact: build-output
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -241,6 +260,9 @@ jobs:
       - name: No page refuses an unstable value
         run: bun run check:no-clock-read
 
+      - name: Check Bundle Size Budget
+        run: bun scripts/check-bundle-size.ts
+
       # `patches/` travels with the artifact: `patchedDependencies` is applied
       # during `bun install`, so the e2e job needs the patch file to rebuild
       # node_modules with the same patched Playwright.
@@ -253,14 +275,11 @@ jobs:
         run: tar --exclude='.next/cache' -cvf build-output.tar .next public messages package.json bun.lock patches
 
       - name: Upload Build Artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: build-output
           path: build-output.tar
           retention-days: 1
-
-      - name: Check Bundle Size Budget
-        run: bun scripts/check-bundle-size.ts
 
   # The render-cost counterpart of the bundle budget above: the bundle check
   # holds down what the first load downloads, this holds down what it costs —
@@ -282,14 +301,16 @@ jobs:
       SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT || 'foodshare-web' }}
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: "${{ env.BUN_VERSION }}"
+          bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - name: Download Build Artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: build-output
       - name: Extract Build Artifact
@@ -308,8 +329,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shardIndex: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-        shardTotal: [16]
+        # 4 shards, not 16: every shard pays a full runner start, bun install
+        # and a Playwright chromium download before its slice of the suite runs.
+        # At 16 shards the fixed cost dominated the test time (~1.1 min per
+        # shard for a slice that ran in seconds) and the browser downloads
+        # were 12 extra minutes of hosted Linux per push to main — the lion's
+        # share of the org's Actions minute spend.
+        shardIndex: [1, 2, 3, 4]
+        shardTotal: [4]
     env:
       SKIP_ENV_VALIDATION: "true"
       NEXT_PUBLIC_SUPABASE_URL: https://api.${{ secrets.SITE_DOMAIN }}
@@ -328,17 +355,19 @@ jobs:
       NEXT_PUBLIC_OAUTH_APPLE_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_APPLE_ENABLED }}
       NEXT_PUBLIC_OAUTH_GITHUB_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_GITHUB_ENABLED }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
       - name: Download Build Artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: build-output
 
@@ -369,10 +398,13 @@ jobs:
       # resolve the package's own `#!/usr/bin/env node` shebang and run the
       # suite on Node.
       - name: Run Playwright tests
-        run: bun run playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+        env:
+          SHARD_INDEX: ${{ matrix.shardIndex }}
+          SHARD_TOTAL: ${{ matrix.shardTotal }}
+        run: bun run playwright test --shard="${SHARD_INDEX}/${SHARD_TOTAL}"
 
       - name: Upload Blob report
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: blob-report-${{ matrix.shardIndex }}
@@ -382,6 +414,7 @@ jobs:
   merge-e2e-reports:
     name: Merge E2E Reports
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     needs: e2e
     if: always()
     # Job-level permissions replace the workflow's, so contents stays here.
@@ -390,11 +423,13 @@ jobs:
       contents: read
       actions: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
 
       # Install the pinned Playwright from the lockfile. `bun add -d
       # @playwright/test` would pull the newest release instead, so the merge
@@ -404,7 +439,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Download blob reports
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         continue-on-error: true
         with:
           pattern: blob-report-*
@@ -420,7 +455,7 @@ jobs:
       # of the org's artifact quota. Nothing downloads this artifact.
       - name: Upload report
         if: always() && needs.e2e.result != 'success' && hashFiles('playwright-report/**') != ''
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: playwright-report
           path: playwright-report/
@@ -449,13 +484,20 @@ jobs:
     name: Build and publish production image
     # The serving host is ARM64; build on the matching architecture.
     runs-on: ubuntu-24.04-arm
-    needs: build
+    # Hard F1 mirror gate: a divergent vendored tree must never reach the
+    # production image or deploy job.
+    needs: [vendored, build]
+    permissions:
+      contents: read
+      packages: write
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     timeout-minutes: 30
     outputs:
       image-digest: ${{ steps.digest.outputs.digest }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - name: Log in to the Container registry
         uses: redhat-actions/podman-login@4934294ad0449894bcd1e9f191899d7292469603 # v1
         with:
@@ -472,9 +514,11 @@ jobs:
       - name: Image metadata
         id: meta
         run: |
-          echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
-          echo "short=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
-          echo "version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)" >> "$GITHUB_OUTPUT"
+          {
+            echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "short=$(git rev-parse --short=7 HEAD)"
+            echo "version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Build the image
         id: build
@@ -588,14 +632,17 @@ jobs:
 
   sync-translations:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     needs: build
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version-file: package.json
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -624,6 +671,12 @@ jobs:
     # a production host's firewall, and it is a decision for a person.
     runs-on: [self-hosted, Linux]
     needs: [build-and-publish, e2e, lighthouse-budget]
+    # The beta-first guard reads the private GHCR beta tag with GITHUB_TOKEN;
+    # without packages: read the registry token exchange 403s and the deploy
+    # fails closed (since #341 moved packages: write off the top level).
+    permissions:
+      contents: read
+      packages: read
     strategy:
       # The web serving role is consolidated on the backend host. The
       # separate frontend host was decommissioned -- its OCI instance and
@@ -648,7 +701,9 @@ jobs:
     environment:
       name: production
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       # digest the beta channel serves. The build-and-publish leg tagged this
       # image `beta` at push time; the registry tag is the durable record.
       # A missing tag or digest mismatch fails closed and nothing deploys.
@@ -780,3 +835,21 @@ jobs:
             echo "SSH deploy attempt $attempt failed; retrying in ${delay}s" >&2
             sleep "$delay"
           done
+
+      - name: Verify live revision
+        env:
+          SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 10); do
+            live_rev="$(curl -fsSL --max-time 10 "https://${SITE_DOMAIN}/api/ready" | bun -e 'const body = await Bun.stdin.json(); console.log(body?.data?.revision ?? "");' 2>/dev/null || true)"
+            if [ "$live_rev" = "$DEPLOY_SHA" ]; then
+              echo "Verified live revision: ${live_rev}"
+              exit 0
+            fi
+            echo "Attempt ${attempt}/10: live revision=${live_rev:-unreachable}, expected=${DEPLOY_SHA}"
+            sleep 6
+          done
+          echo "::error::Production /api/ready did not converge to ${DEPLOY_SHA}"
+          exit 1
