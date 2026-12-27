@@ -55,9 +55,9 @@ export function CategoryCard({
 
   const classes = cn(
     "group relative flex flex-col items-center gap-3 rounded-2xl border border-border/50 bg-card p-6 text-center",
-    "transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]",
-    "hover:border-primary/30 hover:shadow-[0_8px_32px_rgba(255,45,85,0.1)] hover:-translate-y-1",
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+    "transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none",
+    "hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg motion-reduce:hover:translate-y-0",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     variant === "compact" && "flex-row gap-4 p-4 text-start",
     className,
   );

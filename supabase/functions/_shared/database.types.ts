@@ -8227,6 +8227,48 @@ export type Database = {
         };
         Relationships: [];
       },
+      referral_attributions: {
+        Row: {
+        attributed_at: string;
+        code: string;
+        id: string;
+        invitee_id: string;
+        };
+        Insert: {
+        attributed_at?: string;
+        code: string;
+        id?: string;
+        invitee_id: string;
+        };
+        Update: {
+        attributed_at?: string;
+        code?: string;
+        id?: string;
+        invitee_id?: string;
+        };
+        Relationships: [];
+      },
+      referral_codes: {
+        Row: {
+        code: string;
+        created_at: string;
+        inviter_id: string;
+        revoked_at: string | null;
+        };
+        Insert: {
+        code: string;
+        created_at?: string;
+        inviter_id: string;
+        revoked_at?: string;
+        };
+        Update: {
+        code?: string;
+        created_at?: string;
+        inviter_id?: string;
+        revoked_at?: string | null;
+        };
+        Relationships: [];
+      },
       reports: {
         Row: {
         created_at: string;
@@ -10351,6 +10393,12 @@ export type Database = {
       };
         Returns: Json;
       },
+      attribute_referral: {
+        Args: {
+        p_code: string | null;
+      };
+        Returns: boolean;
+      },
       audit_display_name_override_changes: {
         Args: Record<never, never>;
         Returns: unknown;
@@ -11555,6 +11603,12 @@ export type Database = {
       };
         Returns: Array<Record<string, unknown>>;
       },
+      get_community_health_weekly: {
+        Args: {
+        p_limit?: number | null;
+      };
+        Returns: Json;
+      },
       get_comprehensive_quota_status: {
         Args: {
         p_organization_id?: string | null;
@@ -11759,6 +11813,10 @@ export type Database = {
         p_limit?: number | null;
       };
         Returns: Array<Record<string, unknown>>;
+      },
+      get_latest_transparency_snapshot: {
+        Args: Record<never, never>;
+        Returns: Json;
       },
       get_latitude: {
         Args: {
@@ -12972,6 +13030,10 @@ export type Database = {
         match_count: number | null;
       };
         Returns: Array<Record<string, unknown>>;
+      },
+      mint_referral_code: {
+        Args: Record<never, never>;
+        Returns: string;
       },
       moderate_remove_post: {
         Args: {

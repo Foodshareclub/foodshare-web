@@ -46,8 +46,10 @@ CREATE TABLE IF NOT EXISTS public.consent_receipts (
     CHECK (user_id IS NOT NULL OR (visitor_id IS NOT NULL AND visitor_id <> ''))
 );
 
+-- migration-safety: allow create-index-not-concurrent (table created above in this migration)
 CREATE INDEX IF NOT EXISTS consent_receipts_user_created_idx
   ON public.consent_receipts (user_id, created_at DESC);
+-- migration-safety: allow create-index-not-concurrent (table created above in this migration)
 CREATE INDEX IF NOT EXISTS consent_receipts_visitor_created_idx
   ON public.consent_receipts (visitor_id, created_at DESC)
   WHERE visitor_id IS NOT NULL;

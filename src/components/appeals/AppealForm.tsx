@@ -137,7 +137,7 @@ export function AppealForm({
           unreachable for humans, any value means bot. Server-side enforcement
           is the rule; this markup is the trap. */}
       <div className="absolute -start-[9999px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
-        <label htmlFor="appeal-website">Website</label>
+        <label htmlFor="appeal-website">{"Website"}</label>
         <input id="appeal-website" type="text" name="website" tabIndex={-1} autoComplete="off" />
       </div>
 
