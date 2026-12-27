@@ -26,10 +26,13 @@ jobs:
     name: Review the flake quarantine registry
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          bun-version: ${{ env.BUN_VERSION }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          no-cache: true
+          bun-version-file: package.json
       # The checker prints the registry with age and fails on expired entries;
       # it writes the markdown report BEFORE deciding, so the artifact exists
       # on the red path too.
@@ -37,7 +40,7 @@ jobs:
         run: bun scripts/check-flake-quarantine.ts --markdown flake-quarantine-review.md
       - name: Upload review artifact
         if: always()
-        uses: actions/upload-artifact@v4 # v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: flake-quarantine-review-${{ github.run_id }}
           path: flake-quarantine-review.md
