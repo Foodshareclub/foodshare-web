@@ -1,18 +1,21 @@
 /**
  * Sentry Webhook (Sentry → Telegram + GitHub)
  *
- * Consolidated from sentry-telegram-webhook/. HMAC verification is enforced
- * only when SENTRY_CLIENT_SECRET is configured. New error/fatal issues
- * auto-open a GitHub issue (deduped by Sentry shortId) when
+ * Consolidated from sentry-telegram-webhook/. Signature verification is
+ * fail-closed (house rule: dev-open, prod-closed — see
+ * ./sentry-verification.ts): a delivery without a valid HMAC over the exact
+ * request bytes is refused with 403 before any side effect. New error/fatal
+ * issues auto-open a GitHub issue (deduped by Sentry shortId) when
  * SENTRY_GITHUB_REPO + GITHUB_TOKEN are set.
  *
  * Extracted from `api-v1-alerts/index.ts` — no logic changes.
  */
 
 import { type HandlerContext, ok } from "../../../_shared/api-handler.ts";
-import { ValidationError } from "../../../_shared/errors.ts";
+import { ForbiddenError, ValidationError } from "../../../_shared/errors.ts";
 import { logger } from "../../../_shared/logger.ts";
 import { escapeTelegramHtml, sendTelegramMessage } from "../telegram.ts";
+import { verifySentryWebhook } from "./sentry-verification.ts";
 
 export interface SentryEvent {
   action: string;
@@ -73,44 +76,24 @@ export function formatSentryMessage(event: SentryEvent): string {
 }
 
 export async function handleSentryWebhook(ctx: HandlerContext): Promise<Response> {
+  // Fail-closed HMAC verification (house rule: dev-open, prod-closed). The
+  // signature covers the exact request bytes, so it runs over the captured
+  // raw body — a re-serialization would change whitespace/key order and fail
+  // every valid signature. Refuse before any side effect (Telegram, GitHub).
+  const verification = await verifySentryWebhook({
+    rawBody: ctx.rawBody,
+    signature: ctx.request.headers.get("sentry-hook-signature"),
+    secret: Deno.env.get("SENTRY_CLIENT_SECRET") || undefined,
+  });
+  if (!verification.valid) {
+    logger.warn("Sentry webhook rejected", { error: verification.error });
+    throw new ForbiddenError(verification.error || "Invalid signature");
+  }
+
   const event = ctx.body as SentryEvent;
 
   if (!event?.action) {
     throw new ValidationError("Missing action field", { path: ["action"] });
-  }
-
-  // Optional HMAC verification — Sentry signs webhooks with the client secret
-  // (header `Sentry-Hook-Signature`). Enforced only when SENTRY_CLIENT_SECRET
-  // is configured, so existing installs keep working until the secret is set.
-  const clientSecret = Deno.env.get("SENTRY_CLIENT_SECRET") || "";
-  if (clientSecret) {
-    const sig = ctx.request.headers.get("sentry-hook-signature") || "";
-    if (!sig) {
-      logger.warn("Sentry webhook missing signature");
-    } else {
-      try {
-        const enc = new TextEncoder();
-        const key = await crypto.subtle.importKey(
-          "raw",
-          enc.encode(clientSecret),
-          { name: "HMAC", hash: "SHA-256" },
-          false,
-          ["verify"],
-        );
-        const [tHex, vHex] = sig.split(",").map((p) => p.split("=")[1] || "");
-        void tHex;
-        const rawBody = JSON.stringify(ctx.body);
-        const okSig = await crypto.subtle.verify(
-          "HMAC",
-          key,
-          Uint8Array.from((vHex || "").match(/../g) || [], (b) => parseInt(b, 16)),
-          enc.encode(rawBody),
-        );
-        if (!okSig) logger.warn("Sentry webhook signature mismatch");
-      } catch {
-        logger.warn("Sentry webhook signature verify failed");
-      }
-    }
   }
 
   logger.info("Sentry webhook received", { action: event.action });

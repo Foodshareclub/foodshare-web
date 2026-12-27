@@ -34,6 +34,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 jobs:
   maintenance:
     name: VPS Maintenance
@@ -56,9 +58,12 @@ jobs:
           chmod 600 ~/.ssh/vps_key
           trap 'rm -f ~/.ssh/vps_key' EXIT
 
-          ssh -o StrictHostKeyChecking=no -o ConnectTimeout=15 -i ~/.ssh/vps_key "organic@${VPS_HOST}" \
-            "RUNNER_ACCESS_TOKEN='$RUNNER_ACCESS_TOKEN' FIX_RUNNER='$FIX_RUNNER' UPGRADE_PACKAGES='$UPGRADE_PACKAGES' DEBUG_SERVICES='$DEBUG_SERVICES' CHECK_RUNNER_HEALTH='$CHECK_RUNNER_HEALTH' EVENT_NAME='$EVENT_NAME' bash -s" << 'REMOTE_EOF'
-          set -e
+          {
+            for name in RUNNER_ACCESS_TOKEN FIX_RUNNER UPGRADE_PACKAGES DEBUG_SERVICES CHECK_RUNNER_HEALTH EVENT_NAME; do
+              printf 'export %s=%q\n' "$name" "${!name}"
+            done
+            cat << 'REMOTE_EOF'
+          set -euo pipefail
 
           echo "=== Health Checks ==="
           df -h && free -m && uptime
@@ -137,7 +142,7 @@ jobs:
           # Package Upgrades
           if [ "$UPGRADE_PACKAGES" = "true" ] || [ "$EVENT_NAME" = "schedule" ]; then
             echo "=== Upgrading Packages ==="
-            sudo apt-get update && sudo apt-get upgrade -y && sudo apt-get autoremove -y
+            sudo DEBIAN_FRONTEND=noninteractive apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get upgrade -y && sudo DEBIAN_FRONTEND=noninteractive apt-get autoremove -y
           fi
 
           # Fix Runner & Restart
@@ -171,3 +176,4 @@ jobs:
             echo "Done."
           fi
           REMOTE_EOF
+          } | ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -i ~/.ssh/vps_key "organic@${VPS_HOST}" 'bash -s'
