@@ -1,4 +1,5 @@
 import { checkUserIsAdmin, getUser } from "@/app/actions/auth";
+import { MotionScope } from "@/components/motion/MotionScope";
 import { generateNoIndexMetadata } from "@/lib/metadata";
 import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
@@ -66,7 +67,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
           email={user?.email || ""}
         />
       </Suspense>
-      {children}
+      <MotionScope>{children}</MotionScope>
     </div>
   );
 }

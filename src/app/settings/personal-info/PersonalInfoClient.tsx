@@ -15,7 +15,7 @@ import { ALLOWED_MIME_TYPES } from "@/constants/mime-types";
 import type { AuthUser } from "@/lib/data/auth";
 import type { Profile } from "@/lib/data/profiles";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Camera, Check, ChevronLeft, Loader2, Mail, MapPin, Phone, User, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -82,7 +82,7 @@ function InfoCard({
   isSaving = false,
 }: InfoCardProps) {
   return (
-    <motion.div variants={itemVariants}>
+    <m.div variants={itemVariants}>
       <Glass variant="subtle" hover className="group relative p-6 hover:shadow-lg transition-all duration-300">
         <div className="flex items-start gap-4">
           <div
@@ -132,7 +132,7 @@ function InfoCard({
           </div>
         </div>
       </Glass>
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -324,7 +324,7 @@ export function PersonalInfoClient({ user, initialProfile, initialAddress }: Per
 
       <div className="container mx-auto max-w-3xl px-4 py-6 lg:py-10">
         {/* Back navigation */}
-        <motion.div
+        <m.div
           initial={{ opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.3 }}
@@ -337,10 +337,10 @@ export function PersonalInfoClient({ user, initialProfile, initialAddress }: Per
             <ChevronLeft className="w-4 h-4 transition-transform rtl:scale-x-100 group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" />
             Back to Settings
           </Link>
-        </motion.div>
+        </m.div>
 
         {/* Header */}
-        <motion.header
+        <m.header
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
@@ -355,12 +355,12 @@ export function PersonalInfoClient({ user, initialProfile, initialAddress }: Per
               <p className="text-sm text-muted-foreground">Manage your personal details and contact info</p>
             </div>
           </div>
-        </motion.header>
+        </m.header>
 
         {/* Content */}
-        <motion.div variants={containerVariants} initial="hidden" animate="visible" className="space-y-4">
+        <m.div variants={containerVariants} initial="hidden" animate="visible" className="space-y-4">
           {/* Profile Photo */}
-          <motion.div variants={itemVariants}>
+          <m.div variants={itemVariants}>
             <Glass variant="subtle" hover className="p-6 hover:shadow-lg transition-all duration-300">
               <div className="flex items-center gap-6">
                 {/* Avatar */}
@@ -439,7 +439,7 @@ export function PersonalInfoClient({ user, initialProfile, initialAddress }: Per
                 </div>
               </div>
             </Glass>
-          </motion.div>
+          </m.div>
 
           <Separator className="my-6 bg-border/50" />
 
@@ -616,7 +616,7 @@ export function PersonalInfoClient({ user, initialProfile, initialAddress }: Per
               </div>
             )}
           </InfoCard>
-        </motion.div>
+        </m.div>
       </div>
     </div>
   );

@@ -1,0 +1,16 @@
+{
+  "id": "listing-validation-desc-whitespace-bound",
+  "surface": "listing-validator",
+  "foundBy": "src/constants/__tests__/listing-validation.property.test.ts Property 2 (long description), fast-check seeds -2145276140, -1921093214, 288821012 (t_3bcfda7a)",
+  "note": "Pins the trim-then-check boundary: a raw 501-char description whose edge whitespace strips it to exactly 500 is ACCEPTED by production (validation.ts trims before the length check). The property suite's descriptionAlphabet contained a space, so Property 2's unconditional descriptionTooLong expectation fired on stripped<=500 samples (~7% of runs; 3 shrunk instances). The alphabet is now whitespace-free; this fixture pins the production boundary the flake was probing.",
+  "input": {
+    "title": "valid title",
+    "description": " aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "quantity": 1,
+    "expiresInDays": 15
+  },
+  "expected": {
+    "isValid": true,
+    "errors": []
+  }
+}

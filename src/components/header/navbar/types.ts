@@ -63,6 +63,8 @@ export interface NavbarProps {
   signalOfNewMessage?: CustomRoomType[];
   /** Enable map mode - category clicks navigate to /map/{category} instead of /{category} */
   mapMode?: boolean;
+  /** Render the scrollable category tab row below the primary bar (hidden on focused detail/form routes) */
+  showCategoryBar?: boolean;
   /** Initial unread notification count (from server) */
   initialUnreadCount?: number;
 }
