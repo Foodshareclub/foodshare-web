@@ -34,6 +34,9 @@ concurrency:
   group: vendored-mirror
   cancel-in-progress: true
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
 jobs:
   vendored:
     name: The vendored copies match backend main
@@ -43,10 +46,10 @@ jobs:
     # run squat the concurrency group indefinitely.
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: Foodshareclub/foodshare-backend
           path: .compat/backend
@@ -71,5 +74,5 @@ jobs:
           fi
       - name: The vendored copies are the backend's, byte-exact (hard gate)
         env:
-          WAIT: "1800"
-        run: bun scripts/check-vendored-converged.ts --backend-dir .compat/backend --web-dir . --wait-seconds "${{ inputs.wait-seconds != '' && inputs.wait-seconds || env.WAIT }}"
+          WAIT_SECONDS: ${{ inputs.wait-seconds != '' && inputs.wait-seconds || '1800' }}
+        run: bun scripts/check-vendored-converged.ts --backend-dir .compat/backend --web-dir . --wait-seconds "${WAIT_SECONDS}"
