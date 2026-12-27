@@ -3,7 +3,7 @@
 import { FeatureErrorBoundary } from "@/components/ErrorBoundary";
 import { GlassPanel } from "@/components/ui/glass";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Activity, Award, Heart, Leaf, MapPin, Package, ShoppingBag, Users, Utensils } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
@@ -101,7 +101,7 @@ function ImpactBanner({
   successfulShares: number;
 }) {
   return (
-    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+    <m.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
       <GlassPanel className="bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-cyan-500/10 border-emerald-500/20">
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -121,7 +121,7 @@ function ImpactBanner({
           </div>
         </div>
       </GlassPanel>
-    </motion.div>
+    </m.div>
   );
 }
 

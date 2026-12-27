@@ -297,7 +297,7 @@ GRANT EXECUTE ON FUNCTION public.cohort_retention_drop_state(integer) TO service
 -- 5. Support index for the weekly recompute (PAL scan by claimer + event).
 -- ---------------------------------------------------------------------------
 
-CREATE INDEX IF NOT EXISTS idx_post_activity_logs_actor_activity
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_post_activity_logs_actor_activity
   ON public.post_activity_logs (actor_id, activity_type);
 
 -- ---------------------------------------------------------------------------

@@ -37,7 +37,7 @@ A modern food sharing platform that connects people to reduce food waste by enab
 
 ### Infrastructure
 
-- **Upstash** - Redis caching, Vector search, QStash queues
+- **Upstash** - Redis caching, Vector search
 - **Self-hosted VPS** - Hosting and deployment (Podman/Quadlet + Cloudflare Tunnel)
 - **Sentry** - Error tracking and performance monitoring
 - **AWS SES / Brevo / Resend** - Email services

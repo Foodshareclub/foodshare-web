@@ -11,7 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { LayoutGrid, MessageCircle, Package, Search, User, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
@@ -235,7 +235,7 @@ export function UnifiedChatList({
       <div className="flex-1 overflow-y-auto min-h-0 px-2 py-2 scroll-smooth">
         <AnimatePresence mode="sync" initial={false}>
           {filteredChats.length === 0 ? (
-            <motion.div
+            <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               className="flex flex-col items-center justify-center py-16 text-muted-foreground"
@@ -245,11 +245,11 @@ export function UnifiedChatList({
               </div>
               <p className="text-sm font-medium">{getText("noConversations")}</p>
               <p className="text-xs text-muted-foreground/70 mt-1">Start sharing food to begin chatting</p>
-            </motion.div>
+            </m.div>
           ) : (
             <div className="space-y-1">
               {filteredChats.map((chat, index) => (
-                <motion.div
+                <m.div
                   key={chat.id}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -265,7 +265,7 @@ export function UnifiedChatList({
                     getText={getText}
                     currentUserId={currentUserId}
                   />
-                </motion.div>
+                </m.div>
               ))}
             </div>
           )}

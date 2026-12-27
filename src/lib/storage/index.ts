@@ -22,31 +22,6 @@ export {
 } from "./vector";
 export type { VectorMetadata, VectorContentType, VectorUpsertItem, VectorQueryResult, VectorNamespace } from "./vector";
 
-// Upstash QStash (Message Queue)
-export {
-  getQStashClient,
-  getQStashReceiver,
-  publishMessage,
-  publishDelayed,
-  createSchedule,
-  getSchedule,
-  pauseSchedule,
-  resumeSchedule,
-  deleteSchedule,
-  listSchedules,
-  verifySignature,
-  verifyRequest,
-  getJobEndpoint,
-  queueEmail,
-  queueImageProcessing,
-  queueNotification,
-  queueSearchIndexSync,
-  queueEmbeddingGeneration,
-  JOB_TYPES,
-  CRON_SCHEDULES,
-} from "./qstash";
-export type { PublishOptions, PublishResult, ScheduleInfo, JobType } from "./qstash";
-
 // Upstash Search (Full-text Search)
 export {
   getSearchClient,
@@ -63,7 +38,3 @@ export {
   SEARCH_INDEXES,
 } from "./search";
 export type { SearchDocument, SearchResult, SearchIndexName, ProductSearchDocument } from "./search";
-
-// MotherDuck (Analytics)
-export { getMotherDuckConfig, ANALYTICS_QUERIES, MOTHERDUCK_ENV } from "./motherduck";
-export type { MotherDuckConfig, AnalyticsResult, AnalyticsQueryKey } from "./motherduck";
