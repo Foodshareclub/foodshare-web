@@ -35,6 +35,7 @@ import {
   fetchInventoryAging,
   fetchListingTypeDistribution,
   fetchMonthlyGrowth,
+  fetchProductEventSummary,
   fetchTopSharers,
   fetchUserRetentionCohorts,
 } from "@/app/actions/analytics-data";
@@ -45,6 +46,7 @@ import type {
   InventoryAge,
   ListingTypeDistribution,
   MonthlyGrowth,
+  ProductEventSummary,
   RetentionCohort,
   TopSharer,
 } from "@/lib/data/analytics";
@@ -164,6 +166,7 @@ export function AnalyticsDashboard() {
   const [ageData, setAgeData] = useState<InventoryAge[]>([]);
   const [typeDistribution, setTypeDistribution] = useState<ListingTypeDistribution[]>([]);
   const [topSharers, setTopSharers] = useState<TopSharer[]>([]);
+  const [productEvents, setProductEvents] = useState<ProductEventSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
 
@@ -178,6 +181,7 @@ export function AnalyticsDashboard() {
         fetchInventoryAging(),
         fetchListingTypeDistribution(),
         fetchTopSharers(5),
+        fetchProductEventSummary(7),
       ]);
 
       if (results[0].success && results[0].data) setSummary(results[0].data);
@@ -188,6 +192,7 @@ export function AnalyticsDashboard() {
       if (results[5].success && results[5].data) setAgeData(results[5].data);
       if (results[6].success && results[6].data) setTypeDistribution(results[6].data);
       if (results[7].success && results[7].data) setTopSharers(results[7].data);
+      if (results[8].success && results[8].data) setProductEvents(results[8].data);
 
       setLastSyncAt(new Date().toISOString());
     } catch (err) {
@@ -333,7 +338,11 @@ export function AnalyticsDashboard() {
                     type="category"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fill: "hsl(var(--foreground))", fontSize: 14, fontWeight: 500 }}
+                    tick={{
+                      fill: "hsl(var(--foreground))",
+                      fontSize: 14,
+                      fontWeight: 500,
+                    }}
                   />
                   <Tooltip
                     cursor={{ fill: "hsl(var(--muted)/0.2)" }}
@@ -392,12 +401,18 @@ export function AnalyticsDashboard() {
                       dataKey="month"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
+                      tick={{
+                        fill: "hsl(var(--muted-foreground))",
+                        fontSize: 12,
+                      }}
                     />
                     <YAxis
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
+                      tick={{
+                        fill: "hsl(var(--muted-foreground))",
+                        fontSize: 12,
+                      }}
                     />
                     <Tooltip
                       contentStyle={{
@@ -441,14 +456,20 @@ export function AnalyticsDashboard() {
                       dataKey="date"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }}
+                      tick={{
+                        fill: "hsl(var(--muted-foreground))",
+                        fontSize: 10,
+                      }}
                       tickFormatter={(v) => v.split("-").slice(1).join("/")}
                       dy={10}
                     />
                     <YAxis
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
+                      tick={{
+                        fill: "hsl(var(--muted-foreground))",
+                        fontSize: 12,
+                      }}
                     />
                     <Tooltip
                       cursor={{ fill: "hsl(var(--muted)/0.2)" }}
@@ -480,12 +501,18 @@ export function AnalyticsDashboard() {
                       dataKey="month"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
+                      tick={{
+                        fill: "hsl(var(--muted-foreground))",
+                        fontSize: 12,
+                      }}
                     />
                     <YAxis
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
+                      tick={{
+                        fill: "hsl(var(--muted-foreground))",
+                        fontSize: 12,
+                      }}
                     />
                     <Tooltip
                       contentStyle={{
@@ -499,7 +526,11 @@ export function AnalyticsDashboard() {
                       dataKey="listings"
                       stroke={CHART_COLORS.tertiary}
                       strokeWidth={2}
-                      dot={{ fill: CHART_COLORS.tertiary, strokeWidth: 0, r: 4 }}
+                      dot={{
+                        fill: CHART_COLORS.tertiary,
+                        strokeWidth: 0,
+                        r: 4,
+                      }}
                       activeDot={{ r: 6, strokeWidth: 0 }}
                     />
                   </LineChart>
@@ -605,7 +636,10 @@ export function AnalyticsDashboard() {
                       type="category"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
+                      tick={{
+                        fill: "hsl(var(--muted-foreground))",
+                        fontSize: 12,
+                      }}
                     />
                     <Tooltip
                       cursor={{ fill: "hsl(var(--muted)/0.2)" }}
@@ -683,6 +717,40 @@ export function AnalyticsDashboard() {
                   })}
                 </tbody>
               </table>
+            </div>
+          )}
+        </ChartCard>
+
+        {/* Product event pipeline (t_49785177): typed, validated events from
+            metrics.product_events via the admin-guarded summary RPC. */}
+        <ChartCard
+          title="Product Events"
+          subtitle={
+            productEvents
+              ? `${productEvents.total.toLocaleString()} events in the last ${productEvents.windowDays} days (typed pipeline)`
+              : "Typed event pipeline"
+          }
+          delay={17}
+        >
+          {!productEvents || productEvents.byType.length === 0 ? (
+            <EmptyState message="No product events yet" />
+          ) : (
+            <div className="h-[320px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={productEvents.byType.slice(0, 10)}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis dataKey="eventType" tick={{ fontSize: 11 }} angle={-20} textAnchor="end" height={60} />
+                  <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--popover))",
+                      borderColor: "hsl(var(--border))",
+                      borderRadius: "var(--radius)",
+                    }}
+                  />
+                  <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
           )}
         </ChartCard>
