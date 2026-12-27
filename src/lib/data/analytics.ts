@@ -776,7 +776,6 @@ export async function getActivityByHour(): Promise<ServerActionResult<HourlyActi
 }
 
 // ============================================================================
-<<<<<<< HEAD
 // Referral growth funnel (card t_ad9d7d80)
 // ============================================================================
 //
@@ -1063,7 +1062,9 @@ export async function getReferralFunnel(windowDays = 90): Promise<ServerActionRe
     console.error("Failed to fetch referral funnel:", error);
     return serverActionError("Failed to fetch referral funnel", "DATABASE_ERROR");
   }
-=======
+}
+
+// ============================================================================
 // Weekly Cohort Retention (backend t_4c54a967, migration 20261223000000)
 // ============================================================================
 
@@ -1148,5 +1149,4 @@ export async function getCohortRetentionState(): Promise<ServerActionResult<Coho
     baselineWeeks: baselineWeeks ?? 0,
     minCohort: minCohort ?? COHORT_RETENTION_MIN_COHORT,
   });
->>>>>>> ba6ca1d2 (feat(analytics): weekly cohort-retention slice on admin analytics (t_58960314))
 }
