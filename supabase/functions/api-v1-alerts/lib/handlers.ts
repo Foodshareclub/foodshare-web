@@ -59,6 +59,10 @@ export async function handleCheckAlerts(
       Deno.env.get("ALERT_ERROR_RATE_PERCENT") ||
         String(CONFIG.defaultThresholds.errorRatePercent),
     ),
+    errorRateMinSamples: parseInt(
+      Deno.env.get("ALERT_ERROR_RATE_MIN_REQUESTS") ||
+        String(CONFIG.defaultThresholds.errorRateMinSamples),
+    ),
     p95LatencyMs: parseInt(
       Deno.env.get("ALERT_P95_LATENCY_MS") ||
         String(CONFIG.defaultThresholds.p95LatencyMs),

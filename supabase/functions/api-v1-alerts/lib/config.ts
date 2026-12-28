@@ -12,6 +12,11 @@ export const CONFIG = {
     // 1% per t_67a4341e: the Dec-2026 posting outage ran 12 days unseen at the
     // old 5% default; env ALERT_ERROR_RATE_PERCENT still overrides per deploy.
     errorRatePercent: 1,
+    // The Dec-27 alert paged CRITICAL for one scheduler 500 in a 36-request
+    // window (1/36 = 2.8%). Below this sample the window cannot tell a lone
+    // bad request from a real rate, so the error-rate check stays silent.
+    // Env ALERT_ERROR_RATE_MIN_REQUESTS still overrides per deploy.
+    errorRateMinSamples: 50,
     p95LatencyMs: 2000,
     failedLoginMultiplier: 10,
     connectionPoolPercent: 80,

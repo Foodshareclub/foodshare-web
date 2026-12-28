@@ -40,6 +40,8 @@ export interface AlertResult {
 
 export interface AlertThresholds {
   errorRatePercent: number;
+  /** Minimum requests in the window before the error-rate check evaluates. */
+  errorRateMinSamples: number;
   p95LatencyMs: number;
   failedLoginMultiplier: number;
   connectionPoolPercent: number;

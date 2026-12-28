@@ -16,18 +16,15 @@
  * - referral_landing is append-only on every valid landing; the dashboard
  *   dedupes at query level (distinct user/day).
  * - PII-free by construction: the inviter is referenced by a 12-hex
- *   sha256 prefix, never by raw id; payloads carry no emails.
+ *   sha256 prefix, never by raw id; payloads carry no emails. The reference
+ *   is resolved server-side by referral_inviter_ref() (SECURITY DEFINER,
+ *   migration 20270113000000) — the invitee cannot read referral_codes
+ *   under RLS, and the raw inviter id never reaches the client.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const REFERRAL_VARIANT = "default";
-
-/** 12-hex sha256 prefix of an identifier (dedupe-able, not identifying). */
-export async function sha256hex12(id: string): Promise<string> {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id));
-  return Array.from(new Uint8Array(buf).slice(0, 6), (b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 export interface AttributionOutcome {
   /** attribute_referral returned true — first attribution for this invitee. */
@@ -62,8 +59,9 @@ export async function attributeReferral(
       return NOTHING;
     }
 
-    // First attribution for this invitee — read the row back (owner-read
-    // RLS) to derive the PII-free inviter reference, then write signup.
+    // First attribution for this invitee — resolve the PII-free inviter
+    // reference (the 12-hex sha256 prefix of the inviter id) for auth.uid()'s
+    // own attribution row, then write signup.
     let signupWritten = false;
     try {
       const {
@@ -71,14 +69,8 @@ export async function attributeReferral(
       } = await supabase.auth.getUser();
       const inviteeId = user?.id;
       if (inviteeId) {
-        const { data: row } = await supabase
-          .from("referral_attributions")
-          .select("inviter_id")
-          .eq("invitee_id", inviteeId)
-          .maybeSingle();
-        const inviterId = row?.inviter_id;
-        if (typeof inviterId === "string" && inviterId.length > 0) {
-          const inviterRef = await sha256hex12(inviterId);
+        const { data: inviterRef, error: inviterError } = await supabase.rpc("referral_inviter_ref");
+        if (!inviterError && typeof inviterRef === "string" && /^[0-9a-f]{12}$/.test(inviterRef)) {
           const { error: signupError } = await supabase.from("user_events").insert({
             user_id: inviteeId,
             event_type: "referral_signup",
