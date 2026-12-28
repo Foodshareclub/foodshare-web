@@ -18,7 +18,8 @@ export type AlertType =
   | "row_count_delta_anomaly"
   | "retention_violation"
   | "appeal_sla_breach"
-  | "cohort_retention_drop";
+  | "cohort_retention_drop"
+  | "retention_enforcer_unhealthy";
 
 export type AlertSeverity = "critical" | "warning" | "info";
 
