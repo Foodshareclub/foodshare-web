@@ -30,6 +30,12 @@ export async function checkErrorRate(
     // rate, so there is nothing to compare against the threshold.
     if ((Number(metrics.total_requests) || 0) === 0) return null;
 
+    // Tiny windows make one stray 5xx look like a 2-3% rate and page the
+    // operator for a single scheduler call (Dec-27: 1/36 requests = 2.8%
+    // critical). Until the window carries a real sample the error-rate
+    // check stays silent (env ALERT_ERROR_RATE_MIN_REQUESTS overrides).
+    if ((Number(metrics.total_requests) || 0) < thresholds.errorRateMinSamples) return null;
+
     const errorRate = parseFloat(String(metrics.error_rate || 0));
 
     if (errorRate > thresholds.errorRatePercent) {

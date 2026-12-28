@@ -13610,6 +13610,10 @@ export type Database = {
       };
         Returns: string;
       },
+      referral_inviter_ref: {
+        Args: Record<never, never>;
+        Returns: string;
+      },
       refresh_analytics_staging: {
         Args: Record<never, never>;
         Returns: undefined;
