@@ -334,9 +334,12 @@ export interface NewUserDeliveryProof {
   text?: string;
 }
 
-// Keep this in sync with cleanup_probe_registrations() and scripts/deploy.sh.
+// Keep in sync with cleanup_probe_registrations(), scripts/deploy.sh and
+// scripts/sql/verify-no-probe-emails.sql. The SES simulator domain is AWS
+// test-only infrastructure, so ANY local part there is a probe (this covers
+// the success+ deploy probes and the notif-e2e-* E2E harness probes).
 export function isSyntheticRegistration(email: string | null | undefined): boolean {
-  return /^(?:success\+(?:notifier-check-|signup-(?:(?:native|web)-)?capture-)[0-9]+@simulator\.amazonses\.com|fs-probe-[0-9]+@example\.com|tamerlanium\+fsprobe[0-9]+@gmail\.com|canary-notify-[0-9]+@foodshare\.club)$/i
+  return /^(?:[^@\s]+@simulator\.amazonses\.com|fs-probe-[0-9]+@example\.com|tamerlanium\+fsprobe[0-9]+@gmail\.com|tamerlanium\+fsverify[0-9]*@gmail\.com|canary-notify-[0-9]+@foodshare\.club)$/i
     .test(email?.trim() ?? "");
 }
 
@@ -429,6 +432,22 @@ export async function handleTriggerNewUser(
       requestId: context.requestId,
       profileId: record.id,
     });
+    // Immediate backend-level removal: a test registration must not persist
+    // between cron sweeps (an fsverify probe sat 27 days; an E2E SES probe
+    // kept firing admin notifications). The pg_cron cleanup stays the
+    // backstop for registrations that slip past this webhook.
+    if (record.id) {
+      const { error: deleteError } = await context.supabase.auth.admin.deleteUser(
+        record.id,
+      );
+      if (deleteError) {
+        logger.error("Test registration auto-delete failed; cron cleanup is the backstop", {
+          requestId: context.requestId,
+          profileId: record.id,
+          error: deleteError.message,
+        });
+      }
+    }
   } else {
     sentId = await sendMessage(getAdminChatId(), message, {
       disable_web_page_preview: true,
