@@ -289,6 +289,29 @@ if (regressions.length > 0) {
   process.exit(1);
 }
 
+const stale: string[] = [];
+for (const [file, before] of Object.entries(baseline)) {
+  const now = perFile.get(file) ?? 0;
+  if (now < before) stale.push(`${file} — ${now} now, ${before} in the baseline (-${before - now})`);
+}
+if (stale.length > 0) {
+  console.error(`\n${RED}${BOLD}i18n baseline is stale-high: the ratchet only tightens${RESET}\n`);
+  for (const line of stale.slice(0, 20)) console.error(`  ${line}`);
+  if (stale.length > 20) console.error(`  … and ${stale.length - 20} more`);
+  console.error(
+    [
+      "",
+      "  Regenerate the baseline in this same PR so no ceiling sits looser",
+      "  than reality:",
+      "      bun run check:i18n-text -- --write-baseline",
+      "      bun run check:i18n-attributes -- --write-baseline",
+      "",
+    ].join("\n"),
+  );
+  await ts.closeAstClient();
+  process.exit(1);
+}
+
 const fixed = Object.keys(baseline).filter((file) => perFile.get(file) === undefined).length;
 console.log(
   `  ${GREEN}✓${RESET} No file gained an untranslated attribute (${total} remaining across ${perFile.size} file(s)).`,
