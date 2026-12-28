@@ -60,8 +60,8 @@ export async function attributeReferral(
     }
 
     // First attribution for this invitee — resolve the PII-free inviter
-    // reference (sha256hex12 of the inviter id) for auth.uid()'s own
-    // attribution row, then write signup.
+    // reference (the 12-hex sha256 prefix of the inviter id) for auth.uid()'s
+    // own attribution row, then write signup.
     let signupWritten = false;
     try {
       const {
