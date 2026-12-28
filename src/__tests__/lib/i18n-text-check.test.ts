@@ -120,13 +120,18 @@ describe("check-i18n-text", () => {
       expect(out).toContain("in a file that had none");
     });
 
-    it("passes when a file improves", () => {
+    it("fails when a file improves without regenerating the baseline (stale-high)", () => {
       component("a.tsx", "export const A = () => <button>Save</button> <button>Cancel</button>;\n");
       run("--write-baseline");
       component("a.tsx", 'export const A = () => <button>{t("save")}</button> <button>{t("cancel")}</button>;\n');
-      const { code, out } = run();
-      expect(code).toBe(0);
-      expect(out).toContain("1 file(s) have been fully translated");
+      const improved = run();
+      expect(improved.code).toBe(1);
+      expect(improved.out).toContain("stale-high");
+      // Regenerating in the same PR is the sanctioned exit: ceiling meets reality.
+      run("--write-baseline");
+      const regrown = run();
+      expect(regrown.code).toBe(0);
+      expect(regrown.out).not.toContain("stale-high");
     });
   });
 });
