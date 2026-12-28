@@ -4,6 +4,7 @@
   "src/app/admin/ai-insights/repos/page.tsx": 2,
   "src/app/admin/ai-insights/ReviewForm.tsx": 1,
   "src/app/admin/ai-insights/reviews/page.tsx": 1,
+  "src/app/admin/ai-insights/reviews/components/QuickReviewCard.tsx": 1,
   "src/app/admin/analytics/components/AIAnalyticsPanel.tsx": 2,
   "src/app/admin/analytics/components/AnalyticsDashboard.tsx": 17,
   "src/app/admin/analytics/components/ReferralFunnelPanel.tsx": 5,
