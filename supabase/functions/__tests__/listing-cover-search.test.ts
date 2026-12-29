@@ -7,6 +7,7 @@ import {
   neutralCategoryCandidates,
   searchListingReference,
 } from "../api-v1-products/lib/listing-cover-search.ts";
+import { EnrichCloudBudgetExhausted } from "../_shared/ai-budget.ts";
 import { ServiceUnavailableError } from "../_shared/errors.ts";
 function commons(
   license = "CC0",
@@ -739,4 +740,73 @@ Deno.test("category-only public-domain pass rotates onto fresh pool queries (t_7
   assertEquals(match.scope, "category");
   // 3 CC0 attempts (all excluded) + the first PD rotation query hits.
   assertEquals(searches.length, 4);
+});
+
+Deno.test("Studio cover search and ranking leave cloud quota untouched", async () => {
+  const studio = {
+    LOCAL_AI_BASE_URL: "http://studio.test/v1/",
+    LOCAL_AI_API_KEY: "studio-test-key",
+    LOCAL_AI_MODEL: "studio-test-model",
+  };
+  const previous = Object.keys(studio).map((name) => [name, Deno.env.get(name)] as const);
+  let studioCalls = 0;
+  try {
+    for (const [name, value] of Object.entries(studio)) Deno.env.set(name, value);
+    const result = await searchListingReference(
+      {
+        title: "Manzanas del jardín",
+        description: "Manzanas frescas",
+        postType: "food",
+        images: [],
+      },
+      {
+        apiKey: "cloud-test-key",
+        beforeCloudRequest: () => Promise.reject(new Error("Cloud quota must stay unchanged")),
+        fetch: (url, init) => {
+          if (String(url) === "http://studio.test/v1/chat/completions") {
+            assertEquals(new Headers(init?.headers).get("authorization"), "Bearer studio-test-key");
+            assertEquals(JSON.parse(String(init?.body)).model, "studio-test-model");
+            const decision = ++studioCalls === 1
+              ? { query: "garden apples", fallbackQuery: "apples", categoryOnly: false }
+              : { pageId: 42, confidence: 0.97 };
+            return Promise.resolve(Response.json({
+              choices: [{ finish_reason: "stop", message: { content: JSON.stringify(decision) } }],
+            }));
+          }
+          assertEquals(new URL(String(url)).hostname, "commons.wikimedia.org");
+          return Promise.resolve(Response.json(commons()));
+        },
+      },
+    );
+    assertEquals(studioCalls, 2);
+    assertEquals(result.model, "studio-test-model");
+    assertEquals(result.candidate.pageId, 42);
+  } finally {
+    for (const [name, value] of previous) {
+      if (value === undefined) Deno.env.delete(name);
+      else Deno.env.set(name, value);
+    }
+  }
+});
+
+Deno.test("exhausted enrichment budget skips Groq and still tries public Commons", async () => {
+  const requests: string[] = [];
+  let reservations = 0;
+  await assertRejects(
+    () =>
+      searchListingReference({ title: "Fresh apples", postType: "food", images: [] }, {
+        apiKey: "test-key",
+        beforeCloudRequest: () => {
+          reservations++;
+          return Promise.reject(new EnrichCloudBudgetExhausted());
+        },
+        fetch: (url) => {
+          requests.push(new URL(String(url)).hostname);
+          return Promise.resolve(Response.json({ query: { pages: {} } }));
+        },
+      }),
+    EnrichCloudBudgetExhausted,
+  );
+  assertEquals(reservations, 1);
+  assertEquals([...new Set(requests)], ["commons.wikimedia.org"]);
 });

@@ -136,7 +136,7 @@ export function OneProduct({ chat, product, buttonValue, navigateHandler, size, 
 
   // Full product detail view
   return (
-    <div className="glass rounded-xl p-0 w-full max-w-[600px] overflow-hidden transition-all duration-300 ease-in-out hover:-translate-y-0.5 hover:shadow-[0_12px_24px_rgba(0,0,0,0.1)]">
+    <div className="glass w-full max-w-[600px] overflow-hidden rounded-xl p-0 transition-all duration-300 ease-in-out hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       {/* Hero Image */}
       <div className="relative w-full" style={{ aspectRatio: "4/3" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -30,6 +30,22 @@ export async function sendInvitations(emails: string[]): Promise<ServerActionRes
     const emailService = await createUnifiedEmailService();
     const fromName = user.user_metadata?.first_name || "A FoodShare User";
 
+    // Invite referral link (card t_b4ba9978, salvaged onto the landed
+    // t_40ec8d13 design): mint the inviter's referral code server-side via
+    // mint_referral_code() (SECURITY DEFINER, caller = auth.uid(), lazy
+    // once-per-user) and carry it on the invite link as ?ref=<code>. The
+    // global ReferralCapture + attribute_referral RPC attribute the invitee
+    // on signup. Best-effort: a failed mint sends the plain link.
+    let refCode: string | null = null;
+    try {
+      const { data, error: mintError } = await supabase.rpc("mint_referral_code");
+      if (!mintError && typeof data === "string" && data.length > 0) refCode = data;
+    } catch {
+      // Referral code is optional — never block the invitation.
+    }
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://foodshare.club";
+    const inviteUrl = refCode ? `${appUrl}/?ref=${encodeURIComponent(refCode)}` : appUrl;
+
     const promises = validEmails.map((email) =>
       emailService.sendEmail({
         content: {
@@ -40,7 +56,7 @@ export async function sendInvitations(emails: string[]): Promise<ServerActionRes
               <p>Your colleague ${fromName} (${user.email}) has invited you to join FoodShare.</p>
               <p>FoodShare helps teams share food and reduce waste.</p>
               <div style="margin: 30px 0;">
-                <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://foodshare.club"}" 
+                <a href="${inviteUrl}" 
                    style="background-color: #2F855A; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
                   Join FoodShare
                 </a>

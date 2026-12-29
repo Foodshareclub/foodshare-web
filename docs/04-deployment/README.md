@@ -33,6 +33,14 @@ Production monitoring and observability.
 - Analytics
 - Logging
 
+### [TLS_PQC_KEX_VERIFICATION.md](./TLS_PQC_KEX_VERIFICATION.md)
+
+TLS post-quantum key exchange (RFC 10024 hybrid groups).
+
+- Measured X25519MLKEM768 negotiation on api/foodshare/www endpoints
+- Fallback policy (hybrid first; P-384 over X25519/P-256 where hybrid unavailable)
+- Re-measurement probe (Go, stdlib only)
+
 ## ⚡ Quick Deployment
 
 ### Prerequisites

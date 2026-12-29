@@ -35,11 +35,14 @@
 - [Privacy](./03-features/trust-safety/PRIVACY.md) - What we collect, why, retention, rights (draft — legal review pending)
 - [Reporting & Appeals](./03-features/trust-safety/REPORTING_AND_APPEALS.md) - Harm-fixing and remedy paths
 - [DSA Point of Contact](./03-features/trust-safety/DSA_POINT_OF_CONTACT.md) - Single public contact page, DSA scope analysis, coordinator-registration gate
+- [Moderator Training](./03-features/trust-safety/MODERATOR_TRAINING.md) - Decision vocabulary, HITL boundary, escalation, logging discipline
+- [Calibration Protocol](./03-features/trust-safety/CALIBRATION.md) - Rating rounds, Cohen's κ thresholds, cadence, recalibration
 
 ## Deployment
 
 - [Deployment Guide](./04-deployment/DEPLOYMENT_GUIDE.md) - Production setup (Podman/Quadlet)
 - [Environment Setup](./04-deployment/ENVIRONMENT_SETUP.md) - Configuration
+- [TLS PQC KEX Verification](./04-deployment/TLS_PQC_KEX_VERIFICATION.md) - X25519MLKEM768 measured + fallback policy (RFC 10024)
 
 ## Reference
 
@@ -49,6 +52,8 @@
 
 ## Monitoring & Operations
 
+- [Graceful Degradation](./04-deployment/GRACEFUL_DEGRADATION.md) - What shows when the DB/functions are down: cached content, queued writes, clear errors
+- [On-Call Rotation & Escalation Policy](./04-deployment/ON_CALL_AND_ESCALATION.md) - Lane-based rotation, P0/P1/P2 tiers, existing paging channels, monthly review
 - [Sentry Integration](./SENTRY_INTEGRATION.md) - Error tracking and performance monitoring
 
 ## Outreach & Growth
