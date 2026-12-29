@@ -137,7 +137,19 @@ fi
       join(directory, "mktemp"),
       '#!/bin/sh\nexec /usr/bin/mktemp -d "$MOCK_DIRECTORY/recovery.XXXXXXXX"\n',
     );
-    for (const name of ["podman", "systemctl", "sleep", "mktemp"]) await chmod(join(directory, name), 0o700);
+    // The deploy-time artifact verification gate (t_504625c4) runs before
+    // the pull. The suite stubs it through DEPLOY_VERIFY_IMAGE_BIN so the
+    // tests exercise the deployment wiring, not cosign; the production
+    // default (unset) stays the real gate.
+    await Bun.write(
+      join(directory, "verify-deploy-image"),
+      `#!/bin/sh
+printf 'verify-deploy-image %s\\n' "$*" >> "$MOCK_DIRECTORY/commands"
+exit 0
+`,
+    );
+    for (const name of ["podman", "systemctl", "sleep", "mktemp", "verify-deploy-image"])
+      await chmod(join(directory, name), 0o700);
     const child = Bun.spawn(["bash", script, ...(check ? ["--check"] : [])], {
       cwd: directory,
       env: {
@@ -148,6 +160,9 @@ fi
         HOME: process.env.HOME ?? "/home/tester",
         DEPLOY_SHA: sha,
         DEPLOY_IMAGE: image,
+        // The suite stub for the deploy-time artifact verification gate;
+        // prod leaves this unset and gets the real gate.
+        DEPLOY_VERIFY_IMAGE_BIN: join(directory, "verify-deploy-image"),
         GITHUB_TOKEN: "registry-test-secret",
         GITHUB_ACTOR: "test-user",
         NEXT_PUBLIC_SUPABASE_URL: "https://new.example",
@@ -216,6 +231,16 @@ test("production preflight only inspects the running service and the unit", asyn
   expect(result.dropin).toBe("");
   expect(result.commands).not.toContain("login");
   expect(result.commands).not.toContain("pull");
+});
+test("a deployment whose verification gate is missing is refused before the pull", async () => {
+  // The artifact gate is fail closed in prod: no gate binary, no rollout.
+  // The suite seam (DEPLOY_VERIFY_IMAGE_BIN) must not weaken that -- a seam
+  // pointing at a missing binary refuses exactly like a missing prod gate.
+  const result = await deploy({ DEPLOY_VERIFY_IMAGE_BIN: "/nonexistent/verify-deploy-image.sh" });
+  expect(result.code).not.toBe(0);
+  expect(result.error).toContain("refusing rollout");
+  expect(result.commands).not.toContain("pull");
+  expect(result.dropin).toBe("");
 });
 test("a service that is stopped is started by the deployment", async () => {
   // A stopped service is the state the deployment exists to fix, so it must

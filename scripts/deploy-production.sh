@@ -170,6 +170,19 @@ fi
 [[ "$DEPLOY_IMAGE" =~ ^ghcr\.io/foodshareclub/foodshare-web@sha256:[a-f0-9]{64}$ ]] || exit 1
 [[ "$DEPLOY_SHA" =~ ^[a-f0-9]{40}$ ]] || exit 1
 
+# Deploy-time artifact verification (t_504625c4): the candidate digest must
+# carry a keyless sigstore signature and a SLSA provenance attestation from
+# the pinned web.yml workflow identity BEFORE the image is pulled or run.
+# Fail closed: an unsigned or digest-mismatched image stops the deployment
+# here, with the stable release untouched. The bin is overridable for the
+# offline suite (DEPLOY_VERIFY_IMAGE_BIN), never in prod.
+VERIFY_IMAGE="${DEPLOY_VERIFY_IMAGE_BIN:-$ROOT/scripts/verify-deploy-image.sh}"
+if [ ! -x "$VERIFY_IMAGE" ]; then
+  echo "verify-deploy-image.sh is missing or not executable at $VERIFY_IMAGE — refusing rollout" >&2
+  exit 1
+fi
+"$VERIFY_IMAGE" "$DEPLOY_IMAGE"
+
 umask 077
 snapshot=$(mktemp -d)
 # The registry credentials file is a path inside the snapshot directory,
