@@ -31,6 +31,10 @@ export interface WebCreateProductInput {
   prepared_at?: string;
   use_by?: string;
   storage_instructions?: string;
+  /** Allergen fields (t_cbde6ef3): closed 9-major-allergen vocabulary. */
+  allergens?: string[];
+  may_contain?: string[];
+  ingredients_uncertain?: boolean;
 }
 
 export interface WebUpdateProductInput {
@@ -46,6 +50,9 @@ export interface WebUpdateProductInput {
   prepared_at?: string;
   use_by?: string;
   storage_instructions?: string;
+  allergens?: string[];
+  may_contain?: string[];
+  ingredients_uncertain?: boolean;
   version: number;
 }
 
@@ -72,6 +79,9 @@ function toCreateRequest(input: WebCreateProductInput): CreateProductRequest {
     preparedAt: input.prepared_at,
     useBy: input.use_by,
     storageInstructions: input.storage_instructions,
+    allergens: input.allergens,
+    mayContain: input.may_contain,
+    ingredientsUncertain: input.ingredients_uncertain,
   };
 }
 
@@ -90,6 +100,9 @@ function toUpdateRequest(input: WebUpdateProductInput): UpdateProductRequest {
     preparedAt: input.prepared_at,
     useBy: input.use_by,
     storageInstructions: input.storage_instructions,
+    allergens: input.allergens,
+    mayContain: input.may_contain,
+    ingredientsUncertain: input.ingredients_uncertain,
     version: input.version,
   };
 }
@@ -113,6 +126,9 @@ export function fromProductResponse(product: ProductResponse): {
   prepared_at: string | null;
   use_by: string | null;
   storage_instructions: string | null;
+  allergens: string[] | null;
+  may_contain: string[] | null;
+  ingredients_uncertain: boolean;
 } {
   return {
     id: product.id,
@@ -130,6 +146,9 @@ export function fromProductResponse(product: ProductResponse): {
     prepared_at: product.prepared_at ?? null,
     use_by: product.use_by ?? null,
     storage_instructions: product.storage_instructions ?? null,
+    allergens: product.allergens ?? null,
+    may_contain: product.may_contain ?? null,
+    ingredients_uncertain: product.ingredients_uncertain ?? false,
   };
 }
 

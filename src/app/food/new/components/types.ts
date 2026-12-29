@@ -114,6 +114,10 @@ export interface NewListingFormData {
   prepared_at: string;
   use_by: string;
   storage_instructions: string;
+  /** Allergen fields (t_cbde6ef3): closed 9-major-allergen vocabulary. */
+  allergens: string[];
+  may_contain: string[];
+  ingredients_uncertain: boolean;
 }
 
 /**

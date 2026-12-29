@@ -24,10 +24,6 @@
     "privacy_note": "Ваша апелляция рассматривается модераторами конфиденциально и не публикуется. Мы храним её только столь долго, сколько требует запись решения.",
     "field_website": "Веб-сайт"
   },
-  "donation_card": {
-    "qr_alt": "QR-код Venmo для {handle}",
-    "open_venmo": "Открыть {handle} в Venmo"
-  },
   "reference_photo_disclaimer": "Иллюстрация — не фото предлагаемой вещи",
   "search_filters": {
     "any_distance": "Любое расстояние",
@@ -35,7 +31,6 @@
     "location_error": "Местоположение недоступно. Разрешите доступ к геолокации и повторите попытку или выберите любое расстояние."
   },
   "categories": {
-    "all": "\u0412\u0441\u0435",
     "food": "Еда",
     "things": "Вещи",
     "borrow": "Одолжить",
@@ -49,7 +44,8 @@
     "vegan": "Веган",
     "challenges": "Челленджи",
     "forum": "Форум",
-    "foodlytics": "Foodlytics"
+    "foodlytics": "Foodlytics",
+    "all": "Все"
   },
   "0_views": "{0} просмотров",
   "buttonvalue": "{buttonValue}",
@@ -935,6 +931,22 @@
   "use_by": "Употребить до",
   "storage_instructions": "Условия хранения",
   "use_by_date": "Употребить до {date}",
+  "allergens": "Аллергены",
+  "may_contain": "Может содержать",
+  "ingredients_uncertain": "Неясный состав",
+  "allergen_milk": "Молоко",
+  "allergen_egg": "Яйца",
+  "allergen_fish": "Рыба",
+  "allergen_shellfish": "Ракообразные",
+  "allergen_treenut": "Орехи",
+  "allergen_wheat": "Пшеница",
+  "allergen_peanut": "Арахис",
+  "allergen_soy": "Соя",
+  "allergen_sesame": "Кунжут",
+  "donation_card": {
+    "qr_alt": "QR-код Venmo для {handle}",
+    "open_venmo": "Открыть {handle} в Venmo"
+  },
   "moderation_queue": "Очередь модерации",
   "moderation_sla": "Сроки реакции модерации",
   "ModerationQueue": {

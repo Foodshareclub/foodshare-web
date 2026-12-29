@@ -113,6 +113,10 @@ export interface CreateProductRequest {
   preparedAt?: string;
   useBy?: string;
   storageInstructions?: string;
+  /** Allergen fields (t_cbde6ef3): closed 9-major-allergen vocabulary. */
+  allergens?: string[];
+  mayContain?: string[];
+  ingredientsUncertain?: boolean;
 }
 
 /**
@@ -132,6 +136,9 @@ export interface UpdateProductRequest {
   preparedAt?: string;
   useBy?: string;
   storageInstructions?: string;
+  allergens?: string[];
+  mayContain?: string[];
+  ingredientsUncertain?: boolean;
   version: number; // Required for optimistic locking
 }
 
@@ -156,6 +163,11 @@ export interface ProductResponse {
   prepared_at?: string | null;
   use_by?: string | null;
   storage_instructions?: string | null;
+  /** Allergen fields (t_cbde6ef3). Optional: absent until the backend
+   *  migration + edge deploy lands; readers must treat undefined as null. */
+  allergens?: string[] | null;
+  may_contain?: string[] | null;
+  ingredients_uncertain?: boolean | null;
   created_at: string;
   updated_at: string | null;
   version: number;

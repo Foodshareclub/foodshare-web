@@ -64,6 +64,10 @@ export type InitialProductStateType = {
   prepared_at?: string | null;
   use_by?: string | null;
   storage_instructions?: string | null;
+  /** Allergen fields (t_cbde6ef3): closed 9-major-allergen vocabulary. */
+  allergens?: string[] | null;
+  may_contain?: string[] | null;
+  ingredients_uncertain?: boolean | null;
   reviews?: Array<ReviewsType>;
 };
 

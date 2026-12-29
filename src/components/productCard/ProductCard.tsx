@@ -10,6 +10,7 @@ import { OpenStatus } from "@/components/OpenStatus";
 import { ImageCarousel } from "./ImageCarousel";
 import { ProductCardActions } from "./ProductCardActions";
 import { ProductCardWrapper } from "./ProductCardWrapper";
+import { AllergenBadge } from "./AllergenBadge";
 import { UseByChip } from "./UseByChip";
 import { LISTING_PHOTO } from "./listing-layout";
 
@@ -148,6 +149,12 @@ export function ProductCard({
             )}
           </span>
         </div>
+        {/* Allergens (t_cbde6ef3): dedicated prominent line under the title */}
+        <AllergenBadge
+          allergens={product.allergens}
+          mayContain={product.may_contain}
+          ingredientsUncertain={product.ingredients_uncertain}
+        />
         {/* Row 2: full-width location, distance, and pickup window */}
         {detailLine && <p className="truncate text-[13px] leading-snug text-muted-foreground">{detailLine}</p>}
         {/* Row 3: authority attribution + food-safety / availability status anchored at bottom */}

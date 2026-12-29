@@ -23,10 +23,6 @@
     "privacy_note": "อุทธรณ์ของคุณผู้ตรวจสอบพิจารณาอย่างปิดบังและไม่เผยแพร่ เราเก็บรักษาเพียงตราบที่บันทึกมติต้องการ",
     "field_website": "เว็บไซต์"
   },
-  "donation_card": {
-    "qr_alt": "คิวอาร์โค้ด Venmo สำหรับ {handle}",
-    "open_venmo": "เปิด {handle} บน Venmo"
-  },
   "reference_photo_disclaimer": "ภาพประกอบ — ไม่ใช่ภาพสิ่งของจริง",
   "search_filters": {
     "any_distance": "ทุกระยะทาง",
@@ -35,7 +31,6 @@
   },
   "0": "{0}",
   "categories": {
-    "all": "\u0e17\u0e31\u0e49\u0e07\u0e2b\u0e21\u0e14",
     "food": "อาหาร",
     "things": "สิ่งของ",
     "borrow": "ยืม",
@@ -49,7 +44,8 @@
     "vegan": "วีแกน",
     "challenges": "ความท้าทาย",
     "forum": "ฟอรัม",
-    "foodlytics": "Foodlytics"
+    "foodlytics": "Foodlytics",
+    "all": "ทั้งหมด"
   },
   "0_views": "{0} views",
   "buttonvalue": "{buttonValue}",
@@ -1034,6 +1030,22 @@
   "use_by": "บริโภติก่อนวัน",
   "storage_instructions": "คำแนะนำการเก็บรักษา",
   "use_by_date": "บริโภติก่อน {date}",
+  "allergens": "สารก่อภูมิแพ้",
+  "may_contain": "อาจมี",
+  "ingredients_uncertain": "ส่วนผสมไม่แน่ใจ",
+  "allergen_milk": "นม",
+  "allergen_egg": "ไข่",
+  "allergen_fish": "ปลา",
+  "allergen_shellfish": "หอยและสัตว์น้ำมีเปลือก",
+  "allergen_treenut": "ถั่วไม้",
+  "allergen_wheat": "ข้าวสาลี",
+  "allergen_peanut": "ถั่วลิสง",
+  "allergen_soy": "ถั่วเหลือง",
+  "allergen_sesame": "งา",
+  "donation_card": {
+    "qr_alt": "คิวอาร์โค้ด Venmo สำหรับ {handle}",
+    "open_venmo": "เปิด {handle} บน Venmo"
+  },
   "moderation_queue": "คิวตรวจสอบเนื้อหา",
   "moderation_sla": "กำหนดเวลาการตรวจสอบ",
   "ModerationQueue": {

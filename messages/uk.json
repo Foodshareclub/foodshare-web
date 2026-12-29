@@ -24,10 +24,6 @@
     "privacy_note": "Ваша апеляція розглядається модераторами конфіденційно і не публікується. Ми зберігаємо її лише стільки, скільки вимагає запис рішення.",
     "field_website": "Вебсайт"
   },
-  "donation_card": {
-    "qr_alt": "QR-код Venmo для {handle}",
-    "open_venmo": "Відкрити {handle} у Venmo"
-  },
   "reference_photo_disclaimer": "Ілюстрація — не фото пропонованої речі",
   "search_filters": {
     "any_distance": "Будь-яка відстань",
@@ -35,7 +31,6 @@
     "location_error": "Місцеположення недоступне. Дозвольте доступ до геолокації та спробуйте знову або виберіть будь-яку відстань."
   },
   "categories": {
-    "all": "\u0423\u0441\u0435",
     "food": "Їжа",
     "things": "Речі",
     "borrow": "Позичити",
@@ -49,7 +44,8 @@
     "vegan": "Веганське",
     "challenges": "Виклики",
     "forum": "Форум",
-    "foodlytics": "Foodlytics"
+    "foodlytics": "Foodlytics",
+    "all": "Усе"
   },
   "0_views": "{0} переглядів",
   "buttonvalue": "{buttonValue}",
@@ -936,6 +932,22 @@
   "use_by": "Вжити до",
   "storage_instructions": "Умови зберігання",
   "use_by_date": "Вжити до {date}",
+  "allergens": "Алергени",
+  "may_contain": "Може містити",
+  "ingredients_uncertain": "Неясний склад",
+  "allergen_milk": "Молоко",
+  "allergen_egg": "Яйця",
+  "allergen_fish": "Риба",
+  "allergen_shellfish": "Ракоподібні",
+  "allergen_treenut": "Горіхи",
+  "allergen_wheat": "Пшениця",
+  "allergen_peanut": "Арахіс",
+  "allergen_soy": "Соя",
+  "allergen_sesame": "Кунжут",
+  "donation_card": {
+    "qr_alt": "QR-код Venmo для {handle}",
+    "open_venmo": "Відкрити {handle} у Venmo"
+  },
   "moderation_queue": "Черга модерації",
   "moderation_sla": "Строки реакції модерації",
   "ModerationQueue": {
