@@ -10,6 +10,13 @@ permissions:
   actions: read
   contents: read
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+concurrency:
+  group: red-main-triage-caller-${{ github.event.workflow_run.id }}
+  cancel-in-progress: true
+
 jobs:
   triage:
     if: >-

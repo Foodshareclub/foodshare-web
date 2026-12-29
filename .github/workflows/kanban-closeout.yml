@@ -8,6 +8,13 @@ permissions:
   contents: read
   pull-requests: read
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+concurrency:
+  group: kanban-closeout-caller-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
 jobs:
   closeout:
     if: github.event.pull_request.merged == true && (contains(github.event.pull_request.title, 't_') || contains(github.event.pull_request.body, 't_'))

@@ -9,6 +9,13 @@ permissions:
   contents: read
   pull-requests: read
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+concurrency:
+  group: pr-autofix-caller-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
 jobs:
   handoff:
     if: >-
