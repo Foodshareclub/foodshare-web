@@ -22,7 +22,7 @@ import { useChatOutbox, type DeliverOutcome } from "@/hooks/useChatOutbox";
 import { useUnifiedChat } from "@/hooks/useUnifiedChat";
 import type { QueuedChatMessage } from "@/lib/chat/offlineOutbox";
 import { cn } from "@/lib/utils";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { AlertCircle, ArrowLeft, ImageIcon, MoreVertical, RotateCcw, Send, Smile } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
@@ -435,7 +435,7 @@ export function UnifiedChatContainer({
             {/* Queued / failed messages with retry (persistent outbox) */}
             <AnimatePresence>
               {queuedMessages.length > 0 && (
-                <motion.div
+                <m.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
@@ -466,14 +466,14 @@ export function UnifiedChatContainer({
                       </div>
                     </div>
                   ))}
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
 
             {/* Typing indicator */}
             <AnimatePresence>
               {typingUsers.length > 0 && (
-                <motion.div
+                <m.div
                   initial={{ opacity: 0, y: 10, scale: 0.95 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 10, scale: 0.95 }}
@@ -504,7 +504,7 @@ export function UnifiedChatContainer({
                   <span className="text-xs text-muted-foreground italic">
                     {typingUsers[0]?.name || "Someone"} is typing...
                   </span>
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
             <div ref={messagesEndRef} />
@@ -560,7 +560,7 @@ export function UnifiedChatContainer({
             {/* Quick emoji picker */}
             <AnimatePresence>
               {showEmojiPicker && (
-                <motion.div
+                <m.div
                   initial={{ opacity: 0, y: 10, scale: 0.95 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 10, scale: 0.95 }}
@@ -580,12 +580,12 @@ export function UnifiedChatContainer({
                       {emoji}
                     </button>
                   ))}
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
           </div>
 
-          <motion.div
+          <m.div
             animate={{
               scale: inputValue.trim() ? 1 : 0.9,
               opacity: inputValue.trim() ? 1 : 0.5,
@@ -605,7 +605,7 @@ export function UnifiedChatContainer({
             >
               <FiSend className={cn("h-4 w-4 transition-transform", inputValue.trim() && "translate-x-0.5")} />
             </Button>
-          </motion.div>
+          </m.div>
         </div>
       </div>
     </div>

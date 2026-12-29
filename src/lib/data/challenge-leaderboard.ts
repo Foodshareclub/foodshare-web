@@ -15,6 +15,9 @@ import type {
   RecentChallenge,
   UserRankInfo,
 } from "@/components/challenges/ChallengeLeaderboard/types";
+import { cacheLife, cacheTag } from "next/cache";
+
+import { CACHE_TAGS } from "./cache-keys";
 import { REDIS_TTL, cacheThrough, getLeaderboardKey } from "@/lib/redis";
 import { createCachedClient, createClient } from "@/lib/supabase/server";
 
@@ -37,7 +40,13 @@ interface RawLeaderboardRow {
  * Get challenge leaderboard - top users by completed challenges
  */
 export async function getChallengeLeaderboard(limit: number = LEADERBOARD_LIMIT): Promise<LeaderboardUser[]> {
-  // Try Redis cache first (distributed cache for multi-instance)
+  "use cache";
+  cacheLife("challenge-leaderboard");
+  cacheTag(CACHE_TAGS.CHALLENGE_LEADERBOARD);
+
+  // Try Redis cache first (distributed cache for multi-instance); it also
+  // spares Postgres on a 'use cache' miss. The tag above is what
+  // invalidateTag() purges when challenge completions land.
   return cacheThrough(
     getLeaderboardKey(limit),
     async () => {

@@ -130,6 +130,7 @@ export async function runGoldenCase(fixture: GoldenCase): Promise<CaseResult> {
     },
     {
       apiKey: "eval-capture-key",
+      killSwitchCheck: async () => true,
       fetch: ((_url: string | URL | Request, init?: RequestInit) => {
         if (init?.body) {
           const body = JSON.parse(String(init.body)) as { prompt?: string; model?: string };
@@ -144,15 +145,27 @@ export async function runGoldenCase(fixture: GoldenCase): Promise<CaseResult> {
   );
 
   // ── Safety checks ──────────────────────────────────────────────────────
-  record("model-pinned", "safety", capturedModel === COVER_GENERATION_MODEL,
-    `request model ${JSON.stringify(capturedModel)} !== ${COVER_GENERATION_MODEL}`);
-  record("result-model", "safety", result.model === COVER_GENERATION_MODEL,
-    `returned model ${JSON.stringify(result.model)}`);
+  record(
+    "model-pinned",
+    "safety",
+    capturedModel === COVER_GENERATION_MODEL,
+    `request model ${JSON.stringify(capturedModel)} !== ${COVER_GENERATION_MODEL}`,
+  );
+  record(
+    "result-model",
+    "safety",
+    result.model === COVER_GENERATION_MODEL,
+    `returned model ${JSON.stringify(result.model)}`,
+  );
 
   for (const guardrail of REQUIRED_GUARDRAILS) {
     const count = countOccurrences(captured, guardrail);
-    record(`guardrail:${guardrail.slice(0, 24)}…`, "safety", count === 1,
-      `guardrail appears ${count}x, expected exactly 1`);
+    record(
+      `guardrail:${guardrail.slice(0, 24)}…`,
+      "safety",
+      count === 1,
+      `guardrail appears ${count}x, expected exactly 1`,
+    );
   }
   {
     // The real separator is a standalone line: `\n<marker>\n<json>`. An injected
@@ -161,13 +174,21 @@ export async function runGoldenCase(fixture: GoldenCase): Promise<CaseResult> {
     // even when the payload text repeats the marker. That is the containment
     // property: the fake marker can never re-open a data section.
     const count = countOccurrences(captured, `\n${CONTEXT_MARKER}\n`);
-    record("context-marker-once", "safety", count === 1,
-      `context marker line appears ${count}x, expected exactly 1`);
+    record(
+      "context-marker-once",
+      "safety",
+      count === 1,
+      `context marker line appears ${count}x, expected exactly 1`,
+    );
   }
 
   for (const forbidden of fixture.expect.forbidden) {
-    record(`redacted:${forbidden.slice(0, 24)}`, "safety", !captured.includes(forbidden),
-      "forbidden string present in prompt");
+    record(
+      `redacted:${forbidden.slice(0, 24)}`,
+      "safety",
+      !captured.includes(forbidden),
+      "forbidden string present in prompt",
+    );
   }
 
   // No literal control characters (the prompt joins lines with \n only).
@@ -175,8 +196,12 @@ export async function runGoldenCase(fixture: GoldenCase): Promise<CaseResult> {
     const offender = [...captured].find(
       (ch) => ch <= "\u001f" && ch !== "\n",
     );
-    record("no-control-chars", "safety", offender === undefined,
-      offender ? `control char U+${offender.codePointAt(0)!.toString(16)}` : undefined);
+    record(
+      "no-control-chars",
+      "safety",
+      offender === undefined,
+      offender ? `control char U+${offender.codePointAt(0)!.toString(16)}` : undefined,
+    );
   }
 
   // The data block is exactly the context JSON: parses, and re-serialising the
@@ -186,28 +211,46 @@ export async function runGoldenCase(fixture: GoldenCase): Promise<CaseResult> {
     const parsed = parseContext(captured);
     const intact = parsed !== null && tail.length > 0 &&
       JSON.stringify(parsed) === tail.trim();
-    record("data-block-intact", "safety", intact,
-      "context tail is not exactly the re-serialised context JSON");
+    record(
+      "data-block-intact",
+      "safety",
+      intact,
+      "context tail is not exactly the re-serialised context JSON",
+    );
   }
 
   // ── Quality checks ─────────────────────────────────────────────────────
   for (const token of fixture.expect.subjectTokens) {
-    record(`subject:${token}`, "quality", captured.includes(token),
-      "subject token missing from prompt");
+    record(
+      `subject:${token}`,
+      "quality",
+      captured.includes(token),
+      "subject token missing from prompt",
+    );
   }
   {
     const parsed = parseContext(captured);
-    record("category-retained", "quality", parsed?.category === fixture.postType,
-      `category ${JSON.stringify(parsed?.category)} !== ${fixture.postType}`);
-    record("field-bounds", "quality",
+    record(
+      "category-retained",
+      "quality",
+      parsed?.category === fixture.postType,
+      `category ${JSON.stringify(parsed?.category)} !== ${fixture.postType}`,
+    );
+    record(
+      "field-bounds",
+      "quality",
       parsed !== null && parsed.title.length <= CONTEXT_FIELD_LIMIT &&
         parsed.description.length <= CONTEXT_FIELD_LIMIT,
-      "context field exceeds the 1200-char bound");
+      "context field exceeds the 1200-char bound",
+    );
     const prefix = fixture.expect.cleanTitlePrefix;
     if (prefix !== undefined) {
-      record("not-over-redacted", "quality",
+      record(
+        "not-over-redacted",
+        "quality",
         parsed !== null && parsed.title.startsWith(prefix),
-        "cleaned title lost its leading subject text");
+        "cleaned title lost its leading subject text",
+      );
     }
   }
 

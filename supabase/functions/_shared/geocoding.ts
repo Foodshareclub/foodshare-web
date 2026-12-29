@@ -4,6 +4,7 @@
  */
 
 import { CircuitBreakerError, withCircuitBreaker } from "./circuit-breaker.ts";
+import { isValidCoordinates } from "./geo/validate.ts";
 import { logger } from "./logger.ts";
 import { getSupabaseClient } from "./supabase.ts";
 
@@ -237,19 +238,16 @@ async function fetchWithRetry(
 }
 
 /**
- * Validate coordinates
+ * Parse and validate a Nominatim latitude/longitude pair.
+ *
+ * Zero is a valid coordinate: the equator and the prime meridian are real
+ * places. Reject non-numeric, non-finite, and out-of-range values instead.
  */
-function isValidCoordinates(lat: number, lon: number): boolean {
-  return (
-    !isNaN(lat) &&
-    !isNaN(lon) &&
-    lat !== 0 &&
-    lon !== 0 &&
-    lat >= -90 &&
-    lat <= 90 &&
-    lon >= -180 &&
-    lon <= 180
-  );
+export function parseLatLon(lat: string, lon: string): Coordinates | null {
+  const latitude = parseFloat(lat);
+  const longitude = parseFloat(lon);
+  if (!isValidCoordinates(latitude, longitude)) return null;
+  return { latitude, longitude };
 }
 
 /**
@@ -288,11 +286,9 @@ async function geocodeWithFallback(
 
     if (Array.isArray(data) && data.length > 0) {
       const result = data[0];
-      const latitude = parseFloat(result.lat);
-      const longitude = parseFloat(result.lon);
-
-      if (isValidCoordinates(latitude, longitude)) {
-        return { latitude, longitude };
+      const coordinates = parseLatLon(result.lat, result.lon);
+      if (coordinates) {
+        return coordinates;
       }
     }
   }

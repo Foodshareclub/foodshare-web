@@ -54,6 +54,18 @@ class QuotaExhaustedRedis {
   }
 }
 
+let supabaseClientCreations = 0;
+mock.module("@supabase/ssr", () => ({
+  createServerClient: () => {
+    supabaseClientCreations++;
+    return {
+      auth: {
+        getUser: async () => ({ data: { user: null }, error: null }),
+      },
+    };
+  },
+}));
+
 mock.module("@upstash/redis", () => ({ Redis: QuotaExhaustedRedis }));
 
 // `@types/node` marks NODE_ENV readonly, but it is just an environment
@@ -121,4 +133,19 @@ test("the health probe no longer pays the global limiter", async () => {
   const response = await proxy(request("/api/ready"));
   expect(response.status).toBe(200);
   expect(QuotaExhaustedRedis.calls).toBe(callsBefore);
+  expect(supabaseClientCreations).toBe(0);
+});
+
+test("anonymous page requests skip Supabase client creation and emit report-only nonce CSP", async () => {
+  const before = supabaseClientCreations;
+  const first = await proxy(request("/"));
+  const second = await proxy(request("/"));
+  expect(first.status).toBe(200);
+  expect(supabaseClientCreations).toBe(before);
+
+  const csp1 = first.headers.get("Content-Security-Policy-Report-Only") ?? "";
+  const csp2 = second.headers.get("Content-Security-Policy-Report-Only") ?? "";
+  expect(csp1).toContain("'strict-dynamic'");
+  expect(csp1).toContain("'nonce-");
+  expect(csp1).not.toBe(csp2);
 });
