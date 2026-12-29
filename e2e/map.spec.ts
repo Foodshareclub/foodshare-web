@@ -140,13 +140,16 @@ test.describe("Map Page", () => {
     }
   });
 
-  test('should display "Show posts" navigation button', async ({ page }) => {
+  test('should display "Show posts" navigation button on mobile and split list on desktop', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/map/food");
 
-    // NavigateButtons shows the "Show listings" button on map pages (desktop).
-    // The page streams in via Suspense, so wait for it instead of
-    // checking instantly after domcontentloaded.
     const postsButton = page.locator("button").filter({ hasText: /show (posts|listings)/i });
+    const listPane = page.locator('section[aria-label="in this area"]');
+    await expect(listPane).toBeVisible({ timeout: 30000 });
+    await expect(postsButton).toBeHidden();
+
+    await page.setViewportSize({ width: 390, height: 844 });
     await expect(postsButton).toBeVisible({ timeout: 30000 });
   });
 
