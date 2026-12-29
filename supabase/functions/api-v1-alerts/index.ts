@@ -13,6 +13,8 @@
  * - Vault access failures
  * - Database connection pool exhaustion (>80% utilization)
  * - Enrich queue pending depth (>100; listing cover upgrade backlog)
+ * - Row-count delta anomaly (|delta| > 250 per 15m on core tables;
+ *   suppressed during recorded deploy windows — t_45aadfc3)
  *
  * Notification Channels:
  * - Telegram (the estate's working lane; credentials provisioned in Vault)
@@ -40,6 +42,10 @@ Deno.serve(createAPIHandler({
   version: CONFIG.version,
   requireAuth: false, // Cron job + webhooks - service-level
   csrf: false, // Sentry webhook posts from external
+  // Signature verification must run over the exact bytes on the wire; the
+  // parsed body re-serializes with different whitespace/key order (see
+  // lib/webhooks/sentry-verification.ts).
+  captureRawBody: true,
   rateLimit: {
     limit: 30,
     windowMs: 60_000,

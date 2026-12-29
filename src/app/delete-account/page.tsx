@@ -28,6 +28,21 @@ async function deleteAccount(formData: FormData) {
   redirect("/delete-account?status=submitted");
 }
 
+const DELETE_COPY = {
+  heading: "Delete your FoodShare account",
+  lead: "Deleting your account is permanent. You will lose access to your account and profile.",
+  privacyPrefix: "Read our",
+  privacyLink: "Privacy Policy",
+  privacySuffix: "for information about data retention.",
+  submitted: "We signed you out. If you still have access to your account, contact FoodShare through Help.",
+  failed: "FoodShare could not confirm deletion. Try again or contact us through Help.",
+  confirm: "Confirm that you want to delete your account.",
+  checkboxLabel: "I want to permanently delete my FoodShare account.",
+  submitButton: "Delete my account",
+  signInLink: "Sign in to request account deletion",
+  helpLink: "FoodShare Help",
+} as const;
+
 export default async function DeleteAccountPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const supabase = await createClient();
   const [
@@ -38,43 +53,39 @@ export default async function DeleteAccountPage({ searchParams }: { searchParams
   ] = await Promise.all([searchParams, supabase.auth.getUser()]);
 
   return (
-    <main className="mx-auto max-w-xl space-y-4 px-5 py-12">
-      <h1 className="text-3xl font-semibold">Delete your FoodShare account</h1>
-      <p>Deleting your account is permanent. You will lose access to your account and profile.</p>
+    <div className="mx-auto max-w-xl space-y-5 px-5 py-12">
+      <h1 className="text-3xl font-semibold">{DELETE_COPY.heading}</h1>
+      <p>{DELETE_COPY.lead}</p>
       <p>
-        Read our{" "}
+        {`${DELETE_COPY.privacyPrefix} `}
         <Link className="underline" href="/privacy">
-          Privacy Policy
-        </Link>{" "}
-        for information about data retention.
+          {DELETE_COPY.privacyLink}
+        </Link>
+        {` ${DELETE_COPY.privacySuffix}`}
       </p>
-      {status === "submitted" && (
-        <p>We signed you out. If you still have access to your account, contact FoodShare through Help.</p>
-      )}
-      {status === "failed" && (
-        <p role="alert">FoodShare could not confirm deletion. Try again or contact us through Help.</p>
-      )}
-      {status === "confirm" && <p role="alert">Confirm that you want to delete your account.</p>}
+      {status === "submitted" && <p>{DELETE_COPY.submitted}</p>}
+      {status === "failed" && <p role="alert">{DELETE_COPY.failed}</p>}
+      {status === "confirm" && <p role="alert">{DELETE_COPY.confirm}</p>}
       {user ? (
         <form action={deleteAccount} className="space-y-4">
           <label className="flex items-center gap-2">
-            <input type="checkbox" name="confirm" value="yes" required />I want to permanently delete my FoodShare
-            account.
+            <input type="checkbox" name="confirm" value="yes" required />
+            <span>{DELETE_COPY.checkboxLabel}</span>
           </label>
           <button type="submit" className="rounded-md border border-destructive px-4 py-2 text-destructive">
-            Delete my account
+            {DELETE_COPY.submitButton}
           </button>
         </form>
       ) : (
         <Link className="underline" href={signInPath}>
-          Sign in to request account deletion
+          {DELETE_COPY.signInLink}
         </Link>
       )}
       <p>
         <Link className="underline" href="/help">
-          FoodShare Help
+          {DELETE_COPY.helpLink}
         </Link>
       </p>
-    </main>
+    </div>
   );
 }

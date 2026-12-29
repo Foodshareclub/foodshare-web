@@ -14,7 +14,9 @@
  */
 
 import { getSupabaseClient } from "../../_shared/supabase.ts";
+import { logAiUsage } from "../../_shared/ai-budget.ts";
 import { logger } from "../../_shared/logger.ts";
+import { markCacheHit } from "../../_shared/context.ts";
 import { llmTranslationService } from "../services/llm-translation.ts";
 
 // In-memory cache (L1)
@@ -193,6 +195,7 @@ export default async function translateContentHandler(
     const memoryCached = memoryCache.get(cacheKey);
     if (memoryCached && Date.now() - memoryCached.timestamp < MEMORY_TTL) {
       logger.debug("Translation cache hit (memory)", { locale: targetLocale });
+      markCacheHit();
       return new Response(
         JSON.stringify({
           success: true,
@@ -223,7 +226,12 @@ export default async function translateContentHandler(
     );
 
     if (dbError) {
-      logger.warn("Database cache lookup error", dbError);
+      logger.warn("Database cache lookup error", {
+        error: dbError.message,
+        code: dbError.code,
+        details: dbError.details,
+        hint: dbError.hint,
+      });
       // Continue to LLM if database fails
     }
 
@@ -241,6 +249,7 @@ export default async function translateContentHandler(
       logger.debug("Translation cache hit (database)", {
         locale: targetLocale,
       });
+      markCacheHit();
       return new Response(
         JSON.stringify({
           success: true,
@@ -322,6 +331,14 @@ export default async function translateContentHandler(
           error: (err as any).message,
         });
       }
+      // AI budget metering (design doc t_06350342 §3.2-8): translate is
+      // self-hosted — ledger-only, no cap enforcement.
+      await logAiUsage({
+        feature: "translate",
+        amount: llmResult.tokensUsed ?? 1,
+        provider: "self-hosted",
+        client: supabase,
+      });
     })();
 
     // Return actual success status from LLM service

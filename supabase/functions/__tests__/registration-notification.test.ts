@@ -10,6 +10,7 @@ import {
   handleTriggerNewUser,
   handleTriggerUserVerified,
   isRegistrationDeliveryProbe,
+  isSyntheticRegistration,
   renderNewUserTelegramMessage,
 } from "../api-v1-notifications/lib/handlers/triggers.ts";
 import { getLocationFromIP, ipApiCircuitBreaker } from "../api-v1-geocoding/lib/geocoding.ts";
@@ -45,6 +46,36 @@ Deno.test("handleTriggerNewUser: missing record data returns error", async () =>
 Deno.test("handleTrigger: canary acknowledges without sending a notification", async () => {
   const result = await handleTrigger("canary", {}, mockContext);
   assertEquals(result, { success: true, message: "Canary acknowledged" });
+});
+
+Deno.test("handleTriggerNewUser: synthetic registration is deleted immediately and never notified", async () => {
+  const deleted: string[] = [];
+  const ctx: NotificationContext = {
+    requestId: "test-synthetic-delete",
+    supabase: {
+      auth: {
+        admin: {
+          deleteUser: async (id: string) => {
+            deleted.push(id);
+            return { error: null };
+          },
+        },
+      },
+    } as unknown as NotificationContext["supabase"],
+  };
+  const result = await handleTriggerNewUser(
+    {
+      record: {
+        id: "user-synthetic-1",
+        email: "notif-e2e-t88511c6f@simulator.amazonses.com",
+        email_verified: true,
+        created_time: "2026-12-28T07:58:28Z",
+      },
+    },
+    ctx,
+  );
+  assertEquals(result.success, true);
+  assertEquals(deleted, ["user-synthetic-1"]);
 });
 
 Deno.test("handleTriggerNewUser: parses Web/App profile payload correctly", async () => {
@@ -1303,6 +1334,7 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
   };
 
   let scrubbedMetadata: Record<string, unknown> | null = null;
+  let deliveryProof = true;
 
   try {
     const context = {
@@ -1315,7 +1347,7 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
                 data: {
                   user: {
                     user_metadata: {
-                      delivery_proof: true,
+                      delivery_proof: deliveryProof,
                       signup_client: {
                         platform: "ios",
                         user_agent: IPHONE_UA,
@@ -1333,6 +1365,7 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
                 },
                 error: null,
               }),
+            deleteUser: (_id: string) => Promise.resolve({ error: null }),
             updateUserById: (
               _id: string,
               attributes: { user_metadata?: Record<string, unknown> },
@@ -1404,6 +1437,18 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
       | undefined;
     assertEquals(scrubbedClient?.user_agent, undefined);
     assertEquals(scrubbedClient?.ip, undefined);
+
+    deliveryProof = false;
+    const unmarked = await handleTriggerNewUser({
+      record: {
+        id: "user-2",
+        email: "success+signup-capture-20261218062815@simulator.amazonses.com",
+      },
+    }, context);
+    assertEquals(unmarked.success, true);
+    assertEquals(unmarked.message, "Probe signup — admin notification suppressed");
+    assertEquals(unmarked.enrichment, undefined);
+    assertEquals(sentText, "");
   } finally {
     globalThis.fetch = originalFetch;
     if (previousChat === undefined) Deno.env.delete("ADMIN_CHAT_ID");
@@ -2457,6 +2502,18 @@ Deno.test("signup delivery proofs are limited to the deployment simulator addres
     assert(!isRegistrationDeliveryProbe(address, false));
     assert(!isRegistrationDeliveryProbe(`${address}.example.org`, true));
   }
+  const oauth = "success+signup-capture-202612170249022@simulator.amazonses.com";
+  assert(isRegistrationDeliveryProbe(oauth, true));
+  assert(isSyntheticRegistration(oauth.toUpperCase()));
+  assert(isSyntheticRegistration("success+notifier-check-123@simulator.amazonses.com"));
+  assert(isSyntheticRegistration("canary-notify-123@foodshare.club"));
+  assert(isSyntheticRegistration("notif-e2e-t88511c6f@simulator.amazonses.com"));
+  assert(isSyntheticRegistration("any-local-part@simulator.amazonses.com"));
+  assert(isSyntheticRegistration("tamerlanium+fsverify42@gmail.com"));
+  assert(!isSyntheticRegistration("tamerlanium+fsverifyX@gmail.com"));
+  assert(!isSyntheticRegistration("real@notsimulator.amazonses.com"));
+  assert(!isSyntheticRegistration("canary-notify-news@foodshare.club"));
+  assert(!isSyntheticRegistration(`${oauth}.example.org`));
   assert(!isRegistrationDeliveryProbe("member@example.org", true));
   assert(!isRegistrationDeliveryProbe(undefined, true));
 });

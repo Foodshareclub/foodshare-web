@@ -56,10 +56,19 @@ interface StatusIndicatorProps extends VariantProps<typeof statusVariants> {
 export const StatusIndicator = React.memo(function StatusIndicator(props: StatusIndicatorProps) {
   const { variant, size, text, onClick, className, "aria-label": ariaLabel, ...rest } = props;
   const classes = cn(statusVariants({ variant, size }), className);
+  const label = ariaLabel || text || "status";
+
+  if (onClick) {
+    return (
+      <button type="button" className={classes} onClick={onClick} aria-label={label} {...rest}>
+        {text ? <span>{text}</span> : <span aria-hidden="true" />}
+      </button>
+    );
+  }
 
   return (
-    <span className={classes} onClick={onClick} aria-label={ariaLabel || text || "status"} {...rest}>
-      {text ? <span>{text}</span> : <span />}
+    <span className={classes} aria-label={label} {...rest}>
+      {text ? <span>{text}</span> : <span aria-hidden="true" />}
     </span>
   );
 });

@@ -41,7 +41,7 @@ function GuideContent({ slug }: { slug: string }) {
               <li>Don’t collect or eat if you’re worried it’s unsafe.</li>
               <li>
                 See{" "}
-                <Link href="/terms" className="text-[#FF2D55] hover:underline">
+                <Link href="/terms" className="text-primary hover:underline">
                   Terms
                 </Link>{" "}
                 § Food Safety.
@@ -103,7 +103,7 @@ function GuideContent({ slug }: { slug: string }) {
           <section className="p-4 bg-muted/50 rounded-lg">
             <p className="text-sm text-muted-foreground">
               Payments: FoodShare is free. For Borrow deposits, see{" "}
-              <Link href="/guides/borrow" className="text-[#FF2D55] hover:underline">
+              <Link href="/guides/borrow" className="text-primary hover:underline">
                 Borrow
               </Link>{" "}
               — private cash-deposit agreement at your own risk.
@@ -157,7 +157,7 @@ function GuideContent({ slug }: { slug: string }) {
               <li>Loose, raw, cooked, opened or unopened — if you’d eat it, it’s okay.</li>
               <li>
                 Past “Best Before” is allowed (quality date, see{" "}
-                <Link href="/guides/expiry-dates" className="text-[#FF2D55] hover:underline">
+                <Link href="/guides/expiry-dates" className="text-primary hover:underline">
                   expiry guide
                 </Link>
                 ).
@@ -377,15 +377,15 @@ function GuideContent({ slug }: { slug: string }) {
             </ul>
             <p className="text-foreground/80 mt-3">
               Questions? Use{" "}
-              <Link href="/feedback" className="text-[#FF2D55] hover:underline">
+              <Link href="/feedback" className="text-primary hover:underline">
                 feedback form
               </Link>{" "}
               — see also{" "}
-              <Link href="/privacy" className="text-[#FF2D55] hover:underline">
+              <Link href="/privacy" className="text-primary hover:underline">
                 Privacy
               </Link>{" "}
               &{" "}
-              <Link href="/terms" className="text-[#FF2D55] hover:underline">
+              <Link href="/terms" className="text-primary hover:underline">
                 Terms
               </Link>
               . © 2021 FOODSHARE CLUB LIMITED.
@@ -420,7 +420,7 @@ export default async function GuidePage({ params }: { params: Promise<Params> })
         dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(jsonLd) }}
       />
       <div className="min-h-screen bg-muted/30 dark:bg-background">
-        <PageHeader title={guide.title} />
+        <PageHeader title={guide.title} headingAs="p" />
         <div className="container mx-auto max-w-4xl py-8 px-4">
           <div className="bg-card rounded-2xl shadow-sm p-8 md:p-12">
             <div className="prose prose-gray dark:prose-invert max-w-none">
@@ -434,10 +434,10 @@ export default async function GuidePage({ params }: { params: Promise<Params> })
               <p className="text-muted-foreground mb-8">{guide.description}</p>
               <GuideContent slug={slug} />
               <div className="mt-10 pt-6 border-t flex justify-between text-sm">
-                <Link href="/guides" className="text-[#FF2D55] hover:underline">
+                <Link href="/guides" className="text-primary hover:underline">
                   ← All guides
                 </Link>
-                <Link href="/help" className="text-[#FF2D55] hover:underline">
+                <Link href="/help" className="text-primary hover:underline">
                   Help Center →
                 </Link>
               </div>

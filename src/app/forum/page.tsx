@@ -111,7 +111,6 @@ async function ForumContent() {
         posts={data.posts}
         categories={data.categories}
         tags={data.tags}
-        stats={data.stats}
         leaderboard={data.leaderboard}
         trendingPosts={data.trendingPosts}
         recentActivity={data.recentActivity}

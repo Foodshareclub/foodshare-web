@@ -188,6 +188,7 @@ export default async function CategoryPageContent({ type, searchParams }: { type
 
   return (
     <>
+      <h1 className="sr-only">{category.title}</h1>
       <script
         type="application/ld+json"
         // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD needs a raw script tag; safeJsonLdStringify escapes angle brackets and ampersands so a script-tag breakout is impossible

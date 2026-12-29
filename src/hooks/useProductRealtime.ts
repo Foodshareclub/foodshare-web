@@ -6,10 +6,21 @@
  * Provides live updates for product listings.
  * Notifies when new products are added or existing ones change status.
  *
+ * Delivery lane: the private `posts-feed` broadcast topic (migration
+ * 20261217130000) — the posts_feed_broadcast trigger projects the safe
+ * 13-column feed payload; the containment trio never reaches subscribers.
+ * Subscriber access is governed by the topic-scoped authenticated-only RLS
+ * policy on realtime.messages. (The former postgres_changes lane is
+ * structurally unavailable for `posts`: client roles hold no table-level
+ * SELECT, so Realtime answers Error 401 — see t_75e98052 probe evidence.)
+ *
  * Benefits:
  * - New listings appear on map immediately
  * - Status changes (claimed, completed) update in real-time
  * - Better user experience without page refresh
+ *
+ * Status: zero component consumers today — dead-but-correct until a product
+ * card wires it (re-pointed off postgres_changes by t_75e98052).
  */
 
 import { createClient } from "@/lib/supabase/client";
@@ -17,6 +28,20 @@ import type { TimerHandle } from "@/types/timer.types";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ConnectionStatus } from "./useRealtimeSubscription";
+
+// Envelope emitted by the posts_feed_broadcast trigger (migration
+// 20261217130000): mirrors the realtime.broadcast_changes shape. record and
+// old_record carry the 13-column safe projection (or JSON null); the
+// containment trio is structurally absent from the payload.
+// (type alias, not interface: the broadcast on() overload's generic
+// constraint requires an implicit index signature.)
+type PostsFeedEnvelope = {
+  old_record: Record<string, unknown> | null;
+  record: Record<string, unknown> | null;
+  operation: string;
+  table: string;
+  schema: string;
+};
 
 // Product record from realtime payload
 interface ProductRecord {
@@ -136,47 +161,27 @@ export function useProductRealtime({
     cleanup();
 
     const supabase = createClient();
-    const channelName = postType ? `products-${postType}` : "products-all";
+    // Fixed private topic matching the trigger's realtime.send topic. The
+    // postType filter is client-side in handleChange (broadcast payloads
+    // are not server-filtered).
+    let channel = supabase.channel("posts-feed", { config: { private: true } });
 
-    // Build filter if post_type is specified
-    const filter = postType ? `post_type=eq.${postType}` : undefined;
-
-    let channel = supabase.channel(channelName);
-
-    // Subscribe to INSERT events
-    channel = channel.on(
-      "postgres_changes" as const,
-      {
-        event: "INSERT" as const,
-        schema: "public",
-        table: "posts",
-        ...(filter ? { filter } : {}),
-      },
-      (payload) => handleChange("INSERT", payload as { new: Record<string, unknown>; old: Record<string, unknown> }),
+    // Subscribe to INSERT events (envelope record = new state)
+    channel = channel.on<PostsFeedEnvelope>("broadcast" as const, { event: "INSERT" }, (msg) =>
+      handleChange("INSERT", { new: msg.payload.record ?? {}, old: {} }),
     );
 
-    // Subscribe to UPDATE events
-    channel = channel.on(
-      "postgres_changes" as const,
-      {
-        event: "UPDATE" as "INSERT",
-        schema: "public",
-        table: "posts",
-        ...(filter ? { filter } : {}),
-      },
-      (payload) => handleChange("UPDATE", payload as { new: Record<string, unknown>; old: Record<string, unknown> }),
+    // Subscribe to UPDATE events (envelope record = new state, old_record = old)
+    channel = channel.on<PostsFeedEnvelope>("broadcast" as const, { event: "UPDATE" }, (msg) =>
+      handleChange("UPDATE", {
+        new: msg.payload.record ?? {},
+        old: msg.payload.old_record ?? {},
+      }),
     );
 
-    // Subscribe to DELETE events
-    channel = channel.on(
-      "postgres_changes" as const,
-      {
-        event: "DELETE" as "INSERT",
-        schema: "public",
-        table: "posts",
-        ...(filter ? { filter } : {}),
-      },
-      (payload) => handleChange("DELETE", payload as { new: Record<string, unknown>; old: Record<string, unknown> }),
+    // Subscribe to DELETE events (envelope old_record = deleted row)
+    channel = channel.on<PostsFeedEnvelope>("broadcast" as const, { event: "DELETE" }, (msg) =>
+      handleChange("DELETE", { new: {}, old: msg.payload.old_record ?? {} }),
     );
 
     channel.subscribe((status) => {

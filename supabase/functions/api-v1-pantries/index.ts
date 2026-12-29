@@ -58,7 +58,24 @@ Deno.serve(createAPIHandler({
           page_limit: limit,
         });
         if (error) throw error;
-        return ok(data ?? [], ctx);
+        const nearby: Array<{ id: number }> = data ?? [];
+        if (nearby.length === 0) return ok(nearby, ctx);
+
+        // Use the same public projection as the directory, which attaches the
+        // database-managed donation card to each partner listing's metadata.
+        const { data: listings, error: metadataError } = await ctx.supabase
+          .from("posts_with_location").select("id, metadata")
+          .eq("post_type", "pantry").eq("is_active", true)
+          .in("id", nearby.map(({ id }) => id));
+        if (metadataError) throw metadataError;
+        const metadataById = new Map((listings ?? []).map(({ id, metadata }) => [id, metadata]));
+        return ok(
+          nearby.map((post) => ({
+            ...post,
+            metadata: metadataById.get(post.id) ?? null,
+          })),
+          ctx,
+        );
       },
     },
   },

@@ -20,6 +20,8 @@ type ImageCarouselProps = {
   cover?: CoverCredit | null;
   /** Optional pre-resolved unique cover URL computed for feed deduplication */
   coverUrl?: string;
+  /** Whether the card is above the fold and should prioritize LCP image loading */
+  priority?: boolean;
 };
 
 const STATIC_PLACEHOLDER_URLS = new Set([
@@ -37,6 +39,7 @@ export function ImageCarousel({
   postType,
   cover,
   coverUrl,
+  priority = false,
 }: ImageCarouselProps) {
   const t = useTranslations();
   const [activeIndex, setActiveIndex] = useState(0);
@@ -105,34 +108,40 @@ export function ImageCarousel({
         onScroll={handleScroll}
         className="flex size-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain scrollbar-none"
       >
-        {validImages.map((image, index) => (
-          <Link
-            key={image}
-            href={productUrl}
-            aria-label={postName}
-            tabIndex={index === activeIndex ? 0 : -1}
-            className="relative block size-full shrink-0 snap-center bg-muted focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
-            onDragStart={(event) => event.preventDefault()}
-          >
-            {!loadedImages[image] && (
-              <div aria-hidden="true" className="pointer-events-none absolute inset-0 glass-shimmer bg-muted/80" />
-            )}
-            <Image
-              className={cn(
-                "object-cover transition-all duration-500 ease-out motion-safe:group-hover/card:scale-[1.03] motion-reduce:transition-none",
-                loadedImages[image] ? "opacity-100" : "opacity-0",
+        {validImages.map((image, index) => {
+          const isLcpImage = priority && index === 0;
+          const isRevealed = isLcpImage || Boolean(loadedImages[image]);
+          return (
+            <Link
+              key={image}
+              href={productUrl}
+              aria-label={postName}
+              tabIndex={index === activeIndex ? 0 : -1}
+              className="relative block size-full shrink-0 snap-center bg-muted focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
+              onDragStart={(event) => event.preventDefault()}
+            >
+              {!isRevealed && (
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 glass-shimmer bg-muted/80" />
               )}
-              style={index === 0 ? { viewTransitionName: `product-hero-${productId}` } : undefined}
-              src={image}
-              alt={postName}
-              fill
-              onLoad={() => setLoadedImages((previous) => ({ ...previous, [image]: true }))}
-              onError={() => setImageErrors((previous) => ({ ...previous, [image]: true }))}
-              sizes="(min-width: 1880px) 290px, (min-width: 1640px) 330px, (min-width: 1200px) 25vw, (min-width: 950px) 33vw, (min-width: 550px) 50vw, 100vw"
-            />
-            <CoverCreditLine credit={cover} imageUrl={image} />
-          </Link>
-        ))}
+              <Image
+                className={cn(
+                  "object-cover transition-[transform,opacity] duration-500 ease-out motion-safe:group-hover/card:scale-[1.03] motion-reduce:transition-none",
+                  isRevealed ? "opacity-100" : "opacity-0",
+                )}
+                style={index === 0 ? { viewTransitionName: `product-hero-${productId}` } : undefined}
+                src={image}
+                alt={postName}
+                fill
+                priority={isLcpImage}
+                fetchPriority={isLcpImage ? "high" : undefined}
+                onLoad={() => setLoadedImages((previous) => ({ ...previous, [image]: true }))}
+                onError={() => setImageErrors((previous) => ({ ...previous, [image]: true }))}
+                sizes="(min-width: 1880px) 290px, (min-width: 1640px) 330px, (min-width: 1200px) 25vw, (min-width: 950px) 33vw, (min-width: 550px) 50vw, 100vw"
+              />
+              <CoverCreditLine credit={cover} imageUrl={image} />
+            </Link>
+          );
+        })}
       </div>
 
       {validImages.length > 1 && (

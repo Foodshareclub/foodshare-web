@@ -45,7 +45,7 @@ export default async function AdminCRMPage() {
   const t = await getTranslations();
 
   return (
-    <div className="flex flex-col h-[calc(100vh-6rem)] -mt-2">
+    <div className="flex flex-col h-[calc(100dvh-6rem)] -mt-2">
       {/* Header */}
       <div className="flex items-center justify-between gap-4 pb-4 flex-shrink-0">
         <div className="flex items-center gap-3">
