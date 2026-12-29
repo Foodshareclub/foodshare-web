@@ -82,7 +82,9 @@ describe("locale coverage — leaves", () => {
     // earlier three-slot shape stored the *first* path segment where the
     // namespace belonged, so this was looked up as a top-level key named
     // `avatar`, and every nested leaf counted as absent.
-    const reference = { profile: { avatar: { upload: "Upload" }, name: "Name" } };
+    const reference = {
+      profile: { avatar: { upload: "Upload" }, name: "Name" },
+    };
     const leaves = leavesOf(reference);
     expect(leaves).toEqual([
       ["profile", "avatar.upload"],
@@ -152,13 +154,23 @@ describe("locale coverage — measurement", () => {
   });
 
   it("reports 0 for a locale with nothing in it rather than dividing by zero", () => {
-    expect(share({ flatPresent: 0, flatIdentical: 0, nestedPresent: 0, nestedIdentical: 0 })).toBe(0);
+    expect(
+      share({
+        flatPresent: 0,
+        flatIdentical: 0,
+        nestedPresent: 0,
+        nestedIdentical: 0,
+      }),
+    ).toBe(0);
   });
 });
 
 describe("locale coverage — the gate", () => {
   it("passes when nothing changed", () => {
-    const baseline = { de: cover(), sv: cover({ flatIdentical: 9, nestedIdentical: 9 }) };
+    const baseline = {
+      de: cover(),
+      sv: cover({ flatIdentical: 9, nestedIdentical: 9 }),
+    };
     expect(findRegressions(baseline, structuredClone(baseline))).toEqual([]);
   });
 
@@ -204,7 +216,11 @@ describe("locale coverage — the gate", () => {
   it("is not fooled by floating point", () => {
     const baseline = { de: cover({ flatIdentical: 3, nestedIdentical: 0 }) };
     // 3/20 vs 3/20 computed by different routes must not read as a change.
-    expect(findRegressions(baseline, { de: cover({ flatIdentical: 3, nestedIdentical: 0 }) })).toEqual([]);
+    expect(
+      findRegressions(baseline, {
+        de: cover({ flatIdentical: 3, nestedIdentical: 0 }),
+      }),
+    ).toEqual([]);
   });
 
   it("does not report a locale the baseline has never heard of when it is fine", () => {
@@ -247,14 +263,17 @@ describe("locale coverage — the shipped catalogues", () => {
     // locale list here went stale the moment the Events batch (t_34fb71eb)
     // translated 44 keys into all twenty locales and moved ar/hi/it/ko/nl/pl/tr
     // across the 50% majority threshold — the facts moved, the test follows.
+    // The t_58154ca1 coverage push then translated the last nine locales
+    // (ar/hi/it/ko/nl/pl/sv/th/tr) across the threshold, so the shipped
+    // catalogues no longer contain an untranslated locale. The
+    // untranslated-classification path is pinned by the synthetic gate tests
+    // above ("fails when a locale's identical share rises", "fails when a new
+    // locale arrives untranslated"); what this test still proves on real data is
+    // that measure() agrees with the gated baseline for every shipped locale.
     const baseline = (await Bun.file(
       join(import.meta.dir, "..", "..", "..", "scripts", "check-locale-coverage-baseline.json"),
     ).json()) as Record<string, Coverage>;
     const shareOf = (c: Coverage) => (c.flatIdentical + c.nestedIdentical) / (c.flatPresent + c.nestedPresent);
-    const untranslated = Object.entries(baseline).filter(([, c]) => shareOf(c) >= 0.5);
-    // The split must stay non-trivial, or the per-locale assertions prove nothing.
-    expect(untranslated.length).toBeGreaterThan(0);
-    expect(untranslated.length).toBeLessThan(LOCALES.length - 1);
     for (const [locale, coverage] of Object.entries(baseline)) {
       const at = share(measure(load(locale), reference, leaves));
       if (shareOf(coverage) >= 0.5) {

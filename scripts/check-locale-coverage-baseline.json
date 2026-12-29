@@ -1,8 +1,8 @@
 {
   "ar": {
-    "flatPresent": 485,
+    "flatPresent": 637,
     "flatIdentical": 466,
-    "nestedPresent": 509,
+    "nestedPresent": 677,
     "nestedIdentical": 2
   },
   "cs": {
@@ -30,9 +30,9 @@
     "nestedIdentical": 16
   },
   "hi": {
-    "flatPresent": 485,
+    "flatPresent": 637,
     "flatIdentical": 466,
-    "nestedPresent": 509,
+    "nestedPresent": 677,
     "nestedIdentical": 2
   },
   "id": {
@@ -42,10 +42,10 @@
     "nestedIdentical": 10
   },
   "it": {
-    "flatPresent": 485,
-    "flatIdentical": 466,
-    "nestedPresent": 509,
-    "nestedIdentical": 10
+    "flatPresent": 637,
+    "flatIdentical": 471,
+    "nestedPresent": 677,
+    "nestedIdentical": 16
   },
   "ja": {
     "flatPresent": 531,
@@ -54,22 +54,22 @@
     "nestedIdentical": 2
   },
   "ko": {
-    "flatPresent": 485,
+    "flatPresent": 637,
     "flatIdentical": 466,
-    "nestedPresent": 509,
+    "nestedPresent": 677,
     "nestedIdentical": 2
   },
   "nl": {
-    "flatPresent": 485,
-    "flatIdentical": 466,
-    "nestedPresent": 509,
-    "nestedIdentical": 14
+    "flatPresent": 637,
+    "flatIdentical": 473,
+    "nestedPresent": 677,
+    "nestedIdentical": 22
   },
   "pl": {
-    "flatPresent": 485,
-    "flatIdentical": 466,
-    "nestedPresent": 509,
-    "nestedIdentical": 7
+    "flatPresent": 637,
+    "flatIdentical": 468,
+    "nestedPresent": 677,
+    "nestedIdentical": 11
   },
   "pt": {
     "flatPresent": 484,
@@ -84,22 +84,22 @@
     "nestedIdentical": 2
   },
   "sv": {
-    "flatPresent": 531,
-    "flatIdentical": 512,
-    "nestedPresent": 551,
-    "nestedIdentical": 50
+    "flatPresent": 637,
+    "flatIdentical": 516,
+    "nestedPresent": 677,
+    "nestedIdentical": 54
   },
   "th": {
-    "flatPresent": 531,
+    "flatPresent": 637,
     "flatIdentical": 512,
-    "nestedPresent": 551,
+    "nestedPresent": 677,
     "nestedIdentical": 45
   },
   "tr": {
-    "flatPresent": 485,
-    "flatIdentical": 466,
-    "nestedPresent": 509,
-    "nestedIdentical": 4
+    "flatPresent": 637,
+    "flatIdentical": 467,
+    "nestedPresent": 677,
+    "nestedIdentical": 6
   },
   "uk": {
     "flatPresent": 485,
