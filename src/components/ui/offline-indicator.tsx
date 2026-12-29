@@ -4,7 +4,10 @@ import { WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export function OfflineIndicator() {
-  const [isOffline, setIsOffline] = useState(() => (typeof navigator !== "undefined" ? !navigator.onLine : false));
+  // Only an explicit `false` counts as offline: the server runtime defines a
+  // `navigator` without `onLine` (undefined), and `!undefined` would render the
+  // indicator during SSR and mismatch the client on hydration.
+  const [isOffline, setIsOffline] = useState(() => typeof navigator !== "undefined" && navigator.onLine === false);
 
   useEffect(() => {
     const handleOnline = () => setIsOffline(false);
