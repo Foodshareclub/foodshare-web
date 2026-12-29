@@ -298,6 +298,16 @@ select:user-invalid:focus-visible {
   outline-color: hsl(var(--destructive));
 }
 
+@container site-navbar scroll-state(stuck: top) {
+  .navbar-stuck-surface {
+    background-color: hsl(var(--background) / 0.88);
+    backdrop-filter: blur(16px) saturate(1.4);
+    box-shadow:
+      0 1px 3px hsl(var(--foreground) / 0.06),
+      0 8px 24px hsl(var(--foreground) / 0.05);
+  }
+}
+
 /* Accessible target sizes on coarse pointers (touch devices) */
 @media (pointer: coarse) {
   :where(button, [role="button"], nav a):not([data-compact-target]) {

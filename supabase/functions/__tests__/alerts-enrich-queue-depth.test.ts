@@ -34,13 +34,20 @@ function mockClient(counts: Record<string, number>, failOn?: string) {
 
 const baseThresholds: AlertThresholds = {
   errorRatePercent: 5,
+  errorRateMinSamples: 1000,
   p95LatencyMs: 2000,
   failedLoginMultiplier: 10,
   connectionPoolPercent: 80,
   vaultFailuresPerHour: 5,
   enrichQueuePendingMax: 100,
+  aiBudgetWarnRatio: 0.8,
+  aiBudgetCriticalRatio: 1.0,
   rowCountDeltaMax: 250,
   rowCountWindowMinutes: 15,
+  appealSlaTargetHours: 168,
+  appealSlaCriticalAgeMultiplier: 2,
+  cohortRetentionMinCohort: 5,
+  cohortRetentionDropThreshold: 0.5,
 };
 
 Deno.test("enrich queue depth alerts above the pending threshold", async () => {

@@ -21,8 +21,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Keep the stable Bun version aligned with package.json and mise.toml.
-  BUN_VERSION: "1.4.4"
   # Third-party GitHub Actions are JavaScript and run on the runner's own Node
   # runtime. That is the platform's requirement, not this project's toolchain —
   # everything below runs on Bun.
@@ -43,7 +41,9 @@ jobs:
       matrix:
         job: [lint, "format:check", test]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - name: Bootstrap tools (idempotent)
         run: |
           # Self-hosted runners must survive GitHub billing outages, so
@@ -52,27 +52,20 @@ jobs:
           command -v deno >/dev/null 2>&1 || { curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/opt/deno sh -s -- -y; echo "/opt/deno/bin" >> "$GITHUB_PATH"; } || true
           command -v bun >/dev/null 2>&1 || { curl -fsSL https://bun.sh/install | BUN_INSTALL=/opt/bun bash >/dev/null; echo "/opt/bun/bin" >> "$GITHUB_PATH"; } || true
           command -v cargo >/dev/null 2>&1 || { [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env" && echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"; } || true
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
-          bun-version: ${{ env.BUN_VERSION }}
-      # Bun re-links from its package cache on install, so a node_modules
-      # cache was both slower and stale the moment the linker strategy
-      # changed. This is the same cache the main pipeline writes, so the
-      # nightly reuses it instead of keeping a second copy.
-      - uses: actions/cache@v4
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ hashFiles('bun.lock') }}-${{ runner.os }}
-          restore-keys: |
-            bun-
+          no-cache: true
+          bun-version-file: package.json
       - run: bun install --frozen-lockfile
       # 'test' runs each spec in its own bun process: admin-mock fixtures
       # pollute across files when many-core runners parallelise file
       # execution inside a single `bun test` invocation.
       - name: Run ${{ matrix.job }}
+        env:
+          MATRIX_JOB: ${{ matrix.job }}
         run: |
-          if [ "${{ matrix.job }}" != "test" ]; then
-            bun run ${{ matrix.job }}
+          if [ "${MATRIX_JOB}" != "test" ]; then
+            bun run "${MATRIX_JOB}"
           else
             fail=0
             while IFS= read -r f; do
@@ -114,27 +107,14 @@ jobs:
       NEXT_PUBLIC_OAUTH_APPLE_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_APPLE_ENABLED }}
       NEXT_PUBLIC_OAUTH_GITHUB_ENABLED: ${{ secrets.NEXT_PUBLIC_OAUTH_GITHUB_ENABLED }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          bun-version: ${{ env.BUN_VERSION }}
-      # Bun re-links from its package cache on install, so a node_modules
-      # cache was both slower and stale the moment the linker strategy
-      # changed. This is the same cache the main pipeline writes, so the
-      # nightly reuses it instead of keeping a second copy.
-      - uses: actions/cache@v4
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
-          path: ~/.bun/install/cache
-          key: bun-${{ hashFiles('bun.lock') }}-${{ runner.os }}
-          restore-keys: |
-            bun-
+          no-cache: true
+          bun-version-file: package.json
       - run: bun install --frozen-lockfile
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
 
       - name: Install Playwright browsers
         # GitHub-hosted runners need Playwright's system dependencies; the
@@ -145,11 +125,14 @@ jobs:
         run: bun run build
 
       - name: Run Playwright shard
-        run: bunx --bun playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+        env:
+          SHARD_INDEX: ${{ matrix.shardIndex }}
+          SHARD_TOTAL: ${{ matrix.shardTotal }}
+        run: bun run playwright test --shard="${SHARD_INDEX}/${SHARD_TOTAL}"
 
       - name: Upload blob report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: playwright-report-${{ matrix.shardIndex }}
           path: playwright-report/
@@ -160,22 +143,27 @@ jobs:
     runs-on: [self-hosted, Linux]
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: Foodshareclub/foodshare-backend
           path: .compat/backend
           token: ${{ secrets.CROSS_REPO_TOKEN }}
-      - uses: actions/checkout@v4
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: Foodshareclub/foodshare-tools
           path: .compat/tools
           token: ${{ secrets.CROSS_REPO_TOKEN }}
+          persist-credentials: false
 
       - name: Setup Bun for compatibility checks
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
-          bun-version: "1.4.4"
+          no-cache: true
+          bun-version-file: package.json
 
       - name: Run compat checks
         env:
@@ -194,10 +182,11 @@ jobs:
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
-      - uses: Foodshareclub/foodshare-tools/.github/actions/ai-review@main
+          persist-credentials: false
+      - uses: Foodshareclub/foodshare-tools/.github/actions/ai-review@0d7dc4112d47c97b6e24f730411cffc6e9baf234 # main
         with:
           mode: test-gap
           since: "24 hours"
@@ -213,14 +202,17 @@ jobs:
     # ubuntu-latest (not self-hosted): the canary must not share the
     # self-hosted runners' failure modes; the full-dep install on a
     # clean GitHub runner is why the timeout is 20 minutes.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          bun-version: ${{ env.BUN_VERSION }}
+          persist-credentials: false
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          no-cache: true
+          bun-version-file: package.json
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Type-check with stable tsc

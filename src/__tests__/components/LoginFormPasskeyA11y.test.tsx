@@ -103,17 +103,22 @@ mock.module("framer-motion", () => {
     React.forwardRef((props: Record<string, unknown>, ref: React.Ref<unknown>) =>
       React.createElement(tag, { ...strip(props), ref }),
     );
-  return {
-    motion: new Proxy(
-      {},
-      {
-        get: (_target, tag) => {
-          const key = String(tag);
-          if (!cache.has(key)) cache.set(key, makeMotion(key));
-          return cache.get(key);
-        },
+  const motionProxy = new Proxy(
+    {},
+    {
+      get: (_target, tag) => {
+        const key = String(tag);
+        if (!cache.has(key)) cache.set(key, makeMotion(key));
+        return cache.get(key);
       },
-    ),
+    },
+  );
+  return {
+    motion: motionProxy,
+    m: motionProxy,
+    LazyMotion: ({ children }: { children?: React.ReactNode }) => children ?? null,
+    MotionConfig: ({ children }: { children?: React.ReactNode }) => children ?? null,
+    domAnimation: {},
     AnimatePresence: ({ children }: { children?: React.ReactNode }) => children ?? null,
   };
 });

@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Copy, Edit, Eye, MoreVertical, MousePointerClick, Trash2, Users } from "lucide-react";
 import type { RecentCampaign } from "../types";
 
@@ -127,7 +127,7 @@ export function CampaignListItem({ campaign }: CampaignListItemProps) {
       {/* Performance Bar (Mobile) */}
       <div className="hidden sm:block md:hidden w-16">
         <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-          <motion.div
+          <m.div
             initial={{ width: 0 }}
             animate={{ width: `${openRate}%` }}
             className="h-full bg-emerald-500 rounded-full"

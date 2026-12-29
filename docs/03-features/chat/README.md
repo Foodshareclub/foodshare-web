@@ -617,7 +617,10 @@ client-caused duplicate path (double-tap, concurrent flush, retry races).
   is the documented manual fallback.
 - **Android (Skip)** uses the on-demand HTTP path
   (`AndroidMessagingRepository` → `/functions/v1/api-v1-chat`); `subscribe` is a
-  no-op there. Android Realtime parity is tracked as a separate follow-up card.
+  no-op there by decision — the pinned Skip toolchain cannot carry the Realtime
+  contract (no server-side filter, no typed actions, no record decoding, no
+  subscribe status). Rationale and revisit triggers:
+  [android-realtime-decision-2026-12-20.md](android-realtime-decision-2026-12-20.md).
 
 ### Latency
 
