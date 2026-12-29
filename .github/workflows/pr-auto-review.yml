@@ -8,6 +8,13 @@ permissions:
   contents: read
   pull-requests: write
 
+concurrency:
+  group: pr-auto-review-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
 jobs:
   classify-and-review:
     name: Classify Tier & Post Review
