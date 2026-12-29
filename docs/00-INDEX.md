@@ -35,6 +35,8 @@
 - [Privacy](./03-features/trust-safety/PRIVACY.md) - What we collect, why, retention, rights (draft — legal review pending)
 - [Reporting & Appeals](./03-features/trust-safety/REPORTING_AND_APPEALS.md) - Harm-fixing and remedy paths
 - [DSA Point of Contact](./03-features/trust-safety/DSA_POINT_OF_CONTACT.md) - Single public contact page, DSA scope analysis, coordinator-registration gate
+- [Moderator Training](./03-features/trust-safety/MODERATOR_TRAINING.md) - Decision vocabulary, HITL boundary, escalation, logging discipline
+- [Calibration Protocol](./03-features/trust-safety/CALIBRATION.md) - Rating rounds, Cohen's κ thresholds, cadence, recalibration
 
 ## Deployment
 
