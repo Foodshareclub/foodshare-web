@@ -19,6 +19,7 @@ import { type ServerActionResult, serverActionError, successVoid } from "@/lib/e
 import type { ErrorCode } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import { escapeFilterValue } from "@/lib/utils";
+import { banStatement, STATEMENT_REACTIVATED, STATEMENT_REMOVED, statementOr } from "@/lib/moderation-statements";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -173,6 +174,19 @@ export async function approveListing(id: number): Promise<ServerActionResult<voi
       return serverActionError(error.message, "DATABASE_ERROR");
     }
 
+    // DSA: record the statement of reasons (best-effort — the approval already
+    // committed; a failed record must not un-apply it, the warn is the signal).
+    const { error: statementError } = await supabase.from("moderation_actions").insert({
+      action_type: "listing_reactivated",
+      source: "admin_listing_action",
+      post_id: id,
+      actor_id: user.id,
+      statement_of_reasons: STATEMENT_REACTIVATED,
+    });
+    if (statementError) {
+      console.warn(`[moderation_actions] Failed to record reactivation statement for post ${id}:`, statementError);
+    }
+
     // Audit log
     await logAuditEvent(supabase, user.id, "APPROVE_LISTING", "post", String(id), {
       listing_name: listing.post_name,
@@ -214,6 +228,19 @@ export async function rejectListing(id: number, reason: string): Promise<ServerA
 
     if (!listing) {
       return serverActionError("Listing not found", "NOT_FOUND");
+    }
+
+    // DSA: record BEFORE the delete — post_id FK is ON DELETE SET NULL, so the
+    // row must exist while the post does. Best-effort like the edge handler.
+    const { error: statementError } = await supabase.from("moderation_actions").insert({
+      action_type: "listing_removed",
+      source: "admin_listing_action",
+      post_id: id,
+      actor_id: user.id,
+      statement_of_reasons: statementOr(reason, STATEMENT_REMOVED),
+    });
+    if (statementError) {
+      console.warn(`[moderation_actions] Failed to record removal statement for post ${id}:`, statementError);
     }
 
     const { error } = await supabase.from("posts").delete().eq("id", id);
@@ -270,9 +297,9 @@ export async function getUsers(filters: UserFilters = {}): Promise<ServerActionR
     const { search, role, is_active, page, limit } = validated.data;
     const offset = (page - 1) * limit;
 
-    let query = supabase
-      .from("profiles")
-      .select("id, first_name, second_name, email, created_time, is_active", { count: "exact" });
+    let query = supabase.from("profiles").select("id, first_name, second_name, email, created_time, is_active", {
+      count: "exact",
+    });
 
     if (search) {
       const safeSearch = escapeFilterValue(search);
@@ -477,6 +504,18 @@ export async function banUser(userId: string, reason: string): Promise<ServerAct
 
     // Deactivate all user's listings
     await supabase.from("posts").update({ is_active: false }).eq("profile_id", userId);
+
+    // DSA: record the statement of reasons (best-effort — the ban already
+    // committed). post_id is omitted (user action); never pass null.
+    const { error: statementError } = await supabase.from("moderation_actions").insert({
+      action_type: "user_banned",
+      source: "admin_user_action",
+      actor_id: user.id,
+      statement_of_reasons: banStatement(reason),
+    });
+    if (statementError) {
+      console.warn(`[moderation_actions] Failed to record ban statement for user ${userId}:`, statementError);
+    }
 
     // Audit log
     await logAuditEvent(supabase, user.id, "BAN_USER", "profile", userId, {

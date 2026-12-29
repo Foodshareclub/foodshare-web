@@ -20,7 +20,12 @@
     "submitting": "Envoi\u2026",
     "success_title": "Recours re\u00e7u",
     "success_body": "Un mod\u00e9rateur examinera votre recours et r\u00e9pondra \u00e0 votre adresse e-mail avec la d\u00e9cision. Conservez la r\u00e9f\u00e9rence ci-dessous pour le suivi.",
-    "privacy_note": "Votre recours est examin\u00e9 en priv\u00e9 par les mod\u00e9rateurs et n'est pas publi\u00e9. Nous le conservons uniquement le temps n\u00e9cessaire au registre de la d\u00e9cision."
+    "privacy_note": "Votre recours est examin\u00e9 en priv\u00e9 par les mod\u00e9rateurs et n'est pas publi\u00e9. Nous le conservons uniquement le temps n\u00e9cessaire au registre de la d\u00e9cision.",
+    "field_website": "Site web"
+  },
+  "donation_card": {
+    "qr_alt": "Code QR Venmo pour {handle}",
+    "open_venmo": "Ouvrir {handle} sur Venmo"
   },
   "reference_photo_disclaimer": "Photo illustrative \u2014 pas celle de l\u2019article propos\u00e9",
   "search_filters": {
@@ -30,6 +35,7 @@
   },
   "0": "{0}",
   "categories": {
+    "all": "Tout",
     "food": "Nourriture",
     "things": "Objets",
     "borrow": "Emprunter",
@@ -1228,5 +1234,15 @@
     "error_create_failed": "L'\u00e9v\u00e9nement n'a pas pu \u00eatre cr\u00e9\u00e9. Veuillez r\u00e9essayer.",
     "error_missing_event": "Cet \u00e9v\u00e9nement n'existe plus.",
     "error_invalid_response": "Cette r\u00e9ponse n'est pas valide."
+  },
+  "DonorImpact": {
+    "title": "Votre impact donateur",
+    "meals_label": "Repas sauv\u00e9s",
+    "co2_label": "CO\u2082e \u00e9vit\u00e9",
+    "food_label": "Nourriture \u00e9conomis\u00e9e",
+    "shares_label": "Partages convenus",
+    "caveat": "Estimations \u00e0 partir de vos partages convenus \u2014 ni quantit\u00e9s pes\u00e9es ni v\u00e9rifi\u00e9es. L'impact r\u00e9el varie selon ce qui a \u00e9t\u00e9 partag\u00e9.",
+    "disclaimer": "Estimations environnementales uniquement \u2014 ce ne sont pas des affirmations m\u00e9dicales ou de sant\u00e9.",
+    "methodology": "Un partage convenu \u2248 3 repas sauv\u00e9s, \u2248 4 kg de CO\u2082e \u00e9vit\u00e9, \u2248 2 kg de nourriture \u00e9conomis\u00e9e \u2014 estimations de planification de la plateforme, pas des mesures."
   }
 }

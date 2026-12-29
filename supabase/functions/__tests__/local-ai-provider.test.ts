@@ -1,8 +1,12 @@
-import { assertEquals } from "@std/assert";
+import { assertEquals, assertRejects } from "@std/assert";
 import { groqChat } from "../api-v1-ai/lib/providers/groq.ts";
 
 Deno.test("groqChat uses LOCAL_AI_BASE_URL with bearer auth and falls back to Groq on error", async () => {
   const originalFetch = globalThis.fetch;
+  let reservations = 0;
+  const beforeCloudRequest = async () => {
+    reservations++;
+  };
   const calls: Array<{ url: string; auth: string | null; model: string }> = [];
 
   Deno.env.set("LOCAL_AI_BASE_URL", "http://100.77.25.34:8081/v1/");
@@ -28,8 +32,15 @@ Deno.test("groqChat uses LOCAL_AI_BASE_URL with bearer auth and falls back to Gr
       );
     }) as typeof fetch;
 
-    const localResult = await groqChat([{ role: "user", content: "hi" }], "llama-3", 0.2, 100);
+    const localResult = await groqChat(
+      [{ role: "user", content: "hi" }],
+      "llama-3",
+      0.2,
+      100,
+      beforeCloudRequest,
+    );
     assertEquals(localResult.provider, "local");
+    assertEquals(reservations, 0);
     assertEquals(localResult.model, "Qwen4-35B-A3B-Q8_0");
     assertEquals(calls[0], {
       url: "http://100.77.25.34:8081/v1/chat/completions",
@@ -58,10 +69,27 @@ Deno.test("groqChat uses LOCAL_AI_BASE_URL with bearer auth and falls back to Gr
       );
     }) as typeof fetch;
 
-    const fallbackResult = await groqChat([{ role: "user", content: "hi" }], "llama-3", 0.2, 100);
+    const fallbackResult = await groqChat(
+      [{ role: "user", content: "hi" }],
+      "llama-3",
+      0.2,
+      100,
+      beforeCloudRequest,
+    );
     assertEquals(fallbackResult.provider, "groq");
+    assertEquals(reservations, 1);
     assertEquals(calls[2].url, "https://api.groq.com/openai/v1/chat/completions");
     assertEquals(calls[2].auth, "Bearer test-groq-key");
+    await assertRejects(
+      () =>
+        groqChat([], "llama-3", 0.2, 100, async () => {
+          throw new Error("Cloud budget exhausted");
+        }),
+      Error,
+      "Cloud budget exhausted",
+    );
+    assertEquals(calls.length, 4);
+    assertEquals(calls[3].url, "http://100.77.25.34:8081/v1/chat/completions");
   } finally {
     globalThis.fetch = originalFetch;
     Deno.env.delete("LOCAL_AI_BASE_URL");

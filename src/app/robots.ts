@@ -87,6 +87,9 @@ const STANDARD_DISALLOW = [
   "/forum/new",
   "/chat",
   "/user-listings",
+  // QA-only design-system gallery (visual-regression surface); noindex'd in
+  // the route metadata too.
+  "/design-system",
 ];
 
 export default function robots(): MetadataRoute.Robots {
@@ -107,12 +110,36 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: "LinkedInBot", allow: ["/"] },
       { userAgent: "WhatsApp", allow: ["/"] },
       { userAgent: "TelegramBot", allow: ["/"] },
-      { userAgent: "GPTBot", allow: AI_CRAWLER_ALLOW, disallow: STANDARD_DISALLOW },
-      { userAgent: "ChatGPT-User", allow: AI_CRAWLER_ALLOW, disallow: STANDARD_DISALLOW },
-      { userAgent: "CCBot", allow: AI_CRAWLER_ALLOW, disallow: STANDARD_DISALLOW },
-      { userAgent: "anthropic-ai", allow: AI_CRAWLER_ALLOW, disallow: STANDARD_DISALLOW },
-      { userAgent: "PerplexityBot", allow: AI_CRAWLER_ALLOW, disallow: STANDARD_DISALLOW },
-      { userAgent: "Google-Extended", allow: AI_CRAWLER_ALLOW, disallow: STANDARD_DISALLOW },
+      {
+        userAgent: "GPTBot",
+        allow: AI_CRAWLER_ALLOW,
+        disallow: STANDARD_DISALLOW,
+      },
+      {
+        userAgent: "ChatGPT-User",
+        allow: AI_CRAWLER_ALLOW,
+        disallow: STANDARD_DISALLOW,
+      },
+      {
+        userAgent: "CCBot",
+        allow: AI_CRAWLER_ALLOW,
+        disallow: STANDARD_DISALLOW,
+      },
+      {
+        userAgent: "anthropic-ai",
+        allow: AI_CRAWLER_ALLOW,
+        disallow: STANDARD_DISALLOW,
+      },
+      {
+        userAgent: "PerplexityBot",
+        allow: AI_CRAWLER_ALLOW,
+        disallow: STANDARD_DISALLOW,
+      },
+      {
+        userAgent: "Google-Extended",
+        allow: AI_CRAWLER_ALLOW,
+        disallow: STANDARD_DISALLOW,
+      },
     ],
     sitemap: [`${siteConfig.url}/sitemap.xml`, `${siteConfig.url}/forum/feed.xml`],
     host: siteConfig.url,

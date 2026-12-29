@@ -116,7 +116,6 @@ const ABSENT_RELATIONS: Record<string, string[]> = {
   "_shared/aggregation.ts": [
     "chat_messages",
     "listing_requests",
-    "user_impact",
   ],
   "api-v1-chat/lib/generic.ts": [
     "chat_rooms",

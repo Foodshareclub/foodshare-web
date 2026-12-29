@@ -58,7 +58,8 @@ export async function groqChat(
   messages: unknown[],
   model: string,
   temp: number,
-  maxTokens?: number,
+  maxTokens: number | undefined,
+  beforeCloudRequest: () => Promise<void>,
 ) {
   const localBaseUrl = getLocalAiBaseUrl();
   if (localBaseUrl) {
@@ -78,6 +79,7 @@ export async function groqChat(
     }
   }
 
+  await beforeCloudRequest();
   return await callOpenAiCompatible(
     "https://api.groq.com/openai/v1/chat/completions",
     getGroqKey(),

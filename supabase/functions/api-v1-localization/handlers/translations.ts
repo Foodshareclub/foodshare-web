@@ -22,6 +22,7 @@
 
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { logger } from "../../_shared/logger.ts";
+import { markCacheHit } from "../../_shared/context.ts";
 import { getSecret } from "../../_shared/vault.ts";
 
 // =============================================================================
@@ -430,6 +431,8 @@ export default async function translationsHandler(
     const now = Date.now();
 
     if (cached && (now - cached.timestamp) < CACHE_TTL_MS) {
+      // Served from the module-level edge-cache map (t_3e5f4baa stamp).
+      markCacheHit();
       // Check ETag for 304
       if (matchesTranslationETag(ifNoneMatch, cached.etag)) {
         await trackAnalytics(supabase, {

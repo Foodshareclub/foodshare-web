@@ -9,6 +9,7 @@ import { DevTools } from "@/components/dev";
 import Footer from "@/components/footer/Footer";
 import { NavbarWrapper } from "@/components/header/navbar/NavbarWrapper";
 import { MaintenanceBanner } from "@/components/maintenance/MaintenanceBanner";
+import { OfflineIndicator } from "@/components/ui/offline-indicator";
 import { defaultLocale, getLocaleDirection, isValidLocale, locales } from "@/i18n/config";
 import { loadMessagesWithFallback } from "@/i18n/merge";
 import { getAuthSession } from "@/lib/data/auth";
@@ -87,6 +88,7 @@ async function RequestContent({ children, modal }: RootLayoutProps) {
   return (
     <Providers initialLocale={locale} initialMessages={messages}>
       <MaintenanceBanner />
+      <OfflineIndicator />
       <NavbarWrapper initialUser={session.user} initialIsAdmin={session.isAdmin} />
       <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col min-h-0 focus:outline-none">
         {children}
@@ -133,18 +135,13 @@ export default function RootLayout({ children, modal }: RootLayoutProps) {
         />
         {/* RSS Feed autodiscovery */}
         <link rel="alternate" type="application/rss+xml" title="FoodShare Forum Feed" href="/forum/feed.xml" />
-        {/* Preconnect to third-party origins for performance */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* Preconnect to API origin and DNS-prefetch third-party origins.
+            Google Fonts are self-hosted at build time by next/font/google (and
+            blocked by CSP font-src 'self'), and the Apple Sign-In SDK is
+            lazy-loaded on demand in useAuth.ts. */}
+        <link rel="preconnect" href="https://api.foodshare.club" />
         <link rel="dns-prefetch" href="https://ko-fi.com" />
-        <link rel="dns-prefetch" href="https://api.foodshare.club" />
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
-        {/* Apple Sign-In SDK */}
-        <script
-          type="text/javascript"
-          src="https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js"
-          async
-        />
         {/* Theme color for dark mode support */}
         <meta name="theme-color" content="#FF2D55" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#1a1a2e" media="(prefers-color-scheme: dark)" />
