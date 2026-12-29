@@ -1377,5 +1377,30 @@
     "caveat": "합의된 공유를 기반으로 한 추정입니다 — 계량되거나 검증된 수량이 아닙니다. 실제 영향은 공유한 내용에 따라 달라집니다.",
     "disclaimer": "환경 추정치일 뿐입니다 — 의학적 또는 건강 관련 주장이 아닙니다.",
     "methodology": "합의된 공유 1회 ≈ 3식사 구출, ≈ 4 킬로그램 온실가스 감소, ≈ 2 킬로그램 음식 절약 — 플랫폼 계획 추정치이며 실측값이 아닙니다."
+  },
+  "moderation_sla": "모더레이션 처리 기한",
+  "ModerationSla": {
+    "title": "모더레이션 처리 기한",
+    "subtitle": "콘텐츠 신고에 대한 첫 응답까지의 시간. 기한: 안전 우려 {safety}시간, 기타 사유 {others}시간.",
+    "openReports": "미처리 신고",
+    "oldestOpen": "오래된 미처리 (시간)",
+    "liveBreaches": "현재 기한 초과",
+    "breachTitle": "기한 초과 신고",
+    "breachHint": "응답 기한을 지정한 미처리 신고, 오래된 순.",
+    "noBreaches": "기한 초과 없음 — 모든 미처리 신고가 기한 내입니다.",
+    "tfrTitle": "첫 응답까지의 시간 — 최근 30일",
+    "tfrHint": "최근 30일 사이에 생성된 해결·반려된 신고.",
+    "median": "중앙값",
+    "p95": "95백분위",
+    "breachRate": "초과율",
+    "resolvedCount": "해결된 신고",
+    "byReason": "사유별",
+    "byReasonHint": "최근 30일: 사유별 신고 수와 초과 수.",
+    "noResolved": "이 기간에 해결된 신고가 없습니다.",
+    "colReason": "사유",
+    "colPost": "게시물",
+    "colAge": "경과 (시간)",
+    "colCount": "건수",
+    "colBreaches": "초과 수"
   }
 }

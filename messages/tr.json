@@ -1377,5 +1377,30 @@
     "caveat": "Düzenlenen paylaşımlarınızdan türetilen tahminler — tartılmış veya doğrulanmış miktarlar değildir. Gerçek etki, paylaşılanlara göre değişir.",
     "disclaimer": "Yalnızca çevresel tahminler — tıbbi veya sağlık iddiası değildir.",
     "methodology": "Düzenlenen bir paylaşım ≈ 3 öğün kurtarma, ≈ 4 kg önlenen CO₂e, ≈ 2 kg kurtarılan gıda — platform planlama tahminleri, ölçüm değildir."
+  },
+  "moderation_sla": "Moderasyon SLA",
+  "ModerationSla": {
+    "title": "Moderasyon SLA",
+    "subtitle": "İçerik bildirimlerinde ilk yanıt süresi. Süreler: güvenlik endişeleri için {safety} sa, diğer tüm nedenler için {others} sa.",
+    "openReports": "Açık bildirimler",
+    "oldestOpen": "En eski açık (sa)",
+    "liveBreaches": "Aktif aşımalar",
+    "breachTitle": "Süresi aşan bildirimler",
+    "breachHint": "Yanıt süresini aşan açık bildirimler, en eski önce.",
+    "noBreaches": "Aşımalar yok — her açık bildirim süre içinde.",
+    "tfrTitle": "İlk yanıt süresi — son 30 gün",
+    "tfrHint": "Son 30 günde oluşturulmuş çözümlenen ve reddedilen bildirimler.",
+    "median": "Medyan",
+    "p95": "95. yüzdelik",
+    "breachRate": "Aşım oranı",
+    "resolvedCount": "Çözümlenen bildirimler",
+    "byReason": "Nedene göre",
+    "byReasonHint": "Son 30 gün: nedene göre bildirim ve aşım sayısı.",
+    "noResolved": "Bu aralıkta çözümlenen bildirim yok.",
+    "colReason": "Neden",
+    "colPost": "Gönderi",
+    "colAge": "Yaş (sa)",
+    "colCount": "Sayı",
+    "colBreaches": "Aşımalar"
   }
 }
