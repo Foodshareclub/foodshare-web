@@ -27,3 +27,6 @@ export type {
   TypingIndicatorConfig,
   TypingIndicatorHandle,
 } from "./presence";
+
+// Reconnect backoff helper (t_9fa2d559)
+export * from "./reconnect";

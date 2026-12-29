@@ -2,7 +2,7 @@
  * Web Push Provider (VAPID)
  */
 
-import webpush from "web-push";
+import { sendNotification, setVapidDetails } from "web-push";
 import { CircuitBreakerError, withCircuitBreaker } from "../../../_shared/circuit-breaker.ts";
 import type { DeviceToken, PushPayload, SendResult } from "./types.ts";
 import { generateDeepLink } from "./types.ts";
@@ -20,7 +20,7 @@ function initWebPush(): boolean {
   const env = getEnv();
   if (!env.vapidPublicKey || !env.vapidPrivateKey) return false;
 
-  webpush.setVapidDetails(
+  setVapidDetails(
     env.vapidSubject,
     env.vapidPublicKey,
     env.vapidPrivateKey,
@@ -76,7 +76,7 @@ export async function sendWebPush(
     return await withCircuitBreaker(
       "push-web",
       async () => {
-        const result = await webpush.sendNotification(
+        const result = await sendNotification(
           subscription,
           webPayload,
           {

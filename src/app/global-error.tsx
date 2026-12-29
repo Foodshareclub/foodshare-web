@@ -28,8 +28,9 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   const cookieLocale = typeof document === "undefined" ? null : readLocaleCookie();
   const errorLocale = cookieLocale ?? defaultLocale;
 
-  // Capture error in Sentry (re-runs if a different error replaces this one).
+  // Capture and log error (re-runs only if a different error replaces this one).
   useEffect(() => {
+    console.error("Global error:", error);
     Sentry.captureException(error, {
       tags: {
         module: "GlobalError",
@@ -39,11 +40,6 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
       },
     });
   }, [error]);
-
-  // Log error on mount (avoiding useEffect for Bun prerender compatibility)
-  if (typeof window !== "undefined") {
-    console.error("Global error:", error);
-  }
 
   return (
     // lang and dir both, from the same place the shell reads them. This had no

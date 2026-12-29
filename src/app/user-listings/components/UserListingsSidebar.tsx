@@ -30,20 +30,23 @@ export function UserListingsSidebar({
   return (
     <aside
       className={cn(
-        "hidden lg:block w-72 xl:w-80 lg:h-[calc(100vh-5rem)] lg:sticky lg:top-20 lg:overflow-hidden p-4 lg:p-6",
-        "transform transition-all duration-500",
+        "hidden lg:block w-72 xl:w-80 lg:h-[calc(100dvh-5rem)] lg:sticky lg:top-20 lg:overflow-hidden p-4 lg:p-6",
+        "transform transition-all duration-500 motion-reduce:transition-none",
         offscreenClass,
       )}
     >
       <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/80 backdrop-blur-xl p-6 shadow-sm hover:shadow-lg transition-shadow duration-300">
-        <div className="absolute -top-24 -end-24 h-48 w-48 rounded-full bg-gradient-to-br from-emerald-500/20 to-teal-500/10 blur-3xl animate-pulse" />
+        <div className="absolute -top-24 -end-24 h-48 w-48 rounded-full bg-gradient-to-br from-emerald-500/20 to-teal-500/10 blur-3xl animate-pulse motion-reduce:animate-none" />
 
         <div className="relative">
           <div className="mb-6">
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl font-bold tracking-tight text-foreground">{USER_LISTINGS_COPY.title}</h1>
-                <Sparkles className="h-5 w-5 text-emerald-500 animate-pulse" aria-hidden="true" />
+                <Sparkles
+                  className="h-5 w-5 text-emerald-500 animate-pulse motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
               </div>
               <Button
                 variant="ghost"
@@ -54,7 +57,10 @@ export function UserListingsSidebar({
                 title={USER_LISTINGS_COPY.refreshTitle}
                 aria-label={USER_LISTINGS_COPY.refreshTitle}
               >
-                <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} aria-hidden="true" />
+                <RefreshCw
+                  className={cn("h-4 w-4", isRefreshing && "animate-spin motion-reduce:animate-none")}
+                  aria-hidden="true"
+                />
               </Button>
             </div>
             <p className="text-sm text-muted-foreground">{USER_LISTINGS_COPY.subtitle}</p>
@@ -100,10 +106,10 @@ export function MobileListingsHeader({ totalCount, activeCount, inactiveCount }:
     <div className="lg:hidden mb-4 p-4 rounded-2xl border border-border/40 bg-card/80 backdrop-blur-xl">
       <div className="flex items-center justify-between mb-3">
         <div>
-          <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
+          <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
             {USER_LISTINGS_COPY.title}
             <Sparkles className="h-4 w-4 text-emerald-500" aria-hidden="true" />
-          </h1>
+          </h2>
           <p className="text-xs text-muted-foreground">{USER_LISTINGS_COPY.mobileSubtitle}</p>
         </div>
         <Badge variant="outline" className="tabular-nums">

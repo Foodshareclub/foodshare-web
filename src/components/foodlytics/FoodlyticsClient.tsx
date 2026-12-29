@@ -1,6 +1,7 @@
 "use client";
 
 import { FloatingOrbs } from "@/components/gpu/FloatingOrbs";
+import { MotionScope } from "@/components/motion/MotionScope";
 import { FOODLYTICS_COPY, type FoodlyticsTabId } from "@/lib/foodlytics/constants";
 import { type UsCategoryRow, fetchUsFoodCategories, invokeAiAdvisory } from "@/lib/foodlytics/queries";
 import type { ChatMessage } from "@/lib/foodlytics/types";
@@ -103,7 +104,7 @@ export function FoodlyticsClient() {
   };
 
   return (
-    <div className="min-h-screen bg-[#120e0c] text-stone-200 font-sans antialiased flex flex-col flex-1 pb-12">
+    <div className="min-h-screen bg-background text-foreground font-sans antialiased flex flex-col flex-1 pb-12">
       <FloatingOrbs opacity={0.15} />
       <FoodlyticsHeader />
 
@@ -133,18 +134,22 @@ export function FoodlyticsClient() {
             <DynamicPriorityQueue initialCategories={isLoadingUsCategories ? undefined : usCategories} />
           )}
           {activeTab === "us-waste" && (
-            <DynamicUsWasteTracker initialCategories={isLoadingUsCategories ? undefined : usCategories} />
+            <MotionScope>
+              <DynamicUsWasteTracker initialCategories={isLoadingUsCategories ? undefined : usCategories} />
+            </MotionScope>
           )}
           {activeTab === "advisor" && (
-            <DynamicAdvisorChat
-              chatMessages={chatMessages}
-              chatInput={chatInput}
-              isChatLoading={isChatLoading}
-              apiWarning={apiWarning}
-              onSetChatInput={setChatInput}
-              onSendChatMessage={handleSendChatMessage}
-              onClearChat={() => setChatMessages([createWelcomeMessage()])}
-            />
+            <MotionScope>
+              <DynamicAdvisorChat
+                chatMessages={chatMessages}
+                chatInput={chatInput}
+                isChatLoading={isChatLoading}
+                apiWarning={apiWarning}
+                onSetChatInput={setChatInput}
+                onSendChatMessage={handleSendChatMessage}
+                onClearChat={() => setChatMessages([createWelcomeMessage()])}
+              />
+            </MotionScope>
           )}
         </div>
       </section>

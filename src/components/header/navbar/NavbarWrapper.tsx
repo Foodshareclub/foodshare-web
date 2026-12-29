@@ -40,17 +40,21 @@ export function NavbarWrapper({
   const pathname = usePathname();
   const path = pathname?.split("/")[1] || "food";
   const validCategory = CATEGORIES.find(({ id }) => id === path || dbToUrlType(urlToDbType(id)) === path);
-  const [productType, setProductType] = useState<string>(validCategory?.id ?? defaultProductType);
-
-  // Keep the selector in sync with direct navigation and browser history.
-  if (validCategory && validCategory.id !== productType) {
-    setProductType(validCategory.id);
-  }
+  const [selectedType, setSelectedType] = useState<string>(defaultProductType);
+  // Derive the active category directly from the URL so navigation never triggers
+  // an extra synchronous setState-during-render pass.
+  const productType = validCategory?.id ?? selectedType;
 
   // Don't render navbar on map pages - MapClient renders its own navbar
   if (pathname?.startsWith("/map")) {
     return null;
   }
+
+  // Keep the category strip on top-level discovery feeds while hiding it on focused
+  // detail, creation, settings, auth, and legal routes so content leads immediately.
+  const segments = pathname?.split("/").filter(Boolean) ?? [];
+  const isTopLevelFeed = segments.length === 0 || (segments.length === 1 && Boolean(validCategory));
+  const showCategoryBar = isTopLevelFeed;
 
   // Identity comes from the server. This used to layer `useAuth()` on top for
   // "real-time updates", which pulled the browser Supabase client into the
@@ -76,7 +80,7 @@ export function NavbarWrapper({
   };
 
   const handleProductTypeChange = (type: string) => {
-    setProductType(type);
+    setSelectedType(type);
   };
 
   return (
@@ -92,6 +96,7 @@ export function NavbarWrapper({
       secondName={effectiveSecondName}
       email={effectiveEmail}
       signalOfNewMessage={unreadRooms}
+      showCategoryBar={showCategoryBar}
     />
   );
 }

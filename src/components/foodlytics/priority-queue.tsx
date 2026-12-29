@@ -239,35 +239,35 @@ export function PriorityQueue({ initialCategories }: PriorityQueueProps) {
                 type="button"
                 onClick={() => setSelectedBrief(null)}
                 aria-label={FOODLYTICS_COPY.closeBriefPanel}
-                className="p-1 text-stone-400 hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10 rounded-lg cursor-pointer transition-colors"
+                className="p-1 text-muted-foreground hover:text-foreground hover:bg-muted/60 border border-transparent hover:border-border rounded-lg cursor-pointer transition-colors motion-reduce:transition-none"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="flex-1 p-6 overflow-y-auto font-mono text-xs leading-relaxed space-y-4 scrollbar-thin text-stone-300 select-text">
-              <div className="prose prose-invert prose-sm max-w-none text-stone-300 font-sans space-y-4">
+            <div className="flex-1 p-6 overflow-y-auto font-mono text-xs leading-relaxed space-y-4 scrollbar-thin text-foreground/90 select-text">
+              <div className="prose dark:prose-invert prose-sm max-w-none text-foreground/90 font-sans space-y-4">
                 {selectedBrief.content.split("\n").map((line, lIdx) => {
                   if (line.startsWith("# ")) {
-                    return (
-                      <h1
-                        // biome-ignore lint/suspicious/noArrayIndexKey: fixed snapshot lines
-                        key={lIdx}
-                        className="text-lg font-black text-white border-b border-white/5 pb-2 mt-4"
-                      >
-                        {line.replace("# ", "")}
-                      </h1>
-                    );
-                  }
-                  if (line.startsWith("## ")) {
                     return (
                       <h2
                         // biome-ignore lint/suspicious/noArrayIndexKey: fixed snapshot lines
                         key={lIdx}
-                        className="text-sm font-extrabold text-emerald-400 pt-2 mt-3"
+                        className="text-lg font-black text-foreground border-b border-border pb-2 mt-4"
+                      >
+                        {line.replace("# ", "")}
+                      </h2>
+                    );
+                  }
+                  if (line.startsWith("## ")) {
+                    return (
+                      <h3
+                        // biome-ignore lint/suspicious/noArrayIndexKey: fixed snapshot lines
+                        key={lIdx}
+                        className="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 pt-2 mt-3"
                       >
                         {line.replace("## ", "")}
-                      </h2>
+                      </h3>
                     );
                   }
                   if (line.startsWith("- ") || line.startsWith("* ")) {
@@ -275,7 +275,7 @@ export function PriorityQueue({ initialCategories }: PriorityQueueProps) {
                       <li
                         // biome-ignore lint/suspicious/noArrayIndexKey: fixed snapshot lines
                         key={lIdx}
-                        className="ms-4 list-disc ps-1 font-bold text-stone-300"
+                        className="ms-4 list-disc ps-1 font-bold text-foreground/90"
                       >
                         {line.replace(/^[-*]\s+/, "")}
                       </li>

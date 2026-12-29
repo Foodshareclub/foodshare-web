@@ -146,6 +146,9 @@ export function NotificationCenter({
         return notification.room_id ? `/chat/${notification.room_id}` : "/chat";
       case "post_claimed":
       case "post_arranged":
+      case "arrangement_request":
+      case "arrangement_confirmed":
+      case "arrangement_cancelled":
       case "post_expiring":
       case "nearby_post":
         return notification.post_id ? `/listing/${notification.post_id}` : null;
@@ -223,7 +226,13 @@ export function NotificationCenter({
     setIsMarkingAll(true);
     const result = await markAllNotificationsAsRead();
     if (result.success) {
-      setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true, read_at: new Date().toISOString() })));
+      setNotifications((prev) =>
+        prev.map((n) => ({
+          ...n,
+          is_read: true,
+          read_at: new Date().toISOString(),
+        })),
+      );
       setUnreadCount(0);
     }
     setIsMarkingAll(false);

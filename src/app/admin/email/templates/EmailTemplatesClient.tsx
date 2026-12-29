@@ -302,7 +302,7 @@ export default function EmailTemplatesClient() {
 
           {/* Refresh Button */}
           <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isPending} className="gap-1.5">
-            <RefreshCw className={cn("h-3.5 w-3.5", isPending && "animate-spin")} />
+            <RefreshCw className={cn("h-3.5 w-3.5", isPending && "animate-spin motion-reduce:animate-none")} />
             Refresh
           </Button>
         </div>
@@ -314,7 +314,7 @@ export default function EmailTemplatesClient() {
         <div className="w-80 flex-shrink-0 overflow-y-auto pe-2 space-y-2">
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
-              <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
+              <RefreshCw className="h-6 w-6 animate-spin motion-reduce:animate-none text-muted-foreground" />
             </div>
           ) : error ? (
             <div className="p-4 rounded-xl border border-destructive/20 bg-destructive/5 text-destructive text-sm">
@@ -479,7 +479,7 @@ export default function EmailTemplatesClient() {
               <div className="flex-1 overflow-auto p-4 bg-[#e5e5e5] dark:bg-zinc-800">
                 {renderMutation.isPending ? (
                   <div className="flex items-center justify-center h-full">
-                    <RefreshCw className="h-8 w-8 animate-spin text-muted-foreground" />
+                    <RefreshCw className="h-8 w-8 animate-spin motion-reduce:animate-none text-muted-foreground" />
                   </div>
                 ) : (
                   <div

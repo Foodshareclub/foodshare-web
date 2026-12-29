@@ -5,7 +5,7 @@
  */
 
 import { z } from "zod";
-import type { Json } from "../../_shared/database.types.ts";
+import type { Database, Json } from "../../_shared/database.types.ts";
 import { logger } from "../../_shared/logger.ts";
 import type { AdminContext } from "../index.ts";
 
@@ -229,7 +229,7 @@ async function handleUpdate(
 ): Promise<Response> {
   const input = updateListingSchema.parse(body);
 
-  const updateData: Record<string, unknown> = {
+  const updateData: Database["public"]["Tables"]["posts"]["Update"] = {
     updated_at: new Date().toISOString(),
   };
 

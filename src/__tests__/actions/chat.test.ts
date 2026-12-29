@@ -30,6 +30,11 @@ const mockState = {
   messageCount: 0,
   authError: null as { message: string } | null,
   dbError: null as { message: string; code?: string } | null,
+  /** Insert-specific error (t_743b04fa): the room check must stay green while
+   *  the message insert fails, e.g. a 23505 unique violation. */
+  insertError: null as { message: string; code?: string } | null,
+  /** Captured payload of the last room_participants insert. */
+  lastInsertPayload: null as Record<string, unknown> | null,
 };
 
 // Mock next/cache
@@ -174,13 +179,17 @@ mock.module("@/lib/supabase/server", () => ({
         update: mock(() => ({
           eq: mock(() => Promise.resolve({ data: null, error: mockState.dbError })),
         })),
-        insert: mock(() => {
+        insert: mock((payload?: Record<string, unknown>) => {
           if (tableName === "rooms" && mockState.newRoom) {
             return {
               select: mock(() => ({
                 single: mock(() => Promise.resolve({ data: mockState.newRoom, error: mockState.dbError })),
               })),
             };
+          }
+          if (tableName === "room_participants") {
+            mockState.lastInsertPayload = payload ?? null;
+            return Promise.resolve({ data: null, error: mockState.insertError ?? mockState.dbError });
           }
           return Promise.resolve({ data: null, error: mockState.dbError });
         }),
@@ -270,6 +279,8 @@ describe("Chat Server Actions", () => {
     mockState.messageCount = 0;
     mockState.authError = null;
     mockState.dbError = null;
+    mockState.insertError = null;
+    mockState.lastInsertPayload = null;
   });
 
   // ==========================================================================
@@ -423,6 +434,124 @@ describe("Chat Server Actions", () => {
       const result = await sendFoodChatMessage(formData);
 
       expect(result.success).toBe(true);
+    });
+
+    // Idempotency key (t_743b04fa): the client outbox retry re-sends the same
+    // clientId; the server must collapse the replay to one row.
+    it("should pass clientMessageId through to the insert as client_message_id", async () => {
+      mockState.user = { id: validUserId, email: "user@example.com" };
+      mockState.room = {
+        id: validRoomId,
+        sharer: validSharerId,
+        requester: validUserId,
+      };
+      mockState.messageCount = 0;
+
+      const clientMessageId = "550e8400-e29b-41d4-a716-446655440005";
+      const formData = createFormData({
+        roomId: validRoomId,
+        text: "Hello with idempotency key",
+        clientMessageId,
+      });
+
+      const result = await sendFoodChatMessage(formData);
+
+      expect(result.success).toBe(true);
+      expect(mockState.lastInsertPayload).toMatchObject({ client_message_id: clientMessageId });
+    });
+
+    it("should insert a null client_message_id when no key is provided", async () => {
+      mockState.user = { id: validUserId, email: "user@example.com" };
+      mockState.room = {
+        id: validRoomId,
+        sharer: validSharerId,
+        requester: validUserId,
+      };
+      mockState.messageCount = 0;
+
+      const formData = createFormData({
+        roomId: validRoomId,
+        text: "Hello without key",
+      });
+
+      const result = await sendFoodChatMessage(formData);
+
+      expect(result.success).toBe(true);
+      expect(mockState.lastInsertPayload).toMatchObject({ client_message_id: null });
+    });
+
+    it("should map a 23505 unique violation with a key to success (idempotent ACK)", async () => {
+      mockState.user = { id: validUserId, email: "user@example.com" };
+      mockState.room = {
+        id: validRoomId,
+        sharer: validSharerId,
+        requester: validUserId,
+      };
+      mockState.messageCount = 0;
+      // The room check must stay green while the insert hits the unique index.
+      mockState.insertError = {
+        message: 'duplicate key value violates unique constraint "uq_room_participants_client_message"',
+        code: "23505",
+      };
+
+      const formData = createFormData({
+        roomId: validRoomId,
+        text: "Replayed send",
+        clientMessageId: "550e8400-e29b-41d4-a716-446655440005",
+      });
+
+      const result = await sendFoodChatMessage(formData);
+
+      expect(result.success).toBe(true);
+    });
+
+    it("should NOT map a 23505 without a key to success (unrelated constraint)", async () => {
+      mockState.user = { id: validUserId, email: "user@example.com" };
+      mockState.room = {
+        id: validRoomId,
+        sharer: validSharerId,
+        requester: validUserId,
+      };
+      mockState.messageCount = 0;
+      mockState.insertError = {
+        message: "duplicate key value violates some other constraint",
+        code: "23505",
+      };
+
+      const formData = createFormData({
+        roomId: validRoomId,
+        text: "Hello",
+      });
+
+      const result = await sendFoodChatMessage(formData);
+
+      expect(result.success).toBe(false);
+      if (isFailedResult(result)) {
+        expect(result.error.code).toBe("DATABASE_ERROR");
+      }
+    });
+
+    it("should reject a malformed clientMessageId", async () => {
+      mockState.user = { id: validUserId, email: "user@example.com" };
+      mockState.room = {
+        id: validRoomId,
+        sharer: validSharerId,
+        requester: validUserId,
+      };
+      mockState.messageCount = 0;
+
+      const formData = createFormData({
+        roomId: validRoomId,
+        text: "Hello",
+        clientMessageId: "not-a-uuid",
+      });
+
+      const result = await sendFoodChatMessage(formData);
+
+      expect(result.success).toBe(false);
+      if (isFailedResult(result)) {
+        expect(result.error.code).toBe("VALIDATION_ERROR");
+      }
     });
   });
 

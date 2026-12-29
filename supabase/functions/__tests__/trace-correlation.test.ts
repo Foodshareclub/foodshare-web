@@ -140,12 +140,13 @@ Deno.test("supabase-js client injects trace context headers into DB calls", asyn
   try {
     const client = getSupabaseClient();
     // "trace_probe" is not a real function; the generated types only allow
-    // catalog names, so cast past them for this header-injection probe.
-    const rpc = client.rpc.bind(client) as unknown as (
-      fn: string,
-      args: Record<string, unknown>,
-    ) => Promise<unknown>;
-    await rpc("trace_probe", { p_x: 1 });
+    // catalog names, so cast past them for this header-injection probe. Cast
+    // the client instead of binding rpc: binding the generic signature makes
+    // tsrs 7.1 hit TS2589 (excessively deep instantiation).
+    const untyped = client as unknown as {
+      rpc: (fn: string, args: Record<string, unknown>) => Promise<unknown>;
+    };
+    await untyped.rpc("trace_probe", { p_x: 1 });
   } finally {
     globalThis.fetch = originalFetch;
     resetSupabaseClient();
@@ -168,11 +169,10 @@ Deno.test("supabase-js client sends no trace headers without request context", a
   globalThis.fetch = stubFetch(captured);
   try {
     const client = getSupabaseClient();
-    const rpc = client.rpc.bind(client) as unknown as (
-      fn: string,
-      args: Record<string, unknown>,
-    ) => Promise<unknown>;
-    await rpc("trace_probe", { p_x: 1 });
+    const untyped = client as unknown as {
+      rpc: (fn: string, args: Record<string, unknown>) => Promise<unknown>;
+    };
+    await untyped.rpc("trace_probe", { p_x: 1 });
   } finally {
     globalThis.fetch = originalFetch;
     resetSupabaseClient();

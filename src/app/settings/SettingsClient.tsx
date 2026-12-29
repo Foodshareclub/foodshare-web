@@ -9,8 +9,8 @@
 import { Button } from "@/components/ui/button";
 import { Glass } from "@/components/ui/glass";
 import { type Locale, getLocaleDirection } from "@/i18n/config";
-import { AnimatePresence, motion } from "framer-motion";
-import { HelpCircle, LogOut, Menu, Settings, Shield, Sparkles, User } from "lucide-react";
+import { AnimatePresence, m } from "framer-motion";
+import { HelpCircle, LogOut, Menu, Palette, Settings, Shield, User } from "lucide-react";
 import { useLocale } from "next-intl";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -21,7 +21,6 @@ import {
   ProfileCompletionCard,
   SettingsSidebar,
   UserProfileHeader,
-  preferenceItems,
 } from "./components";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 
@@ -34,6 +33,8 @@ export function SettingsClient() {
   const offscreen = getLocaleDirection(useLocale() as Locale) === "rtl" ? "100%" : "-100%";
 
   const pathname = usePathname();
+  const appearanceTitle = "Appearance";
+  const appearanceDescription = "Theme, contrast & display";
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useKeyboardShortcuts();
@@ -42,14 +43,14 @@ export function SettingsClient() {
     <div className="min-h-screen bg-gradient-to-b from-background via-muted/20 to-background">
       {/* Decorative background */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none -z-10">
-        <div className="absolute -top-40 -end-40 w-96 h-96 bg-emerald-500/8 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute top-1/3 -start-20 w-72 h-72 bg-blue-500/8 rounded-full blur-3xl animate-pulse delay-1000" />
-        <div className="absolute bottom-20 end-1/4 w-56 h-56 bg-purple-500/8 rounded-full blur-3xl animate-pulse delay-500" />
+        <div className="absolute -top-40 -end-40 w-96 h-96 bg-emerald-500/8 rounded-full blur-3xl animate-pulse motion-reduce:animate-none" />
+        <div className="absolute top-1/3 -start-20 w-72 h-72 bg-blue-500/8 rounded-full blur-3xl animate-pulse motion-reduce:animate-none delay-1000" />
+        <div className="absolute bottom-20 end-1/4 w-56 h-56 bg-purple-500/8 rounded-full blur-3xl animate-pulse motion-reduce:animate-none delay-500" />
       </div>
 
       <div className="container mx-auto px-4 lg:px-8 py-6 lg:py-10">
         {/* Header */}
-        <motion.header
+        <m.header
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
@@ -72,12 +73,12 @@ export function SettingsClient() {
               <Menu className="w-5 h-5" />
             </Button>
           </div>
-        </motion.header>
+        </m.header>
 
         {/* Main content */}
         <div className="flex gap-6 lg:gap-8">
           {/* Desktop Sidebar */}
-          <motion.aside
+          <m.aside
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
@@ -86,20 +87,20 @@ export function SettingsClient() {
             <Glass variant="subtle" className="sticky top-24 overflow-hidden">
               <SettingsSidebar currentPath={pathname} />
             </Glass>
-          </motion.aside>
+          </m.aside>
 
           {/* Mobile Sidebar */}
           <AnimatePresence>
             {mobileMenuOpen && (
               <>
-                <motion.div
+                <m.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 lg:hidden"
                   onClick={() => setMobileMenuOpen(false)}
                 />
-                <motion.div
+                <m.div
                   initial={{ x: offscreen }}
                   animate={{ x: 0 }}
                   exit={{ x: offscreen }}
@@ -107,13 +108,13 @@ export function SettingsClient() {
                   className="fixed inset-y-0 start-0 w-80 max-w-[85vw] bg-background border-e border-border z-50 lg:hidden"
                 >
                   <SettingsSidebar currentPath={pathname} onClose={() => setMobileMenuOpen(false)} />
-                </motion.div>
+                </m.div>
               </>
             )}
           </AnimatePresence>
 
           {/* Main content area */}
-          <motion.main
+          <m.main
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.2 }}
@@ -161,30 +162,15 @@ export function SettingsClient() {
               />
             </div>
 
-            {/* Coming soon + Keyboard shortcuts row */}
+            {/* Appearance + Keyboard shortcuts row */}
             <div className="grid gap-4 sm:grid-cols-2">
-              <Glass variant="subtle" className="p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <Sparkles className="w-4 h-4 text-amber-500" />
-                  <span className="text-sm font-medium">Coming Soon</span>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {preferenceItems
-                    .filter((item) => item.disabled)
-                    .map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <div
-                          key={item.href}
-                          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/50 text-muted-foreground text-xs"
-                        >
-                          <Icon className="w-3 h-3" />
-                          <span>{item.label}</span>
-                        </div>
-                      );
-                    })}
-                </div>
-              </Glass>
+              <BentoCard
+                icon={Palette}
+                title={appearanceTitle}
+                description={appearanceDescription}
+                href="/settings/appearance"
+                gradient="from-pink-500 to-rose-500"
+              />
 
               <KeyboardShortcutsHint />
             </div>
@@ -207,7 +193,7 @@ export function SettingsClient() {
                 Log out
               </Button>
             </div>
-          </motion.main>
+          </m.main>
         </div>
       </div>
     </div>

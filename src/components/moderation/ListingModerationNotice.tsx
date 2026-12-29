@@ -26,11 +26,7 @@ const APPEAL_ACTION_BY_TYPE: Record<string, string> = {
   listing_removed: "content_removal",
 };
 
-export function ListingModerationNoticePanel({
-  notice,
-}: {
-  notice: ListingModerationNotice;
-}) {
+export function ListingModerationNoticePanel({ notice }: { notice: ListingModerationNotice }) {
   const t = useTranslations("ModerationNotice");
   const appealAction = APPEAL_ACTION_BY_TYPE[notice.action_type] ?? "other";
 
@@ -41,9 +37,7 @@ export function ListingModerationNoticePanel({
       className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed"
     >
       <p className="font-semibold text-foreground">{t("title")}</p>
-      {notice.ai_assisted && (
-        <p className="mt-1 text-muted-foreground">{t("ai_disclosure")}</p>
-      )}
+      {notice.ai_assisted && <p className="mt-1 text-muted-foreground">{t("ai_disclosure")}</p>}
       <p className="mt-1 text-muted-foreground">
         {t("statement_label")}: {notice.statement_of_reasons}
       </p>
@@ -59,9 +53,7 @@ export function ListingModerationNoticePanel({
       )}
       <p className="mt-1 text-muted-foreground">{t("human_review_note")}</p>
       <Button asChild variant="outline" size="sm" className="mt-2">
-        <Link
-          href={`/appeal?action=${appealAction}&ref=${encodeURIComponent(notice.action_id)}`}
-        >
+        <Link href={`/appeal?action=${appealAction}&ref=${encodeURIComponent(notice.action_id)}`}>
           {t("appeal_cta")}
         </Link>
       </Button>

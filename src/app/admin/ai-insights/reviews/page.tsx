@@ -123,7 +123,7 @@ export default function ReviewsPage() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-3">
-        <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin motion-reduce:animate-none" />
         <p className="text-zinc-500">Loading reviews...</p>
       </div>
     );
@@ -225,7 +225,7 @@ export default function ReviewsPage() {
             >
               {reviewing ? (
                 <span className="flex items-center gap-2">
-                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin motion-reduce:animate-none" />
                   {reviewProgress || "Reviewing..."}
                 </span>
               ) : (

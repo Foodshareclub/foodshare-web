@@ -206,11 +206,17 @@ export async function createProduct(
         storage_instructions: body.storageInstructions
           ? sanitizeHtml(body.storageInstructions)
           : undefined,
+        allergens: body.allergens,
+        may_contain: body.mayContain,
+        ingredients_uncertain: body.ingredientsUncertain,
         is_active: classification.postType !== "volunteer",
         metadata: {
           classification: { ...classification, decidedAt: new Date().toISOString() },
           ...(provenance ? { cover: provenance } : {}),
           image_sources: imageSources,
+          // AI Act Art. 50 disclosure (t_3fdc6f25): only the affirmative mark
+          // is written; absence keeps the listing unlabeled.
+          ...(body.descriptionAiAssisted === true ? { ai_description_assisted: true } : {}),
         },
       })
       .select()

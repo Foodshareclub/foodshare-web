@@ -187,6 +187,15 @@ interface SpawnedServer {
   log: () => string;
 }
 
+async function stopProcessGroup(proc: ReturnType<typeof Bun.spawn>): Promise<void> {
+  try {
+    process.kill(-proc.pid, "SIGKILL");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+  }
+  await proc.exited;
+}
+
 function spawnServer(): SpawnedServer {
   const proc = Bun.spawn(["bun", "--bun", "next", "start", "--port", String(PORT)], {
     cwd: ROOT,
@@ -313,7 +322,7 @@ if (import.meta.main) {
   if (!(await serverIsUp())) {
     server = spawnServer();
     if (!(await waitForServer(90_000))) {
-      server.proc.kill("SIGKILL");
+      await stopProcessGroup(server.proc);
       console.error(`${RED}${BOLD}The application did not start, so nothing was measured.${RESET}`);
       console.error(server.log().slice(-2000));
       process.exit(1);
@@ -354,7 +363,9 @@ if (import.meta.main) {
     });
   }
 
-  if (server) server.proc.kill("SIGKILL");
+  // Next starts a child server that inherits the output pipes. Close the
+  // entire group so the CI step exits after printing the budget verdict.
+  if (server) await stopProcessGroup(server.proc);
 
   // Report every route, measured against its budget, then the verdict.
   console.log(

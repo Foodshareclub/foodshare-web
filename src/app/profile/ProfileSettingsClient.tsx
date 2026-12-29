@@ -176,7 +176,7 @@ export function ProfileSettingsClient({ user: _user }: ProfileSettingsClientProp
         >
           <div className="flex items-center gap-3 mb-2">
             <h1 className="text-3xl font-bold tracking-tight text-foreground">Account Settings</h1>
-            <HiOutlineSparkles className="h-6 w-6 text-primary animate-pulse" />
+            <HiOutlineSparkles className="h-6 w-6 text-primary animate-pulse motion-reduce:animate-none" />
           </div>
           <p className="text-muted-foreground">Manage your account settings and preferences</p>
         </div>

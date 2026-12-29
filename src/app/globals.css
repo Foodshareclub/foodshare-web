@@ -278,3 +278,39 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 340px;
 }
+
+/* Focus Not Obscured (WCAG 2.4.11) for sticky navbar and mobile safe-area docks */
+html {
+  scroll-padding-top: calc(var(--navbar-height, 5rem) + env(safe-area-inset-top, 0px));
+  scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Post-interaction native form validation (avoids premature errors on mount) */
+input:user-invalid,
+textarea:user-invalid,
+select:user-invalid {
+  border-color: hsl(var(--destructive));
+}
+
+input:user-invalid:focus-visible,
+textarea:user-invalid:focus-visible,
+select:user-invalid:focus-visible {
+  outline-color: hsl(var(--destructive));
+}
+
+@container site-navbar scroll-state(stuck: top) {
+  .navbar-stuck-surface {
+    background-color: hsl(var(--background) / 0.88);
+    backdrop-filter: blur(16px) saturate(1.4);
+    box-shadow:
+      0 1px 3px hsl(var(--foreground) / 0.06),
+      0 8px 24px hsl(var(--foreground) / 0.05);
+  }
+}
+
+/* Accessible target sizes on coarse pointers (touch devices) */
+@media (pointer: coarse) {
+  :where(button, [role="button"], nav a):not([data-compact-target]) {
+    min-block-size: 44px;
+  }
+}

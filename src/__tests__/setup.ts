@@ -216,6 +216,10 @@ mock.module("next/navigation", () => ({
 mock.module("next-intl", () => ({
   useTranslations: () => (key: string) => key,
   useLocale: () => "en",
+  useFormatter: () => ({
+    dateTime: (value: Date | number, options?: Intl.DateTimeFormatOptions) =>
+      new Intl.DateTimeFormat("en", options).format(value),
+  }),
 }));
 
 // =============================================================================

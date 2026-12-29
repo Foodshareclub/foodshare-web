@@ -86,11 +86,11 @@ export function MainWithMap({ products, isLoading = false }: MainWithMapProps) {
       <NavigateButtons messagesAnchorRef={messagesAnchorRef} title={"Show map"} />
 
       {/* Split-view layout */}
-      <div className="block lg:grid lg:grid-cols-[65%_35%] gap-0 min-h-[calc(100vh-80px)]">
+      <div className="block lg:grid lg:grid-cols-[65%_35%] gap-0 min-h-[calc(100dvh-80px)]">
         {/* Left side - Product listings (scrollable) */}
         <div
           ref={messagesAnchorRef}
-          className="overflow-y-auto lg:max-h-[calc(100vh-80px)]"
+          className="overflow-y-auto lg:max-h-[calc(100dvh-80px)]"
           style={{
             transform: "translateZ(0)",
             WebkitOverflowScrolling: "touch",
@@ -123,7 +123,7 @@ export function MainWithMap({ products, isLoading = false }: MainWithMapProps) {
         {/* Right side - Map (sticky on desktop) */}
         {showMap && (
           <div
-            className="sticky top-[80px] h-[calc(100vh-80px)] hidden lg:block"
+            className="sticky top-[80px] h-[calc(100dvh-80px)] hidden lg:block"
             style={{
               transform: "translateZ(0)",
               willChange: "transform",

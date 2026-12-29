@@ -33,19 +33,14 @@ export interface ListingModerationNotice {
  * The notices for the caller's own posts. Empty list for an empty input,
  * an RPC error, or no session — the caller renders no notice, never an error.
  */
-export async function getListingModerationNotices(
-  postIds: number[],
-): Promise<ListingModerationNotice[]> {
+export async function getListingModerationNotices(postIds: number[]): Promise<ListingModerationNotice[]> {
   if (postIds.length === 0) return [];
 
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase.rpc(
-      "get_listing_moderation_notices",
-      {
-        p_post_ids: postIds,
-      },
-    );
+    const { data, error } = await supabase.rpc("get_listing_moderation_notices", {
+      p_post_ids: postIds,
+    });
     if (error) return [];
     return (data ?? []) as ListingModerationNotice[];
   } catch {
@@ -54,9 +49,7 @@ export async function getListingModerationNotices(
 }
 
 /** Keyed view for the client components (one lookup per card, no find()). */
-export function indexNoticesByPost(
-  notices: ListingModerationNotice[],
-): Record<number, ListingModerationNotice> {
+export function indexNoticesByPost(notices: ListingModerationNotice[]): Record<number, ListingModerationNotice> {
   const index: Record<number, ListingModerationNotice> = {};
   for (const notice of notices) {
     index[notice.post_id] = notice;

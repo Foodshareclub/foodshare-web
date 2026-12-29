@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { LISTING } from "@/constants/validation";
-import { ImagePlus, Loader2, Sparkles, X } from "lucide-react";
+import { ImagePlus, Loader2, MapPin, Sparkles, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ALLERGEN_TOKENS } from "@/lib/allergens";
 import { isFoodSafetyType, MAX_IMAGES, type NewListingFormData } from "./types";
@@ -17,6 +17,9 @@ interface StandardListingFieldsProps {
   imagePreviews: string[];
   isDrafting: boolean;
   isSubmitting: boolean;
+  isLocating?: boolean;
+  hasCoordinates?: boolean;
+  onLocateMe?: () => void;
   onInputChange: (field: keyof NewListingFormData, value: string) => void;
   /** Allergen capture (t_cbde6ef3): chip toggles for the closed 9-allergen vocabulary. */
   onAllergenToggle: (field: "allergens" | "may_contain", token: string) => void;
@@ -41,6 +44,9 @@ const STANDARD_COPY = {
   canDeliver: "Can Deliver",
   bothTransport: "Both Pickup & Delivery",
   charactersSuffix: "characters",
+  useCurrentLocation: "Use my location",
+  locating: "Locating...",
+  locationPinned: "GPS pinned",
 } as const;
 
 export function StandardListingFields({
@@ -49,6 +55,9 @@ export function StandardListingFields({
   imagePreviews,
   isDrafting,
   isSubmitting,
+  isLocating = false,
+  hasCoordinates = false,
+  onLocateMe,
   onInputChange,
   onAllergenToggle,
   onUncertainToggle,
@@ -85,7 +94,7 @@ export function StandardListingFields({
                     type="button"
                     onClick={() => onRemoveImage(index)}
                     aria-label={`${STANDARD_COPY.removePhotoAria} ${index + 1}`}
-                    className="absolute top-2 end-2 size-7 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-xs flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity shadow-xs"
+                    className="absolute top-2 end-2 size-7 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-xs flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity motion-reduce:transition-none shadow-xs"
                   >
                     <X className="size-3.5" aria-hidden="true" />
                   </button>
@@ -100,7 +109,7 @@ export function StandardListingFields({
                 accept="image/*"
                 multiple
                 onChange={onImageSelect}
-                className="hidden"
+                className="sr-only"
                 id="image-upload"
               />
               <label
@@ -221,12 +230,34 @@ export function StandardListingFields({
 
       {/* Address */}
       <div className="mb-6">
-        <Label htmlFor="post_address" className="text-base font-semibold mb-2 block text-foreground">
-          {t("address")} <span className="text-destructive">{"*"}</span>
-        </Label>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <Label htmlFor="post_address" className="text-base font-semibold text-foreground">
+            {t("address")} <span className="text-destructive">{"*"}</span>
+          </Label>
+          <div className="flex items-center gap-2">
+            {hasCoordinates && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                <MapPin className="size-3" aria-hidden="true" />
+                {STANDARD_COPY.locationPinned}
+              </span>
+            )}
+            {onLocateMe && (
+              <button
+                type="button"
+                onClick={onLocateMe}
+                disabled={isLocating}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/80 bg-background/80 px-3 text-xs font-medium text-foreground hover:bg-muted/60 disabled:opacity-50"
+              >
+                <MapPin className="size-3.5 text-brand" aria-hidden="true" />
+                <span>{isLocating ? STANDARD_COPY.locating : STANDARD_COPY.useCurrentLocation}</span>
+              </button>
+            )}
+          </div>
+        </div>
         <Input
           id="post_address"
           type="text"
+          autoComplete="street-address"
           value={formData.post_address}
           onChange={(e) => onInputChange("post_address", e.target.value)}
           placeholder={STANDARD_COPY.addressPlaceholder}

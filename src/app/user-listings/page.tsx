@@ -1,9 +1,6 @@
 import { getUser } from "@/app/actions/auth";
 import SkeletonCard from "@/components/productCard/SkeletonCard";
-import {
-  getListingModerationNotices,
-  indexNoticesByPost,
-} from "@/lib/data/moderation-notices";
+import { getListingModerationNotices, indexNoticesByPost } from "@/lib/data/moderation-notices";
 import { getUserProducts } from "@/lib/data/products";
 import { noIndexMetadata } from "@/lib/metadata";
 import { redirect } from "next/navigation";
@@ -31,12 +28,8 @@ export default async function UserListingsPage() {
 
   // DSA Art. 17 / AI-Act Art. 50 transparency notices (t_9a2157dc): same
   // owner-scoped read as /my-posts; degrades to no notice on error.
-  const inactiveIds = listings
-    .filter((l) => l.is_active === false)
-    .map((l) => l.id);
-  const notices = indexNoticesByPost(
-    await getListingModerationNotices(inactiveIds),
-  );
+  const inactiveIds = listings.filter((l) => l.is_active === false).map((l) => l.id);
+  const notices = indexNoticesByPost(await getListingModerationNotices(inactiveIds));
 
   return (
     <Suspense fallback={<UserListingsSkeleton />}>
@@ -48,16 +41,7 @@ export default async function UserListingsPage() {
 /**
  * Skeleton loader for user listings page
  */
-const USER_LISTING_SKELETON_KEYS = [
-  "a",
-  "b",
-  "c",
-  "d",
-  "e",
-  "f",
-  "g",
-  "h",
-] as const;
+const USER_LISTING_SKELETON_KEYS = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
 
 function UserListingsSkeleton() {
   return (
@@ -65,8 +49,8 @@ function UserListingsSkeleton() {
       <div className="container mx-auto max-w-6xl pt-24 pb-12 px-4">
         {/* Header skeleton */}
         <div className="mb-8">
-          <div className="h-8 w-48 bg-muted animate-pulse rounded mb-2" />
-          <div className="h-4 w-64 bg-muted animate-pulse rounded" />
+          <div className="h-8 w-48 bg-muted animate-pulse motion-reduce:animate-none rounded mb-2" />
+          <div className="h-4 w-64 bg-muted animate-pulse motion-reduce:animate-none rounded" />
         </div>
 
         {/* Grid skeleton */}
