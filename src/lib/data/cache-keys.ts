@@ -56,6 +56,11 @@ export const CACHE_TAGS = {
   // Public stats (homepage hero + category counts)
   PUBLIC_STATS: "public-stats",
 
+  // App rating stats (SoftwareApplication JSON-LD in the root layout).
+  // Ratings come from user reviews; no write path invalidates this tag yet,
+  // so it is the handle by which they could be invalidated (YEAR's posture).
+  APP_RATING_STATS: "app-rating-stats",
+
   // The year the footer is written for. The year changes with the clock
   // rather than with a write, so nothing invalidates this tag; it is the
   // handle by which the year could be invalidated if that ever changes.
@@ -74,6 +79,9 @@ export const CACHE_TAGS = {
   USER_CHALLENGES: (userId: string) => `user-challenges-${userId}`,
   CHALLENGE_LEADERBOARD: "challenge-leaderboard",
   LEADERBOARD_USER: (id: string) => `leaderboard-user-${id}`,
+
+  // Community events (public /events feed)
+  COMMUNITY_EVENTS: "community-events",
 
   // Forum
   FORUM: "forum",

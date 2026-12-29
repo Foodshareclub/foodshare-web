@@ -123,6 +123,9 @@ const nextConfig: NextConfig = {
     "challenge-leaderboard": { stale: 300, revalidate: 120, expire: 3600 },
     // Forum threads — 120s revalidation
     forum: { stale: 300, revalidate: 120, expire: 3600 },
+    // Community events feed — 120s revalidation. Writes invalidate the tag;
+    // the profile only bounds staleness when nothing invalidates.
+    "community-events": { stale: 300, revalidate: 120, expire: 3600 },
     // Chat — 30s revalidation (real-time)
     chat: { stale: 30, revalidate: 30, expire: 300 },
     // Admin stats — 300s revalidation
