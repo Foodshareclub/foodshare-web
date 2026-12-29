@@ -8,10 +8,14 @@ The Posts feature provides authenticated users with a complete post management i
 
 ## Routes
 
-| Route            | Component          | Description                                        |
-| ---------------- | ------------------ | -------------------------------------------------- |
-| `/user-listings` | `UserListingsPage` | Main post management dashboard with stats overview |
-| `/my-posts`      | `MyPostsPage`      | Alternative post management interface              |
+| Route            | Component          | Description                                                 |
+| ---------------- | ------------------ | ----------------------------------------------------------- |
+| `/new`           | `NewPage`          | Listing & volunteer creation form (`?type=` category prefill) |
+| `/food/new`      | `NewProductPage`   | Food/listing creation alias rendering `NewProductForm`      |
+| `/user-listings` | `UserListingsPage` | Main post management dashboard with stats overview          |
+| `/my-posts`      | `MyPostsPage`      | Alternative post management interface                       |
+
+All navbar category options (`BecomeSharerBlock`) link to `/new?type=<category>`, while `MyPostsClient` / `UserListingsClient` also open `PublishListingModal` for inline creation and editing.
 
 ## Architecture
 
@@ -87,19 +91,33 @@ On mobile devices, filters are accessible via a drawer component with:
 
 ### Post Type Configuration
 
+All 11 canonical web categories (with legacy `?type=business` normalized to `"organisation"`):
+
 ```typescript
 const POST_TYPE_CONFIG = {
-  food: { label: "Food", emoji: "🍎" },
-  thing: { label: "Thing", emoji: "📦" },
-  borrow: { label: "Borrow", emoji: "🤝" },
-  wanted: { label: "Wanted", emoji: "🔍" },
-  fridge: { label: "Fridge", emoji: "🧊" },
-  foodbank: { label: "Food Bank", emoji: "🏦" },
-  volunteer: { label: "Volunteer", emoji: "💪" },
-  challenge: { label: "Challenge", emoji: "🏆" },
-  vegan: { label: "Vegan", emoji: "🌱" },
+  food: { label: "Food" },
+  thing: { label: "Things" },
+  borrow: { label: "Borrow" },
+  wanted: { label: "Wanted" },
+  fridge: { label: "Fridges" },
+  foodbank: { label: "Food Banks" },
+  organisation: { label: "Organisations" },
+  volunteer: { label: "Volunteers" },
+  challenge: { label: "Challenges" },
+  zerowaste: { label: "Zero Waste" },
+  vegan: { label: "Vegan" },
 };
 ```
+
+### Listing Creation & Validation Contract
+
+Both `/new` (`NewProductForm`) and the inline `PublishListingModal` align with the backend `api-v1-products` and `api-v1-images` validation rules:
+
+- **Bounds**: Title requires `3..100` characters (`LISTING.title`); description is capped at `500` characters (`LISTING.description`, with a `20`-char minimum in `NewProductForm`).
+- **Photos (`MAX_IMAGES = 3`)**: Accepts up to `3` images (`<= 10MB`, client-side MIME check before upload). Volunteer applications (`post_type = "volunteer"`) can submit with `0` photos cleanly.
+- **Image Upload Pipeline (`src/api/imageAPI.ts`)**: Uploads to `api-v1-images`, unwrapping Edge `ok()` envelopes (`{ success, data, meta }`) and falling back cleanly from `/batch` to sequential `/upload` calls when needed.
+- **Coordinates & Geocoding**: Resolves coordinates in priority order — explicit `"Use my location"` GPS pin → Zustand `userLocation` → saved profile `lat`/`long` from `fetchUserAddress()`. When coordinates are still omitted, `createProduct` falls back to server-side Nominatim geocoding (`geocodeAddress(post_address)` in `src/lib/location/geocode.ts`) before calling `api-v1-products`.
+- **Food-Safety Metadata**: Food categories (`food`, `vegan`, `zerowaste`, `foodbank`, `fridge`) validate `use_by >= prepared_at` both client-side and server-side before submission.
 
 ### Layout
 
@@ -145,7 +163,7 @@ Post mutations use Server Actions from `@/app/actions/products`:
 
 ### `updateProduct(id: number, formData: FormData)`
 
-Updates an existing post with partial data. Requires authentication and ownership verification.
+Updates an existing post with partial data. Requires authentication, ownership verification, and the listing's optimistic-locking `version`.
 
 ```typescript
 import { updateProduct } from "@/app/actions/products";
@@ -153,6 +171,7 @@ import { updateProduct } from "@/app/actions/products";
 // Toggle post status
 const formData = new FormData();
 formData.set("is_active", String(!post.is_active));
+formData.set("version", String(post.version));
 
 const result = await updateProduct(post.id, formData);
 if (result.success) {

@@ -20,6 +20,7 @@ export async function generateListingCover(
   input: CoverInput,
   options: {
     apiKey?: string;
+    beforeCloudRequest?: () => Promise<void>;
     fetch?: typeof fetch;
     timeoutMs?: number;
     background?: boolean;
@@ -39,6 +40,7 @@ export async function generateListingCover(
   // Prompt bytes come from the versioned registry (t_2097cb84); the listing
   // JSON is appended after the data-channel marker as an untrusted payload.
   const prompt = [getActivePrompt("listing-cover").content, coverSearchContext(input)].join("\n");
+  await options.beforeCloudRequest?.();
   try {
     const send = options.fetch ?? fetch;
     const signal = AbortSignal.timeout(options.timeoutMs ?? 25_000);

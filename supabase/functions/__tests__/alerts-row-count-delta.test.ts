@@ -58,6 +58,7 @@ function deltaRow(
 
 const baseThresholds: AlertThresholds = {
   errorRatePercent: 5,
+  errorRateMinSamples: 1000,
   p95LatencyMs: 2000,
   failedLoginMultiplier: 10,
   connectionPoolPercent: 80,
@@ -67,6 +68,10 @@ const baseThresholds: AlertThresholds = {
   rowCountWindowMinutes: 15,
   aiBudgetWarnRatio: 0.8,
   aiBudgetCriticalRatio: 1.0,
+  appealSlaTargetHours: 168,
+  appealSlaCriticalAgeMultiplier: 2,
+  cohortRetentionMinCohort: 5,
+  cohortRetentionDropThreshold: 0.5,
 };
 
 // details is Record<string, unknown> on AlertCondition; the check contract

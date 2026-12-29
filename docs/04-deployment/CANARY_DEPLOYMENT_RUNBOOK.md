@@ -57,6 +57,7 @@ at real request metrics without changing the deploy wiring.
 | reason | meaning |
 | --- | --- |
 | `image-ref-not-digest` / `sha-not-40-hex` | candidate shape invalid |
+| `image-signature` / `image-signature-gate-missing` | candidate carries no verifiable keyless sigstore signature + SLSA attestation (t_504625c4), or the verification gate is absent — refused before any pull |
 | `stable-unit-missing` | stable unit not on disk (cannot derive canary) |
 | `registry-login` / `registry-pull` / `revision-mismatch` | candidate image unusable |
 | `daemon-reload` / `canary-start` / `canary-not-ready` | canary never came up |
@@ -124,7 +125,7 @@ the stable unit to force a promote — that defeats the gate.
 
 ## Verification status (this card)
 
-- `scripts/test-canary-deploy.sh`: **24 asserted-ok, 0 failed, exit 0**
+- `scripts/test-canary-deploy.sh`: **28 asserted-ok, 0 failed, exit 0**
   (offline; stub probe servers + podman/systemctl shims; no host mutation).
 - `shellcheck -x` clean on both scripts.
 - `web.yml` parses (actionlint); the one added SC2016 is info-level and matches

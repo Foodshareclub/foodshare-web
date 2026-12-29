@@ -1,3 +1,4 @@
+import { EnrichCloudBudgetExhausted } from "../../_shared/ai-budget.ts";
 /**
  * Cost-aware cover-generation routing (t_a6bb6496): cheapest viable tier
  * first, escalate on miss, record every attempt's cost, and guard the total
@@ -60,6 +61,7 @@ export function monthlyBudgetUsd(): number {
 }
 
 export interface CoverRoutingOptions {
+  beforeCloudRequest?: () => Promise<void>;
   /** Post id when the caller knows it; the create path generates pre-insert. */
   listingId?: number;
   /** Passed through to the escalation tier (Z.ai async task mode). */
@@ -126,7 +128,7 @@ export async function routeCoverGeneration(
       description: coverInput.description ?? "",
       postType: coverInput.postType,
       images: coverInput.images,
-    });
+    }, { beforeCloudRequest: options.beforeCloudRequest });
     return { bytes, provider: "huggingface" as const, model: "black-forest-labs/FLUX.1-schnell" };
   });
 
@@ -174,6 +176,7 @@ export async function routeCoverGeneration(
       () => generateCheap(input),
     );
   } catch (error) {
+    if (error instanceof EnrichCloudBudgetExhausted) throw error;
     logger.warn("Cheap cover tier missed; escalating", {
       error: error instanceof Error ? error.message : String(error),
     });
@@ -186,6 +189,7 @@ export async function routeCoverGeneration(
   const escalate = options.generateEscalated ??
     ((coverInput: CoverInput) =>
       generateListingCover(coverInput, {
+        beforeCloudRequest: options.beforeCloudRequest,
         background: options.background,
         timeoutMs: options.timeoutMs,
       }));
@@ -219,6 +223,7 @@ async function recordAndReturn(
     await recordCost(client, { ...entry, outcome: "succeeded" }, options, contextHash);
     return generated;
   } catch (error) {
+    if (error instanceof EnrichCloudBudgetExhausted) throw error;
     await recordCost(client, { ...entry, outcome: "failed" }, options, contextHash);
     throw error;
   }

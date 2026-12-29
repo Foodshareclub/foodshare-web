@@ -7,8 +7,11 @@
  * Endpoints:
  * - GET  /api-v1-metrics - Prometheus text format metrics
  * - GET  /api-v1-metrics?format=json - JSON format metrics
- * - POST /api-v1-metrics/event - Track single event
- * - POST /api-v1-metrics/events - Track batch events
+ * - POST /api-v1-metrics/event - Track single event (legacy funnel)
+ * - POST /api-v1-metrics/events - Track batch events (legacy funnel)
+ * - POST /api-v1-metrics/product-event - Track one typed product event
+ *   (t_49785177: registry-validated, lands in metrics.product_events)
+ * - POST /api-v1-metrics/product-events - Track a typed product batch
  *
  * Metrics exported:
  * - Web Vitals (LCP, FID, CLS, INP, TTFB, FCP) - P50, P75, P95

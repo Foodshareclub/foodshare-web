@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Copy, Edit, Eye, MoreVertical, Pause, Play, Trash2, TrendingUp, Zap } from "lucide-react";
 import type { ActiveAutomation } from "../types";
 
@@ -133,7 +133,7 @@ export function AutomationListItem({ automation }: AutomationListItemProps) {
       <div className="hidden lg:block w-20">
         <div className="flex items-center gap-1.5">
           <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
-            <motion.div
+            <m.div
               initial={{ width: 0 }}
               animate={{ width: `${Math.min(automation.conversionRate * 5, 100)}%` }}
               className={cn(

@@ -135,8 +135,10 @@ export function AdminListingsClient({
   };
 
   const handleBulkDeactivate = async () => {
+    const reason = prompt("Reason for deactivation (shared with the listing owners):");
+    if (reason === null) return;
     const ids = Array.from(selectedIds);
-    const result = await bulkDeactivateListings(ids);
+    const result = await bulkDeactivateListings(ids, reason);
     if (result.success) {
       setSelectedIds(new Set());
       router.refresh();
@@ -145,8 +147,10 @@ export function AdminListingsClient({
 
   const handleBulkDelete = async () => {
     if (!confirm("Are you sure you want to delete these listings?")) return;
+    const reason = prompt("Reason for deletion (shared with the listing owners):");
+    if (reason === null) return;
     const ids = Array.from(selectedIds);
-    const result = await bulkDeleteListings(ids);
+    const result = await bulkDeleteListings(ids, reason);
     if (result.success) {
       setSelectedIds(new Set());
       router.refresh();
@@ -160,13 +164,17 @@ export function AdminListingsClient({
   };
 
   const handleDeactivate = async (id: number) => {
-    const result = await deactivateListing(id);
+    const reason = prompt("Reason for deactivation (shared with the listing owner):");
+    if (reason === null) return;
+    const result = await deactivateListing(id, reason);
     if (result.success) router.refresh();
   };
 
   const handleDelete = async (id: number) => {
     if (!confirm("Are you sure you want to delete this listing?")) return;
-    const result = await deleteListing(id);
+    const reason = prompt("Reason for deletion (shared with the listing owner):");
+    if (reason === null) return;
+    const result = await deleteListing(id, reason);
     if (result.success) router.refresh();
   };
 
