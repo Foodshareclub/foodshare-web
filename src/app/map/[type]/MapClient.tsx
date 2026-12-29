@@ -13,7 +13,7 @@ import "leaflet/dist/leaflet.css";
 import "@/components/leaflet/leaflet.css";
 
 import Navbar from "@/components/header/navbar/Navbar";
-import { MapPreviewCard } from "@/components/map/MapListingCard";
+import { MapListingCard, MapPreviewCard } from "@/components/map/MapListingCard";
 import { MapStatusOverlay } from "@/components/map/MapStatusOverlay";
 import NavigateButtons from "@/components/navigateButtons/NavigateButtons";
 import { useDefaultMapCenter } from "@/hooks/useDefaultMapCenter";
@@ -26,8 +26,19 @@ import type { AuthUser } from "@/lib/data/auth";
 import type { Coordinates as StoreCoordinates } from "@/store/zustand/useUIStore";
 import { type LocationType, getCoordinates } from "@/types/product.types";
 import type L from "leaflet";
-import { MapPin } from "lucide-react";
+import { MapPin, Maximize2, ZoomOut } from "lucide-react";
 import { useTranslations } from "next-intl";
+
+const MAP_LIST_TEXT = {
+  listingSingular: "listing",
+  listingPlural: "listings",
+  inArea: "in this area",
+  fitMap: "Fit map",
+  fitMapAria: "Fit all visible listings on the map",
+  emptyTitle: "No listings in this map area",
+  emptyBody: "Zoom out or pan the map to explore nearby food and community shares.",
+  zoomOut: "Zoom out to search wider",
+} as const;
 
 // Dynamic imports for Leaflet components (SSR: false is critical!)
 const MapContainer = dynamic(() => import("react-leaflet").then((mod) => mod.MapContainer), {
@@ -113,9 +124,13 @@ export function MapClient({ type, initialLocations, initialLocation = null, user
   // Generate unique map container key per mount and category to prevent React DOM node reuse
   const [mapKey, setMapKey] = useState(() => `map-${type}-${Date.now()}`);
   const mapInstanceRef = useRef<L.Map | null>(null);
+  const autoFittedRef = useRef(false);
+  const [isMapReady, setIsMapReady] = useState(false);
 
   useEffect(() => {
     setMapKey(`map-${type}-${Date.now()}`);
+    autoFittedRef.current = false;
+    setIsMapReady(false);
   }, [type]);
 
   // Locations state - initialized with server data, updated by ViewportLoader
@@ -157,6 +172,7 @@ export function MapClient({ type, initialLocations, initialLocation = null, user
 
   const handleMapReady = useCallback((map: L.Map) => {
     mapInstanceRef.current = map;
+    setIsMapReady(true);
   }, []);
 
   const handleZoomOutWider = useCallback(() => {
@@ -207,12 +223,21 @@ export function MapClient({ type, initialLocations, initialLocation = null, user
     [router],
   );
 
-  // Selection state shared between markers and floating preview card
+  // Selection & hover state shared between list cards and map pins
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [highlightedId, setHighlightedId] = useState<number | null>(null);
   const selectedItem = locations.find((item) => item.id === selectedId) ?? null;
 
   const handleSelect = useCallback((id: number) => {
     setSelectedId(id);
+    if (typeof document !== "undefined") {
+      const card = document.getElementById(`map-card-${id}`);
+      if (card) {
+        const reduced =
+          typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        card.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
+      }
+    }
   }, []);
 
   const handleClearSelection = useCallback(() => {
@@ -288,6 +313,25 @@ export function MapClient({ type, initialLocations, initialLocation = null, user
   // Use saved zoom if available, otherwise use smart zoom
   const finalZoom = hasSavedPosition && savedPosition ? savedPosition.zoom : mapZoom;
 
+  // Auto-fit markers when falling back to neutral world view so pins are immediately visible
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!isMapReady || !map || hasSavedPosition || autoFittedRef.current || locations.length === 0) return;
+    const isNeutralFallback = dynamicCenter[0] === 20.0 && dynamicCenter[1] === 0.0;
+    if (!isNeutralFallback && map.getZoom() > 4) return;
+    const points = locations
+      .map((item) => getCoordinates(item))
+      .filter((coords): coords is { lat: number; lng: number } => coords !== null)
+      .map((c) => [c.lat, c.lng] as [number, number]);
+    if (points.length === 0) return;
+    autoFittedRef.current = true;
+    if (points.length === 1) {
+      map.setView(points[0], 13, { animate: false });
+    } else {
+      map.fitBounds(points, { padding: [56, 56], maxZoom: 14, animate: false });
+    }
+  }, [isMapReady, locations, dynamicCenter, hasSavedPosition]);
+
   // Don't render map until mounted (SSR safety)
   if (!mounted) {
     return (
@@ -332,139 +376,211 @@ export function MapClient({ type, initialLocations, initialLocation = null, user
         signalOfNewMessage={[]}
         mapMode={true}
       />
-      <div className="relative flex-1 min-h-0 w-full isolate contain-layout contain-style contain-paint">
-        <div className="absolute inset-0">
-          {/* Show loading skeleton while determining map center */}
-          {isCenterLoading ? (
-            <div className="h-full w-full animate-pulse bg-muted flex items-center justify-center">
-              <div className="text-center">
-                <MapPin className="mx-auto mb-3 size-10 text-muted-foreground" aria-hidden="true" />
-                <p className="text-muted-foreground">{t("loading")}</p>
-              </div>
-            </div>
-          ) : (
-            <MapContainer
-              key={mapKey}
-              style={{
-                height: "100%",
-                width: "100%",
-                zIndex: 0,
-                transform: "translate3d(0, 0, 0)",
-                willChange: "transform",
-              }}
-              center={mapCenter}
-              zoom={finalZoom}
-              scrollWheelZoom={true}
-              zoomControl={true}
-              attributionControl={false}
-              zoomAnimation={true}
-              fadeAnimation={true}
-              markerZoomAnimation={true}
-              renderer={webglRenderer} // WebGL-accelerated rendering
-            >
-              <MapRefBinder onReady={handleMapReady} onBackgroundClick={handleClearSelection} />
+      <div className="flex flex-1 min-h-0 w-full flex-col lg:grid lg:grid-cols-[minmax(0,55%)_minmax(0,45%)]">
+        {/* Desktop browse list synced with map pins */}
+        <section
+          aria-label={MAP_LIST_TEXT.inArea}
+          className="hidden min-h-0 flex-col border-e border-border/70 bg-background lg:flex"
+        >
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/60 px-6 py-3">
+            <p className="text-sm font-semibold text-foreground">
+              {hasLocations
+                ? `${locations.length} ${locations.length === 1 ? MAP_LIST_TEXT.listingSingular : MAP_LIST_TEXT.listingPlural} ${MAP_LIST_TEXT.inArea}`
+                : isFetchingLocations
+                  ? t("loading")
+                  : MAP_LIST_TEXT.emptyTitle}
+            </p>
+            {hasLocations && (
+              <button
+                type="button"
+                onClick={handleFitMarkers}
+                aria-label={MAP_LIST_TEXT.fitMapAria}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted cursor-pointer"
+              >
+                <Maximize2 className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{MAP_LIST_TEXT.fitMap}</span>
+              </button>
+            )}
+          </div>
 
-              {/* Dynamic view controller - updates center/zoom ONCE on initial load */}
-              <MapViewController
+          <div className="scroll-fade-y min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5 @container/maplist">
+            {hasLocations ? (
+              <ul className="grid grid-cols-1 gap-x-5 gap-y-7 pb-20 @[520px]/maplist:grid-cols-2">
+                {locations.map((item) => (
+                  <li key={item.id}>
+                    <MapListingCard
+                      item={item}
+                      productType={type}
+                      selected={item.id === selectedId}
+                      highlighted={item.id === highlightedId}
+                      onHover={setHighlightedId}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : !hasLoadedOnce || isFetchingLocations ? (
+              <div className="grid grid-cols-1 gap-x-5 gap-y-7 @[520px]/maplist:grid-cols-2">
+                {["sk-1", "sk-2", "sk-3", "sk-4"].map((key) => (
+                  <div key={key} className="space-y-2.5 animate-pulse">
+                    <div className="aspect-[20/19] sm:aspect-[4/3] w-full rounded-2xl bg-muted" />
+                    <div className="h-4 w-2/3 rounded-md bg-muted" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex min-h-[320px] flex-col items-center justify-center px-4 text-center">
+                <MapPin className="mb-3 size-9 text-muted-foreground" aria-hidden="true" />
+                <p className="text-base font-semibold text-foreground">{MAP_LIST_TEXT.emptyTitle}</p>
+                <p className="mt-1 max-w-sm text-sm text-muted-foreground">{MAP_LIST_TEXT.emptyBody}</p>
+                <button
+                  type="button"
+                  onClick={handleZoomOutWider}
+                  className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 cursor-pointer"
+                >
+                  <ZoomOut className="size-4" aria-hidden="true" />
+                  <span>{MAP_LIST_TEXT.zoomOut}</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Interactive Leaflet map pane */}
+        <div className="relative flex-1 min-h-0 h-full w-full isolate contain-layout contain-style contain-paint">
+          <div className="absolute inset-0">
+            {/* Show loading skeleton while determining map center */}
+            {isCenterLoading ? (
+              <div className="h-full w-full animate-pulse bg-muted flex items-center justify-center">
+                <div className="text-center">
+                  <MapPin className="mx-auto mb-3 size-10 text-muted-foreground" aria-hidden="true" />
+                  <p className="text-muted-foreground">{t("loading")}</p>
+                </div>
+              </div>
+            ) : (
+              <MapContainer
+                key={mapKey}
+                style={{
+                  height: "100%",
+                  width: "100%",
+                  zIndex: 0,
+                  transform: "translate3d(0, 0, 0)",
+                  willChange: "transform",
+                }}
                 center={mapCenter}
                 zoom={finalZoom}
-                isUserLocation={isUserLocation && !hasSavedPosition}
-              />
+                scrollWheelZoom={true}
+                zoomControl={true}
+                attributionControl={false}
+                zoomAnimation={true}
+                fadeAnimation={true}
+                markerZoomAnimation={true}
+                renderer={webglRenderer} // WebGL-accelerated rendering
+              >
+                <MapRefBinder onReady={handleMapReady} onBackgroundClick={handleClearSelection} />
 
-              {/* Track user zoom changes and cache preferences */}
-              <ZoomTracker onZoomChange={updateZoom} />
+                {/* Dynamic view controller - updates center/zoom ONCE on initial load */}
+                <MapViewController
+                  center={mapCenter}
+                  zoom={finalZoom}
+                  isUserLocation={isUserLocation && !hasSavedPosition}
+                />
 
-              {/* Track map position changes and save for next visit */}
-              <MapPositionTracker category={type} onPositionChange={savePosition} />
+                {/* Track user zoom changes and cache preferences */}
+                <ZoomTracker onZoomChange={updateZoom} />
 
-              <SearchMenu />
+                {/* Track map position changes and save for next visit */}
+                <MapPositionTracker category={type} onPositionChange={savePosition} />
 
-              {/* Viewport-based location loading - fetches markers as user pans/zooms */}
-              <ViewportLoader
-                productType={type}
-                onLocationsLoaded={handleLocationsLoaded}
-                onLoadingChange={handleLoadingChange}
-                onErrorChange={handleErrorChange}
-                retryKey={retryKey}
-              />
+                <SearchMenu />
 
-              {/* Map Tiles (OSM by default, CARTO Voyager when API key is provided) */}
-              <TileLayer
-                url={MAP_CONFIG.tileUrl}
-                attribution={MAP_CONFIG.tileAttribution}
-                maxZoom={19}
-                minZoom={2}
-                tileSize={256}
-                updateWhenIdle={true}
-                updateWhenZooming={false}
-                keepBuffer={4}
-                maxNativeZoom={19}
-                crossOrigin={true}
-                className="gpu-accelerated-tiles"
-              />
+                {/* Viewport-based location loading - fetches markers as user pans/zooms */}
+                <ViewportLoader
+                  productType={type}
+                  onLocationsLoaded={handleLocationsLoaded}
+                  onLoadingChange={handleLoadingChange}
+                  onErrorChange={handleErrorChange}
+                  retryKey={retryKey}
+                />
 
-              <UserLocationMarker icon={userMarker} />
+                {/* Map Tiles (OSM by default, CARTO Voyager when API key is provided) */}
+                <TileLayer
+                  url={MAP_CONFIG.tileUrl}
+                  attribution={MAP_CONFIG.tileAttribution}
+                  maxZoom={19}
+                  minZoom={2}
+                  tileSize={256}
+                  updateWhenIdle={true}
+                  updateWhenZooming={false}
+                  keepBuffer={4}
+                  maxNativeZoom={19}
+                  crossOrigin={true}
+                  className="gpu-accelerated-tiles"
+                />
 
-              {hasLocations ? (
-                <MarkerClusterGroup
-                  chunkedLoading
-                  maxClusterRadius={55}
-                  spiderfyOnMaxZoom={true}
-                  spiderfyDistanceMultiplier={1.6}
-                  showCoverageOnHover={false}
-                  animate={true}
-                  animateAddingMarkers={true}
-                  removeOutsideVisibleBounds={true} // Viewport culling
-                  iconCreateFunction={(cluster: { getChildCount: () => number }) => {
-                    return createClusterIcon(cluster.getChildCount());
-                  }}
-                >
-                  {locations
-                    .map((item, index) => {
-                      const coords = getCoordinates(item);
-                      if (!coords) return null;
+                <UserLocationMarker icon={userMarker} />
 
-                      const state = item.id === selectedId ? "selected" : "default";
-                      return (
-                        <Marker
-                          icon={createPillMarkerIcon(item.post_name, state)}
-                          key={`marker-${item.id}-${index}`}
-                          position={[coords.lat, coords.lng]}
-                          title={item.post_name}
-                          zIndexOffset={state === "default" ? 0 : 1000}
-                          // Marker hover is CSS-only: swapping the icon on mouseover replaces
-                          // its element and swallows the click.
-                          eventHandlers={{ click: () => handleSelect(item.id) }}
-                        />
-                      );
-                    })
-                    .filter(Boolean)}
-                </MarkerClusterGroup>
-              ) : null}
-            </MapContainer>
+                {hasLocations ? (
+                  <MarkerClusterGroup
+                    chunkedLoading
+                    maxClusterRadius={55}
+                    spiderfyOnMaxZoom={true}
+                    spiderfyDistanceMultiplier={1.6}
+                    showCoverageOnHover={false}
+                    animate={true}
+                    animateAddingMarkers={true}
+                    removeOutsideVisibleBounds={true} // Viewport culling
+                    iconCreateFunction={(cluster: { getChildCount: () => number }) => {
+                      return createClusterIcon(cluster.getChildCount());
+                    }}
+                  >
+                    {locations
+                      .map((item, index) => {
+                        const coords = getCoordinates(item);
+                        if (!coords) return null;
+
+                        const state =
+                          item.id === selectedId ? "selected" : item.id === highlightedId ? "hovered" : "default";
+                        return (
+                          <Marker
+                            icon={createPillMarkerIcon(item.post_name, state)}
+                            key={`marker-${item.id}-${index}`}
+                            position={[coords.lat, coords.lng]}
+                            title={item.post_name}
+                            zIndexOffset={state === "default" ? 0 : 1000}
+                            // Marker hover is CSS-only: swapping the icon on mouseover replaces
+                            // its element and swallows the click.
+                            eventHandlers={{ click: () => handleSelect(item.id) }}
+                          />
+                        );
+                      })
+                      .filter(Boolean)}
+                  </MarkerClusterGroup>
+                ) : null}
+              </MapContainer>
+            )}
+          </div>
+
+          {!isCenterLoading && (
+            <MapStatusOverlay
+              type={type}
+              locationsCount={locations.length}
+              hasLocations={hasLocations}
+              hasLoadedOnce={hasLoadedOnce}
+              isFetchingLocations={isFetchingLocations}
+              loadError={loadError}
+              canReturnToArea={dynamicCenter[0] !== 20.0 || dynamicCenter[1] !== 0.0}
+              onRetry={handleRetryLoad}
+              onFitMarkers={handleFitMarkers}
+              onZoomOutWider={handleZoomOutWider}
+              onReturnToArea={() => mapInstanceRef.current?.flyTo(dynamicCenter, 12, { duration: 0.7 })}
+            />
           )}
         </div>
-
-        {!isCenterLoading && (
-          <MapStatusOverlay
-            type={type}
-            locationsCount={locations.length}
-            hasLocations={hasLocations}
-            hasLoadedOnce={hasLoadedOnce}
-            isFetchingLocations={isFetchingLocations}
-            loadError={loadError}
-            canReturnToArea={dynamicCenter[0] !== 20.0 || dynamicCenter[1] !== 0.0}
-            onRetry={handleRetryLoad}
-            onFitMarkers={handleFitMarkers}
-            onZoomOutWider={handleZoomOutWider}
-            onReturnToArea={() => mapInstanceRef.current?.flyTo(dynamicCenter, 12, { duration: 0.7 })}
-          />
-        )}
       </div>
 
-      {/* Selected-marker floating preview card */}
+      {/* Selected-marker floating preview card (mobile/tablet) */}
       {selectedItem && (
-        <div className="fixed inset-x-4 bottom-[calc(max(1.5rem,env(safe-area-inset-bottom))+4.5rem)] z-40 sm:inset-x-auto sm:start-6 sm:bottom-8 sm:w-96">
+        <div className="fixed inset-x-4 bottom-[calc(max(1.5rem,env(safe-area-inset-bottom))+4.5rem)] z-40 sm:inset-x-auto sm:start-6 sm:bottom-8 sm:w-96 lg:hidden">
           <MapPreviewCard item={selectedItem} productType={type} onClose={() => setSelectedId(null)} />
         </div>
       )}

@@ -137,7 +137,17 @@ containing a TypeScript annotation fails to parse. The patch is applied by
 `bun install` through `patchedDependencies`; never delete `patches/`.
 
 The specs are in `e2e/`, and `playwright.config.ts` starts the app itself
-(`bun run dev`, or `bun run start` in CI).
+(`bun run dev`, or `bun run start` in CI). When running `next dev` / `next build` or Playwright inside an isolated Git worktree, install dependencies inside that worktree (`bun install --frozen-lockfile`) rather than symlinking `node_modules`, because Turbopack rejects `node_modules` symlinks pointing outside the worktree root.
+
+### Listing Creation Coverage
+
+The listing creation pipeline is covered end-to-end across hooks, UI forms, API contracts, server actions, and E2E navigation:
+
+- `src/__tests__/components/NewProductForm.test.tsx` & `PublishListingModal.test.tsx`: GPS pinning, profile `lat`/`long` fallback, `MIN_TITLE_LENGTH`/`MAX_IMAGES = 3` bounds, food-safety date ordering, `business` → `organisation` normalization, and optimistic-lock edit mode.
+- `src/__tests__/components/BecomeSharerBlock.test.tsx`: Navbar creation popover routes for all 11 categories.
+- `src/__tests__/hooks/useListingForm.test.ts` & `useImageUpload.test.ts`: Validation state, draft persistence, MIME/size guards, cover replacement, and drag reorder.
+- `src/__tests__/actions/product-mutations.test.ts`, `src/__tests__/lib/product-api-mutations.test.ts`, `src/__tests__/api/imageAPI.test.ts`, & `src/__tests__/lib/geocode.test.ts`: Server action schemas, Nominatim geocoding, `api-v1-products` transforms, and `imageAPI` Edge `ok()` unwrapping/fallback.
+- `e2e/create-listing.spec.ts`: Auth guard redirects preserving `?type=` params (`/new`, `/food/new`) and navbar Add listing dialog flow.
 
 ## When something does not work
 

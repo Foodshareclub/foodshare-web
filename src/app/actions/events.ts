@@ -11,6 +11,8 @@
 
 import { revalidatePath } from "next/cache";
 
+import { invalidateTag } from "@/lib/data/cache-invalidation";
+import { CACHE_TAGS } from "@/lib/data/cache-keys";
 import type { CommunityEventType, EventRsvpResponse } from "@/lib/data/community-events";
 import { createClient } from "@/lib/supabase/server";
 
@@ -102,6 +104,7 @@ export async function createCommunityEvent(input: CreateEventInput): Promise<Cre
   if (insertError) return { success: false, error: "insert_failed" };
 
   revalidatePath("/events");
+  invalidateTag(CACHE_TAGS.COMMUNITY_EVENTS);
   return { success: true, eventId: inserted.id };
 }
 
@@ -133,5 +136,6 @@ export async function setEventRsvp(eventId: string, response: EventRsvpResponse 
   }
 
   revalidatePath("/events");
+  invalidateTag(CACHE_TAGS.COMMUNITY_EVENTS);
   return { success: true };
 }

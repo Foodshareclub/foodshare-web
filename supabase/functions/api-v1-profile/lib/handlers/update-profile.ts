@@ -30,7 +30,6 @@ export async function updateProfile(
     const parts = sanitizedName.split(/\s+/);
     updates.first_name = parts[0] || "";
     updates.second_name = parts.slice(1).join(" ") || "";
-    updates.display_name = sanitizedName;
   }
   if (body.bio !== undefined) updates.bio = sanitizeHtml(body.bio);
   if (body.phone !== undefined) updates.phone = sanitizeHtml(body.phone);
