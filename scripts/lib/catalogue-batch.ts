@@ -128,6 +128,10 @@ export const ALLOWED_LATIN = new Set([
   "google",
   // A loanword Japanese has fully adopted; "Web" is not a transliteration there.
   "web",
+  // Payment service brand name, spelled identically in every locale.
+  "venmo",
+  // Universal technical initialism (ISO/IEC 18004) written in Latin script.
+  "qr",
 ]);
 
 /**

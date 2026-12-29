@@ -8,6 +8,10 @@
  * - Sentry error tracking
  */
 
+import { cacheLife, cacheTag } from "next/cache";
+
+import { CACHE_TAGS } from "./cache-keys";
+import { createCachedClient } from "@/lib/supabase/server";
 import { createEdgeClient } from "@/lib/supabase/edge";
 import * as Sentry from "@sentry/nextjs";
 
@@ -139,51 +143,16 @@ const FALLBACK_RATING: AppRatingStats = {
   ratingCount: "100",
 };
 
-// Cache for app rating stats
-let cachedRating: AppRatingStats | null = null;
-let ratingCacheTimestamp = 0;
-const RATING_CACHE_TTL = 60 * 60 * 1000; // 1 hour (ratings change less frequently)
-
 /**
- * Get aggregate app rating stats for SoftwareApplication schema
- * Aggregates from user reviews/ratings in the database
+ * Get aggregate app rating stats for SoftwareApplication schema.
+ *
+ * Never throws: this feeds the root layout's JSON-LD hole, which renders on
+ * every route, so a database blip must degrade to FALLBACK_RATING instead of
+ * breaking the shell.
  */
 export async function getAppRatingStats(): Promise<AppRatingStats> {
-  const now = Date.now();
-
-  // Return cached if fresh
-  if (cachedRating && now - ratingCacheTimestamp < RATING_CACHE_TTL) {
-    return cachedRating;
-  }
-
   try {
-    const supabase = createEdgeClient();
-
-    // Aggregate ratings from reviews table
-    const { data, error } = await supabase.from("reviews").select("reviewed_rating");
-
-    if (error || !data || data.length === 0) {
-      return cachedRating || FALLBACK_RATING;
-    }
-
-    const validRatings = data.filter((r) => r.reviewed_rating != null && r.reviewed_rating > 0);
-    if (validRatings.length === 0) {
-      return cachedRating || FALLBACK_RATING;
-    }
-
-    const totalRatings = validRatings.length;
-    const avgRating = validRatings.reduce((sum, r) => sum + (r.reviewed_rating || 0), 0) / totalRatings;
-
-    const stats: AppRatingStats = {
-      ratingValue: avgRating.toFixed(1),
-      ratingCount: totalRatings.toString(),
-    };
-
-    // Update cache
-    cachedRating = stats;
-    ratingCacheTimestamp = now;
-
-    return stats;
+    return await fetchAppRatingStats();
   } catch (error) {
     Sentry.captureException(error, {
       tags: {
@@ -192,6 +161,40 @@ export async function getAppRatingStats(): Promise<AppRatingStats> {
       },
     });
     console.error("[App Rating] Error fetching stats:", error);
-    return cachedRating || FALLBACK_RATING;
+    return FALLBACK_RATING;
   }
+}
+
+/**
+ * Cached read of the rating aggregate ('use cache'): the root layout calls
+ * this on every route, so without the cache every request hit Postgres.
+ * A cached read returns real data or throws — the fallback lives in the
+ * wrapper above, so a blip is never baked into the cache for a profile
+ * window. `long` matches the retired in-memory TTL (1h stale).
+ */
+async function fetchAppRatingStats(): Promise<AppRatingStats> {
+  "use cache";
+  cacheLife("long");
+  // No write path invalidates ratings yet; the tag is the handle by which
+  // they could be invalidated if that changes (same posture as YEAR).
+  cacheTag(CACHE_TAGS.APP_RATING_STATS);
+
+  const supabase = createCachedClient();
+
+  // Aggregate ratings from reviews table
+  const { data, error } = await supabase.from("reviews").select("reviewed_rating");
+  if (error) throw new Error(error.message);
+
+  type RatingRow = { reviewed_rating: number | null };
+  const rows = (data ?? []) as RatingRow[];
+  const validRatings = rows.filter((r) => r.reviewed_rating != null && r.reviewed_rating > 0);
+  if (validRatings.length === 0) throw new Error("no_ratings");
+
+  const totalRatings = validRatings.length;
+  const avgRating = validRatings.reduce((sum, r) => sum + (r.reviewed_rating || 0), 0) / totalRatings;
+
+  return {
+    ratingValue: avgRating.toFixed(1),
+    ratingCount: totalRatings.toString(),
+  };
 }

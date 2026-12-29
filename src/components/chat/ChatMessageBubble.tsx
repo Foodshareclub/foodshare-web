@@ -2,7 +2,7 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { BadgeCheck, Check } from "lucide-react";
 import Image from "next/image";
 
@@ -25,7 +25,7 @@ interface ChatMessageBubbleProps {
 
 export function ChatMessageBubble({ message, otherParticipant }: ChatMessageBubbleProps) {
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: 10, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -10, scale: 0.98 }}
@@ -79,6 +79,6 @@ export function ChatMessageBubble({ message, otherParticipant }: ChatMessageBubb
           </div>
         </div>
       </div>
-    </motion.div>
+    </m.div>
   );
 }

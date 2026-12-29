@@ -35,11 +35,6 @@ const serverEnvSchema = z.object({
   KV_REST_API_URL: z.string().url().optional(),
   KV_REST_API_TOKEN: z.string().optional(),
 
-  // QStash (optional)
-  QSTASH_TOKEN: z.string().optional(),
-  QSTASH_CURRENT_SIGNING_KEY: z.string().optional(),
-  QSTASH_NEXT_SIGNING_KEY: z.string().optional(),
-
   // Cloudflare R2 (optional)
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),
@@ -229,7 +224,6 @@ export function getConfiguredServices(): {
   redis: boolean;
   vector: boolean;
   kv: boolean;
-  qstash: boolean;
   r2: boolean;
   resend: boolean;
   brevo: boolean;
@@ -244,7 +238,6 @@ export function getConfiguredServices(): {
     redis: !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN),
     vector: !!(process.env.UPSTASH_VECTOR_REST_URL && process.env.UPSTASH_VECTOR_REST_TOKEN),
     kv: !!(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN),
-    qstash: !!process.env.QSTASH_TOKEN,
     r2: !!(process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID),
     resend: !!process.env.RESEND_API_KEY,
     brevo: !!process.env.BREVO_API_KEY,

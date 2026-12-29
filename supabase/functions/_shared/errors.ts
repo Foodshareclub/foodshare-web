@@ -26,6 +26,7 @@ export const ERROR_CODES = {
   NOT_FOUND: "NOT_FOUND",
   CONFLICT: "CONFLICT",
   RATE_LIMIT: "RATE_LIMIT_EXCEEDED",
+  AI_BUDGET: "AI_BUDGET_EXCEEDED",
   CIRCUIT_OPEN: "CIRCUIT_OPEN",
   EXTERNAL_SERVICE: "EXTERNAL_SERVICE_ERROR",
   TIMEOUT: "TIMEOUT",
@@ -144,6 +145,20 @@ export class RateLimitError extends AppError {
       details: { retryAfterMs },
     });
     this.retryAfterMs = retryAfterMs;
+  }
+}
+
+/**
+ * AI budget cap exceeded (t_06350342). Distinct from RateLimitError: this
+ * is the spend guard's verdict, not the abuse limiter's. 429 + retryable —
+ * the cap resets on the UTC day boundary.
+ */
+export class AiBudgetExceededError extends AppError {
+  constructor(feature: string, message?: string) {
+    super(message ?? `AI budget exceeded for ${feature}`, "AI_BUDGET_EXCEEDED", 429, {
+      retryable: true,
+      details: { feature },
+    });
   }
 }
 

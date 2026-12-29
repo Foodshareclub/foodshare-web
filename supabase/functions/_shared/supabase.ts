@@ -10,7 +10,12 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { getContextHeaders } from "./context.ts";
 import type { Database } from "./database.types.ts";
 
-let supabaseClient: SupabaseClient<Database> | null = null;
+// Typed as the factory's exact return type: `createClient<Database>` resolves
+// its schema generic through a deferred conditional type that the checker does
+// not reduce against the `SupabaseClient<Database>` shorthand, so the widened
+// shorthand would reject the assignment. Naming the return type keeps the
+// schema-typed client without a cast.
+let supabaseClient: ReturnType<typeof createClient<Database>> | null = null;
 
 /**
  * Inject the current request's trace/correlation headers into every
@@ -69,8 +74,15 @@ export function getSupabaseClient(): SupabaseClient<Database> {
         headers: {
           "x-client-info": "supabase-edge-functions",
         },
-        // Per-request trace context injection (see withTraceHeaders).
-        fetch: (input, init) => withTraceHeaders(input, init),
+        // Per-request trace context injection (see withTraceHeaders). The
+        // option's type is `typeof fetch`, whose surface differs per runtime:
+        // Bun's declarations add a `preconnect` hook, Deno's do not. Merging
+        // the global fetch's own surface into the wrapper keeps the value
+        // assignable under both without naming either runtime's extras.
+        fetch: Object.assign(
+          (input: RequestInfo | URL, init?: RequestInit) => withTraceHeaders(input, init),
+          fetch,
+        ),
       },
     });
   }

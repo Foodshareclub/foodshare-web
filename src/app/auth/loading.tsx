@@ -27,7 +27,7 @@ export default function Loading() {
       {/* Main Content */}
       <div className="container mx-auto max-w-[480px] py-8 md:py-16 px-4">
         {/* Card */}
-        <div className="bg-card rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)] p-6 md:p-8 border border-border animate-pulse">
+        <div className="animate-pulse rounded-2xl border border-border bg-card p-6 shadow-md motion-reduce:animate-none md:p-8">
           {/* Welcome Message */}
           <div className="mb-8 text-center">
             <div className="h-10 w-48 bg-muted rounded mx-auto mb-3" />

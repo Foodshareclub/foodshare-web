@@ -17,6 +17,7 @@ import {
 } from "../../_shared/api-handler.ts";
 import { ValidationError } from "../../_shared/errors.ts";
 import { logger } from "../../_shared/logger.ts";
+import { enforcePlayIntegrity } from "../../_shared/play-integrity.ts";
 import type { ForumQuery } from "../index.ts";
 import { EngagementService } from "./engagement-service.ts";
 
@@ -202,6 +203,11 @@ export async function toggleSubscription(
 export async function submitReport(ctx: HandlerContext): Promise<Response> {
   const { supabase } = ctx;
   const body = submitReportSchema.parse(ctx.body);
+
+  // t_0eb37326: reporting abuse is a high-risk action. Declaring Android
+  // clients must carry a Play Integrity verdict (fail-closed under enforce;
+  // see docs/play-integrity.md).
+  await enforcePlayIntegrity(ctx.headers, "report", ctx.userId);
 
   if (!body.forumId && !body.commentId) {
     throw new ValidationError("Either forumId or commentId is required");
