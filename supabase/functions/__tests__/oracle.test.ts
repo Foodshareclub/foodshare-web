@@ -1022,8 +1022,10 @@ Deno.test("oracle: there is one SQL parameter splitter, not several", () => {
   // `client-calls.ts` has several, all of them correct.
   const FILES = [
     // Relative to this file, which is in `__tests__/`: the oracle is two levels
-    // up, a sibling test one.
+    // up, a sibling test one. `catalog/scanner.ts` is where `scanSql` lives
+    // since the catalog split; the facade is still inspected.
     "../../oracle/catalog.ts",
+    "../../oracle/catalog/scanner.ts",
     "../../oracle/read.ts",
     "../../oracle/apply.ts",
     "../../oracle/types.ts",
@@ -1150,7 +1152,8 @@ Deno.test("oracle: there is one SQL parameter splitter, not several", () => {
       "parsed all 672 current functions correctly, so none failed visibly — " +
       "the only symptom was a signature or a parameter count that came out " +
       "subtly wrong.\n\n" +
-      "Use `splitTopLevel` or `scanSql` from `supabase/oracle/catalog.ts`. A " +
+      "Use `splitTopLevel` from `supabase/oracle/catalog.ts` or `scanSql` from " +
+      "`supabase/oracle/catalog/scanner.ts`. A " +
       "wrapper is fine when it adds a transformation (drop `OUT`, strip a " +
       "mode prefix); a wrapper that re-splits is a copy.\n" +
       unexpected.join("\n"),
