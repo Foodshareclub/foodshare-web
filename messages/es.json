@@ -1041,5 +1041,18 @@
     "caveat": "Estimaciones a partir de tus intercambios acordados \u2014 no son cantidades pesadas ni verificadas. El impacto real var\u00eda seg\u00fan lo que se comparti\u00f3.",
     "disclaimer": "Solo estimaciones ambientales \u2014 no es una afirmaci\u00f3n m\u00e9dica ni de salud.",
     "methodology": "Un intercambio acordado \u2248 3 comidas rescatadas, \u2248 4 kg de CO\u2082e evitado, \u2248 2 kg de alimento salvado \u2014 estimaciones de planificaci\u00f3n de la plataforma, no mediciones."
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "Consentimiento de cookies",
+      "title": "Tus elecciones de cookies",
+      "body": "Usamos cookies esenciales para ejecutar FoodShare. Con tu consentimiento, tambi\u00e9n usamos cookies de an\u00e1lisis para comprender c\u00f3mo se utiliza el sitio. Puedes cambiar o retirar tu elecci\u00f3n en cualquier momento.",
+      "acceptAll": "Aceptar todo",
+      "essentialOnly": "Solo esenciales",
+      "withdraw": "Retirar consentimiento"
+    },
+    "footer": {
+      "settings": "Configuraci\u00f3n de cookies"
+    }
   }
 }

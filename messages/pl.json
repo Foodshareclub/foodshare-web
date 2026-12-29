@@ -1017,5 +1017,18 @@
     "caveat": "Szacunki na podstawie uzgodnionych przekaza\u0144 \u2014 to nie odwa\u017cone ani zweryfikowane ilo\u015bci. Rzeczywisty wp\u0142yw zale\u017cy od tego, co zosta\u0142o przekazane.",
     "disclaimer": "Wy\u0142\u0105cznie szacunki \u015brodowiskowe \u2014 to nie twierdzenie medyczne ani zdrowotne.",
     "methodology": "Jedno uzgodnione przekazanie \u2248 3 uratowane posi\u0142ki, \u2248 4 kg zapobie\u017conego CO\u2082e, \u2248 2 kg oszcz\u0119dzonej \u017cywno\u015bci \u2014 planistyczne szacunki platformy, nie pomiary."
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "Zgoda na cookies",
+      "title": "Twoje wybory cookie",
+      "body": "U\u017cywamy niezb\u0119dnych plik\u00f3w cookie, aby FoodShare dzia\u0142a\u0142. Za Twoj\u0105 zgod\u0105 u\u017cywamy r\u00f3wnie\u017c analitycznych plik\u00f3w cookie, aby zrozumie\u0107, w jaki spos\u00f3b korzysta si\u0119 z witryny. Sw\u00f3j wyb\u00f3r mo\u017cesz zmieni\u0107 lub wycofa\u0107 w dowolnym momencie.",
+      "acceptAll": "Akceptuj wszystkie",
+      "essentialOnly": "Tylko niezb\u0119dne",
+      "withdraw": "Wycofaj zgod\u0119"
+    },
+    "footer": {
+      "settings": "Ustawienia cookie"
+    }
   }
 }

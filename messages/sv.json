@@ -1115,5 +1115,18 @@
     "caveat": "Uppskattningar utifr\u00e5n dina avtalade delningar \u2014 inte v\u00e4gda eller verifierade m\u00e4ngder. Den faktiska p\u00e5verkan varierar med vad som delades.",
     "disclaimer": "Endast milj\u00f6\u00f6ppskattningar \u2014 inte p\u00e5st\u00e5enden om medicin eller h\u00e4lsa.",
     "methodology": "En avtalad delning \u2248 3 r\u00e4ddade m\u00e5ltider, \u2248 4 kg undviken CO\u2082e, \u2248 2 kg sparad mat \u2014 plattformsplanerade uppskattningar, inte m\u00e4tningar."
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "Samtycke till cookies",
+      "title": "Dina cookie-val",
+      "body": "Vi anv\u00e4nder n\u00f6dv\u00e4ndiga cookies f\u00f6r att driva FoodShare. Med ditt samtycke anv\u00e4nder vi \u00e4ven analytiska cookies f\u00f6r att f\u00f6rst\u00e5 hur webbplatsen anv\u00e4nds. Du kan \u00e4ndra eller dra tillbaka ditt val n\u00e4r som helst.",
+      "acceptAll": "Acceptera alla",
+      "essentialOnly": "Endast n\u00f6dv\u00e4ndiga",
+      "withdraw": "Dra tillbaka samtycke"
+    },
+    "footer": {
+      "settings": "Cookie-inst\u00e4llningar"
+    }
   }
 }

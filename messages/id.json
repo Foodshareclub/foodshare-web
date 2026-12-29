@@ -1115,5 +1115,18 @@
     "caveat": "Perkiraan dari pembagian yang Anda sepakati \u2014 bukan jumlah yang ditimbang atau diverifikasi. Dampak sebenarnya bervariasi tergantung apa yang dibagikan.",
     "disclaimer": "Hanya perkiraan lingkungan \u2014 bukan klaim medis atau kesehatan.",
     "methodology": "Satu pembagian yang disepakati \u2248 3 makanan diselamatkan, \u2248 4 kg CO\u2082e dicegah, \u2248 2 kg makanan dihemat \u2014 perkiraan perencanaan platform, bukan pengukuran."
+  },
+  "CookieConsent": {
+    "banner": {
+      "ariaLabel": "Persetujuan cookie",
+      "title": "Pilihan cookie Anda",
+      "body": "Kami menggunakan cookie esensial untuk menjalankan FoodShare. Dengan persetujuan Anda, kami juga menggunakan cookie analitik untuk memahami bagaimana situs digunakan. Anda dapat mengubah atau menarik pilihan Anda kapan saja.",
+      "acceptAll": "Terima semua",
+      "essentialOnly": "Hanya esensial",
+      "withdraw": "Tarik persetujuan"
+    },
+    "footer": {
+      "settings": "Pengaturan cookie"
+    }
   }
 }
