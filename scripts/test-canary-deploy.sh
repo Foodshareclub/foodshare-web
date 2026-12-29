@@ -127,6 +127,17 @@ esac
 exit 0
 EOF
 chmod +x "$SHIM_DIR/podman" "$SHIM_DIR/systemctl"
+# Deploy-time artifact verification shim (t_504625c4): the canary gate calls
+# CANARY_VERIFY_IMAGE_BIN before pulling the candidate. Default shim passes;
+# FAIL_VERIFY_IMAGE=1 flips it to a refusal so the battery can exercise the
+# fail-closed branch.
+cat > "$SHIM_DIR/verify-image" <<'EOF'
+#!/usr/bin/env bash
+echo "verify-image $*" >> "$SHIM_LOG"
+[ "${FAIL_VERIFY_IMAGE:-0}" = 1 ] && exit 1
+exit 0
+EOF
+chmod +x "$SHIM_DIR/verify-image"
 
 SHA_OK="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 REF_OK="ghcr.io/foodshareclub/foodshare-web@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
@@ -196,6 +207,8 @@ run_canary() { # runs the script under test with the standard seam env
     DEPLOY_IMAGE="${DEPLOY_IMAGE_OVERRIDE:-$REF_OK}" \
     DEPLOY_SHA="${DEPLOY_SHA_OVERRIDE:-$SHA_OK}" \
     GITHUB_ACTOR="$BOT_ACTOR" \
+    CANARY_VERIFY_IMAGE_BIN="${CANARY_VERIFY_IMAGE_BIN:-$SHIM_DIR/verify-image}" \
+    FAIL_VERIFY_IMAGE="${FAIL_VERIFY_IMAGE:-0}" \
     SHIM_LOG="$SHIM_LOG" SHIM_CAPTURE="$SHIM_CAPTURE" \
     SHIM_REVISION="${DEPLOY_SHA_OVERRIDE:-$SHA_OK}" \
     SHIM_STABLE_ACTIVE="${SHIM_STABLE_ACTIVE:-0}" \
@@ -323,6 +336,20 @@ if [ -f "$FIXTURE/foodshare-web-canary.container" ]; then
 else
   N_OK=$((N_OK+1)); echo "  ok   teardown: canary unit file removed"
 fi
+
+# 12b. deploy-time artifact verification (t_504625c4): unsigned candidate
+# refused before any pull; missing gate binary refused too.
+FIXTURE="$(mk_fixture root)"; CANARY_PORT_UNDER_TEST="$PORT_GOOD"; : > "$SHIM_LOG"; rm -rf "$SHIM_CAPTURE"; mkdir -p "$SHIM_CAPTURE"
+FAIL_VERIFY_IMAGE=1 check "fail-closed: unsigned candidate refused" 1 "reason=image-signature" -- run_canary
+if grep -q "pull" "$SHIM_LOG"; then
+  N_BAD=$((N_BAD+1)); echo "  FAIL sig-gate: candidate pulled despite refusal"
+else N_OK=$((N_OK+1)); echo "  ok   sig-gate: no pull after refusal"; fi
+if grep -q "verify-image" "$SHIM_LOG"; then
+  N_OK=$((N_OK+1)); echo "  ok   sig-gate: gate invoked with the candidate ref"
+else N_BAD=$((N_BAD+1)); echo "  FAIL sig-gate: gate not invoked"; fi
+FAIL_VERIFY_IMAGE=0
+CANARY_VERIFY_IMAGE_BIN="/nonexistent/verify-deploy-image.sh" check "fail-closed: missing gate binary refused" 1 "image-signature-gate-missing" -- run_canary
+CANARY_VERIFY_IMAGE_BIN=""
 
 # 13-15. usage and shape errors
 FIXTURE="$(mk_fixture root)"; CANARY_PORT_UNDER_TEST="$PORT_GOOD"

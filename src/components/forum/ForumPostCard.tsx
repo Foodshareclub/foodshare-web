@@ -106,14 +106,24 @@ export function ForumPostCard({ post, onMouseEnter, onMouseLeave, index = 0 }: F
     : "";
   const plainExcerpt = Array.from(cleanedText).slice(0, 200).join("");
 
+  const isAboveTheFold = index < 2;
+
   return (
     <div
-      className="col-span-1 h-full animate-in fade-in slide-in-from-bottom-4 duration-400"
-      style={{
-        animationDelay: `${Math.min(index * 50, 300)}ms`,
-        animationFillMode: "both",
-        ...(index >= 6 ? { contentVisibility: "auto", containIntrinsicSize: "auto 24rem" } : {}),
-      }}
+      className={
+        isAboveTheFold
+          ? "col-span-1 h-full"
+          : "col-span-1 h-full animate-in fade-in slide-in-from-bottom-4 duration-400"
+      }
+      style={
+        isAboveTheFold
+          ? undefined
+          : {
+              animationDelay: `${Math.min(index * 50, 300)}ms`,
+              animationFillMode: "both",
+              ...(index >= 6 ? { contentVisibility: "auto", containIntrinsicSize: "auto 24rem" } : {}),
+            }
+      }
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >

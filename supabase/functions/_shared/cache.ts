@@ -13,6 +13,8 @@
  * engagement cache is ever needed, rebuild that key canonical.)
  */
 
+import { markCacheHit } from "./context.ts";
+
 interface CacheEntry<T> {
   data: T;
   expires: number;
@@ -44,6 +46,9 @@ class EdgeCache {
     }
 
     this.stats.hits++;
+    // Tell the metrics writer this request was (at least partly) served
+    // from cache — the per-request cache_hit stamp (t_3e5f4baa).
+    markCacheHit();
     return entry.data as T;
   }
 

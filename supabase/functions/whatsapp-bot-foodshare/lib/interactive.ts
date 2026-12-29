@@ -175,7 +175,7 @@ export function getWelcomeMessage(
 
 ${emoji.SPARKLES} Your journey to reduce food waste starts here!
 
-*What I can do:*
+*What this bot can do:*
 ${emoji.FOOD} *Share Food* - Post surplus food
 ${emoji.SEARCH} *Find Food* - Discover nearby food
 ${emoji.EARTH} *Track Impact* - See your contribution

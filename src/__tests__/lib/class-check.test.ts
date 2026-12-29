@@ -19,6 +19,21 @@ import { runScript } from "./run-script";
 const PROJECT = join(import.meta.dir, "..", "..", "..");
 const SCRIPT = join(PROJECT, "scripts", "check-classes.ts");
 
+/**
+ * Per-test timeout, in milliseconds.
+ *
+ * Every test below launches the check script one to three times as a child
+ * process, and each launch costs ~1.9 s on a slow CI runner (~0.3 s locally),
+ * so a three-launch test exceeds Bun's default 5000 ms per-test budget: the
+ * runner kills the child mid-report and the test asserts on empty output.
+ * 15000 ms is ~2.6x the worst case measured on CI, and costs nothing on the
+ * green path — a test that finishes early is never held to the timeout.
+ */
+const TEST_TIMEOUT = 15000;
+
+/** `it` with the timeout above: the guard's child processes are slow on CI. */
+const itTimeout = (name: string, fn: () => void | Promise<void>): void => it(name, fn, TEST_TIMEOUT);
+
 let root: string;
 let src: string;
 const trees: string[] = [];
@@ -67,12 +82,12 @@ afterAll(() => {
 });
 
 describe("check-classes", () => {
-  it("passes when every referenced class emits", () => {
+  itTimeout("passes when every referenced class emits", () => {
     component("clean.tsx", 'export const C = () => <div className="flex ms-2 text-start" />;\n');
     expectClean();
   });
 
-  it("fails on a class that emits nothing", () => {
+  itTimeout("fails on a class that emits nothing", () => {
     // A real `bg-*` and a real `blur-*` have to be present: a candidate is only
     // reported when its namespace is live, which is the tool's one documented
     // limitation. Without a sibling, `bg-nosuchcolour-500` is invisible.
@@ -84,7 +99,7 @@ describe("check-classes", () => {
     expect(out).toContain("grew");
   });
 
-  it("fails on a Tailwind v3 name that v4 dropped", () => {
+  itTimeout("fails on a Tailwind v3 name that v4 dropped", () => {
     // The whole reason this tool exists: `bg-gradient-radial` and `blur-0` are
     // v3 spellings, and both had been rendering as no background and no blur.
     //
@@ -101,7 +116,7 @@ describe("check-classes", () => {
   });
 
   describe("emission it must recognise", () => {
-    it("sees a variant combined with a pseudo-class", () => {
+    itTimeout("sees a variant combined with a pseudo-class", () => {
       // Tailwind emits `.dark\:hover\:text-foreground:hover`. Reading the
       // unescaped pseudo-class colon as part of the name made 400-odd real
       // utilities look dead.
@@ -109,7 +124,7 @@ describe("check-classes", () => {
       expectClean();
     });
 
-    it("sees a class whose name starts with a digit", () => {
+    itTimeout("sees a class whose name starts with a digit", () => {
       // A CSS identifier cannot start with a digit, so Tailwind emits
       // `.\32 xl\:grid-cols-4` — a hex escape and a space. Unescaping that as a
       // simple backslash pair yields `32 xl:grid-cols-4`, and every `2xl:` and
@@ -118,12 +133,12 @@ describe("check-classes", () => {
       expectClean();
     });
 
-    it("sees an arbitrary value", () => {
+    itTimeout("sees an arbitrary value", () => {
       component("arbitrary.tsx", 'export const A = () => <div className="ms-[3px] text-[#ff0000]" />;\n');
       expectClean();
     });
 
-    it("sees a class defined in another stylesheet", () => {
+    itTimeout("sees a class defined in another stylesheet", () => {
       // `gpu-accelerated-tiles` lives in `leaflet.css`, which a client component
       // imports. Reading only `globals.css` reported it dead.
       component("marker.tsx", 'export const M = () => <div className="gpu-accelerated-tiles" />;\n');
@@ -131,7 +146,7 @@ describe("check-classes", () => {
       expectClean();
     });
 
-    it("sees a class defined in a component style tag", () => {
+    itTimeout("sees a class defined in a component style tag", () => {
       // `animate-confetti` is declared in a `<style>` tag inside Confetti.tsx.
       component(
         "Confetti.tsx",
@@ -141,7 +156,7 @@ describe("check-classes", () => {
       expectClean();
     });
 
-    it("unwraps a style tag whose body is a JS expression", () => {
+    itTimeout("unwraps a style tag whose body is a JS expression", () => {
       // A styled-jsx body is `{` … `}`. Handing postcss the braces and backticks
       // is a parse error, and a parse error prints no report at all.
       component(
@@ -152,14 +167,14 @@ describe("check-classes", () => {
       expectClean();
     });
 
-    it("ignores a class name written inside a comment", () => {
+    itTimeout("ignores a class name written inside a comment", () => {
       component("documented.tsx", '/** <div className="bg-nosuchcolour-500" /> */\nexport const D = 1;\n');
       expectClean();
     });
   });
 
   describe("things that are not classes", () => {
-    it("ignores a cva variant name", () => {
+    itTimeout("ignores a cva variant name", () => {
       // A key in a `variants` map is the name of a variant, not a class.
       component(
         "button.tsx",
@@ -169,7 +184,7 @@ describe("check-classes", () => {
       expectClean();
     });
 
-    it("ignores a comparison operand inside a cn call", () => {
+    itTimeout("ignores a comparison operand inside a cn call", () => {
       // `side === "right" && "end-0"` puts the word `right` in a class region.
       component(
         "sheet.tsx",
@@ -180,7 +195,7 @@ describe("check-classes", () => {
       expectClean();
     });
 
-    it("ignores a replacement needle inside a cn call", () => {
+    itTimeout("ignores a replacement needle inside a cn call", () => {
       // `color.replace("text-", "ring-")` puts two bare namespace prefixes in
       // a class region, and neither is a class.
       component(
@@ -192,7 +207,7 @@ describe("check-classes", () => {
       expectClean();
     });
 
-    it("ignores a dynamic prefix built by interpolation", () => {
+    itTimeout("ignores a dynamic prefix built by interpolation", () => {
       component(
         "prefix.tsx",
         "export const P = ({ size }: { size: string }) => (\n" +
@@ -202,21 +217,21 @@ describe("check-classes", () => {
       expectClean();
     });
 
-    it("ignores Tailwind's own marker classes", () => {
+    itTimeout("ignores Tailwind's own marker classes", () => {
       // `group` and `peer` carry no declarations by design; they exist to be
       // targeted by variants.
       component("grouped.tsx", 'export const G = () => <div className="group flex peer" />;\n');
       expectClean();
     });
 
-    it("accepts an arbitrary value that starts with a bracket", () => {
+    itTimeout("accepts an arbitrary value that starts with a bracket", () => {
       // The leading-`[` case for `NOT_A_CLASS_NAME`: `grid-cols-[10px]` starts
       // with a letter, but the rule must not reject the bracket form either.
       component("grid.tsx", 'export const G = () => <div className="grid-cols-[10px] bg-red-500" />;\n');
       expectClean();
     });
 
-    it("ignores a class attribute that is not a Tailwind class at all", () => {
+    itTimeout("ignores a class attribute that is not a Tailwind class at all", () => {
       // Leaflet marker markup, where the value is built at runtime.
       component(
         "useMarkerIcon.ts",

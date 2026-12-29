@@ -28,7 +28,7 @@ import { SIGNUP_HONEYPOT_FIELD } from "@/lib/auth/signup-honeypot";
 import { OAUTH_PROVIDERS, hasEnabledProviders } from "@/lib/config/oauth";
 import { safeInternalPath } from "@/lib/security/redirect";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { CheckCircle2, Eye, EyeOff, KeyRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -291,9 +291,9 @@ export function LoginForm() {
 
       {/* Main Content */}
       <div className="container mx-auto max-w-[480px] py-8 md:py-16 px-4">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+        <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           {/* Card */}
-          <div className="bg-card rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)] p-6 md:p-8 border border-border">
+          <div className="rounded-2xl border border-border bg-card p-6 shadow-md md:p-8">
             {/* Welcome Message */}
             <div className="mb-8 text-center">
               <h1 className="text-[32px] font-bold mb-3 text-foreground">
@@ -316,7 +316,7 @@ export function LoginForm() {
             */}
             <div role="alert" aria-atomic="true">
               {signupSuccessEmail && !authError && !callbackError && (
-                <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
+                <m.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
                   <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-4">
                     <div className="flex items-center gap-3">
                       <div className="flex-shrink-0">
@@ -327,10 +327,10 @@ export function LoginForm() {
                       </p>
                     </div>
                   </div>
-                </motion.div>
+                </m.div>
               )}
               {(callbackError || authError || passkeyError) && (
-                <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
+                <m.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
                   <div className="rounded-xl bg-red-50 border border-red-200 p-4">
                     <div className="flex items-center gap-3">
                       <div className="flex-shrink-0">
@@ -353,7 +353,7 @@ export function LoginForm() {
                       </p>
                     </div>
                   </div>
-                </motion.div>
+                </m.div>
               )}
             </div>
 
@@ -566,7 +566,7 @@ export function LoginForm() {
                     type="button"
                     onClick={() => handleSocialLogin("google")}
                     variant="outline"
-                    className="w-full h-14 border-border rounded-xl font-medium text-[15px] bg-background hover:border-foreground hover:bg-muted/50 hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_4px_12px_rgba(0,0,0,0.3)] transition-all"
+                    className="h-14 w-full rounded-xl border-border bg-background text-[15px] font-medium transition-all hover:-translate-y-px hover:border-foreground hover:bg-muted/50 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                   >
                     <span className="me-3">
                       <GoogleIcon />
@@ -582,7 +582,7 @@ export function LoginForm() {
                         type="button"
                         onClick={() => handleSocialLogin("facebook")}
                         variant="outline"
-                        className="flex-1 h-14 border-border rounded-xl font-medium text-[15px] bg-background hover:border-foreground hover:bg-muted/50 hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_4px_12px_rgba(0,0,0,0.3)] transition-all"
+                        className="h-14 flex-1 rounded-xl border-border bg-background text-[15px] font-medium transition-all hover:-translate-y-px hover:border-foreground hover:bg-muted/50 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                       >
                         <span className="me-2">
                           <FacebookIcon />
@@ -596,7 +596,7 @@ export function LoginForm() {
                         type="button"
                         onClick={() => handleSocialLogin("apple")}
                         variant="outline"
-                        className="flex-1 h-14 border-border rounded-xl font-medium text-[15px] bg-background hover:border-foreground hover:bg-muted/50 hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_4px_12px_rgba(0,0,0,0.3)] transition-all"
+                        className="h-14 flex-1 rounded-xl border-border bg-background text-[15px] font-medium transition-all hover:-translate-y-px hover:border-foreground hover:bg-muted/50 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                       >
                         <span className="me-2">
                           <AppleIcon />
@@ -629,7 +629,7 @@ export function LoginForm() {
               ),
             })}
           </p>
-        </motion.div>
+        </m.div>
       </div>
     </div>
   );
