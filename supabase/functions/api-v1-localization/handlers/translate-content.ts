@@ -16,6 +16,7 @@
 import { getSupabaseClient } from "../../_shared/supabase.ts";
 import { logAiUsage } from "../../_shared/ai-budget.ts";
 import { logger } from "../../_shared/logger.ts";
+import { markCacheHit } from "../../_shared/context.ts";
 import { llmTranslationService } from "../services/llm-translation.ts";
 
 // In-memory cache (L1)
@@ -194,6 +195,7 @@ export default async function translateContentHandler(
     const memoryCached = memoryCache.get(cacheKey);
     if (memoryCached && Date.now() - memoryCached.timestamp < MEMORY_TTL) {
       logger.debug("Translation cache hit (memory)", { locale: targetLocale });
+      markCacheHit();
       return new Response(
         JSON.stringify({
           success: true,
@@ -247,6 +249,7 @@ export default async function translateContentHandler(
       logger.debug("Translation cache hit (database)", {
         locale: targetLocale,
       });
+      markCacheHit();
       return new Response(
         JSON.stringify({
           success: true,
