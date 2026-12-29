@@ -793,12 +793,19 @@ jobs:
     # runner's connection to the backend host times out on port 22, so the
     # hosts allow the estate's runner and nothing else.
     #
+    # The shared pool also has X64 slots that cannot reach the backend host:
+    # a deploy that landed on the omarchy slot timed out on port 22 for every
+    # attempt (2026-12-28, run 52269533215). Request the ARM64 estate runner
+    # (the backend host's pool slot, the same [self-hosted, Linux, ARM64] the
+    # backend repo uses for its ARM64 runner) so the job cannot land on a
+    # slot that is off the host's network.
+    #
     # The consequence is that the deployment waits for that runner, and
     # the wait is the runner's availability rather than anything to do
     # with the deployment. Opening the hosts to a wider range of source
     # addresses would take the queue out of the path; that is a change to
     # a production host's firewall, and it is a decision for a person.
-    runs-on: [self-hosted, Linux]
+    runs-on: [self-hosted, Linux, ARM64]
     needs: [build-and-publish, e2e, lighthouse-budget]
     # The beta-first guard reads the private GHCR beta tag with GITHUB_TOKEN;
     # without packages: read the registry token exchange 403s and the deploy
@@ -833,6 +840,14 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
+      # The verify step below parses /api/ready with `bun -e`. Without this the
+      # deploy job depends on the runner's preinstalled toolchain and reports
+      # "live revision=unreachable" on a runner that has no bun (2026-12-28,
+      # run 52222692177).
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          no-cache: true
+          bun-version-file: package.json
       # digest the beta channel serves. The build-and-publish leg tagged this
       # image `beta` at push time; the registry tag is the durable record.
       # A missing tag or digest mismatch fails closed and nothing deploys.
