@@ -34,7 +34,7 @@ export async function handleStart(
     const message = getWelcomeMessage(profile.first_name || contactName, lang);
     await sendButtonMessage(
       phoneNumber,
-      message,
+      `${message}\n\n${t(lang, "welcome.disclosure")}`,
       getMainMenuButtons(lang),
       t(lang, "welcome.welcomeBack"),
     );
@@ -45,7 +45,9 @@ export async function handleStart(
     // Unverified user - prompt for verification
     await sendTextMessage(
       phoneNumber,
-      `${emoji.EMAIL} ${t(lang, "auth.verifyEmailTitle")}\n\n${t(lang, "auth.sendEmailToSignIn")}`,
+      `${emoji.EMAIL} ${t(lang, "auth.verifyEmailTitle")}\n\n${
+        t(lang, "auth.sendEmailToSignIn")
+      }\n\n${t(lang, "welcome.disclosure")}`,
     );
     await setUserState(phoneNumber, { action: "awaiting_email", data: {} });
     return;
@@ -54,7 +56,7 @@ export async function handleStart(
   // New user - ask for email
   const welcomeMsg = `${emoji.WAVE} *${t(lang, "welcome.title")}*\n\n${
     t(lang, "welcome.subtitle")
-  }\n\n${emoji.EMAIL} ${t(lang, "auth.sendEmailToRegister")}`;
+  }\n\n${emoji.EMAIL} ${t(lang, "auth.sendEmailToRegister")}\n\n${t(lang, "welcome.disclosure")}`;
   await sendTextMessage(phoneNumber, welcomeMsg);
   await setUserState(phoneNumber, { action: "awaiting_email", data: {} });
 }

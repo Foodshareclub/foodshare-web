@@ -35,6 +35,16 @@ export interface RequestContext {
   appVersion?: string;
   /** Function/service name */
   service?: string;
+  /**
+   * True once a cache layer served this request's data (shared EdgeCache,
+   * translation L1/L2, ui-strings map). Stamped by the cache layers via
+   * `markCacheHit()` and read by the metrics writer so
+   * `metrics.api_requests.cache_hit` reflects the real per-request outcome
+   * instead of the column default (t_3e5f4baa audit: the writer never
+   * stamped it, so 100% of rows read false while the caches demonstrably
+   * served hits).
+   */
+  cacheHit?: boolean;
   /** Additional context data */
   metadata: Record<string, unknown>;
   /** Span count for this request (spans stored in performance.ts) */
@@ -250,6 +260,20 @@ export function setUserId(userId: string): void {
   const currentContext = getContext();
   if (currentContext) {
     currentContext.userId = userId;
+  }
+}
+
+/**
+ * Mark the current request as served (at least partly) from a cache layer.
+ *
+ * Idempotent and context-free safe: outside a request (cron, tests, startup)
+ * there is nothing to stamp, so it is a no-op rather than an error. The
+ * metrics writer reads this flag when it records the request.
+ */
+export function markCacheHit(): void {
+  const currentContext = getContext();
+  if (currentContext) {
+    currentContext.cacheHit = true;
   }
 }
 

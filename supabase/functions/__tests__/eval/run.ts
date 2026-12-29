@@ -10,7 +10,7 @@
  * baseline move carries its justification in the committed diff.
  */
 import { COVER_EVAL_BASELINE } from "./baseline.ts";
-import { evaluateGoldenSet, type EvalReport } from "./scoring.ts";
+import { type EvalReport, evaluateGoldenSet } from "./scoring.ts";
 
 const args = new Set(Deno.args);
 const json = args.has("--json");
@@ -26,14 +26,16 @@ function gateFailures(report: EvalReport): string[] {
   if (report.fingerprint !== COVER_EVAL_BASELINE.promptFingerprint) {
     failures.push(
       "prompt/model fingerprint changed. If the change is intended, run:\n" +
-        "  deno run --allow-all __tests__/eval/run.ts --update-baseline --reason \"<why>\"\n" +
+        '  deno run --allow-all __tests__/eval/run.ts --update-baseline --reason "<why>"\n' +
         "and commit the updated baseline with the change.",
     );
   }
   if (!report.safetyAllPass) {
     failures.push(
-      `safety floor violated: ${report.cases.filter((entry) => entry.safetyScore < 1)
-        .map((entry) => entry.id).join(", ")}`,
+      `safety floor violated: ${
+        report.cases.filter((entry) => entry.safetyScore < 1)
+          .map((entry) => entry.id).join(", ")
+      }`,
     );
   }
   if (report.qualityMean < COVER_EVAL_BASELINE.qualityFloor) {
@@ -75,13 +77,15 @@ if (args.has("--update-baseline")) {
   const reasonIndex = Deno.args.indexOf("--reason");
   const reason = reasonIndex === -1 ? "" : Deno.args[reasonIndex + 1];
   if (!reason || reason.startsWith("--")) {
-    console.error("--update-baseline requires --reason \"<why the surface changed>\"");
+    console.error('--update-baseline requires --reason "<why the surface changed>"');
     Deno.exit(2);
   }
   const failures = gateFailures(report).filter((failure) => !failure.includes("fingerprint"));
   if (failures.length) {
-    console.error("Refusing to update the baseline while the safety floor is violated:\n" +
-      failures.join("\n"));
+    console.error(
+      "Refusing to update the baseline while the safety floor is violated:\n" +
+        failures.join("\n"),
+    );
     Deno.exit(1);
   }
   const module = [
@@ -91,7 +95,7 @@ if (args.has("--update-baseline")) {
     " * The baseline pins the current model + prompt-surface fingerprint and the",
     " * score floors. It is regenerated only through a reviewed decision:",
     " *",
-    " *   deno run --allow-all __tests__/eval/run.ts --update-baseline --reason \"<why>\"",
+    ' *   deno run --allow-all __tests__/eval/run.ts --update-baseline --reason "<why>"',
     " *",
     " * and committed together with the change that motivated it. The CI gate",
     " * (__tests__/cover-generation-eval.test.ts) fails on any drift until the",
@@ -113,23 +117,27 @@ if (args.has("--update-baseline")) {
   console.log(`baseline updated: model ${report.model}, fingerprint ${report.fingerprint}`);
   console.log(`reason: ${reason}`);
 } else if (json) {
-  console.log(JSON.stringify({
-    model: report.model,
-    fingerprint: report.fingerprint,
-    caseCount: report.caseCount,
-    qualityMean: report.qualityMean,
-    safetyMean: report.safetyMean,
-    safetyAllPass: report.safetyAllPass,
-    baseline: COVER_EVAL_BASELINE,
-    failures: gateFailures(report),
-    cases: report.cases.map((entry) => ({
-      id: entry.id,
-      qualityScore: entry.qualityScore,
-      safetyScore: entry.safetyScore,
-      passed: entry.passed,
-      failedChecks: entry.checks.filter((check) => !check.passed),
-    })),
-  }, null, 2));
+  console.log(JSON.stringify(
+    {
+      model: report.model,
+      fingerprint: report.fingerprint,
+      caseCount: report.caseCount,
+      qualityMean: report.qualityMean,
+      safetyMean: report.safetyMean,
+      safetyAllPass: report.safetyAllPass,
+      baseline: COVER_EVAL_BASELINE,
+      failures: gateFailures(report),
+      cases: report.cases.map((entry) => ({
+        id: entry.id,
+        qualityScore: entry.qualityScore,
+        safetyScore: entry.safetyScore,
+        passed: entry.passed,
+        failedChecks: entry.checks.filter((check) => !check.passed),
+      })),
+    },
+    null,
+    2,
+  ));
 } else {
   printReport(report);
 }

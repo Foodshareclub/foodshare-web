@@ -62,6 +62,23 @@ export async function deleteAccount(ctx: HandlerContext): Promise<Response> {
     }
   }
 
+  // GDPR Art. 17 (t_3498002b): complete the DB-side erasure BEFORE the auth
+  // deletion. The pipeline clears the residue the FK cascade cannot reach
+  // (no-FK orphan surfaces, NOT NULL NO ACTION telemetry) and issues the
+  // erasure receipt. An account-level legal hold refuses here — the auth
+  // account is NOT deleted while the hold stands.
+  const { data: erasure, error: erasureError } = await supabaseAdmin.rpc("erase_user_data", {
+    p_profile_id: userId,
+  });
+  if (erasureError) {
+    logger.error("Erasure pipeline failed", new Error(erasureError.message));
+    throw new ServerError("Could not complete account erasure. Please try again.");
+  }
+  const erasureStatus = (erasure as { status?: string } | null)?.status;
+  if (erasureStatus === "held") {
+    throw new ValidationError("Account is under legal hold; erasure cannot complete");
+  }
+
   const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(
     userId,
   );

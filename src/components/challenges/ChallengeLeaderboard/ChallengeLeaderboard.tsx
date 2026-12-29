@@ -10,7 +10,7 @@
 import { useChallengeLeaderboard, useCurrentUserRank } from "@/hooks/queries/useChallengeLeaderboard";
 import { useLeaderboardRealtime } from "@/hooks/queries/useLeaderboardRealtime";
 import { cn } from "@/lib/utils";
-import { motion, useReducedMotion } from "framer-motion";
+import { m, useReducedMotion } from "framer-motion";
 import { ChevronRight, Trophy } from "lucide-react";
 import { useState } from "react";
 import { LeaderboardRow } from "./LeaderboardRow";
@@ -49,7 +49,7 @@ export function ChallengeLeaderboard({
 
   return (
     <>
-      <motion.div
+      <m.div
         className={cn("rounded-xl border border-border/50 bg-card/80 backdrop-blur-sm overflow-hidden", className)}
         variants={shouldReduceMotion ? undefined : containerVariants}
         initial="hidden"
@@ -79,7 +79,7 @@ export function ChallengeLeaderboard({
           {users.length === 0 ? (
             <EmptyState />
           ) : (
-            <motion.div className="space-y-1" variants={shouldReduceMotion ? undefined : containerVariants}>
+            <m.div className="space-y-1" variants={shouldReduceMotion ? undefined : containerVariants}>
               {users.slice(0, LEADERBOARD_LIMIT).map((user) => (
                 <LeaderboardRow
                   key={user.id}
@@ -88,7 +88,7 @@ export function ChallengeLeaderboard({
                   onClick={() => handleRowClick(user.id)}
                 />
               ))}
-            </motion.div>
+            </m.div>
           )}
         </div>
 
@@ -100,7 +100,7 @@ export function ChallengeLeaderboard({
             shouldReduceMotion={shouldReduceMotion}
           />
         )}
-      </motion.div>
+      </m.div>
 
       {/* User Profile Modal */}
       <LeaderboardUserModal userId={selectedUserId} open={modalOpen} onOpenChange={setModalOpen} />
@@ -134,13 +134,13 @@ function CurrentUserRankSection({
   const tierConfig = getTierConfig(userRank.tier);
 
   return (
-    <motion.div
+    <m.div
       className="border-t border-border/50 p-2"
       variants={shouldReduceMotion ? undefined : currentUserVariants}
       initial="hidden"
       animate="visible"
     >
-      <motion.button
+      <m.button
         className={cn(
           "w-full flex items-center gap-3 p-2 rounded-lg",
           "bg-primary/5 border border-primary/20",
@@ -170,8 +170,8 @@ function CurrentUserRankSection({
 
         {/* Chevron */}
         <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
-      </motion.button>
-    </motion.div>
+      </m.button>
+    </m.div>
   );
 }
 

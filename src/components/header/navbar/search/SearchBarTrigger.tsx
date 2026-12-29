@@ -54,12 +54,12 @@ export function SearchBarTrigger({
       <Button
         type="button"
         variant="outline"
-        className="h-14 w-full justify-start gap-3 rounded-full px-3 text-start shadow-sm motion-reduce:transition-none hover:shadow-md transition-shadow"
+        className="h-12 w-full justify-start gap-3 rounded-full px-3 text-start shadow-sm motion-reduce:transition-none hover:shadow-md transition-shadow"
         onClick={onCompactClick}
         aria-label={labels.searchHeader}
       >
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-white shadow-xs">
-          <Search className="size-4.5" aria-hidden="true" />
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-white shadow-xs">
+          <Search className="size-4" aria-hidden="true" />
         </div>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-sm font-semibold">{searchTerm || labels.searchHeader}</span>
@@ -87,7 +87,7 @@ export function SearchBarTrigger({
         aria-controls={activeSection === "what" ? `${searchId}-what` : undefined}
         aria-expanded={activeSection === "what"}
         className={cn(
-          "flex h-14 min-w-0 flex-[1.5] flex-col items-start justify-center gap-0.5 rounded-s-full rounded-e-none ps-4 pe-2 text-start sm:h-14 sm:px-5 cursor-pointer transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          "flex h-12 min-w-0 flex-[1.5] flex-col items-start justify-center gap-0.5 rounded-s-full rounded-e-none ps-4 pe-2 text-start sm:h-13 sm:px-5 cursor-pointer transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
           activeSection === "what" ? "bg-muted shadow-xs" : "hover:bg-muted/40",
         )}
         onClick={() => onToggleSection("what")}
@@ -101,7 +101,7 @@ export function SearchBarTrigger({
         </span>
       </Button>
 
-      <div className="h-8 w-px shrink-0 bg-border" />
+      <div className="h-7 w-px shrink-0 bg-border" />
 
       <Button
         type="button"
@@ -112,7 +112,7 @@ export function SearchBarTrigger({
         aria-controls={activeSection === "distance" ? `${searchId}-distance` : undefined}
         aria-expanded={activeSection === "distance"}
         className={cn(
-          "flex h-14 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-none px-2 text-start sm:h-14 sm:w-auto sm:min-w-0 sm:flex-1 sm:items-start sm:px-5 cursor-pointer transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          "flex h-12 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-none px-2 text-start sm:h-13 sm:w-auto sm:min-w-0 sm:flex-1 sm:items-start sm:px-5 cursor-pointer transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
           activeSection === "distance" ? "bg-muted shadow-xs" : "hover:bg-muted/40",
         )}
         onClick={() => onToggleSection("distance")}
@@ -124,7 +124,7 @@ export function SearchBarTrigger({
         </span>
       </Button>
 
-      <div className="h-8 w-px shrink-0 bg-border" />
+      <div className="h-7 w-px shrink-0 bg-border" />
 
       <div
         className={cn(
@@ -140,7 +140,7 @@ export function SearchBarTrigger({
           aria-controls={activeSection === "category" ? `${searchId}-category` : undefined}
           aria-expanded={activeSection === "category"}
           aria-label={`${labels.category}: ${categoryLabel}`}
-          className="flex h-14 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-none bg-transparent px-2 text-start hover:bg-transparent sm:h-14 sm:w-auto sm:min-w-0 sm:flex-1 sm:items-start sm:px-5 cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          className="flex h-12 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-none bg-transparent px-2 text-start hover:bg-transparent sm:h-13 sm:w-auto sm:min-w-0 sm:flex-1 sm:items-start sm:px-5 cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           onClick={() => onToggleSection("category")}
         >
           <SlidersHorizontal data-icon="inline-start" className="sm:hidden" />
@@ -155,12 +155,12 @@ export function SearchBarTrigger({
           variant="brand"
           size="icon-lg"
           aria-label={labels.search}
-          className="me-2 size-11 shrink-0 rounded-full shadow-sm transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none"
+          className="me-1.5 size-10 shrink-0 rounded-full shadow-sm transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none sm:size-10.5"
           disabled={isBusy}
           aria-busy={isBusy}
           onClick={onSubmit}
         >
-          <Search className="size-5" aria-hidden="true" />
+          <Search className="size-4.5" aria-hidden="true" />
         </Button>
       </div>
     </div>

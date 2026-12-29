@@ -20,6 +20,10 @@
  * Card: t_5e01973c (create-path hook).
  */
 
+import {
+  EnrichCloudBudgetExhausted,
+  reserveEnrichCloudRequest,
+} from "../../../_shared/ai-budget.ts";
 import { enrichListing } from "./image-pipeline.ts";
 import { claimEnrichQueue } from "./claim-enrich-queue.ts";
 
@@ -65,6 +69,8 @@ export async function processEnrichQueue(
   supabase: any,
   batchSize = 10,
   dryRun = false,
+  // deno-lint-ignore no-explicit-any
+  budgetClient?: any,
 ): Promise<ProcessQueueResult> {
   const result: ProcessQueueResult = {
     processed: 0,
@@ -75,6 +81,7 @@ export async function processEnrichQueue(
   };
 
   const claimed = await claimEnrichQueue(supabase, batchSize, dryRun);
+  const beforeCloudRequest = () => reserveEnrichCloudRequest(budgetClient);
   if (dryRun) return { ...result, processed: claimed.length };
   if (!claimed || claimed.length === 0) return result;
 
@@ -84,7 +91,7 @@ export async function processEnrichQueue(
     result.processed++;
 
     try {
-      const out = await enrichListing({ post_id: postId }, supabase);
+      const out = await enrichListing({ post_id: postId }, supabase, { beforeCloudRequest });
       const status = out.status as string;
       if (status === "placed") {
         result.placed++;
@@ -98,6 +105,13 @@ export async function processEnrichQueue(
         if (status === "fell_through") result.fellThrough++;
       }
     } catch (err) {
+      if (err instanceof EnrichCloudBudgetExhausted) {
+        const { error } = await supabase.from("listing_enrich_queue")
+          .update({ status: "pending", claimed_at: null, updated_at: new Date().toISOString() })
+          .eq("id", rowId).eq("status", "processing").eq("claimed_at", row.claimed_at);
+        if (error) throw error;
+        continue;
+      }
       result.failed++;
       await markFailure(supabase, rowId, String(err).slice(0, 500));
     }
