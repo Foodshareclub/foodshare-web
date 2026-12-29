@@ -13,6 +13,14 @@ const nextConfig: NextConfig = {
   // Don't leak framework fingerprinting header (security + bytes)
   poweredByHeader: false,
 
+  // Reproducible builds (t_186c7bf2): Next embeds a random per-build ID by
+  // default, which is the controlling source of image nondeterminism. A
+  // fixed ID makes rebuilds byte-stable; chunk filenames remain
+  // content-hashed, so asset cache-busting is per-chunk and the
+  // /_next/static/<id>/ directory staying stable is safe. Proven by the
+  // reproducible-build CI check (two identical builds → identical digests).
+  generateBuildId: () => "foodshare-reproducible",
+
   // Keep native binary deps external to the server bundle (smaller images).
   //
   // `sharp` is not a dependency of this app's own code — nothing imports it —
@@ -115,6 +123,9 @@ const nextConfig: NextConfig = {
     "challenge-leaderboard": { stale: 300, revalidate: 120, expire: 3600 },
     // Forum threads — 120s revalidation
     forum: { stale: 300, revalidate: 120, expire: 3600 },
+    // Community events feed — 120s revalidation. Writes invalidate the tag;
+    // the profile only bounds staleness when nothing invalidates.
+    "community-events": { stale: 300, revalidate: 120, expire: 3600 },
     // Chat — 30s revalidation (real-time)
     chat: { stale: 30, revalidate: 30, expire: 300 },
     // Admin stats — 300s revalidation

@@ -252,9 +252,11 @@ export class RealtimeManager {
       this.channels.set(channelName, channel);
     }
 
-    // Add subscription to channel
+    // Add subscription to channel — stamp the (possibly generated) id so
+    // unsubscribe() can match auto-id subscriptions.
     const subs = this.subscriptions.get(channelName) || [];
-    subs.push(config as SubscriptionConfig);
+    const subConfig = { ...config, id: subscriptionId };
+    subs.push(subConfig as SubscriptionConfig);
     this.subscriptions.set(channelName, subs);
 
     return {

@@ -8,7 +8,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { CheckCircle2, Flame } from "lucide-react";
 import Image from "next/image";
 import { avatarVariants, rankBadgeVariants, rowGlowVariants, rowVariants } from "./animations";
@@ -20,7 +20,7 @@ export function LeaderboardRow({ user, isCurrentUser = false, onClick }: Leaderb
   const displayName = user.nickname || user.firstName || "Anonymous";
 
   return (
-    <motion.button
+    <m.button
       className={cn(
         "relative w-full flex items-center gap-3 p-2 rounded-lg",
         "text-start transition-colors",
@@ -34,14 +34,14 @@ export function LeaderboardRow({ user, isCurrentUser = false, onClick }: Leaderb
       aria-label={`View ${displayName}'s profile. Rank ${user.rank}, ${user.completedCount} challenges completed`}
     >
       {/* Hover glow effect */}
-      <motion.div
+      <m.div
         className="absolute inset-0 rounded-lg bg-gradient-to-r from-primary/10 via-primary/5 to-transparent pointer-events-none"
         variants={rowGlowVariants}
         initial="initial"
       />
 
       {/* Rank Badge */}
-      <motion.div
+      <m.div
         className={cn(
           "flex items-center justify-center h-7 w-7 rounded-full text-xs font-bold shrink-0",
           getRankBadgeClass(user.rank),
@@ -49,10 +49,10 @@ export function LeaderboardRow({ user, isCurrentUser = false, onClick }: Leaderb
         variants={rankBadgeVariants}
       >
         {user.rank}
-      </motion.div>
+      </m.div>
 
       {/* Avatar */}
-      <motion.div
+      <m.div
         className={cn(
           "relative h-10 w-10 rounded-full shrink-0 overflow-hidden",
           "ring-2",
@@ -67,7 +67,7 @@ export function LeaderboardRow({ user, isCurrentUser = false, onClick }: Leaderb
             {displayName.charAt(0).toUpperCase()}
           </div>
         )}
-      </motion.div>
+      </m.div>
 
       {/* Name and Tier */}
       <div className="flex-1 min-w-0">
@@ -95,7 +95,7 @@ export function LeaderboardRow({ user, isCurrentUser = false, onClick }: Leaderb
           <span className="font-medium">{formatXp(user.totalXpEarned)}</span>
         </div>
       </div>
-    </motion.button>
+    </m.button>
   );
 }
 

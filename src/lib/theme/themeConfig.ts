@@ -250,8 +250,17 @@ let previewCleanup: (() => void) | null = null;
  * Preview a theme temporarily without applying it
  */
 export function previewTheme(preset: ThemePresetConfig, isDark: boolean): () => void {
-  // Store original values
   const root = document.documentElement;
+
+  // Clear any existing preview FIRST, so the baseline captured below is the
+  // true pre-preview state. Capturing before the previous cleanup runs would
+  // record the previous preview's DOM state, and this preview's cleanup would
+  // later restore that intermediate state instead of the real baseline.
+  if (previewCleanup) {
+    previewCleanup();
+  }
+
+  // Store original values
   const originalClass = root.className;
   const originalStyle = root.getAttribute("style") || "";
 
@@ -271,10 +280,6 @@ export function previewTheme(preset: ThemePresetConfig, isDark: boolean): () => 
     previewCleanup = null;
   };
 
-  // Clear any existing preview
-  if (previewCleanup) {
-    previewCleanup();
-  }
   previewCleanup = cleanup;
 
   return cleanup;
@@ -445,7 +450,10 @@ export function hexToHSL(hex: string): { h: number; s: number; l: number } {
   }
 
   return {
-    h: Math.round(h * 360),
+    // Defensive: keep hue in [0, 360). Rounding can land on exactly 360 for
+    // near-pure reds (g < b at the red boundary), and hslToHex's sector chain
+    // is defined on [0, 360).
+    h: Math.round(h * 360) % 360,
     s: Math.round(s * 100),
     l: Math.round(l * 100),
   };
@@ -455,6 +463,10 @@ export function hexToHSL(hex: string): { h: number; s: number; l: number } {
  * Convert HSL to hex
  */
 export function hslToHex(h: number, s: number, l: number): string {
+  // Normalize hue into [0, 360): the sector chain below covers [0, 360) only,
+  // so h=360 (e.g. from hexToHSL on near-pure reds) would fall through every
+  // branch and render #000000.
+  h = ((h % 360) + 360) % 360;
   const saturation = s / 100;
   const lightness = l / 100;
 

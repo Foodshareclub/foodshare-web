@@ -11,7 +11,10 @@
  * (no PG enums), so the unions below mirror the migration's CHECK lists.
  */
 
+import { cacheLife, cacheTag } from "next/cache";
+
 import { createCachedClient } from "@/lib/supabase/server";
+import { CACHE_TAGS } from "./cache-keys";
 
 export type CommunityEventType = "volunteer_shift" | "pickup_window" | "other";
 export type EventRsvpResponse = "going" | "not_going" | "waitlist";
@@ -46,12 +49,20 @@ export interface CommunityEventsFeedResult {
 /**
  * Feed read for the /events page. Org-scoped when an org is given; otherwise
  * every event the caller can see. Cancelled events are excluded server-side.
+ *
+ * Cached ('use cache'): the feed is public and user-independent — the RPC's
+ * my_response column is null on the anon client. The user-scoped companion
+ * read (getManageableOrganizations) stays outside the cache on purpose.
  */
 export async function getCommunityEventsFeed(opts?: {
   organizationId?: string;
   eventType?: CommunityEventType;
   limit?: number;
 }): Promise<CommunityEventsFeedResult> {
+  "use cache";
+  cacheLife("community-events");
+  cacheTag(CACHE_TAGS.COMMUNITY_EVENTS);
+
   const supabase = await createCachedClient();
   const { data, error } = await supabase.rpc("get_community_events_feed", {
     p_organization_id: opts?.organizationId ?? null,

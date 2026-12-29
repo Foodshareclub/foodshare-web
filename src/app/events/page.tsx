@@ -26,17 +26,24 @@ function EventsSkeleton() {
   );
 }
 
-export default async function EventsPage() {
+async function EventsContent() {
   // Initial render is server-side so the feed is in the HTML; RSVP and the
   // create form hydrate interactively against the same server actions.
+  // The feed read is cached in the data layer ('use cache'); the org list is
+  // user-scoped and stays request-scoped, and this boundary keeps the
+  // cookie-bound read out of the route's static shell.
   const [feed, manageableOrgs] = await Promise.all([
     getCommunityEventsFeed({ limit: 50 }),
     getManageableOrganizations(),
   ]);
 
+  return <EventsClient initialEvents={feed.events} initialError={feed.error} manageableOrgs={manageableOrgs} />;
+}
+
+export default function EventsPage() {
   return (
     <Suspense fallback={<EventsSkeleton />}>
-      <EventsClient initialEvents={feed.events} initialError={feed.error} manageableOrgs={manageableOrgs} />
+      <EventsContent />
     </Suspense>
   );
 }

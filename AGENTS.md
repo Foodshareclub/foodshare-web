@@ -59,7 +59,7 @@ it, and it will try to install it with npm, which this toolchain does not
 have. It is there so the build can run; `tsrs` is what checks.
 
 TypeScript 7 has no JavaScript compiler API, so the guard scripts that read
-the *shape* of the source — `scripts/lib/ts-ast.ts` and the four that use it
+the _shape_ of the source — `scripts/lib/ts-ast.ts` and the four that use it
 — get their AST from `tsrs/unstable/ast` instead of `typescript`. The
 synchronous channel of `tsrs` reads the compiler's stdout through
 `stdout._handle.fd`, a Node internal Bun does not implement, so the
@@ -87,18 +87,19 @@ All deployments are **fully automated** via GitHub Actions in full scale. **Neve
 
 ## Commands
 
-| Command                     | Purpose                                                         |
-| --------------------------- | --------------------------------------------------------------- |
-| `bun run dev`               | Dev server (Turbopack, port 3030)                               |
-| `bun run build`             | Production build                                                |
-| `bun run type-check`        | TypeScript checking (`tsrs`, the Rust port of `tsc`)            |
+| Command                     | Purpose                                                        |
+| --------------------------- | -------------------------------------------------------------- |
+| `bun run dev`               | Dev server (Turbopack, port 3030)                              |
+| `bun run build`             | Production build                                               |
+| `bun run type-check`        | TypeScript checking (`tsrs`, the Rust port of `tsc`)           |
 | `bun run check:no-node`     | Fail if Node.js creeps back into the toolchain                 |
 | `bun run check:no-docker`   | Fail if the Docker product creeps back into the toolchain      |
-| `bun run lint:fix`          | oxlint (primary) + biome format; runs both                      |
-| `bun run test:ci`           | Run all tests with bun:test                                     |
-| `bun run e2e`               | Playwright end-to-end tests (`bunx --bun playwright test`)      |
-| `bun run test:build`        | Type-check + lint + build                                       |
-| `bun run translations:sync` | Sync translations to Supabase                                   |
+| `bun run lint:fix`          | oxlint (primary) + biome format; runs both                     |
+| `bun run test:ci`           | Run all tests with bun:test                                    |
+| `bun run e2e`               | Playwright end-to-end tests (`bunx --bun playwright test`)     |
+| `bun run e2e:visual`        | Liquid Glass visual regression (`playwright.visual.config.ts`) |
+| `bun run test:build`        | Type-check + lint + build                                      |
+| `bun run translations:sync` | Sync translations to Supabase                                  |
 
 ## Critical Rules
 
@@ -161,6 +162,7 @@ supabase/               # Vendored copy — canonical source lives in foodshare-
 ```
 
 ## Key Patterns
+
 **Design**: single source is `.kiro/steering/design.md`; load the `foodshare-design` skill (`.agents/skills/foodshare-design`, mirrored into `.claude/skills` and `.kiro/skills`) before any UI change. Tailwind utilities and semantic tokens only; no new global CSS.
 
 **i18n**: `next-intl` with 21 languages. Translations in `/messages/{locale}.json`. Locales: en, cs, de, es, fr, pt, ru, uk, zh, hi, ar (RTL), it, pl, nl, ja, ko, tr, vi, id, th, sv.
