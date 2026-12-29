@@ -263,6 +263,7 @@ describe("analytics-data envelope — success shape", () => {
     expect(r.success).toBe(true);
     if (!r.success) throw new Error("unreachable");
     expect(r.data).toHaveLength(12);
+    expect(new Set(r.data.map((m) => m.month)).size).toBe(12);
     expect(Object.keys(r.data[0]).sort()).toEqual(["listings", "month", "users"]);
   });
 
