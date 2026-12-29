@@ -102,7 +102,9 @@ const ABSENT_RELATIONS: Record<string, string[]> = {
   "main/index.ts": ["vault.secrets"],
 
   // ── the `billing` schema, which the code addresses explicitly ──
-  "api-v1-subscription/index.ts": [
+  // (t_fc851fd8 split: these queries moved verbatim from index.ts to
+  // lib/cron.ts; pin repointed to the new owner, relations unchanged.)
+  "api-v1-subscription/lib/cron.ts": [
     "billing.dlq_summary",
     "billing.subscription_events_dlq",
     "billing.subscription_health",
