@@ -1,0 +1,15 @@
+name: Issue AI Triage
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  triage:
+    uses: Foodshareclub/foodshare-tools/.github/workflows/reusable-issue-triage.yml@3be885fdb4bb19fb0e5d4eb1aad79983bc60f4b4 # main
+    with:
+      use_studio_runner: false
