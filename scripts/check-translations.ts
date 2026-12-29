@@ -76,6 +76,10 @@ const SRC_DIR = join(import.meta.dir, "..", "src");
  * fallback is the intended behaviour until they are backfilled, and the source
  * scan means no key can be referenced without existing in en.json.
  */
+// +10 each for the t_bdc0de17 onboarding-checklist keys (OnboardingChecklist
+// namespace): genuinely new root keys added to en.json; the English fallback
+// renders in every locale until they are backfilled — the same intentional
+// behaviour as the previous budget increases documented above.
 const BUDGET: Partial<Record<Locale, number>> = {
   // These are the current measured gaps, and they are eight higher than
   // they were. The eight keys are not new debt: every one of them was
@@ -100,26 +104,26 @@ const BUDGET: Partial<Record<Locale, number>> = {
   // cover_source_wikimedia): genuinely new root keys added to en.json; the
   // English fallback renders in every locale until they are backfilled — the
   // same intentional behaviour as the +59 nav/languageSettings increase.
-  cs: 138,
-  fr: 138,
-  de: 300,
-  es: 300,
-  id: 232,
-  ja: 232,
-  sv: 232,
-  th: 232,
-  vi: 232,
-  zh: 232,
-  ar: 320,
-  hi: 320,
-  it: 320,
-  ko: 320,
-  nl: 320,
-  pl: 320,
-  tr: 320,
-  uk: 320,
-  pt: 321,
-  ru: 321,
+  cs: 148,
+  fr: 148,
+  de: 310,
+  es: 310,
+  id: 242,
+  ja: 242,
+  sv: 242,
+  th: 242,
+  vi: 242,
+  zh: 242,
+  ar: 330,
+  hi: 330,
+  it: 330,
+  ko: 330,
+  nl: 330,
+  pl: 330,
+  tr: 330,
+  uk: 330,
+  pt: 331,
+  ru: 331,
 };
 
 type Catalog = Record<string, unknown>;

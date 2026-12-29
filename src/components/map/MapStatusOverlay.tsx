@@ -52,7 +52,7 @@ export function MapStatusOverlay({
     <>
       {/* Top-center HUD: live area count, loading status, fit-to-markers, or retry */}
       {(isFetchingLocations || loadError || (hasLoadedOnce && hasLocations)) && (
-        <div className="pointer-events-none absolute top-4 left-1/2 z-[1000] -translate-x-1/2">
+        <div className="pointer-events-none absolute top-4 left-1/2 z-[1000] w-max max-w-[calc(100vw-2rem)] -translate-x-1/2">
           {loadError && !isFetchingLocations ? (
             <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-border bg-background/95 px-4 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-sm">
               <span>{HUD_TEXT.loadError}</span>
@@ -73,20 +73,20 @@ export function MapStatusOverlay({
               <span>{HUD_TEXT.searchingArea}</span>
             </div>
           ) : hasLoadedOnce && hasLocations ? (
-            <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-border bg-background/95 px-3.5 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-sm">
+            <div className="pointer-events-auto flex items-center gap-2 whitespace-nowrap rounded-full border border-border bg-background/95 px-3.5 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-sm">
               {isFetchingLocations && (
                 <Loader2 className="size-3 animate-spin text-primary shrink-0" aria-hidden="true" />
               )}
-              <span>
+              <span className="truncate">
                 {`${locationsCount} ${locationsCount === 1 ? HUD_TEXT.listingSingular : HUD_TEXT.listingPlural} ${HUD_TEXT.inThisArea}`}
               </span>
               <button
                 type="button"
                 onClick={onFitMarkers}
-                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-foreground hover:bg-muted/80 transition-colors cursor-pointer"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold text-foreground transition-colors hover:bg-muted/80 cursor-pointer"
                 aria-label={HUD_TEXT.fitAria}
               >
-                <Maximize2 className="size-3" aria-hidden="true" />
+                <Maximize2 className="size-3 shrink-0" aria-hidden="true" />
                 {HUD_TEXT.fit}
               </button>
             </div>

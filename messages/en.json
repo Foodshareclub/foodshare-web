@@ -21,7 +21,8 @@
     "submitting": "Submitting…",
     "success_title": "Appeal received",
     "success_body": "A moderator will review your appeal and reply to your contact email with the decision. Keep the reference below for follow-up.",
-    "privacy_note": "Your appeal is reviewed privately by moderators and is not published. We keep it only as long as the decision record requires."
+    "privacy_note": "Your appeal is reviewed privately by moderators and is not published. We keep it only as long as the decision record requires.",
+    "field_website": "Website"
   },
   "reference_photo_disclaimer": "Reference photo — not the actual item",
   "cover_source_wikimedia": "Source: Wikimedia Commons",
@@ -1317,6 +1318,22 @@
     "actionUserBanned": "Ban user",
     "resolveError": "Could not resolve the report"
   },
+  "OnboardingChecklist": {
+    "title": "Finish setting up your account",
+    "aria_label": "Onboarding checklist",
+    "opt_out": "Hide onboarding checklist",
+    "opt_out_hint": "You can hide this checklist at any time.",
+    "step_profile": "Add your name",
+    "step_location": "Set your location",
+    "step_first_action": "Share your first listing",
+    "cta_profile": "Add name",
+    "cta_location": "Set location",
+    "cta_first_action": "Share food"
+  },
+  "donation_card": {
+    "qr_alt": "Venmo QR code for {handle}",
+    "open_venmo": "Open {handle} on Venmo"
+  },
   "Events": {
     "title": "Community events",
     "subtitle": "Volunteer shifts and pickup windows hosted by FoodShare organisations.",
@@ -1362,5 +1379,15 @@
     "error_create_failed": "The event could not be created. Please try again.",
     "error_missing_event": "That event no longer exists.",
     "error_invalid_response": "That response is not valid."
+  },
+  "DonorImpact": {
+    "title": "Your donation impact",
+    "meals_label": "Meals rescued",
+    "co2_label": "CO₂e avoided",
+    "food_label": "Food saved",
+    "shares_label": "Shares arranged",
+    "caveat": "Estimates from your arranged shares — not weighed or verified quantities. Actual impact varies with what was shared.",
+    "disclaimer": "Environmental estimates only — not a medical or health claim.",
+    "methodology": "One arranged share ≈ 3 meals rescued, ≈ 4 kg CO₂e avoided, ≈ 2 kg of food saved — platform planning estimates, not measurements."
   }
 }

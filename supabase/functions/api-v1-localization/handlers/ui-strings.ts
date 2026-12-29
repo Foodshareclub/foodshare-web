@@ -1,4 +1,5 @@
 import { logger } from "../../_shared/logger.ts";
+import { markCacheHit } from "../../_shared/context.ts";
 /**
  * UI Strings Handler
  * High-performance translation delivery for static UI strings
@@ -226,6 +227,9 @@ export default async function uiStringsHandler(
     const cachedEntry = memoryCache.get(cacheKey);
 
     if (cachedEntry && Date.now() - cachedEntry.timestamp < CACHE_TTL_MS) {
+      // Both the 304 and the 200 below are served from the memory map —
+      // one stamp for the request (t_3e5f4baa cache_hit instrumentation).
+      markCacheHit();
       if (clientETag && clientETag === cachedEntry.etag) {
         return new Response(null, {
           status: 304,

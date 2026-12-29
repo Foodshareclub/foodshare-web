@@ -140,6 +140,10 @@ export const ALLOWED_LATIN = new Set([
   "jpg", // file-format acronyms in avatar.fileSizeLimit (ar/hi/ko/th)
   "png",
   "mb", // megabyte, a unit the SCRIPT-stripping unit list does not cover
+  // Payment service brand name, spelled identically in every locale.
+  "venmo",
+  // Universal technical initialism (ISO/IEC 18004) written in Latin script.
+  "qr",
 ]);
 
 /**

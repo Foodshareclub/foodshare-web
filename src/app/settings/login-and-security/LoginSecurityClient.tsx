@@ -16,7 +16,7 @@ import { auth } from "@/lib/auth";
 import type { AuthUser } from "@/lib/data/auth";
 import { cn as _cn } from "@/lib/utils";
 import type { TimerHandle } from "@/types/timer.types";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { AlertCircle, Check, CheckCircle, ChevronLeft, Fingerprint, Key, Lock, Shield, X } from "lucide-react";
 import Link from "next/link";
 import React, { useState, useRef, useEffect, useTransition } from "react";
@@ -106,7 +106,7 @@ export function LoginSecurityClient({ user, isAdmin }: LoginSecurityClientProps)
 
       <div className="container mx-auto max-w-3xl px-4 py-6 lg:py-10">
         {/* Back navigation */}
-        <motion.div
+        <m.div
           initial={{ opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.3 }}
@@ -119,10 +119,10 @@ export function LoginSecurityClient({ user, isAdmin }: LoginSecurityClientProps)
             <ChevronLeft className="w-4 h-4 transition-transform rtl:scale-x-100 group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" />
             Back to Settings
           </Link>
-        </motion.div>
+        </m.div>
 
         {/* Header */}
-        <motion.header
+        <m.header
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
@@ -137,12 +137,12 @@ export function LoginSecurityClient({ user, isAdmin }: LoginSecurityClientProps)
               <p className="text-sm text-muted-foreground">Manage your password and account security</p>
             </div>
           </div>
-        </motion.header>
+        </m.header>
 
         {/* Content */}
-        <motion.div variants={containerVariants} initial="hidden" animate="visible" className="space-y-4">
+        <m.div variants={containerVariants} initial="hidden" animate="visible" className="space-y-4">
           {/* Password Section */}
-          <motion.div variants={itemVariants}>
+          <m.div variants={itemVariants}>
             <Glass variant="subtle" hover className="group relative p-6 hover:shadow-lg transition-all duration-300">
               <div className="flex items-start gap-4">
                 <div className="relative flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center bg-gradient-to-br from-violet-500 to-purple-600 shadow-lg transition-transform duration-300 group-hover:scale-105">
@@ -173,7 +173,7 @@ export function LoginSecurityClient({ user, isAdmin }: LoginSecurityClientProps)
 
                       {/* Success Message */}
                       {isEmailSent && (
-                        <motion.div
+                        <m.div
                           initial={{ opacity: 0, scale: 0.95 }}
                           animate={{ opacity: 1, scale: 1 }}
                           className="flex items-start gap-3 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800"
@@ -187,19 +187,19 @@ export function LoginSecurityClient({ user, isAdmin }: LoginSecurityClientProps)
                               Check your email for the password reset link.
                             </p>
                           </div>
-                        </motion.div>
+                        </m.div>
                       )}
 
                       {/* Error Message */}
                       {error && (
-                        <motion.div
+                        <m.div
                           initial={{ opacity: 0, scale: 0.95 }}
                           animate={{ opacity: 1, scale: 1 }}
                           className="flex items-start gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800"
                         >
                           <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 mt-0.5" />
                           <p className="text-sm text-red-800 dark:text-red-200">{error}</p>
-                        </motion.div>
+                        </m.div>
                       )}
 
                       <div>
@@ -245,21 +245,21 @@ export function LoginSecurityClient({ user, isAdmin }: LoginSecurityClientProps)
                 </div>
               </div>
             </Glass>
-          </motion.div>
+          </m.div>
 
           {/* Connected Accounts / Telegram Section */}
           <Separator className="my-6 bg-border/50" />
 
-          <motion.div variants={itemVariants}>
+          <m.div variants={itemVariants}>
             <TelegramIntegrationCard userId={user.id} />
-          </motion.div>
+          </m.div>
 
           {/* Admin MFA Section */}
           {isAdmin && user.id && (
             <>
               <Separator className="my-6 bg-border/50" />
 
-              <motion.div variants={itemVariants}>
+              <m.div variants={itemVariants}>
                 <Glass variant="subtle" className="p-6">
                   <div className="flex items-start gap-4 mb-6">
                     <div className="relative flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg">
@@ -286,14 +286,14 @@ export function LoginSecurityClient({ user, isAdmin }: LoginSecurityClientProps)
 
                   <MFAEnrollment profileId={user.id} />
                 </Glass>
-              </motion.div>
+              </m.div>
             </>
           )}
 
           <Separator className="my-6 bg-border/50" />
 
           {/* Security Tips */}
-          <motion.div variants={itemVariants}>
+          <m.div variants={itemVariants}>
             <Glass variant="subtle" className="p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
@@ -304,7 +304,7 @@ export function LoginSecurityClient({ user, isAdmin }: LoginSecurityClientProps)
 
               <ul className="space-y-3">
                 {securityTips.map((tip, index) => (
-                  <motion.li
+                  <m.li
                     key={tip}
                     initial={{ opacity: 0, x: -10 }}
                     animate={{ opacity: 1, x: 0 }}
@@ -315,12 +315,12 @@ export function LoginSecurityClient({ user, isAdmin }: LoginSecurityClientProps)
                       <Check className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400" />
                     </div>
                     <span className="text-sm text-muted-foreground">{tip}</span>
-                  </motion.li>
+                  </m.li>
                 ))}
               </ul>
             </Glass>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       </div>
     </div>
   );

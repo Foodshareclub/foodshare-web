@@ -304,9 +304,14 @@ class Profiler {
 
   /**
    * Export profile data as JSON
+   *
+   * The timeline tree carries `parent` back-references (child → parent),
+   * which makes nested profiles cyclic for JSON.stringify. The replacer
+   * drops those back-references at serialization time; the `children`
+   * tree round-trips intact.
    */
   export(): string {
-    return JSON.stringify(this.getReport(), null, 2);
+    return JSON.stringify(this.getReport(), (key, value) => (key === "parent" ? undefined : value), 2);
   }
 }
 
