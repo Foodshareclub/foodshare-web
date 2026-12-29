@@ -206,20 +206,21 @@ export async function generateCategoryListingMetadata({
         : `${product.post_type || "Food"} available for sharing`;
     const slug = getProductCanonicalSlug(product);
     const segment = getPostDetailSegment(product.post_type);
-    const firstImage = Array.isArray(product.images) ? product.images[0] : undefined;
-    const imageUrl = firstImage || siteConfig.ogImage;
 
     return generatePageMetadata({
       title,
       description,
       path: `/${segment}/${slug}`,
       keywords: [product.post_type || "food", title.toLowerCase()],
+      // Generated cover+title card (locale-aware via ?locale=), not the raw
+      // cover photo — see src/app/api/og/listing/[id]/route.ts.
       images: [
         {
-          url: imageUrl,
+          url: `${siteConfig.url}/api/og/listing/${productId}`,
           width: 1200,
           height: 630,
           alt: `${title} - Free on FoodShare`,
+          type: "image/png",
         },
       ],
       type: "article",

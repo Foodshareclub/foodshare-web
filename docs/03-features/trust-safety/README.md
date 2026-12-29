@@ -9,6 +9,7 @@ Companion policy documents (the public-facing rule set, ready to serve):
 - [Community Guidelines](./COMMUNITY_GUIDELINES.md) — the rules, written for users
 - [Privacy](./PRIVACY.md) — what we collect, why, and for how long (draft — legal review pending)
 - [Reporting & Appeals](./REPORTING_AND_APPEALS.md) — how harm gets fixed, and how decisions get challenged
+- [Moderator Training](./MODERATOR_TRAINING.md) and [Calibration Protocol](./CALIBRATION.md) — how moderators decide, and how agreement is measured (t_97b4b31f)
 
 ---
 

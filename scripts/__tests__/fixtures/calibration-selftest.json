@@ -1,0 +1,41 @@
+{
+  "_comment": "Hand-computed kappa fixtures for score-moderator-calibration.ts --self-test. kappa = (po - pe) / (1 - pe). Case 1: perfect agreement on 4 items over 2 categories -> po=1, pe=(2/4)^2+(2/4)^2=0.5, kappa=(1-0.5)/(1-0.5)=1. Case 2: labels perfectly anti-correlated in a 2x2 (A: x,y,x,y / B: y,x,y,x) -> po=0, pe=0.5, kappa=(0-0.5)/(1-0.5)=-1. Case 3: chance-level agreement by construction (A: a,a,b,b / B: a,b,a,b -> po=0.5; marginals A=(0.5,0.5) B=(0.5,0.5) -> pe=0.5; kappa=0). Case 4: single-category both sides -> pe=1, kappa undefined (null).",
+  "cases": [
+    {
+      "name": "perfect-agreement",
+      "labels_a": ["x", "x", "y", "y"],
+      "labels_b": ["x", "x", "y", "y"],
+      "expected_po": 1.0,
+      "expected_pe": 0.5,
+      "expected_kappa": 1.0,
+      "tolerance": 0.0001
+    },
+    {
+      "name": "anti-correlated",
+      "labels_a": ["x", "y", "x", "y"],
+      "labels_b": ["y", "x", "y", "x"],
+      "expected_po": 0.0,
+      "expected_pe": 0.5,
+      "expected_kappa": -1.0,
+      "tolerance": 0.0001
+    },
+    {
+      "name": "chance-level",
+      "labels_a": ["a", "a", "b", "b"],
+      "labels_b": ["a", "b", "a", "b"],
+      "expected_po": 0.5,
+      "expected_pe": 0.5,
+      "expected_kappa": 0.0,
+      "tolerance": 0.0001
+    },
+    {
+      "name": "single-category-undefined",
+      "labels_a": ["x", "x", "x"],
+      "labels_b": ["x", "x", "x"],
+      "expected_po": 1.0,
+      "expected_pe": 1.0,
+      "expected_kappa": null,
+      "tolerance": 0.0001
+    }
+  ]
+}
