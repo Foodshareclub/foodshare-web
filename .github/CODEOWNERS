@@ -1,0 +1,29 @@
+# CODEOWNERS — critical-path review gate (kanban card t_1834135e).
+#
+# Last matching pattern wins. The owner listed here is the estate's human
+# maintainer; org teams cannot be enumerated with current tokens, so ownership
+# is per-user. Keep this file in sync with the main-branch ruleset that
+# requires a review before merge.
+#
+# Do not remove entries without an operator decision on the board.
+
+# --- Proxy (request-routing edge layer) ---
+/src/proxy.ts @organicnz
+/src/lib/proxy.ts @organicnz
+
+# --- Auth: app surface ---
+/src/app/actions/auth.ts @organicnz
+/src/app/auth/ @organicnz
+/src/components/guards/AuthGuard.tsx @organicnz
+/src/lib/auth/ @organicnz
+/src/lib/data/auth.ts @organicnz
+/src/lib/errors/auth.ts @organicnz
+/src/types/auth.types.ts @organicnz
+
+# --- Auth: edge functions (vendored mirror of foodshare-backend) ---
+/supabase/functions/api-v1-auth/ @organicnz
+/supabase/functions/_shared/handler/auth.ts @organicnz
+/supabase/functions/_shared/validation/auth.ts @organicnz
+
+# --- Database migrations (vendored mirror of foodshare-backend) ---
+/supabase/migrations/ @organicnz

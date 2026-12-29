@@ -239,7 +239,10 @@ class IndexedDBCache {
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, "readwrite");
         const store = tx.objectStore(STORE_NAME);
-        const request = store.put({ key, entry });
+        // Flatten expiresAt/tags onto the record so the "expiresAt" and "tags"
+        // index keyPaths resolve; otherwise they read undefined on the record
+        // and IndexedDB never indexes the entry (deleteByTag/cleanupExpired no-op).
+        const request = store.put({ key, expiresAt: entry.expiresAt, tags: entry.tags, entry });
 
         request.onsuccess = () => resolve();
         request.onerror = () => reject(request.error);

@@ -47,5 +47,16 @@ describe("BecomeSharerBlock - Airbnb Listing Creation Popover", () => {
 
     const thingsLink = screen.getByText("Things").closest("a");
     expect(thingsLink?.getAttribute("href")).toBe("/new?type=thing");
+
+    // Assert remaining categories including Organisation (/new?type=organisation) and Zero Waste
+    expect(screen.getByText("Borrow").closest("a")?.getAttribute("href")).toBe("/new?type=borrow");
+    expect(screen.getByText("Wanted").closest("a")?.getAttribute("href")).toBe("/new?type=wanted");
+    expect(screen.getByText("Community fridge").closest("a")?.getAttribute("href")).toBe("/new?type=fridge");
+    expect(screen.getByText("Food bank").closest("a")?.getAttribute("href")).toBe("/new?type=foodbank");
+    expect(screen.getByText("Volunteer").closest("a")?.getAttribute("href")).toBe("/new?type=volunteer");
+    expect(screen.getByText("Challenge").closest("a")?.getAttribute("href")).toBe("/new?type=challenge");
+    expect(screen.getByText("Vegan").closest("a")?.getAttribute("href")).toBe("/new?type=vegan");
+    expect(screen.getByText("Zero Waste").closest("a")?.getAttribute("href")).toBe("/new?type=zerowaste");
+    expect(screen.getByText("Organisation").closest("a")?.getAttribute("href")).toBe("/new?type=organisation");
   });
 });

@@ -150,9 +150,9 @@ export function RichTextEditor({
     <div
       className={cn(
         "rounded-xl border border-white/20 bg-white/10 dark:bg-black/10 overflow-hidden",
-        "backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.08)]",
-        "transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]",
-        "hover:shadow-[0_12px_48px_rgba(0,0,0,0.12)] hover:border-white/30",
+        "backdrop-blur-2xl shadow-md",
+        "transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+        "hover:border-white/30 hover:shadow-xl",
         className,
       )}
     >
@@ -411,7 +411,7 @@ function ToolbarButton({ onClick, isActive, disabled, tooltip, size = "default",
         "transition-all duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]",
         "hover:bg-white/10 dark:hover:bg-white/5",
         !disabled && "hover:scale-110 active:scale-95",
-        isActive && "bg-white/20 dark:bg-white/10 text-primary shadow-[inset_0_1px_2px_rgba(255,255,255,0.2)]",
+        isActive && "bg-white/20 text-primary shadow-inner dark:bg-white/10",
         disabled && "opacity-50 cursor-not-allowed",
       )}
     >

@@ -204,6 +204,12 @@ export async function updateProduct(
   if (body.ingredientsUncertain !== undefined) {
     updates.ingredients_uncertain = body.ingredientsUncertain;
   }
+  // AI Act Art. 50 disclosure (t_3fdc6f25): the body value is authoritative
+  // when present — true marks the stored description, false clears the mark.
+  if (body.descriptionAiAssisted !== undefined) {
+    mergedMetadata.ai_description_assisted = body.descriptionAiAssisted;
+    metadataUpdated = true;
+  }
   if (body.isActive !== undefined) updates.is_active = body.isActive;
   if (body.postType !== undefined && body.postType !== existing.post_type) {
     updates.post_type = body.postType;

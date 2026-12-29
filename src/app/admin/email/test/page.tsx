@@ -1,7 +1,10 @@
 import { generateNoIndexMetadata } from "@/lib/metadata";
 import { AdminEmailTestClient } from "./AdminEmailTestClient";
 
-export const metadata = generateNoIndexMetadata("Email Provider Diagnostics", "Test FoodShare email delivery providers");
+export const metadata = generateNoIndexMetadata(
+  "Email Provider Diagnostics",
+  "Test FoodShare email delivery providers",
+);
 
 const PAGE_COPY = {
   heading: "Email Provider Diagnostics",
