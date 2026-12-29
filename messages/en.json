@@ -23,10 +23,6 @@
     "privacy_note": "Your appeal is reviewed privately by moderators and is not published. We keep it only as long as the decision record requires.",
     "field_website": "Website"
   },
-  "donation_card": {
-    "qr_alt": "Venmo QR code for {handle}",
-    "open_venmo": "Open {handle} on Venmo"
-  },
   "reference_photo_disclaimer": "Reference photo — not the actual item",
   "cover_source_wikimedia": "Source: Wikimedia Commons",
   "search_filters": {
@@ -36,7 +32,6 @@
   },
   "0": "{0}",
   "categories": {
-    "all": "All",
     "food": "Food",
     "things": "Things",
     "borrow": "Borrow",
@@ -50,7 +45,8 @@
     "vegan": "Vegan",
     "challenges": "Challenges",
     "forum": "Forum",
-    "foodlytics": "Foodlytics"
+    "foodlytics": "Foodlytics",
+    "all": "All"
   },
   "profile": {
     "avatar": {
@@ -1321,6 +1317,22 @@
     "actionPostRemoved": "Remove post",
     "actionUserBanned": "Ban user",
     "resolveError": "Could not resolve the report"
+  },
+  "OnboardingChecklist": {
+    "title": "Finish setting up your account",
+    "aria_label": "Onboarding checklist",
+    "opt_out": "Hide onboarding checklist",
+    "opt_out_hint": "You can hide this checklist at any time.",
+    "step_profile": "Add your name",
+    "step_location": "Set your location",
+    "step_first_action": "Share your first listing",
+    "cta_profile": "Add name",
+    "cta_location": "Set location",
+    "cta_first_action": "Share food"
+  },
+  "donation_card": {
+    "qr_alt": "Venmo QR code for {handle}",
+    "open_venmo": "Open {handle} on Venmo"
   },
   "Events": {
     "title": "Community events",
