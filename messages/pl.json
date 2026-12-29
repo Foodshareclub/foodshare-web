@@ -949,6 +949,7 @@
     "open_venmo": "Otwórz {handle} w Venmo"
   },
   "moderation_queue": "Kolejka moderacji",
+  "moderation_sla": "SLA moderacji",
   "ModerationQueue": {
     "title": "Kolejka moderacji",
     "subtitle": "Nowe zgłoszenia pojawiają się tutaj automatycznie — bez odświeżania.",
@@ -973,6 +974,30 @@
     "actionPostRemoved": "Usuń post",
     "actionUserBanned": "Zablokuj użytkownika",
     "resolveError": "Nie udało się rozpatrzeć zgłoszenia"
+  },
+  "ModerationSla": {
+    "title": "SLA moderacji",
+    "subtitle": "Czas do pierwszej odpowiedzi na zg\u0142oszenia tre\u015bci. Terminy: {safety} godz. dla zagro\u017ce\u0144 bezpiecze\u0144stwa, {others} godz. dla wszystkich innych powod\u00f3w.",
+    "openReports": "Otwarte zg\u0142oszenia",
+    "oldestOpen": "Najstarsze otwarte (godz.)",
+    "liveBreaches": "Aktywne przekroczenia",
+    "breachTitle": "Zg\u0142oszenia po terminie",
+    "breachHint": "Otwarte zg\u0142oszenia po terminie, od najstarszych.",
+    "noBreaches": "Brak przekrocze\u0144 \u2014 ka\u017cde otwarte zg\u0142oszenie jest w terminie.",
+    "tfrTitle": "Czas do pierwszej odpowiedzi \u2014 ostatnie 30 dni",
+    "tfrHint": "Rozwi\u0105zane i odrzucone zg\u0142oszenia utworzone w ostatnich 30 dniach.",
+    "median": "Mediana",
+    "p95": "95. percentyl",
+    "breachRate": "Odsetek przekrocze\u0144",
+    "resolvedCount": "Rozwi\u0105zane zg\u0142oszenia",
+    "byReason": "Wed\u0142ug powodu",
+    "byReasonHint": "Ostatnie 30 dni: liczba zg\u0142osze\u0144 i przekrocze\u0144 wed\u0142ug powodu.",
+    "noResolved": "Brak rozwi\u0105zanych zg\u0142osze\u0144 w tym oknie.",
+    "colReason": "Pow\u00f3d",
+    "colPost": "Post",
+    "colAge": "Wiek (godz.)",
+    "colCount": "Liczba",
+    "colBreaches": "Przekroczenia"
   },
   "Events": {
     "title": "Wydarzenia społeczności",

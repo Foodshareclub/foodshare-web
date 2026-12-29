@@ -1305,6 +1305,7 @@
   "allergen_soy": "Soy",
   "allergen_sesame": "Sesame",
   "moderation_queue": "Moderation Queue",
+  "moderation_sla": "Moderation SLA",
   "ModerationQueue": {
     "title": "Moderation Queue",
     "subtitle": "New reports appear here automatically — no refresh needed.",
@@ -1330,21 +1331,29 @@
     "actionUserBanned": "Ban user",
     "resolveError": "Could not resolve the report"
   },
-  "OnboardingChecklist": {
-    "title": "Finish setting up your account",
-    "aria_label": "Onboarding checklist",
-    "opt_out": "Hide onboarding checklist",
-    "opt_out_hint": "You can hide this checklist at any time.",
-    "step_profile": "Add your name",
-    "step_location": "Set your location",
-    "step_first_action": "Share your first listing",
-    "cta_profile": "Add name",
-    "cta_location": "Set location",
-    "cta_first_action": "Share food"
-  },
-  "donation_card": {
-    "qr_alt": "Venmo QR code for {handle}",
-    "open_venmo": "Open {handle} on Venmo"
+  "ModerationSla": {
+    "title": "Moderation SLA",
+    "subtitle": "Time-to-first-response on content reports. Budgets: {safety} h for safety concerns, {others} h for all other reasons.",
+    "openReports": "Open reports",
+    "oldestOpen": "Oldest open (hours)",
+    "liveBreaches": "Live breaches",
+    "breachTitle": "Reports over budget",
+    "breachHint": "Open reports past their response budget, oldest first.",
+    "noBreaches": "No breaches — every open report is within budget.",
+    "tfrTitle": "Time to first response — last 30 days",
+    "tfrHint": "Resolved and dismissed reports created in the last 30 days.",
+    "median": "Median",
+    "p95": "95th percentile",
+    "breachRate": "Breach rate",
+    "resolvedCount": "Resolved reports",
+    "byReason": "By reason",
+    "byReasonHint": "Last 30 days: report count and breaches per reason.",
+    "noResolved": "No resolved reports in this window.",
+    "colReason": "Reason",
+    "colPost": "Post",
+    "colAge": "Age (hours)",
+    "colCount": "Count",
+    "colBreaches": "Breaches"
   },
   "Events": {
     "title": "Community events",
@@ -1391,6 +1400,22 @@
     "error_create_failed": "The event could not be created. Please try again.",
     "error_missing_event": "That event no longer exists.",
     "error_invalid_response": "That response is not valid."
+  },
+  "OnboardingChecklist": {
+    "title": "Finish setting up your account",
+    "aria_label": "Onboarding checklist",
+    "opt_out": "Hide onboarding checklist",
+    "opt_out_hint": "You can hide this checklist at any time.",
+    "step_profile": "Add your name",
+    "step_location": "Set your location",
+    "step_first_action": "Share your first listing",
+    "cta_profile": "Add name",
+    "cta_location": "Set location",
+    "cta_first_action": "Share food"
+  },
+  "donation_card": {
+    "qr_alt": "Venmo QR code for {handle}",
+    "open_venmo": "Open {handle} on Venmo"
   },
   "DonorImpact": {
     "title": "Your donation impact",

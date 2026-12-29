@@ -1151,6 +1151,7 @@
     "open_venmo": "Otevřít {handle} na Venmo"
   },
   "moderation_queue": "Front moderace",
+  "moderation_sla": "SLA moderace",
   "ModerationQueue": {
     "title": "Front moderace",
     "subtitle": "Nová hlášení se zde zobrazují automaticky — bez obnovení stránky.",
@@ -1175,6 +1176,30 @@
     "actionPostRemoved": "Odebrat příspěvek",
     "actionUserBanned": "Zablokovat uživatele",
     "resolveError": "Hlášení se nepodařilo vyřídit"
+  },
+  "ModerationSla": {
+    "title": "SLA moderace",
+    "subtitle": "Doba do prvn\u00ed reakce na nahl\u00e1\u0161en\u00ed obsahu. Rozpo\u010dty: {safety} h pro bezpe\u010dnostn\u00ed probl\u00e9my, {others} h pro v\u0161echny ostatn\u00ed d\u016fvody.",
+    "openReports": "Otev\u0159en\u00e1 nahl\u00e1\u0161en\u00ed",
+    "oldestOpen": "Nejstar\u0161\u00ed otev\u0159en\u00e9 (h)",
+    "liveBreaches": "Aktivn\u00ed p\u0159ekro\u010den\u00ed",
+    "breachTitle": "Nahl\u00e1\u0161en\u00ed po lh\u016ft\u011b",
+    "breachHint": "Otev\u0159en\u00e1 nahl\u00e1\u0161en\u00ed po uplynut\u00ed lh\u016fty, nejstar\u0161\u00ed prvn\u00ed.",
+    "noBreaches": "\u017d\u00e1dn\u00e1 p\u0159ekro\u010den\u00ed \u2014 ka\u017ed\u00e9 otev\u0159en\u00e9 nahl\u00e1\u0161en\u00ed je v r\u00e1mci lh\u016fty.",
+    "tfrTitle": "Doba do prvn\u00ed reakce \u2014 posledn\u00edch 30 dn\u00ed",
+    "tfrHint": "Vy\u0159\u00edzen\u00e1 a zam\u00edtnut\u00e1 nahl\u00e1\u0161en\u00ed vytvo\u0159en\u00e1 v posledn\u00edch 30 dnech.",
+    "median": "Medi\u00e1n",
+    "p95": "95. percentil",
+    "breachRate": "M\u00edra p\u0159ekro\u010den\u00ed",
+    "resolvedCount": "Vy\u0159\u00edzen\u00e1 nahl\u00e1\u0161en\u00ed",
+    "byReason": "Podle d\u016fvodu",
+    "byReasonHint": "Posledn\u00edch 30 dn\u00ed: po\u010det nahl\u00e1\u0161en\u00ed a p\u0159ekro\u010den\u00ed podle d\u016fvodu.",
+    "noResolved": "V tomto okn\u011b nejsou \u017e\u00e1dn\u00e1 vy\u0159\u00edzen\u00e1 nahl\u00e1\u0161en\u00ed.",
+    "colReason": "D\u016fvod",
+    "colPost": "P\u0159\u00edsp\u011bvek",
+    "colAge": "St\u00e1\u0159\u00ed (h)",
+    "colCount": "Po\u010det",
+    "colBreaches": "P\u0159ekro\u010den\u00ed"
   },
   "Events": {
     "title": "Komunitní události",

@@ -1053,5 +1053,30 @@
     "caveat": "Estimaciones a partir de tus intercambios acordados — no son cantidades pesadas ni verificadas. El impacto real varía según lo que se compartió.",
     "disclaimer": "Solo estimaciones ambientales — no es una afirmación médica ni de salud.",
     "methodology": "Un intercambio acordado ≈ 3 comidas rescatadas, ≈ 4 kg de CO₂e evitado, ≈ 2 kg de alimento salvado — estimaciones de planificación de la plataforma, no mediciones."
+  },
+  "moderation_sla": "SLA de moderación",
+  "ModerationSla": {
+    "title": "SLA de moderación",
+    "subtitle": "Tiempo hasta la primera respuesta sobre informes de contenido. Plazos: {safety} h para preocupaciones de seguridad, {others} h para todos los demás motivos.",
+    "openReports": "Informes abiertos",
+    "oldestOpen": "Abierto más antiguo (h)",
+    "liveBreaches": "Incumplimientos activos",
+    "breachTitle": "Informes fuera de plazo",
+    "breachHint": "Informes abiertos fuera de plazo, del más antiguo al más reciente.",
+    "noBreaches": "Sin incumplimientos — todos los informes abiertos están dentro del plazo.",
+    "tfrTitle": "Tiempo hasta la primera respuesta — últimos 30 días",
+    "tfrHint": "Informes resueltos y descartados creados en los últimos 30 días.",
+    "median": "Mediana",
+    "p95": "Percentil 95",
+    "breachRate": "Tasa de incumplimiento",
+    "resolvedCount": "Informes resueltos",
+    "byReason": "Por motivo",
+    "byReasonHint": "Últimos 30 días: número de informes e incumplimientos por motivo.",
+    "noResolved": "No hay informes resueltos en este período.",
+    "colReason": "Motivo",
+    "colPost": "Publicación",
+    "colAge": "Antigüedad (h)",
+    "colCount": "Cantidad",
+    "colBreaches": "Incumplimientos"
   }
 }

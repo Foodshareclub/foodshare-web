@@ -1127,5 +1127,30 @@
     "caveat": "Uppskattningar utifrån dina avtalade delningar — inte vägda eller verifierade mängder. Den faktiska påverkan varierar med vad som delades.",
     "disclaimer": "Endast miljööppskattningar — inte påståenden om medicin eller hälsa.",
     "methodology": "En avtalad delning ≈ 3 räddade måltider, ≈ 4 kg undviken CO₂e, ≈ 2 kg sparad mat — plattformsplanerade uppskattningar, inte mätningar."
+  },
+  "moderation_sla": "Modererings-SLA",
+  "ModerationSla": {
+    "title": "Modererings-SLA",
+    "subtitle": "Tid till första svar på innehållsrapporter. Tidsgränser: {safety} h för säkerhetsrisker, {others} h för alla andra skäl.",
+    "openReports": "Öppna rapporter",
+    "oldestOpen": "Äldsta öppen (h)",
+    "liveBreaches": "Aktiva överskridanden",
+    "breachTitle": "Rapporter efter tidsgräns",
+    "breachHint": "Öppna rapporter efter tidsgräns, äldst först.",
+    "noBreaches": "Inga överskridanden — varje öppen rapport är inom tidsgränsen.",
+    "tfrTitle": "Tid till första svar — senaste 30 dagarna",
+    "tfrHint": "Lösta och avvisade rapporter skapade de senaste 30 dagarna.",
+    "median": "Median",
+    "p95": "95:e percentil",
+    "breachRate": "Överskridandegrad",
+    "resolvedCount": "Lösta rapporter",
+    "byReason": "Per skäl",
+    "byReasonHint": "Senaste 30 dagarna: antal rapporter och överskridanden per skäl.",
+    "noResolved": "Inga lösta rapporter under denna period.",
+    "colReason": "Skäl",
+    "colPost": "Inlägg",
+    "colAge": "Ålder (h)",
+    "colCount": "Antal",
+    "colBreaches": "Överskridanden"
   }
 }

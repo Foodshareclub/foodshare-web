@@ -1127,5 +1127,30 @@
     "caveat": "Ước tính từ các lượt chia sẻ đã thỏa thuận của bạn — không phải khối lượng đã cân đo hoặc kiểm chứng. Tác động thực tế thay đổi tùy theo những gì được chia sẻ.",
     "disclaimer": "Chỉ là ước tính môi trường — không phải tuyên bố y tế hay sức khỏe.",
     "methodology": "Một lượt chia sẻ đã thỏa thuận ≈ 3 suất ăn được cứu, ≈ 4 kg CO₂e tránh được, ≈ 2 kg thực phẩm tiết kiệm — ước tính hoạch định của nền tảng, không phải phép đo."
+  },
+  "moderation_sla": "SLA kiểm duyệt",
+  "ModerationSla": {
+    "title": "SLA kiểm duyệt",
+    "subtitle": "Thời gian đến phản hồi đầu tiên cho báo cáo nội dung. Hạn mức: {safety} giờ cho lo ngại an toàn, {others} giờ cho tất cả lý do khác.",
+    "openReports": "Báo cáo đang mở",
+    "oldestOpen": "Lâu nhất còn mở (giờ)",
+    "liveBreaches": "Vi phạm hiện tại",
+    "breachTitle": "Báo cáo quá hạn",
+    "breachHint": "Báo cáo đang mở quá hạn phản hồi, cũ nhất trước.",
+    "noBreaches": "Không có vi phạm — mọi báo cáo đang mở đều trong hạn mức.",
+    "tfrTitle": "Thời gian phản hồi đầu tiên — 30 ngày qua",
+    "tfrHint": "Báo cáo đã giải quyết và bác bỏ được tạo trong 30 ngày qua.",
+    "median": "Trung vị",
+    "p95": "Bách phân vị 95",
+    "breachRate": "Tỷ lệ vi phạm",
+    "resolvedCount": "Báo cáo đã giải quyết",
+    "byReason": "Theo lý do",
+    "byReasonHint": "30 ngày qua: số báo cáo và vi phạm theo lý do.",
+    "noResolved": "Không có báo cáo đã giải quyết trong khoảng này.",
+    "colReason": "Lý do",
+    "colPost": "Bài đăng",
+    "colAge": "Tuổi (giờ)",
+    "colCount": "Số lượng",
+    "colBreaches": "Vi phạm"
   }
 }

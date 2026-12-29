@@ -1,122 +1,202 @@
 {
   "ar": {
+<<<<<<< HEAD
     "flatPresent": 496,
+=======
+    "flatPresent": 485,
+>>>>>>> origin/main
     "flatIdentical": 466,
-    "nestedPresent": 487,
+    "nestedPresent": 509,
     "nestedIdentical": 2
   },
   "cs": {
+<<<<<<< HEAD
     "flatPresent": 573,
+=======
+    "flatPresent": 562,
+>>>>>>> origin/main
     "flatIdentical": 12,
-    "nestedPresent": 592,
+    "nestedPresent": 614,
     "nestedIdentical": 8
   },
   "de": {
+<<<<<<< HEAD
     "flatPresent": 495,
+=======
+    "flatPresent": 484,
+>>>>>>> origin/main
     "flatIdentical": 13,
-    "nestedPresent": 508,
-    "nestedIdentical": 11
+    "nestedPresent": 530,
+    "nestedIdentical": 12
   },
   "es": {
+<<<<<<< HEAD
     "flatPresent": 495,
+=======
+    "flatPresent": 484,
+>>>>>>> origin/main
     "flatIdentical": 10,
-    "nestedPresent": 508,
+    "nestedPresent": 530,
     "nestedIdentical": 5
   },
   "fr": {
+<<<<<<< HEAD
     "flatPresent": 573,
+=======
+    "flatPresent": 562,
+>>>>>>> origin/main
     "flatIdentical": 26,
-    "nestedPresent": 592,
+    "nestedPresent": 614,
     "nestedIdentical": 16
   },
   "hi": {
+<<<<<<< HEAD
     "flatPresent": 496,
+=======
+    "flatPresent": 485,
+>>>>>>> origin/main
     "flatIdentical": 466,
-    "nestedPresent": 487,
+    "nestedPresent": 509,
     "nestedIdentical": 2
   },
   "id": {
+<<<<<<< HEAD
     "flatPresent": 542,
+=======
+    "flatPresent": 531,
+>>>>>>> origin/main
     "flatIdentical": 23,
-    "nestedPresent": 529,
-    "nestedIdentical": 9
+    "nestedPresent": 551,
+    "nestedIdentical": 10
   },
   "it": {
+<<<<<<< HEAD
     "flatPresent": 496,
+=======
+    "flatPresent": 485,
+>>>>>>> origin/main
     "flatIdentical": 466,
-    "nestedPresent": 487,
+    "nestedPresent": 509,
     "nestedIdentical": 10
   },
   "ja": {
+<<<<<<< HEAD
     "flatPresent": 542,
+=======
+    "flatPresent": 531,
+>>>>>>> origin/main
     "flatIdentical": 9,
-    "nestedPresent": 529,
+    "nestedPresent": 551,
     "nestedIdentical": 2
   },
   "ko": {
+<<<<<<< HEAD
     "flatPresent": 496,
+=======
+    "flatPresent": 485,
+>>>>>>> origin/main
     "flatIdentical": 466,
-    "nestedPresent": 487,
+    "nestedPresent": 509,
     "nestedIdentical": 2
   },
   "nl": {
+<<<<<<< HEAD
     "flatPresent": 496,
+=======
+    "flatPresent": 485,
+>>>>>>> origin/main
     "flatIdentical": 466,
-    "nestedPresent": 487,
+    "nestedPresent": 509,
     "nestedIdentical": 14
   },
   "pl": {
+<<<<<<< HEAD
     "flatPresent": 496,
+=======
+    "flatPresent": 485,
+>>>>>>> origin/main
     "flatIdentical": 466,
-    "nestedPresent": 487,
-    "nestedIdentical": 6
+    "nestedPresent": 509,
+    "nestedIdentical": 7
   },
   "pt": {
+<<<<<<< HEAD
     "flatPresent": 495,
+=======
+    "flatPresent": 484,
+>>>>>>> origin/main
     "flatIdentical": 11,
-    "nestedPresent": 487,
+    "nestedPresent": 509,
     "nestedIdentical": 5
   },
   "ru": {
+<<<<<<< HEAD
     "flatPresent": 495,
+=======
+    "flatPresent": 484,
+>>>>>>> origin/main
     "flatIdentical": 7,
-    "nestedPresent": 487,
+    "nestedPresent": 509,
     "nestedIdentical": 2
   },
   "sv": {
+<<<<<<< HEAD
     "flatPresent": 542,
+=======
+    "flatPresent": 531,
+>>>>>>> origin/main
     "flatIdentical": 512,
-    "nestedPresent": 529,
-    "nestedIdentical": 49
+    "nestedPresent": 551,
+    "nestedIdentical": 50
   },
   "th": {
+<<<<<<< HEAD
     "flatPresent": 542,
+=======
+    "flatPresent": 531,
+>>>>>>> origin/main
     "flatIdentical": 512,
-    "nestedPresent": 529,
+    "nestedPresent": 551,
     "nestedIdentical": 45
   },
   "tr": {
+<<<<<<< HEAD
     "flatPresent": 496,
+=======
+    "flatPresent": 485,
+>>>>>>> origin/main
     "flatIdentical": 466,
-    "nestedPresent": 487,
+    "nestedPresent": 509,
     "nestedIdentical": 4
   },
   "uk": {
+<<<<<<< HEAD
     "flatPresent": 496,
+=======
+    "flatPresent": 485,
+>>>>>>> origin/main
     "flatIdentical": 7,
-    "nestedPresent": 487,
+    "nestedPresent": 509,
     "nestedIdentical": 3
   },
   "vi": {
+<<<<<<< HEAD
     "flatPresent": 542,
+=======
+    "flatPresent": 531,
+>>>>>>> origin/main
     "flatIdentical": 12,
-    "nestedPresent": 529,
+    "nestedPresent": 551,
     "nestedIdentical": 5
   },
   "zh": {
+<<<<<<< HEAD
     "flatPresent": 542,
+=======
+    "flatPresent": 531,
+>>>>>>> origin/main
     "flatIdentical": 8,
-    "nestedPresent": 529,
+    "nestedPresent": 551,
     "nestedIdentical": 2
   }
 }

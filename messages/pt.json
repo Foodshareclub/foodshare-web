@@ -1028,5 +1028,30 @@
     "caveat": "Estimativas a partir dos seus compartilhamentos acordados — não são quantidades pesadas nem verificadas. O impacto real varia conforme o que foi compartilhado.",
     "disclaimer": "Apenas estimativas ambientais — não é uma afirmação médica nem de saúde.",
     "methodology": "Um compartilhamento acordado ≈ 3 refeições resgatadas, ≈ 4 kg de CO₂e evitado, ≈ 2 kg de alimento poupado — estimativas de planejamento da plataforma, não medições."
+  },
+  "moderation_sla": "SLA de moderação",
+  "ModerationSla": {
+    "title": "SLA de moderação",
+    "subtitle": "Tempo até a primeira resposta em denúncias de conteúdo. Prazos: {safety} h para preocupações de segurança, {others} h para todos os outros motivos.",
+    "openReports": "Denúncias abertas",
+    "oldestOpen": "Mais antiga (h)",
+    "liveBreaches": "Violações ativas",
+    "breachTitle": "Denúncias fora do prazo",
+    "breachHint": "Denúncias abertas fora do prazo, da mais antiga à mais recente.",
+    "noBreaches": "Nenhuma violação — toda denúncia aberta está dentro do prazo.",
+    "tfrTitle": "Tempo até a primeira resposta — últimos 30 dias",
+    "tfrHint": "Denúncias resolvidas e descartadas criadas nos últimos 30 dias.",
+    "median": "Mediana",
+    "p95": "Percentil 95",
+    "breachRate": "Taxa de violação",
+    "resolvedCount": "Denúncias resolvidas",
+    "byReason": "Por motivo",
+    "byReasonHint": "Últimos 30 dias: número de denúncias e violações por motivo.",
+    "noResolved": "Nenhuma denúncia resolvida neste período.",
+    "colReason": "Motivo",
+    "colPost": "Publicação",
+    "colAge": "Idade (h)",
+    "colCount": "Total",
+    "colBreaches": "Violações"
   }
 }

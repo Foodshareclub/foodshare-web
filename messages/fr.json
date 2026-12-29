@@ -1231,5 +1231,30 @@
     "caveat": "Estimations à partir de vos partages convenus — ni quantités pesées ni vérifiées. L'impact réel varie selon ce qui a été partagé.",
     "disclaimer": "Estimations environnementales uniquement — ce ne sont pas des affirmations médicales ou de santé.",
     "methodology": "Un partage convenu ≈ 3 repas sauvés, ≈ 4 kg de CO₂e évité, ≈ 2 kg de nourriture économisée — estimations de planification de la plateforme, pas des mesures."
+  },
+  "moderation_sla": "SLA de modération",
+  "ModerationSla": {
+    "title": "SLA de modération",
+    "subtitle": "Délai de première réponse sur les signalements de contenu. Délais cibles : {safety} h pour les problèmes de sécurité, {others} h pour tous les autres motifs.",
+    "openReports": "Signalements ouverts",
+    "oldestOpen": "Plus ancien (h)",
+    "liveBreaches": "Dépassements actifs",
+    "breachTitle": "Signalements hors délai",
+    "breachHint": "Signalements ouverts hors délai, du plus ancien au plus récent.",
+    "noBreaches": "Aucun dépassement — chaque signalement ouvert est dans les délais.",
+    "tfrTitle": "Délai de première réponse — 30 derniers jours",
+    "tfrHint": "Signalements résolus et rejetés créés au cours des 30 derniers jours.",
+    "median": "Médiane",
+    "p95": "95e centile",
+    "breachRate": "Taux de dépassement",
+    "resolvedCount": "Signalements résolus",
+    "byReason": "Par motif",
+    "byReasonHint": "30 derniers jours : nombre de signalements et dépassements par motif.",
+    "noResolved": "Aucun signalement résolu sur cette période.",
+    "colReason": "Motif",
+    "colPost": "Publication",
+    "colAge": "Ancienneté (h)",
+    "colCount": "Nombre",
+    "colBreaches": "Dépassements"
   }
 }
