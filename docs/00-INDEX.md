@@ -52,6 +52,7 @@
 
 ## Monitoring & Operations
 
+- [Graceful Degradation](./04-deployment/GRACEFUL_DEGRADATION.md) - What shows when the DB/functions are down: cached content, queued writes, clear errors
 - [On-Call Rotation & Escalation Policy](./04-deployment/ON_CALL_AND_ESCALATION.md) - Lane-based rotation, P0/P1/P2 tiers, existing paging channels, monthly review
 - [Sentry Integration](./SENTRY_INTEGRATION.md) - Error tracking and performance monitoring
 
