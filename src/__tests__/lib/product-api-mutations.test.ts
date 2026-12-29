@@ -8,8 +8,12 @@ const apiPut = mock(async (_endpoint: string, _body: unknown, _query: unknown) =
   success: true,
   data: {},
 }));
-mock.module("@/lib/api/client", () => ({ apiPost, apiPut, apiDelete: mock() }));
-const { createProductAPI, updateProductAPI } = await import("@/lib/api/products");
+const apiDelete = mock(async (_endpoint: string, _query: unknown) => ({
+  success: true,
+  data: undefined,
+}));
+mock.module("@/lib/api/client", () => ({ apiPost, apiPut, apiDelete }));
+const { createProductAPI, updateProductAPI, deleteProductAPI } = await import("@/lib/api/products");
 
 // The mocks are shared by the whole file, so each case has to start from an
 // empty call list. Without this, the assertions below read a call by its
@@ -19,6 +23,7 @@ const { createProductAPI, updateProductAPI } = await import("@/lib/api/products"
 beforeEach(() => {
   apiPost.mockClear();
   apiPut.mockClear();
+  apiDelete.mockClear();
 });
 
 describe("product classification API contract", () => {
@@ -72,5 +77,33 @@ describe("product classification API contract", () => {
       expect.objectContaining({ postType: "thing", version: 3 }),
       { id: 42 },
     ]);
+  });
+
+  it("forwards food-safety dates and storage notes on createProductAPI and deletes via id", async () => {
+    await createProductAPI({
+      post_name: "Vegetable Soup",
+      post_description: "Fresh homemade soup",
+      post_type: "food",
+      profile_id: "owner",
+      images: ["https://cdn.example.com/posts/soup.jpg"],
+      latitude: 38.58,
+      longitude: -121.49,
+      prepared_at: "2026-12-19",
+      use_by: "2026-12-21",
+      storage_instructions: "Keep refrigerated",
+    });
+
+    expect(apiPost.mock.calls[0][1]).toMatchObject({
+      title: "Vegetable Soup",
+      postType: "food",
+      latitude: 38.58,
+      longitude: -121.49,
+      preparedAt: "2026-12-19",
+      useBy: "2026-12-21",
+      storageInstructions: "Keep refrigerated",
+    });
+
+    await deleteProductAPI(42);
+    expect(apiDelete.mock.calls[0]).toEqual(["api-v1-products", { id: 42 }]);
   });
 });

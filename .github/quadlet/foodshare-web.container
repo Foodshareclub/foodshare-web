@@ -58,9 +58,12 @@ Label=autoheal=true
 
 [Service]
 # systemd cgroup memory controls belong to the service, not the container.
-# 2G (was 1G, bumped 2026-12-04 t_82ccfe47): the container runs ~1.06GB and the cache
-# tmpfs now has 1GB of headroom to grow into; host has 16Gi available.
-MemoryMax=2G
+# 5G (was 2G, bumped 2026-12-18): under live traffic the process peaked at the
+# 2G cap and swapped ~3.2GB, so every render stalled past the health timeout.
+# The two 512m cache tmpfs mounts plus the Node/bun heap need ~4GB headroom;
+# the host has ~14GB available. MemoryHigh starts reclaim before the hard cap.
+MemoryHigh=4G
+MemoryMax=5G
 MemoryMin=256M
 Restart=always
 TimeoutStartSec=120

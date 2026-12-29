@@ -12,7 +12,8 @@ import { assertEquals } from "@std/assert";
 import type { HandlerContext } from "../_shared/handler/types.ts";
 import { extractEXIF } from "../api-v1-images/services/exif.ts";
 import { stripImageMetadata } from "../_shared/image-utils.ts";
-import { handleUpload } from "../api-v1-images/lib/upload.ts";
+import { handleBatchUpload, handleUpload } from "../api-v1-images/lib/upload.ts";
+import type { BatchUploadResponse } from "../api-v1-images/types/index.ts";
 
 const USER = "11111111-1111-1111-1111-111111111111";
 const FIXTURE = new URL("./fixtures/gps-exif.jpg", import.meta.url);
@@ -172,4 +173,95 @@ Deno.test("image-exif: upload stores and serves no GPS metadata", async () => {
     ac.abort();
     await server.finished;
   }
+});
+
+Deno.test("image-batch: unwraps ok() envelope per item and succeeds for all uploaded files", async () => {
+  const original = await fixtureBytes();
+  const uploadedPaths: string[] = [];
+
+  const supabase = {
+    rpc: () => Promise.resolve({ data: true, error: null }),
+    storage: {
+      from(bucket: string) {
+        return {
+          upload(path: string) {
+            uploadedPaths.push(`${bucket}/${path}`);
+            return Promise.resolve({ error: null });
+          },
+          getPublicUrl(path: string) {
+            return {
+              data: {
+                publicUrl: `https://api.foodshare.club/storage/v1/object/public/${bucket}/${path}`,
+              },
+            };
+          },
+        };
+      },
+    },
+    from() {
+      return {
+        insert: () => Promise.resolve({ error: null }),
+      };
+    },
+  };
+
+  const rpcClient = {
+    from() {
+      return {
+        upsert: () => Promise.resolve({ error: null }),
+      };
+    },
+  };
+
+  const form = new FormData();
+  form.append("file0", new File([arrayBufferOf(original)], "first.jpg", { type: "image/jpeg" }));
+  form.append("file1", new File([arrayBufferOf(original)], "second.jpg", { type: "image/jpeg" }));
+  form.append("bucket", "posts");
+
+  const request = new Request("http://localhost/functions/v1/api-v1-images/batch", {
+    method: "POST",
+    body: form,
+  });
+
+  const ctx = {
+    request,
+    ctx: { requestId: "batch-test", correlationId: "batch-test" },
+    userId: USER,
+    supabase,
+    rpcClient,
+    body: form,
+    query: {},
+    params: {},
+    headers: request.headers,
+    idempotencyKey: null,
+    corsHeaders: {},
+    getSecret: () => Promise.resolve(undefined),
+  } as unknown as HandlerContext;
+
+  const response = await handleBatchUpload(ctx);
+  assertEquals(response.status, 200);
+
+  const envelope = await response.json() as {
+    success: boolean;
+    data: BatchUploadResponse;
+  };
+  assertEquals(envelope.success, true);
+  assertEquals(envelope.data.success, true);
+  assertEquals(envelope.data.summary.total, 2);
+  assertEquals(envelope.data.summary.succeeded, 2);
+  assertEquals(envelope.data.summary.failed, 0);
+  assertEquals(envelope.data.results.length, 2);
+  assertEquals(
+    envelope.data.results[0].data.url.startsWith(
+      "https://api.foodshare.club/storage/v1/object/public/posts/",
+    ),
+    true,
+  );
+  assertEquals(
+    envelope.data.results[1].data.url.startsWith(
+      "https://api.foodshare.club/storage/v1/object/public/posts/",
+    ),
+    true,
+  );
+  assertEquals(uploadedPaths.length >= 2, true);
 });
