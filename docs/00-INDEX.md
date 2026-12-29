@@ -40,6 +40,7 @@
 
 - [Deployment Guide](./04-deployment/DEPLOYMENT_GUIDE.md) - Production setup (Podman/Quadlet)
 - [Environment Setup](./04-deployment/ENVIRONMENT_SETUP.md) - Configuration
+- [TLS PQC KEX Verification](./04-deployment/TLS_PQC_KEX_VERIFICATION.md) - X25519MLKEM768 measured + fallback policy (RFC 10024)
 
 ## Reference
 
