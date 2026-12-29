@@ -1,5 +1,13 @@
 # MotherDuck / DuckDB Integration
 
+> **2026-12-22 (t_072792c8):** The web-side row-level sync
+> (`src/app/actions/analytics-sync.ts` + the admin sync page) is REMOVED per
+> the aggregate-only ruling (t_f970a9f9): no DPA on file for row-level data in
+> a third-party warehouse. The aggregate `daily_stats` sync is backend-lane
+> only (pg_cron `analytics-warehouse-export-daily` -> api-v1-analytics).
+> `src/__tests__/analytics-aggregate-only.test.ts` is the regression tripwire.
+> Sections below describing browser/admin sync are historical.
+
 > **Date:** January 2026
 > **Status:** Partially Migrated (v3.1.0)
 > **Contact:** Weyman Cohen (MotherDuck)

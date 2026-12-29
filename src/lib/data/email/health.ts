@@ -4,7 +4,6 @@
  */
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createCachedClient } from "@/lib/supabase/server";
 import { requireAdmin } from "../admin-check";
 
 // ============================================================================
@@ -64,7 +63,7 @@ export interface EmailTemplate {
 
 export async function getBounceStats(): Promise<BounceStats> {
   await requireAdmin();
-  const supabase = createCachedClient();
+  const supabase = createAdminClient();
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
   const thirtyDaysAgo = new Date();

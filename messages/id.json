@@ -20,7 +20,12 @@
     "submitting": "Mengirim\u2026",
     "success_title": "Banding diterima",
     "success_body": "Moderator akan meninjau banding Anda dan membalas email dengan keputusan. Simpan referensi di bawah untuk tindak lanjut.",
-    "privacy_note": "Banding Anda ditinjau secara pribadi oleh moderator dan tidak dipublikasikan. Kami menyimpannya hanya selama catatan keputusan memerlukan."
+    "privacy_note": "Banding Anda ditinjau secara pribadi oleh moderator dan tidak dipublikasikan. Kami menyimpannya hanya selama catatan keputusan memerlukan.",
+    "field_website": "Situs web"
+  },
+  "donation_card": {
+    "qr_alt": "Kode QR Venmo untuk {handle}",
+    "open_venmo": "Buka {handle} di Venmo"
   },
   "reference_photo_disclaimer": "Foto referensi \u2014 bukan barang sebenarnya",
   "search_filters": {
@@ -30,6 +35,7 @@
   },
   "0": "{0}",
   "categories": {
+    "all": "Semua",
     "food": "Makanan",
     "things": "Barang",
     "borrow": "Pinjam",
@@ -1099,5 +1105,15 @@
     "error_create_failed": "Acara tidak dapat dibuat. Silakan coba lagi.",
     "error_missing_event": "Acara tersebut sudah tidak ada.",
     "error_invalid_response": "Respons tersebut tidak valid."
+  },
+  "DonorImpact": {
+    "title": "Dampak donasi Anda",
+    "meals_label": "Makanan yang diselamatkan",
+    "co2_label": "CO\u2082e yang dicegah",
+    "food_label": "Makanan yang dihemat",
+    "shares_label": "Berbagi yang disepakati",
+    "caveat": "Perkiraan dari pembagian yang Anda sepakati \u2014 bukan jumlah yang ditimbang atau diverifikasi. Dampak sebenarnya bervariasi tergantung apa yang dibagikan.",
+    "disclaimer": "Hanya perkiraan lingkungan \u2014 bukan klaim medis atau kesehatan.",
+    "methodology": "Satu pembagian yang disepakati \u2248 3 makanan diselamatkan, \u2248 4 kg CO\u2082e dicegah, \u2248 2 kg makanan dihemat \u2014 perkiraan perencanaan platform, bukan pengukuran."
   }
 }

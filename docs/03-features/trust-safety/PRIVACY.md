@@ -49,6 +49,9 @@ do not use your content to train third-party models.
   a defined schedule (see the Playbook's retention section).
 - Server logs: short retention (target 90 days), then automatic purge.
 - Chat: retained while your account is active; deleted on account deletion.
+- Signup fingerprint references (md5 digests only, never raw device/IP values)
+  and banned-evasion review flags: 365 days, then automatic purge; erased with
+  your account on deletion.
 - Backups: rotated on a short cycle so deletion propagates.
 
 We minimize what we store, and we purge what we no longer need — on a schedule we

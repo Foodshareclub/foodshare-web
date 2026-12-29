@@ -4,8 +4,10 @@ import { getAdminClient } from "../_shared/supabase.ts";
 import { readVaultEntries } from "../_shared/vault-loader.ts";
 import { VAULT_PRELOAD_NAMES } from "../_shared/vault-secret-names.ts";
 import { isProxiedRequest, isTelemetryPath, isValidServiceName } from "./request-guards.ts";
+import { renderMetricsBody } from "./metrics-body.ts";
 import { functionPath, isKnownService } from "./service-manifest.ts";
 import { createVaultSecretCache, type VaultSecretsSnapshot } from "./vault-cache.ts";
+import { recordSLI } from "../_shared/performance.ts";
 
 logger.info("main function started");
 
@@ -79,46 +81,12 @@ Deno.serve(async (req: Request) => {
 
   // Prometheus scrapes this path. Do not dispatch it to a nonexistent
   // "metrics" function, or return the JSON-only internal metrics response.
+  // The body carries the runtime built-ins plus the app SLI contract that
+  // the load-correlation dashboard queries (card t_5c89384e).
   if (pathname === "/metrics") {
     // @ts-ignore: EdgeRuntime is available in Supabase Edge Functions environment
     const metric = await EdgeRuntime.getRuntimeMetrics();
-    const values: [string, string, unknown, string][] = [
-      [
-        "active_user_workers",
-        "gauge",
-        metric.activeUserWorkersCount,
-        "Currently active user workers.",
-      ],
-      [
-        "retired_user_workers_total",
-        "counter",
-        metric.retiredUserWorkersCount,
-        "Retired user workers.",
-      ],
-      [
-        "received_requests_total",
-        "counter",
-        metric.receivedRequestsCount,
-        "Received runtime requests.",
-      ],
-      [
-        "handled_requests_total",
-        "counter",
-        metric.handledRequestsCount,
-        "Handled runtime requests.",
-      ],
-      [
-        "main_worker_heap_used_bytes",
-        "gauge",
-        metric.mainWorkerHeapStats?.usedHeapSize,
-        "Main worker used heap in bytes.",
-      ],
-    ];
-    const body = values.filter(([, , value]) => typeof value === "number" && Number.isFinite(value))
-      .map(([name, type, value, help]) =>
-        `# HELP supabase_edge_runtime_${name} ${help}\n# TYPE supabase_edge_runtime_${name} ${type}\nsupabase_edge_runtime_${name} ${value}\n`
-      ).join("");
-    return new Response(body, {
+    return new Response(renderMetricsBody(metric), {
       headers: { "Content-Type": "text/plain; version=0.0.4; charset=utf-8" },
     });
   }
@@ -219,9 +187,20 @@ Deno.serve(async (req: Request) => {
     }
   };
 
+  // Record the app SLI for this dispatch so the load-correlation dashboard's
+  // App-SLI panels have series to aggregate. `handler` is the resolved target
+  // service name (low cardinality, bounded by the service manifest), matching
+  // the panel legend `{{handler}}`. Latency is in milliseconds to match the
+  // `foodshare_http_request_duration_ms` contract. Only reached after the
+  // telemetry/validation/unknown-service early returns, so router-internal and
+  // 404 traffic never pollutes the SLI.
+  const dispatchStartedAt = performance.now();
   try {
-    return await callWorker();
+    const response = await callWorker();
+    recordSLI(serviceName, performance.now() - dispatchStartedAt, response.status >= 400);
+    return response;
   } catch (fatalError) {
+    recordSLI(serviceName, performance.now() - dispatchStartedAt, true);
     logger.error("Fatal unhandled error in edge main router", { error: fatalError, pathname });
     return new Response(
       JSON.stringify({

@@ -1,4 +1,5 @@
 import {
+  Building2,
   Circle,
   HeartHandshake,
   Leaf,
@@ -8,6 +9,7 @@ import {
   Nut,
   Package,
   Phone,
+  Recycle,
   Search,
   Star,
   Utensils,
@@ -17,12 +19,18 @@ import {
 export const MAX_DESCRIPTION_LENGTH = 500;
 export const MAX_FILE_SIZE_MB = 10;
 export const DRAFT_KEY = "foodshare_listing_draft";
-export const MAX_IMAGES = 4;
+export const MAX_IMAGES = 3;
 export const MAX_TAGS = 5;
 export const MIN_DESCRIPTION_LENGTH = 20;
 export const MIN_TITLE_LENGTH = 3;
+export const MAX_TITLE_LENGTH = 100;
 export const RECENT_LISTINGS_KEY = "foodshare_recent_listings";
 export const MAX_RECENT_LISTINGS = 5;
+
+export function normalizeListingCategory(category?: string): string {
+  if (!category) return "";
+  return category === "business" ? "organisation" : category;
+}
 
 export const categoryConfig = {
   food: {
@@ -203,6 +211,44 @@ export const categoryConfig = {
     placeholders: {
       title: "e.g., Vegan Buddha Bowl, Plant-Based Curry",
       description: "Describe your vegan dish, ingredients, and any allergen info...",
+    },
+  },
+  zerowaste: {
+    icon: Recycle,
+    label: "Zero Waste",
+    color: "text-emerald-600",
+    bgColor: "bg-emerald-600/10",
+    hasExpiration: false,
+    hasQuantity: true,
+    hasDietary: false,
+    hasCondition: true,
+    tips: [
+      "Share reusable containers, composting tips, or surplus supplies",
+      "Include item count or weight if relevant",
+      "Note condition and whether cleaning is needed",
+    ],
+    placeholders: {
+      title: "e.g., Glass Jars, Compost Starter",
+      description: "Describe your zero-waste items or supplies and pickup details...",
+    },
+  },
+  organisation: {
+    icon: Building2,
+    label: "Organisation",
+    color: "text-slate-600",
+    bgColor: "bg-slate-600/10",
+    hasExpiration: false,
+    hasQuantity: false,
+    hasDietary: false,
+    hasCondition: false,
+    tips: [
+      "Include organization name and community mission",
+      "List hours of operation and contact methods",
+      "Mention accepted donations or services provided",
+    ],
+    placeholders: {
+      title: "e.g., Neighborhood Food Pantry Network",
+      description: "Describe your organization, services offered, and how neighbors can engage...",
     },
   },
 } as const;

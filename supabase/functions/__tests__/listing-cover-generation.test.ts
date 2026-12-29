@@ -1,3 +1,4 @@
+import { EnrichCloudBudgetExhausted } from "../_shared/ai-budget.ts";
 import { assertEquals, assertRejects } from "@std/assert";
 import { generateListingCover } from "../api-v1-products/lib/listing-cover-generation.ts";
 import {
@@ -17,6 +18,7 @@ const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
 Deno.test("Z.ai request uses supported image model and redacted title/description context", async () => {
   const result = await generateListingCover(input, {
     apiKey: "test-key",
+    killSwitchCheck: async () => true,
     fetch: ((url, init) => {
       assertEquals(url, "https://api.z.ai/api/paas/v4/images/generations");
       assertEquals(init?.redirect, "error");
@@ -48,6 +50,7 @@ Deno.test("provider failures and invalid image URLs fail without reflecting prov
     const error = await assertRejects(() =>
       generateListingCover(input, {
         apiKey: "test-key",
+        killSwitchCheck: async () => true,
         fetch: (() => Promise.resolve(response)) as typeof fetch,
       }), ServiceUnavailableError);
     assertEquals(error.message, "Cover generation failed");
@@ -58,6 +61,7 @@ Deno.test("background cover generation submits once and reads the asynchronous i
   const calls: string[] = [];
   const result = await generateListingCover(input, {
     apiKey: "test-key",
+    killSwitchCheck: async () => true,
     background: true,
     fetch: ((url, init) => {
       calls.push(String(url));
@@ -87,6 +91,7 @@ Deno.test("a malformed background task cannot redirect the status request", asyn
     () =>
       generateListingCover(input, {
         apiKey: "test-key",
+        killSwitchCheck: async () => true,
         background: true,
         fetch: (() => {
           calls++;
@@ -181,10 +186,29 @@ Deno.test("generation timeouts have a retryable redacted category", async () => 
     const error = await assertRejects(() =>
       generateListingCover(input, {
         apiKey: "test-key",
+        killSwitchCheck: async () => true,
         timeoutMs: 90_000,
         fetch: (() =>
           Promise.reject(new DOMException("private provider detail", name))) as typeof fetch,
       }), ServiceUnavailableError);
     assertEquals(error.message, "Cover generation timed out");
   }
+});
+
+Deno.test("Z.ai does not submit a generation when enrichment cloud budget is denied", async () => {
+  let requests = 0;
+  await assertRejects(
+    () =>
+      generateListingCover(input, {
+        apiKey: "test-key",
+        killSwitchCheck: async () => true,
+        beforeCloudRequest: () => Promise.reject(new EnrichCloudBudgetExhausted()),
+        fetch: () => {
+          requests++;
+          return Promise.reject(new Error("unexpected provider request"));
+        },
+      }),
+    EnrichCloudBudgetExhausted,
+  );
+  assertEquals(requests, 0);
 });
