@@ -111,6 +111,12 @@ export async function recordApiRequest(rec: ApiRequestRecord): Promise<void> {
     // carry (one trace id spans web -> edge -> DB). NULL when there is no
     // request context (cron, background jobs).
     const traceId = getContext()?.traceId ?? null;
+    // Per-request cache outcome (t_3e5f4baa audit): the cache layers stamp
+    // the context via markCacheHit(); without this read every row fell to
+    // the column's DEFAULT false and the hit-rate watchdog read a silent
+    // zero across all endpoints. false when no cache layer served the
+    // request — the truthful default, not a missing measurement.
+    const cacheHit = getContext()?.cacheHit ?? false;
     // The production app_platform column is NOT NULL (DEFAULT 'unknown'):
     // an explicit null bypasses the column default, fails the INSERT with
     // SQLSTATE 23502, and drops the whole best-effort row together with
@@ -126,6 +132,7 @@ export async function recordApiRequest(rec: ApiRequestRecord): Promise<void> {
       p_status_code: rec.statusCode,
       p_error_type: rec.errorType ??
         (rec.statusCode !== null && rec.statusCode >= 400 ? `http_${rec.statusCode}` : null),
+      p_cache_hit: cacheHit,
       p_request_size: null,
       p_response_size: null,
       p_trace_id: traceId,

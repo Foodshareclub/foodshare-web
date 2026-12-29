@@ -13722,6 +13722,10 @@ export type Database = {
       };
         Returns: boolean;
       },
+      retention_enforcer_health: {
+        Args: Record<never, never>;
+        Returns: Array<Record<string, unknown>>;
+      },
       retention_violations: {
         Args: Record<never, never>;
         Returns: Array<Record<string, unknown>>;
