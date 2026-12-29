@@ -48,6 +48,36 @@ Deno.test("handleTrigger: canary acknowledges without sending a notification", a
   assertEquals(result, { success: true, message: "Canary acknowledged" });
 });
 
+Deno.test("handleTriggerNewUser: synthetic registration is deleted immediately and never notified", async () => {
+  const deleted: string[] = [];
+  const ctx: NotificationContext = {
+    requestId: "test-synthetic-delete",
+    supabase: {
+      auth: {
+        admin: {
+          deleteUser: async (id: string) => {
+            deleted.push(id);
+            return { error: null };
+          },
+        },
+      },
+    } as unknown as NotificationContext["supabase"],
+  };
+  const result = await handleTriggerNewUser(
+    {
+      record: {
+        id: "user-synthetic-1",
+        email: "notif-e2e-t88511c6f@simulator.amazonses.com",
+        email_verified: true,
+        created_time: "2026-12-28T07:58:28Z",
+      },
+    },
+    ctx,
+  );
+  assertEquals(result.success, true);
+  assertEquals(deleted, ["user-synthetic-1"]);
+});
+
 Deno.test("handleTriggerNewUser: parses Web/App profile payload correctly", async () => {
   const payload = {
     record: {
@@ -1335,6 +1365,7 @@ Deno.test("handleTriggerNewUser: enriches the Telegram message from auth metadat
                 },
                 error: null,
               }),
+            deleteUser: (_id: string) => Promise.resolve({ error: null }),
             updateUserById: (
               _id: string,
               attributes: { user_metadata?: Record<string, unknown> },
@@ -2476,6 +2507,11 @@ Deno.test("signup delivery proofs are limited to the deployment simulator addres
   assert(isSyntheticRegistration(oauth.toUpperCase()));
   assert(isSyntheticRegistration("success+notifier-check-123@simulator.amazonses.com"));
   assert(isSyntheticRegistration("canary-notify-123@foodshare.club"));
+  assert(isSyntheticRegistration("notif-e2e-t88511c6f@simulator.amazonses.com"));
+  assert(isSyntheticRegistration("any-local-part@simulator.amazonses.com"));
+  assert(isSyntheticRegistration("tamerlanium+fsverify42@gmail.com"));
+  assert(!isSyntheticRegistration("tamerlanium+fsverifyX@gmail.com"));
+  assert(!isSyntheticRegistration("real@notsimulator.amazonses.com"));
   assert(!isSyntheticRegistration("canary-notify-news@foodshare.club"));
   assert(!isSyntheticRegistration(`${oauth}.example.org`));
   assert(!isRegistrationDeliveryProbe("member@example.org", true));

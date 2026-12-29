@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import type { InitialProductStateType } from "@/types/product.types";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Flame, Sparkles, Star, Trophy, Users, Zap } from "lucide-react";
 import Image from "next/image";
 import { DIFFICULTY_CONFIG, type DifficultyLevel } from "./constants";
@@ -28,7 +28,7 @@ export function HeroDeckCard({ challenge, className, isFaceUp = true, isLarge = 
   const imageUrl = challenge.images?.[0] || "/placeholder-challenge.webp";
 
   return (
-    <motion.div
+    <m.div
       className={cn("relative", isLarge ? "w-64 sm:w-72 md:w-80" : "w-56 sm:w-64", className)}
       style={{ aspectRatio: "3/4", transformStyle: "preserve-3d" }}
       initial={false}
@@ -260,7 +260,7 @@ export function HeroDeckCard({ challenge, className, isFaceUp = true, isLarge = 
       >
         <CardBack isLarge={isLarge} className="w-full h-full" />
       </div>
-    </motion.div>
+    </m.div>
   );
 }
 

@@ -1,9 +1,10 @@
 /**
  * Admin Email API Auth Tests
- * Verify all 10 email admin routes require authentication
+ * Verify all 12 email admin routes require authentication
  */
 
 import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { NextRequest } from "next/server";
 
 // Mock state
 let mockUser: { id: string } | null = null;
@@ -126,4 +127,69 @@ describe("Admin Email API Auth", () => {
       });
     });
   }
+});
+
+describe("Admin Email API Auth — routes outside the GET matrix", () => {
+  beforeEach(() => {
+    mockUser = null;
+    mockIsAdmin = false;
+  });
+
+  describe("/api/admin/email/sync (POST)", () => {
+    it("returns 401 when not authenticated", async () => {
+      mockUser = null;
+      mockIsAdmin = false;
+
+      const mod = await import("../../app/api/admin/email/sync/route");
+      const request = new NextRequest("http://localhost:3030/api/admin/email/sync", { method: "POST" });
+      const response = await mod.POST(request);
+
+      expect(response.status).toBe(401);
+      const body = await response.json();
+      expect(body.error).toBe("Unauthorized");
+    });
+
+    it("returns 403 when authenticated but not admin", async () => {
+      mockUser = { id: "user-123" };
+      mockIsAdmin = false;
+
+      const mod = await import("../../app/api/admin/email/sync/route");
+      const request = new NextRequest("http://localhost:3030/api/admin/email/sync", { method: "POST" });
+      const response = await mod.POST(request);
+
+      expect(response.status).toBe(403);
+      const body = await response.json();
+      expect(body.error).toBe("Admin access required");
+    });
+  });
+
+  describe("/api/admin/email/templates/[templateId] (GET)", () => {
+    const params = Promise.resolve({ templateId: "welcome-confirmation" });
+
+    it("returns 401 when not authenticated", async () => {
+      mockUser = null;
+      mockIsAdmin = false;
+
+      const mod = await import("../../app/api/admin/email/templates/[templateId]/route");
+      const request = new NextRequest("http://localhost:3030/api/admin/email/templates/welcome-confirmation");
+      const response = await mod.GET(request, { params });
+
+      expect(response.status).toBe(401);
+      const body = await response.json();
+      expect(body.error).toBe("Unauthorized");
+    });
+
+    it("returns 403 when authenticated but not admin", async () => {
+      mockUser = { id: "user-123" };
+      mockIsAdmin = false;
+
+      const mod = await import("../../app/api/admin/email/templates/[templateId]/route");
+      const request = new NextRequest("http://localhost:3030/api/admin/email/templates/welcome-confirmation");
+      const response = await mod.GET(request, { params });
+
+      expect(response.status).toBe(403);
+      const body = await response.json();
+      expect(body.error).toBe("Admin access required");
+    });
+  });
 });
