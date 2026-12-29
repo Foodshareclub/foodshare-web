@@ -269,6 +269,7 @@ export async function getMonthlyGrowth(): Promise<ServerActionResult<MonthlyGrow
     // Query Supabase directly for last 12 months
     // Note: profiles uses created_time, posts uses created_at
     const twelveMonthsAgo = new Date();
+    twelveMonthsAgo.setDate(1);
     twelveMonthsAgo.setMonth(twelveMonthsAgo.getMonth() - 12);
 
     const { data: users } = await supabase
@@ -287,9 +288,13 @@ export async function getMonthlyGrowth(): Promise<ServerActionResult<MonthlyGrow
     // Aggregate by month
     const monthlyData: Record<string, { users: number; listings: number }> = {};
 
-    // Initialize last 12 months
+    // Initialize last 12 months. Pin the day to the 1st before shifting the
+    // month: setMonth keeps the day-of-month, so on the 29th-31st a shift into
+    // a shorter month (e.g. Feb 29 -> Mar 1) collides with the next bucket and
+    // silently drops a month.
     for (let i = 11; i >= 0; i--) {
       const date = new Date();
+      date.setDate(1);
       date.setMonth(date.getMonth() - i);
       const monthKey = date.toLocaleString("en-US", { month: "short" });
       monthlyData[monthKey] = { users: 0, listings: 0 };
