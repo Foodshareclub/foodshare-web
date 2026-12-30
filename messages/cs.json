@@ -1245,5 +1245,8 @@
     "caveat": "Odhady z dohodnut\u00fdch sd\u00edlen\u00ed \u2014 nejsou to odv\u00e1\u017een\u00e1 ani ov\u011b\u0159en\u00e1 mno\u017estv\u00ed. Skute\u010dn\u00fd dopad se li\u0161\u00ed podle toho, co bylo sd\u00edleno.",
     "disclaimer": "Pouze environment\u00e1ln\u00ed odhady \u2014 nejsou to l\u00e9ka\u0159sk\u00e1 ani zdravotn\u00ed tvrzen\u00ed.",
     "methodology": "Jedno dohodnut\u00e9 sd\u00edlen\u00ed \u2248 3 zachr\u00e1n\u011bn\u00e1 j\u00eddla, \u2248 4 kg p\u0159edch\u00e1zen\u00e9ho CO\u2082e, \u2248 2 kg uchr\u00e1n\u011bn\u00fdch potravin \u2014 pl\u00e1novac\u00ed odhady platformy, nikoli m\u011b\u0159en\u00ed."
-  }
+  },
+  "safety_attestation_checkbox": "Potvrzuji, \u017ee toto j\u00eddlo bylo skladov\u00e1no a zpracov\u00e1no bezpe\u010dn\u011b a p\u0159i p\u0159ed\u00e1n\u00ed nebylo z\u00e1vadn\u00e9.",
+  "safety_attestation_guidance": "Z\u00e1kony o d\u00e1rcovstv\u00ed potravin (Good Samaritan) chr\u00e1n\u00ed d\u00e1rce, kte\u0159\u00ed sd\u00edlej\u00ed j\u00eddlo v dobr\u00e9 v\u00ed\u0159e. Ochrana plat\u00ed, pokud je j\u00eddlo p\u0159i p\u0159ed\u00e1n\u00ed vhodn\u00e9 k spot\u0159eb\u011b: p\u0159ed zve\u0159ejn\u011bn\u00edm zkontrolujte data, skladov\u00e1n\u00ed a stav a zn\u00e1m\u00e9 pot\u00ed\u017ee popi\u0161te v inzer\u00e1tu.",
+  "safety_attestation_required": "P\u0159ed zve\u0159ejn\u011bn\u00edm potvr\u010fte bezpe\u010dnost potravin."
 }

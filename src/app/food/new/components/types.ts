@@ -101,6 +101,21 @@ export const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/jpg", "ima
 export const MAX_FILE_SIZE_MB = 10;
 export const MAX_IMAGES = 3;
 
+/**
+ * Post types where the poster hands FOOD over at pickup/drop-off.
+ *
+ * The Good Samaritan not-unsafe-at-handover attestation (t_27ad8d44) applies
+ * to these only: "thing"/"borrow"/"wanted" move objects, not food, and
+ * "volunteer"/"challenge" are not handovers at all. Widening this list is a
+ * trust-safety decision, not a UX tweak — community fridges and food banks
+ * are included because their posters are food donors.
+ */
+export const FOOD_POST_TYPES = ["food", "fridge", "foodbank", "vegan"] as const;
+
+export function requiresSafetyAttestation(postType: string): boolean {
+  return (FOOD_POST_TYPES as readonly string[]).includes(postType);
+}
+
 export interface NewListingFormData {
   post_name: string;
   post_description: string;
@@ -114,6 +129,8 @@ export interface NewListingFormData {
   prepared_at: string;
   use_by: string;
   storage_instructions: string;
+  /** Good Samaritan attestation: food was not unsafe at handover. */
+  safety_attested: boolean;
 }
 
 /**

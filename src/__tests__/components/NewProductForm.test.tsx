@@ -29,6 +29,10 @@ mock.module("next-intl", () => ({
       volunteer: "Volunteer / Skill",
       transportation: "Transportation",
       available_hours: "Available Hours",
+      safety_attestation_checkbox:
+        "I confirm this food was stored and handled safely, and was not unsafe when handed over.",
+      safety_attestation_guidance: "Good Samaritan food donation laws protect donors who share food in good faith.",
+      safety_attestation_required: "Please confirm the food safety attestation before you post.",
       title: "Title",
     };
     return translations[key] || key;
@@ -157,6 +161,7 @@ describe("NewProductForm - Airbnb Host Creation Form", () => {
       target: { value: "Sacramento, CA" },
     });
 
+    fireEvent.click(container.querySelector("#safety_attestation") as HTMLElement);
     await act(async () => {
       fireEvent.submit(container.querySelector("form") as HTMLFormElement);
     });
@@ -298,6 +303,8 @@ describe("NewProductForm - Airbnb Host Creation Form", () => {
         target: { value: "Keep in paper bag at room temperature." },
       });
 
+      fireEvent.click(container.querySelector("#safety_attestation") as HTMLElement);
+
       await act(async () => {
         fireEvent.submit(container.querySelector("form") as HTMLFormElement);
       });
@@ -397,6 +404,7 @@ describe("NewProductForm - Airbnb Host Creation Form", () => {
       target: { value: "Today 3-6 PM" },
     });
 
+    fireEvent.click(container.querySelector("#safety_attestation") as HTMLElement);
     await act(async () => {
       fireEvent.submit(container.querySelector("form") as HTMLFormElement);
     });
@@ -475,5 +483,39 @@ describe("NewProductForm - Airbnb Host Creation Form", () => {
     expect(screen.getByRole("alert").textContent).toContain("Use-by date cannot be earlier than the prepared date");
     expect(mockUploadBatch).not.toHaveBeenCalled();
     expect(mockCreateProduct).not.toHaveBeenCalled();
+  });
+});
+
+describe("Good Samaritan safety attestation (t_27ad8d44)", () => {
+  it("requires attestation for food handover types only", async () => {
+    const { requiresSafetyAttestation } = await import("@/app/food/new/components/types");
+    for (const t of ["food", "fridge", "foodbank", "vegan"]) {
+      expect(requiresSafetyAttestation(t)).toBe(true);
+    }
+    for (const t of ["thing", "borrow", "wanted", "business", "volunteer", "challenge", "zerowaste"]) {
+      expect(requiresSafetyAttestation(t)).toBe(false);
+    }
+  });
+
+  it("renders the attestation checkbox + guidance on food listings", () => {
+    render(<NewProductForm userId="test-user-id" initialType="food" />);
+
+    expect(screen.getByRole("checkbox")).toBeDefined();
+    expect(screen.getByText(/not unsafe when handed over/)).toBeDefined();
+    expect(screen.getByText(/Good Samaritan food donation laws/)).toBeDefined();
+  });
+
+  it("does not render the attestation on non-food handover listings", () => {
+    render(<NewProductForm userId="test-user-id" initialType="thing" />);
+    expect(screen.queryByText(/not unsafe when handed over/)).toBeNull();
+    expect(screen.queryByText(/Good Samaritan food donation laws/)).toBeNull();
+  });
+
+  it("does not render the attestation on volunteer applications", () => {
+    // The volunteer form has its own checkboxes (skill selection) — the
+    // absence test keys on the attestation copy, not on checkbox role.
+    render(<NewProductForm userId="test-user-id" initialType="volunteer" />);
+    expect(screen.queryByText(/not unsafe when handed over/)).toBeNull();
+    expect(screen.queryByText(/Good Samaritan food donation laws/)).toBeNull();
   });
 });

@@ -1245,5 +1245,8 @@
     "caveat": "Estimations \u00e0 partir de vos partages convenus \u2014 ni quantit\u00e9s pes\u00e9es ni v\u00e9rifi\u00e9es. L'impact r\u00e9el varie selon ce qui a \u00e9t\u00e9 partag\u00e9.",
     "disclaimer": "Estimations environnementales uniquement \u2014 ce ne sont pas des affirmations m\u00e9dicales ou de sant\u00e9.",
     "methodology": "Un partage convenu \u2248 3 repas sauv\u00e9s, \u2248 4 kg de CO\u2082e \u00e9vit\u00e9, \u2248 2 kg de nourriture \u00e9conomis\u00e9e \u2014 estimations de planification de la plateforme, pas des mesures."
-  }
+  },
+  "safety_attestation_checkbox": "Je confirme que ces aliments ont \u00e9t\u00e9 stock\u00e9s et manipul\u00e9s de mani\u00e8re s\u00fbre et qu'ils n'\u00e9taient pas dangereux au moment de la remise.",
+  "safety_attestation_guidance": "Les lois Good Samaritan sur le don alimentaire prot\u00e8gent les donateurs qui partagent de la nourriture de bonne foi. Cette protection s'applique lorsque les aliments sont propres \u00e0 la consommation au moment de la remise : v\u00e9rifiez les dates, le stockage et l'\u00e9tat avant de publier et d\u00e9crivez tout probl\u00e8me connu dans votre annonce.",
+  "safety_attestation_required": "Veuillez confirmer la s\u00e9curit\u00e9 alimentaire avant de publier."
 }

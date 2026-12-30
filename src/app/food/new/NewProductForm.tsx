@@ -10,6 +10,7 @@ import { resizeImagesForAI } from "@/lib/image/resize-for-ai";
 import { useUIStore } from "@/store/zustand/useUIStore";
 import { ArrowLeft, PlusCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { ListingTypeSelect } from "./components/ListingTypeSelect";
 import { StandardListingFields } from "./components/StandardListingFields";
@@ -20,6 +21,7 @@ import {
   MAX_FILE_SIZE_MB,
   MAX_IMAGES,
   type NewListingFormData,
+  requiresSafetyAttestation,
   VOLUNTEER_SKILLS,
 } from "./components/types";
 
@@ -91,6 +93,7 @@ function normalizeListingType(type: string): string {
 
 export function NewProductForm({ userId, initialType = "food" }: NewProductFormProps) {
   const router = useRouter();
+  const t = useTranslations();
   const normalizedInitialType = normalizeListingType(initialType);
   const storeUserLocation = useUIStore((state) => state.userLocation);
 
@@ -115,6 +118,7 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
     prepared_at: "",
     use_by: "",
     storage_instructions: "",
+    safety_attested: false,
   });
 
   useEffect(() => {
@@ -266,6 +270,13 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
       setError(validationError);
       return;
     }
+    // Good Samaritan attestation (t_27ad8d44): food posters confirm the food
+    // was not unsafe at handover. Client-side gate only — the persisted
+    // server-side attestation is the follow-up enforcement lane.
+    if (requiresSafetyAttestation(formData.post_type) && !formData.safety_attested) {
+      setError(t("safety_attestation_required"));
+      return;
+    }
     setError(null);
 
     startSubmitTransition(async () => {
@@ -398,6 +409,8 @@ export function NewProductForm({ userId, initialType = "food" }: NewProductFormP
                 onRemoveImage={handleRemoveImage}
                 onAIDraft={handleAIDraft}
                 onCancel={() => router.back()}
+                safetyAttested={formData.safety_attested}
+                onSafetyAttestationChange={(checked) => setFormData((prev) => ({ ...prev, safety_attested: checked }))}
               />
             )}
           </div>

@@ -1141,5 +1141,8 @@
     "caveat": "Perkiraan dari pembagian yang Anda sepakati \u2014 bukan jumlah yang ditimbang atau diverifikasi. Dampak sebenarnya bervariasi tergantung apa yang dibagikan.",
     "disclaimer": "Hanya perkiraan lingkungan \u2014 bukan klaim medis atau kesehatan.",
     "methodology": "Satu pembagian yang disepakati \u2248 3 makanan diselamatkan, \u2248 4 kg CO\u2082e dicegah, \u2248 2 kg makanan dihemat \u2014 perkiraan perencanaan platform, bukan pengukuran."
-  }
+  },
+  "safety_attestation_checkbox": "Saya mengonfirmasi makanan ini disimpan dan ditangani dengan aman serta tetap aman saat diserahkan.",
+  "safety_attestation_guidance": "Undang-undang Good Samaritan tentang donasi makanan melindungi pendonor yang membagikan makanan dengan iktikad baik. Perlindungan berlaku jika makanan masih layak dimakan saat penyerahan: periksa tanggal, penyimpanan, dan kondisi sebelum posting, dan jelaskan masalah yang diketahui di listing Anda.",
+  "safety_attestation_required": "Mohon konfirmasi keamanan makanan sebelum posting."
 }

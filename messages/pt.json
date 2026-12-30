@@ -1042,5 +1042,8 @@
     "caveat": "Estimativas a partir dos seus compartilhamentos acordados \u2014 n\u00e3o s\u00e3o quantidades pesadas nem verificadas. O impacto real varia conforme o que foi compartilhado.",
     "disclaimer": "Apenas estimativas ambientais \u2014 n\u00e3o \u00e9 uma afirma\u00e7\u00e3o m\u00e9dica nem de sa\u00fade.",
     "methodology": "Um compartilhamento acordado \u2248 3 refei\u00e7\u00f5es resgatadas, \u2248 4 kg de CO\u2082e evitado, \u2248 2 kg de alimento poupado \u2014 estimativas de planejamento da plataforma, n\u00e3o medi\u00e7\u00f5es."
-  }
+  },
+  "safety_attestation_checkbox": "Confirmo que estes alimentos foram armazenados e manuseados com seguran\u00e7a e n\u00e3o estavam impr\u00f3prios no momento da entrega.",
+  "safety_attestation_guidance": "As leis Good Samaritan de doa\u00e7\u00e3o de alimentos protegem quem compartilha comida de boa-f\u00e9. A prote\u00e7\u00e3o se aplica quando os alimentos est\u00e3o pr\u00f3prios para consumo na entrega: verifique datas, armazenamento e estado antes de publicar e descreva qualquer problema conhecido no seu an\u00fancio.",
+  "safety_attestation_required": "Confirme a seguran\u00e7a dos alimentos antes de publicar."
 }

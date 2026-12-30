@@ -1402,5 +1402,8 @@
     "caveat": "Szacunki na podstawie uzgodnionych przekazań — to nie odważone ani zweryfikowane ilości. Rzeczywisty wpływ zależy od tego, co zostało przekazane.",
     "disclaimer": "Wyłącznie szacunki środowiskowe — to nie twierdzenie medyczne ani zdrowotne.",
     "methodology": "Jedno uzgodnione przekazanie ≈ 3 uratowane posiłki, ≈ 4 kg zapobieżonego CO₂e, ≈ 2 kg oszczędzonej żywności — planistyczne szacunki platformy, nie pomiary."
-  }
+  },
+  "safety_attestation_checkbox": "Potwierdzam, \u017ce ta \u017cywno\u015b\u0107 by\u0142a przechowywana i obchodzona bezpiecznie i w chwili przekazania nie by\u0142a niebezpieczna.",
+  "safety_attestation_guidance": "Prawa Good Samaritan o darowaniu \u017cywno\u015bci chroni\u0105 darczy\u0144c\u00f3w, kt\u00f3rzy dziel\u0105 si\u0119 \u017cywno\u015bci\u0105 w dobrej wierze. Ochrona obowi\u0105zuje, gdy \u017cywno\u015b\u0107 jest nadaj\u0105ca si\u0119 do spo\u017cycia w chwili przekazania: sprawd\u017a daty, przechowywanie i stan przed publikacj\u0105 i opisz znane problemy w og\u0142oszeniu.",
+  "safety_attestation_required": "Potwierd\u017a bezpiecze\u0144stwo \u017cywno\u015bci przed publikacj\u0105."
 }
