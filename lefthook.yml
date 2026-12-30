@@ -308,13 +308,8 @@ pre-push:
           exit $status
         fi
 
-    backend-unit-tests:
-      priority: 1
-      run: |
-        if command -v deno >/dev/null 2>&1 && [ -d supabase/functions ]; then
-          echo "🧪 Running Deno Edge Function unit tests before push..."
-          (cd supabase/functions && deno task test)
-        fi
+    # The backend pipeline runs the Edge Function tests from their canonical checkout.
+    # Web CI checks that the vendored files match that source byte for byte.
 
     # -------------------------------------------------------------------------
     # 2. PACKAGE SECURITY AUDIT & PACKAGE UPDATE CHECKERS (Priority 2)
