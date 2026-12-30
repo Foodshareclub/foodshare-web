@@ -29,7 +29,7 @@ type RpcClient = any;
 /**
  * Atomically consume `amount` units of `feature` budget for `userId` (NULL =
  * global-only consume, e.g. service-driven queue batches). Returns the
- * post-increment verdict: true = under cap, false = cap exceeded.
+ * verdict: true = reserved, false = denied or the budget could not be checked.
  */
 export async function consumeAiBudget(
   feature: string,
@@ -45,7 +45,7 @@ export async function consumeAiBudget(
       feature,
       error: String(err),
     });
-    return true;
+    return false;
   }
   try {
     const { data, error } = await db.rpc("consume_ai_budget", {

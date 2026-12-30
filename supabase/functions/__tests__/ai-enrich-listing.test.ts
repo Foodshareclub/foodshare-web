@@ -5,11 +5,12 @@
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import type { HandlerContext } from "../_shared/api-handler.ts";
-import { RateLimitError } from "../_shared/errors.ts";
+import { AiBudgetExceededError, RateLimitError } from "../_shared/errors.ts";
 import type { createHealthHandler } from "../_shared/health-handler.ts";
 import { createRouteHandlers } from "../api-v1-ai/lib/handlers.ts";
 import { enrichListing } from "../api-v1-ai/lib/providers/image-pipeline.ts";
 import type { PostBody } from "../api-v1-ai/lib/schemas.ts";
+import { CoverBudgetExhausted } from "../api-v1-products/lib/listing-cover.ts";
 
 function withEnv(
   vars: Record<string, string | undefined>,
@@ -95,6 +96,20 @@ Deno.test("enrichListing: city/state come from the host listing, not posts", asy
     // The generation/search fallback failure must survive into last_error:
     // without it the queue row cannot distinguish sub-lane failures.
     assertEquals(result.error?.includes("reference provider unavailable"), true);
+  });
+});
+
+Deno.test("enrichListing: exhausted cover generation budget stays a typed denial", async () => {
+  const supabase = stubSupabase(basePost, null, {});
+  await withEnv({ ALLOW_SERP_FALLBACK: undefined }, async () => {
+    await assertRejects(
+      () =>
+        enrichListing({ post_id: 7 }, supabase, {
+          createCover: () => Promise.reject(new CoverBudgetExhausted()),
+        }),
+      AiBudgetExceededError,
+      "cover_generate",
+    );
   });
 });
 

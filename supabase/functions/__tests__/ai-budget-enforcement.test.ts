@@ -17,9 +17,11 @@
  *  - enrich queue: empty queues and lost claims never consume cloud budget.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
+import { EnrichCloudBudgetExhausted, reserveEnrichCloudRequest } from "../_shared/ai-budget.ts";
 import type { HandlerContext } from "../_shared/api-handler.ts";
 import { AppError, ValidationError } from "../_shared/errors.ts";
 import type { createHealthHandler } from "../_shared/health-handler.ts";
+import { resetSupabaseClient } from "../_shared/supabase.ts";
 import { createRouteHandlers } from "../api-v1-ai/lib/handlers.ts";
 import type { PostBody } from "../api-v1-ai/lib/schemas.ts";
 import { processEnrichQueue } from "../api-v1-ai/lib/providers/enrich-queue.ts";
@@ -35,6 +37,19 @@ const health = (() => Promise.resolve(new Response("healthy"))) as ReturnType<
   typeof createHealthHandler
 >;
 const handlers = createRouteHandlers(health);
+
+Deno.test("enrichment denies cloud reservations without a budget service client", async () => {
+  const keyName = "SUPABASE_SERVICE_ROLE_KEY";
+  const originalKey = Deno.env.get(keyName);
+  Deno.env.delete(keyName);
+  resetSupabaseClient();
+  try {
+    await assertRejects(() => reserveEnrichCloudRequest(), EnrichCloudBudgetExhausted);
+  } finally {
+    if (originalKey !== undefined) Deno.env.set(keyName, originalKey);
+    resetSupabaseClient();
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Mocks

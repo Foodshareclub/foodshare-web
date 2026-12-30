@@ -9,7 +9,7 @@ import type { createHealthHandler } from "../../_shared/health-handler.ts";
 import { logger } from "../../_shared/logger.ts";
 import { requireServiceAuth } from "../../_shared/service-auth.ts";
 import { CONFIG } from "./config.ts";
-import { ensureSchema, getMotherDuckToken } from "./motherduck.ts";
+import { ensureSchema, withMotherDuck } from "./motherduck.ts";
 import { getSyncStatus, updateSyncMetadata } from "./sync-metadata.ts";
 import type { SyncRequest } from "./schemas.ts";
 import { syncDailyStats } from "./sync.ts";
@@ -40,8 +40,7 @@ export function createRouteHandlers(
     }
 
     // Return sync status
-    const mdToken = await getMotherDuckToken();
-    const syncStatus = await getSyncStatus(mdToken);
+    const syncStatus = await withMotherDuck(getSyncStatus);
 
     return ok({
       version: CONFIG.version,
@@ -56,14 +55,14 @@ export function createRouteHandlers(
 
     logger.info("Starting analytics sync", { mode });
 
-    const mdToken = await getMotherDuckToken();
-    await ensureSchema(mdToken);
-
-    // Aggregate-only export (card t_f970a9f9): the sole warehouse surface
-    // is the COUNT-only daily rollup. Row-level PII paths are removed.
-    const statsCount = await syncDailyStats(mdToken, mode);
-
-    await updateSyncMetadata(mdToken, "daily_stats", statsCount, mode);
+    const statsCount = await withMotherDuck(async (query) => {
+      await query("BEGIN");
+      await ensureSchema(query);
+      const count = await syncDailyStats(query, mode);
+      await updateSyncMetadata(query, "daily_stats", count, mode);
+      await query("COMMIT");
+      return count;
+    });
 
     const durationMs = Math.round(performance.now() - startTime);
 
