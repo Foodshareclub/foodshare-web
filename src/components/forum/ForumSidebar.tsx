@@ -101,7 +101,6 @@ function CategoryCard({
       type="button"
       onClick={onClick}
       aria-pressed={isSelected}
-      aria-label={`Filter by category: ${category.name}`}
       className={cn(
         "w-full text-start p-3 rounded-xl transition-all duration-200",
         "hover:scale-[1.02] active:scale-[0.98]",
@@ -277,19 +276,25 @@ export function ForumFiltersSidebar({
   const t = useTranslations();
 
   return (
-    <aside className="w-full lg:w-80 space-y-6">
+    <aside className="w-full lg:w-80 space-y-6" aria-label={t("forum_title", { defaultValue: "Community Forum" })}>
       <div className="grid grid-cols-2 items-stretch gap-3">
         <QuickActionCard
           icon={Lightbulb}
           title={t("forum_quick_actions_idea", { defaultValue: "Share Idea" })}
-          description={t("forum_quick_actions_idea_desc", { defaultValue: "Start a discussion" })}
+          description={t("forum_quick_actions_idea_desc", {
+            defaultValue: "Start a discussion",
+          })}
           href="/forum/new?type=discussion"
           gradient="from-orange-600 to-rose-600"
         />
         <QuickActionCard
           icon={HelpCircle}
-          title={t("forum_quick_actions_question", { defaultValue: "Ask Question" })}
-          description={t("forum_quick_actions_question_desc", { defaultValue: "Get help" })}
+          title={t("forum_quick_actions_question", {
+            defaultValue: "Ask Question",
+          })}
+          description={t("forum_quick_actions_question_desc", {
+            defaultValue: "Get help",
+          })}
           href="/forum/new?type=question"
           gradient="from-blue-600 to-indigo-700"
         />
@@ -305,7 +310,9 @@ export function ForumFiltersSidebar({
             category={
               {
                 id: 0,
-                name: t("forum_all_categories", { defaultValue: "All Categories" }),
+                name: t("forum_all_categories", {
+                  defaultValue: "All Categories",
+                }),
                 slug: "all",
                 color: "#6B7280",
               } as ForumCategory
@@ -372,7 +379,10 @@ export function ForumInsightsSidebar({
   }, []);
 
   return (
-    <aside className="hidden xl:block w-72 space-y-6 xl:sticky xl:top-44 xl:self-start">
+    <aside
+      className="hidden xl:block w-72 space-y-6 xl:sticky xl:top-44 xl:self-start"
+      aria-label={t("forum_trending", { defaultValue: "Trending" })}
+    >
       <div className="bg-card rounded-2xl p-4 shadow-sm">
         <h2 className="font-semibold mb-3 flex items-center gap-2 text-base">
           <Flame className="w-4 h-4 text-orange-500" aria-hidden="true" />

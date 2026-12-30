@@ -168,7 +168,7 @@ export default async function HelpPage() {
                   </Link>
                   <Link
                     href="/guides"
-                    className="p-3 bg-primary/10 rounded-lg hover:bg-primary/20 transition text-sm font-medium text-primary"
+                    className="p-3 bg-primary/10 rounded-lg hover:bg-primary/20 transition text-sm font-medium text-rose-700 dark:text-rose-300"
                   >
                     {t("viewAllGuides")}
                   </Link>

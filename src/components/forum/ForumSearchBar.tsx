@@ -53,7 +53,9 @@ export function ForumSearchBar({
             aria-hidden="true"
           />
           <Input
-            placeholder={t("forum_search_placeholder", { defaultValue: "Search posts..." })}
+            placeholder={t("forum_search_placeholder", {
+              defaultValue: "Search posts...",
+            })}
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             className="ps-10"
@@ -61,7 +63,7 @@ export function ForumSearchBar({
         </div>
         <div className="flex gap-2">
           <Select value={sortBy} onValueChange={(v) => onSortChange(v as SortOption)}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger className="w-40" aria-label={t(`forum_sort_${sortBy}`, { defaultValue: sortBy })}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -131,7 +133,9 @@ export function ForumSearchBar({
                 <button
                   type="button"
                   onClick={() => onToggleTag(tagId)}
-                  aria-label={t("forum_clear_all", { defaultValue: "Clear all" })}
+                  aria-label={t("forum_clear_all", {
+                    defaultValue: "Clear all",
+                  })}
                   className="inline-flex items-center cursor-pointer"
                 >
                   <X className="w-3 h-3" aria-hidden="true" />

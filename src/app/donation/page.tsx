@@ -124,7 +124,7 @@ export default async function DonationPage() {
       <div className="container mx-auto max-w-5xl px-4 py-12 md:py-16">
         {/* Hero */}
         <div className="flex flex-col items-center gap-5 text-center">
-          <span className="inline-flex items-center gap-2 rounded-full bg-brand/10 px-4 py-1.5 text-xs font-medium uppercase tracking-wider text-brand">
+          <span className="inline-flex items-center gap-2 rounded-full bg-brand/10 px-4 py-1.5 text-xs font-medium uppercase tracking-wider text-rose-700 dark:text-rose-300">
             {t("hero_badge")}
           </span>
           <h1 className="font-display max-w-3xl text-4xl font-bold tracking-tight text-foreground md:text-5xl [text-wrap:balance]">
@@ -183,7 +183,9 @@ export default async function DonationPage() {
           <p className="mx-auto max-w-3xl text-center text-xl leading-relaxed text-muted-foreground">
             {t("mission_statement")}
           </p>
-          <p className="mt-6 text-center text-lg font-bold text-brand">{t("founder_attribution")}</p>
+          <p className="mt-6 text-center text-lg font-bold text-rose-700 dark:text-rose-300">
+            {t("founder_attribution")}
+          </p>
         </div>
 
         {/* Final CTA */}
@@ -192,7 +194,12 @@ export default async function DonationPage() {
           <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">{t("final_cta_body")}</p>
           <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
             <DonateButton kofiUrl={KOFI_URL} variant="cta" label={t("kofi_cta")} />
-            <Button variant="brand-outline" size="lg" asChild>
+            <Button
+              variant="brand-outline"
+              size="lg"
+              asChild
+              className="text-rose-700 border-rose-700 hover:bg-rose-50 dark:text-rose-300 dark:border-rose-300 dark:hover:bg-rose-950/40"
+            >
               <Link href="/about-us">{t("secondary_cta")}</Link>
             </Button>
           </div>

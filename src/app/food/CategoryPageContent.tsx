@@ -67,9 +67,13 @@ export async function generateCategoryMetadata(
 }
 
 export default async function CategoryPageContent({ type, searchParams }: { type: string } & PageProps) {
-  const logger = await createRequestLogger({ action: "CategoryPageContent", type });
+  const logger = await createRequestLogger({
+    action: "CategoryPageContent",
+    type,
+  });
   const params = await searchParams;
   const productType = type;
+  const category = categoryMetadata[categoryKeyMap[productType] || "food"];
   const searchTerm = typeof params.key_word === "string" ? params.key_word.trim() : "";
 
   const canUseNearby = productType !== "challenge" && productType !== "forum";
@@ -77,7 +81,10 @@ export default async function CategoryPageContent({ type, searchParams }: { type
     locationParams,
     radiusMeters: effectiveRadiusMeters,
     radiusSource,
-  } = await resolveListingSearchContext({ searchParams: params, resolveLocation: canUseNearby });
+  } = await resolveListingSearchContext({
+    searchParams: params,
+    resolveLocation: canUseNearby,
+  });
 
   // If location params provided, fetch nearby posts using PostGIS
   if (locationParams) {
@@ -104,29 +111,32 @@ export default async function CategoryPageContent({ type, searchParams }: { type
       logger.error("Failed to fetch nearby posts", error);
     }
     return (
-      <Suspense fallback={<ProductsPageSkeleton />}>
-        <HomeClient
-          key={`${productType}:${searchTerm}:${locationParams.lat}:${locationParams.lng}:${effectiveRadiusMeters}:${params.distance}`}
-          initialProducts={[]}
-          initialLoadFailed={initialLoadFailed}
-          searchTerm={searchTerm}
-          productType={productType}
-          nearbyPosts={nearbyResult.data}
-          isLocationFiltered={true}
-          radiusMeters={effectiveRadiusMeters}
-          radiusSource={radiusSource}
-          initialHasMore={nearbyResult.hasMore}
-          initialNextCursor={nearbyResult.nextCursor}
-          initialLocation={{
-            latitude: locationParams.lat,
-            longitude: locationParams.lng,
-            city: locationParams.city,
-            country: locationParams.country,
-            source: locationParams.source,
-            approximate: locationParams.approximate,
-          }}
-        />
-      </Suspense>
+      <>
+        <h1 className="sr-only">{category.title}</h1>
+        <Suspense fallback={<ProductsPageSkeleton />}>
+          <HomeClient
+            key={`${productType}:${searchTerm}:${locationParams.lat}:${locationParams.lng}:${effectiveRadiusMeters}:${params.distance}`}
+            initialProducts={[]}
+            initialLoadFailed={initialLoadFailed}
+            searchTerm={searchTerm}
+            productType={productType}
+            nearbyPosts={nearbyResult.data}
+            isLocationFiltered={true}
+            radiusMeters={effectiveRadiusMeters}
+            radiusSource={radiusSource}
+            initialHasMore={nearbyResult.hasMore}
+            initialNextCursor={nearbyResult.nextCursor}
+            initialLocation={{
+              latitude: locationParams.lat,
+              longitude: locationParams.lng,
+              city: locationParams.city,
+              country: locationParams.country,
+              source: locationParams.source,
+              approximate: locationParams.approximate,
+            }}
+          />
+        </Suspense>
+      </>
     );
   }
 
@@ -136,19 +146,22 @@ export default async function CategoryPageContent({ type, searchParams }: { type
   const explicitUnrestricted = params.distance === "any";
   if (canUseNearby && !explicitUnrestricted) {
     return (
-      <Suspense fallback={<ProductsPageSkeleton />}>
-        <HomeClient
-          key={`${productType}:${searchTerm}:no-location`}
-          initialProducts={[]}
-          initialLoadFailed={false}
-          searchTerm={searchTerm}
-          productType={productType}
-          radiusMeters={effectiveRadiusMeters}
-          radiusSource={radiusSource}
-          initialHasMore={false}
-          initialNextCursor={null}
-        />
-      </Suspense>
+      <>
+        <h1 className="sr-only">{category.title}</h1>
+        <Suspense fallback={<ProductsPageSkeleton />}>
+          <HomeClient
+            key={`${productType}:${searchTerm}:no-location`}
+            initialProducts={[]}
+            initialLoadFailed={false}
+            searchTerm={searchTerm}
+            productType={productType}
+            radiusMeters={effectiveRadiusMeters}
+            radiusSource={radiusSource}
+            initialHasMore={false}
+            initialNextCursor={null}
+          />
+        </Suspense>
+      </>
     );
   }
 
@@ -163,9 +176,16 @@ export default async function CategoryPageContent({ type, searchParams }: { type
   try {
     if (productType === "challenge") {
       const challengeData = await getChallenges();
-      paginatedResult = { data: challengeData, hasMore: false, nextCursor: null };
+      paginatedResult = {
+        data: challengeData,
+        hasMore: false,
+        nextCursor: null,
+      };
     } else {
-      paginatedResult = await getProductsPaginated(productType, { limit: 20, searchTerm });
+      paginatedResult = await getProductsPaginated(productType, {
+        limit: 20,
+        searchTerm,
+      });
     }
   } catch (error) {
     initialLoadFailed = true;
@@ -173,8 +193,6 @@ export default async function CategoryPageContent({ type, searchParams }: { type
   }
 
   // Generate ItemList structured data for SEO (first 10 items for rich carousel)
-  const categoryKey = categoryKeyMap[productType] || "food";
-  const category = categoryMetadata[categoryKey];
   const itemListJsonLd = generateItemListJsonLd({
     name: `${category.title} on FoodShare`,
     description: category.description,
@@ -192,7 +210,9 @@ export default async function CategoryPageContent({ type, searchParams }: { type
       <script
         type="application/ld+json"
         // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD needs a raw script tag; safeJsonLdStringify escapes angle brackets and ampersands so a script-tag breakout is impossible
-        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(itemListJsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: safeJsonLdStringify(itemListJsonLd),
+        }}
       />
       <Suspense fallback={<ProductsPageSkeleton />}>
         <HomeClient

@@ -50,7 +50,9 @@ function generateJsonLdScripts(): React.ReactNode {
     <script
       type="application/ld+json"
       // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD needs a raw script tag; safeJsonLdStringify escapes angle brackets and ampersands so a script-tag breakout is impossible
-      dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(breadcrumbJsonLd) }}
+      dangerouslySetInnerHTML={{
+        __html: safeJsonLdStringify(breadcrumbJsonLd),
+      }}
     />
   );
 }
@@ -130,6 +132,7 @@ export default async function Home({ searchParams }: PageProps) {
 
   return (
     <>
+      <h1 className="sr-only">{t("hero_title")}</h1>
       {generateJsonLdScripts()}
       <OnboardingChecklistNudgeServer />
       <Suspense fallback={<HomePageSkeleton />}>
