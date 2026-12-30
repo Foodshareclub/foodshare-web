@@ -47,7 +47,17 @@ export interface SyncResult {
 }
 
 function git(backendDir: string, args: string[]): { ok: boolean; out: string; err: string } {
-  const proc = Bun.spawnSync(["git", "-C", backendDir, ...args]);
+  // Scrub hook-exported GIT_DIR/GIT_WORK_TREE: invoked from a git hook,
+  // those point at the invoking checkout and `git -C <backendDir>` would
+  // resolve origin/main against the wrong repo. This helper must own
+  // backendDir outright.
+  const env = { ...process.env };
+  delete env.GIT_DIR;
+  delete env.GIT_WORK_TREE;
+  delete env.GIT_INDEX_FILE;
+  delete env.GIT_OBJECT_DIRECTORY;
+  delete env.GIT_ALTERNATE_OBJECT_DIRECTORIES;
+  const proc = Bun.spawnSync(["git", "-C", backendDir, ...args], { env });
   const decode = (out: Uint8Array | null): string => (out == null ? "" : new TextDecoder().decode(out));
   return {
     ok: proc.success,
@@ -90,9 +100,18 @@ export function verifySyncSource(backendDir: string, requestedSha?: string): { s
 function materialize(backendDir: string, sha: string): string {
   const paths = [...VENDORED_DIRS, ...VENDORED_FILES];
   const staging = mkdtempSync(join(tmpdir(), "vendored-sync-"));
+  // Same hook-env scrub as git(): GIT_DIR/GIT_WORK_TREE inherited from a
+  // git hook would make this archive read the invoking checkout.
+  const env = { ...process.env };
+  delete env.GIT_DIR;
+  delete env.GIT_WORK_TREE;
+  delete env.GIT_INDEX_FILE;
+  delete env.GIT_OBJECT_DIRECTORY;
+  delete env.GIT_ALTERNATE_OBJECT_DIRECTORIES;
   const archive = Bun.spawnSync(["git", "-C", backendDir, "archive", sha, ...paths], {
     stdout: "pipe",
     stderr: "pipe",
+    env,
   });
   if (!archive.success) {
     rmSync(staging, { recursive: true, force: true });

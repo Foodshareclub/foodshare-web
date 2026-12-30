@@ -7,6 +7,10 @@
  * @module lib/observability/tracing
  */
 
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("Tracing");
+
 // =============================================================================
 // Types
 // =============================================================================
@@ -311,7 +315,7 @@ export function endSpan(span: Span, status: "ok" | "error" = "ok", error?: strin
   // Log if enabled
   if (config.enableConsoleLogging) {
     const statusIcon = status === "ok" ? "✓" : "✗";
-    console.log(`[Trace] ${statusIcon} ${span.name} (${span.durationMs.toFixed(1)}ms)`, span.attributes);
+    logger.info(`[Trace] ${statusIcon} ${span.name} (${span.durationMs.toFixed(1)}ms)`, undefined, span.attributes);
   }
 
   // Callback

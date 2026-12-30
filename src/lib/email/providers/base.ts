@@ -4,6 +4,9 @@
  */
 
 import type { EmailProvider, ProviderQuota, SendEmailRequest, SendEmailResponse } from "../types";
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("EmailProvider");
 
 export interface IEmailProvider {
   /**
@@ -73,6 +76,6 @@ export abstract class BaseEmailProvider implements IEmailProvider {
   }
 
   protected logSuccess(messageId: string, operation: string): void {
-    console.log(`[${this.provider}] ${operation} successful. Message ID: ${messageId}`);
+    logger.success(`[${this.provider}] ${operation} successful. Message ID: ${messageId}`);
   }
 }

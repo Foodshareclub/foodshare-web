@@ -35,8 +35,8 @@ export function AccessibilityChecker() {
           results.violations.forEach((violation) => {
             console.warn(`[${violation.impact}] ${violation.description}`);
             violation.nodes.forEach((node) => {
-              console.log("  Element:", node.html);
-              console.log("  Fix:", node.failureSummary);
+              console.debug("  Element:", node.html);
+              console.debug("  Fix:", node.failureSummary);
             });
           });
           console.groupEnd();

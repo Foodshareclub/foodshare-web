@@ -4,6 +4,9 @@ import type { TimerHandle } from "@/types/timer.types";
  * Provides unified error tracking and reporting via Sentry
  */
 import * as Sentry from "@sentry/nextjs";
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("ErrorReporting");
 
 // ============================================================================
 // Types
@@ -82,29 +85,24 @@ function shouldReport(severity: ErrorReport["severity"]): boolean {
 }
 
 function formatErrorForConsole(report: ErrorReport): void {
-  const emoji = {
-    info: "ℹ️",
-    warning: "⚠️",
-    error: "❌",
-    fatal: "💀",
-  }[report.severity];
+  const context = {
+    ...report.context,
+    timestamp: report.timestamp,
+    environment: report.environment,
+    stack: report.stack,
+  };
 
-  const _style = {
-    info: "color: #3b82f6",
-    warning: "color: #f59e0b",
-    error: "color: #ef4444",
-    fatal: "color: #dc2626; font-weight: bold",
-  }[report.severity];
-
-  console.groupCollapsed(`${emoji} [${report.severity.toUpperCase()}] ${report.message}`);
-  console.log("%cTimestamp:", "font-weight: bold", report.timestamp);
-  console.log("%cContext:", "font-weight: bold", report.context);
-  if (report.stack) {
-    console.log("%cStack Trace:", "font-weight: bold");
-    console.log(report.stack);
+  switch (report.severity) {
+    case "warning":
+      logger.warn(report.message, context);
+      break;
+    case "error":
+    case "fatal":
+      logger.error(report.message, undefined, context);
+      break;
+    default:
+      logger.info(report.message, context);
   }
-  console.log("%cEnvironment:", "font-weight: bold", report.environment);
-  console.groupEnd();
 }
 
 // ============================================================================

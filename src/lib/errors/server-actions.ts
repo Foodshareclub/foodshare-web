@@ -11,6 +11,9 @@ import type {
   ServerActionResult,
   ServerActionSuccess,
 } from "./types";
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("ServerActions");
 
 // ============================================================================
 // AppError Factory Functions
@@ -135,11 +138,11 @@ export function getServerActionErrorMessage<T>(result: ServerActionResult<T>): s
  */
 export async function withErrorHandling<T>(fn: () => Promise<T>, errorContext?: string): Promise<ActionResult<T>> {
   const ctx = errorContext ? `[${errorContext}]` : "[withErrorHandling]";
-  console.log(`${ctx} 🔄 Starting...`);
+  logger.debug(`${ctx} 🔄 Starting...`);
 
   try {
     const data = await fn();
-    console.log(`${ctx} ✅ Success`);
+    logger.debug(`${ctx} ✅ Success`);
     return success(data);
   } catch (error) {
     // Always log errors for debugging

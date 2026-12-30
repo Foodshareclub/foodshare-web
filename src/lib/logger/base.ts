@@ -80,16 +80,16 @@ function formatLog(level: LogLevel, message: string, context?: LogContext, data?
     console.groupCollapsed(`%c${prefix} ${message}${contextStr}`, `color: ${color}; font-weight: bold;`);
 
     if (context) {
-      console.log("%cContext:", "color: #8B5CF6; font-weight: bold;", context);
+      console.info("%cContext:", "color: #8B5CF6; font-weight: bold;", context);
     }
 
     if (data) {
-      console.log("%cData:", "color: #06B6D4; font-weight: bold;", data);
+      console.info("%cData:", "color: #06B6D4; font-weight: bold;", data);
     }
 
     console.groupEnd();
   } else {
-    console.log(`%c${prefix} ${message}`, `color: ${color}; font-weight: bold;`);
+    console.info(`%c${prefix} ${message}`, `color: ${color}; font-weight: bold;`);
   }
 }
 
@@ -161,7 +161,7 @@ export class Logger {
   lifecycle(event: "mount" | "unmount" | "update", context?: LogContext) {
     if (process.env.NODE_ENV !== "production") {
       const emoji = event === "mount" ? "🎬" : event === "unmount" ? "🎬" : "🔄";
-      console.log(
+      console.info(
         `%c${emoji} [${getTimestamp()}] ${this.component || "Component"} ${event}`,
         "color: #8B5CF6; font-weight: bold;",
         context || "",
@@ -176,7 +176,7 @@ export class Logger {
     const emoji = status && status >= 200 && status < 300 ? "✅" : status && status >= 400 ? "❌" : "🔄";
     const color = status && status >= 200 && status < 300 ? "#10B981" : status && status >= 400 ? "#EF4444" : "#3B82F6";
 
-    console.log(
+    console.info(
       `%c${emoji} [${getTimestamp()}] ${method} ${endpoint}${status ? ` → ${status}` : ""}${duration ? ` (${duration}ms)` : ""}`,
       `color: ${color}; font-weight: bold;`,
     );

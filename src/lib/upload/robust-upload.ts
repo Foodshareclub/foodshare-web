@@ -5,6 +5,10 @@
  * and error classification for resilient file uploads.
  */
 
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("RobustUpload");
+
 // ============================================================================
 // Types
 // ============================================================================
@@ -166,7 +170,7 @@ export function isR2CircuitOpen(): boolean {
   if (r2CircuitState.isOpen) {
     const timeSinceFailure = Date.now() - r2CircuitState.lastFailure;
     if (timeSinceFailure > CIRCUIT_RESET_MS) {
-      console.log("[CircuitBreaker] R2 circuit reset after timeout");
+      logger.info("[CircuitBreaker] R2 circuit reset after timeout");
       resetR2Circuit();
       return false;
     }
@@ -183,7 +187,7 @@ export function recordR2Failure(): void {
 
   if (r2CircuitState.failures >= CIRCUIT_FAILURE_THRESHOLD) {
     r2CircuitState.isOpen = true;
-    console.log(
+    logger.warn(
       `[CircuitBreaker] R2 circuit OPEN after ${r2CircuitState.failures} failures. ` +
         `Will reset in ${CIRCUIT_RESET_MS / 1000}s`,
     );
@@ -195,7 +199,7 @@ export function recordR2Failure(): void {
  */
 export function recordR2Success(): void {
   if (r2CircuitState.failures > 0) {
-    console.log("[CircuitBreaker] R2 success, resetting failure count");
+    logger.debug("[CircuitBreaker] R2 success, resetting failure count");
   }
   r2CircuitState.failures = 0;
 }
@@ -278,7 +282,7 @@ export async function withRetry<T>(
         onRetry(attempt + 1, lastError, delay);
       }
 
-      console.log(
+      logger.debug(
         `[Retry] Attempt ${attempt + 1}/${config.maxRetries} failed: ${lastError.message}. ` +
           `Retrying in ${Math.round(delay)}ms...`,
       );
@@ -350,7 +354,7 @@ export async function robustUpload(
       },
       config,
       (attempt, error, delay) => {
-        console.log(`[robustUpload] Retry ${attempt}: ${error.message}, waiting ${Math.round(delay)}ms`);
+        logger.debug(`[robustUpload] Retry ${attempt}: ${error.message}, waiting ${Math.round(delay)}ms`);
       },
     );
 

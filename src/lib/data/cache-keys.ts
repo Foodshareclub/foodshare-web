@@ -4,6 +4,10 @@
  * This ensures consistency across data fetching and cache invalidation.
  */
 
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("CacheKeys");
+
 // ============================================================================
 // Development Cache Logging
 // ============================================================================
@@ -30,10 +34,8 @@ function logCacheOperation(
           ? "\x1b[36m"
           : "\x1b[35m";
   const reset = "\x1b[0m";
-  const time = new Date().toISOString().split("T")[1].slice(0, 12);
-
   const metaStr = metadata ? ` ${JSON.stringify(metadata)}` : "";
-  console.log(`${emoji} ${color}[${time}] CACHE ${operation.toUpperCase()}${reset} ${key}${metaStr}`);
+  logger.debug(`${emoji} ${color}[CACHE ${operation.toUpperCase()}${reset}] ${key}${metaStr}`);
 }
 
 // ============================================================================

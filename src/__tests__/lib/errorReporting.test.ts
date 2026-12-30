@@ -132,7 +132,9 @@ describe("reportError — Sentry payload wiring", () => {
   test("formats the report to the console (logToConsole enabled)", () => {
     reportError(new Error("console check"));
     expect(consoleSpy.groupCollapsed).toHaveBeenCalledTimes(1);
-    expect(String(consoleSpy.groupCollapsed.mock.calls[0]![0])).toContain("[ERROR] console check");
+    // Routed through the structured logger: formatLog opens a collapsed
+    // group headed by the level emoji + message, context as a second arg.
+    expect(String(consoleSpy.groupCollapsed.mock.calls[0]![0])).toContain("console check");
     expect(consoleSpy.groupEnd).toHaveBeenCalledTimes(1);
   });
 });
@@ -259,7 +261,10 @@ describe("initializeErrorReporting — window listeners", () => {
   });
 
   test("window error event without an error object falls back to the message", () => {
-    const event = new ErrorEvent("error", { message: "no error object", cancelable: true });
+    const event = new ErrorEvent("error", {
+      message: "no error object",
+      cancelable: true,
+    });
     window.dispatchEvent(event);
 
     expect(captureCall()[0]).toBe("no error object");

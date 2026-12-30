@@ -21,7 +21,7 @@ import { useCallback, useEffect, useRef } from "react";
  * ```typescript
  * function ScrollComponent() {
  *   const handleScroll = useRAFThrottle((event: Event) => {
- *     console.log('Scroll position:', window.scrollY);
+ *     logger.debug('Scroll position:', window.scrollY);
  *   }, 60);
  *
  *   useEffect(() => {
@@ -88,7 +88,7 @@ export function useRAFThrottle<T extends (...args: unknown[]) => unknown>(callba
  * @example
  * ```typescript
  * const handleMouseMove = useRAFThrottle120((event: MouseEvent) => {
- *   console.log('Mouse position:', event.clientX, event.clientY);
+ *   logger.debug('Mouse position:', event.clientX, event.clientY);
  * });
  * ```
  */

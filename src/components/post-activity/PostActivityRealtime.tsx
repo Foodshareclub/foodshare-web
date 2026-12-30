@@ -11,7 +11,7 @@
  * <PostActivityRealtime
  *   postId={123}
  *   initialActivities={activities}
- *   onNewActivity={(activity) => console.log('New:', activity)}
+ *   onNewActivity={(activity) => logger.info('New activity', activity)}
  * />
  * ```
  */

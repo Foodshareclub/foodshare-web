@@ -55,7 +55,11 @@ const browserTable = {
    */
   log<T extends Record<string, unknown>>(title: string, data: T[], columns?: TableColumn[]): void {
     if (data.length === 0) {
-      console.log(`%c📊 ${title}: %cNo data`, `color: ${COLORS.purple}; font-weight: bold;`, `color: ${COLORS.muted};`);
+      console.info(
+        `%c📊 ${title}: %cNo data`,
+        `color: ${COLORS.purple}; font-weight: bold;`,
+        `color: ${COLORS.muted};`,
+      );
       return;
     }
 
@@ -75,7 +79,7 @@ const browserTable = {
     });
 
     console.table(tableData);
-    console.log(`%c${data.length} rows`, `color: ${COLORS.muted}; font-size: 11px;`);
+    console.info(`%c${data.length} rows`, `color: ${COLORS.muted}; font-size: 11px;`);
     console.groupEnd();
   },
 
@@ -96,7 +100,7 @@ const browserTable = {
             ? COLORS.cyan
             : COLORS.dark;
 
-      console.log(
+      console.info(
         `%c${key}: %c${formattedValue}`,
         `color: ${COLORS.muted};`,
         `color: ${valueColor}; font-weight: 600;`,
@@ -130,7 +134,7 @@ const browserTable = {
     console.table(tableData);
 
     const changedCount = tableData.filter((r) => r.Changed).length;
-    console.log(
+    console.info(
       `%c${changedCount} of ${allKeys.length} properties changed`,
       `color: ${COLORS.muted}; font-size: 11px;`,
     );
@@ -145,7 +149,7 @@ const browserTable = {
 
     Object.entries(stats).forEach(([label, value]) => {
       const isNumber = typeof value === "number";
-      console.log(
+      console.info(
         `%c${label} %c${isNumber ? value.toLocaleString() : value}`,
         `color: ${COLORS.muted}; min-width: 120px; display: inline-block;`,
         `color: ${COLORS.cyan}; font-weight: bold; font-size: 14px;`,
@@ -171,11 +175,11 @@ const browserTable = {
       const prefix = isLast ? "└─" : "├─";
 
       if (typeof value === "object" && value !== null && !Array.isArray(value) && depth < maxDepth) {
-        console.log(`%c${indent}${prefix} ${key}:`, `color: ${COLORS.purple};`);
+        console.info(`%c${indent}${prefix} ${key}:`, `color: ${COLORS.purple};`);
         browserTable.tree("", value as Record<string, unknown>, depth + 1, maxDepth);
       } else {
         const formattedValue = formatValue(value);
-        console.log(
+        console.info(
           `%c${indent}${prefix} %c${key}: %c${formattedValue}`,
           `color: ${COLORS.muted};`,
           `color: ${COLORS.purple};`,
@@ -196,21 +200,21 @@ const browserTable = {
 const serverTable = {
   log<T extends Record<string, unknown>>(title: string, data: T[], columns?: TableColumn[]): void {
     if (data.length === 0) {
-      console.log(`${ANSI.magenta}📊 ${title}:${ANSI.reset} ${ANSI.gray}No data${ANSI.reset}`);
+      console.info(`${ANSI.magenta}📊 ${title}:${ANSI.reset} ${ANSI.gray}No data${ANSI.reset}`);
       return;
     }
 
     const cols: TableColumn[] = columns || Object.keys(data[0]).map((key) => ({ key, label: key, width: 15 }));
 
-    console.log(`\n${ANSI.magenta}${ANSI.bold}📊 ${title}${ANSI.reset}`);
+    console.info(`\n${ANSI.magenta}${ANSI.bold}📊 ${title}${ANSI.reset}`);
 
     // Header
     const header = cols.map((col) => pad(col.label || col.key, col.width || 15, col.align)).join(" │ ");
     const separator = cols.map((col) => "─".repeat(col.width || 15)).join("─┼─");
 
-    console.log(`${ANSI.gray}┌─${separator.replace(/┼/g, "┬")}─┐${ANSI.reset}`);
-    console.log(`${ANSI.gray}│ ${ANSI.bold}${header}${ANSI.reset}${ANSI.gray} │${ANSI.reset}`);
-    console.log(`${ANSI.gray}├─${separator}─┤${ANSI.reset}`);
+    console.info(`${ANSI.gray}┌─${separator.replace(/┼/g, "┬")}─┐${ANSI.reset}`);
+    console.info(`${ANSI.gray}│ ${ANSI.bold}${header}${ANSI.reset}${ANSI.gray} │${ANSI.reset}`);
+    console.info(`${ANSI.gray}├─${separator}─┤${ANSI.reset}`);
 
     // Rows
     data.forEach((row) => {
@@ -221,29 +225,29 @@ const serverTable = {
           return pad(formatted, col.width || 15, col.align);
         })
         .join(" │ ");
-      console.log(`${ANSI.gray}│${ANSI.reset} ${rowStr} ${ANSI.gray}│${ANSI.reset}`);
+      console.info(`${ANSI.gray}│${ANSI.reset} ${rowStr} ${ANSI.gray}│${ANSI.reset}`);
     });
 
-    console.log(`${ANSI.gray}└─${separator.replace(/┼/g, "┴")}─┘${ANSI.reset}`);
-    console.log(`${ANSI.gray}${data.length} rows${ANSI.reset}\n`);
+    console.info(`${ANSI.gray}└─${separator.replace(/┼/g, "┴")}─┘${ANSI.reset}`);
+    console.info(`${ANSI.gray}${data.length} rows${ANSI.reset}\n`);
   },
 
   keyValue(title: string, data: Record<string, unknown>): void {
-    console.log(`\n${ANSI.magenta}${ANSI.bold}📋 ${title}${ANSI.reset}`);
+    console.info(`\n${ANSI.magenta}${ANSI.bold}📋 ${title}${ANSI.reset}`);
 
     const maxKeyLen = Math.max(...Object.keys(data).map((k) => k.length));
 
     Object.entries(data).forEach(([key, value]) => {
       const paddedKey = key.padEnd(maxKeyLen);
-      console.log(`  ${ANSI.gray}${paddedKey}${ANSI.reset} : ${ANSI.cyan}${formatValue(value)}${ANSI.reset}`);
+      console.info(`  ${ANSI.gray}${paddedKey}${ANSI.reset} : ${ANSI.cyan}${formatValue(value)}${ANSI.reset}`);
     });
-    console.log("");
+    console.info("");
   },
 
   compare<T extends Record<string, unknown>>(title: string, before: T, after: T): void {
     const allKeys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
 
-    console.log(`\n${ANSI.magenta}${ANSI.bold}🔄 ${title}${ANSI.reset}`);
+    console.info(`\n${ANSI.magenta}${ANSI.bold}🔄 ${title}${ANSI.reset}`);
 
     allKeys.forEach((key) => {
       const beforeVal = formatValue(before[key]);
@@ -251,29 +255,29 @@ const serverTable = {
       const changed = JSON.stringify(before[key]) !== JSON.stringify(after[key]);
 
       if (changed) {
-        console.log(
+        console.info(
           `  ${ANSI.yellow}${key}${ANSI.reset}: ${ANSI.red}${beforeVal}${ANSI.reset} → ${ANSI.green}${afterVal}${ANSI.reset}`,
         );
       } else {
-        console.log(`  ${ANSI.gray}${key}: ${beforeVal}${ANSI.reset}`);
+        console.info(`  ${ANSI.gray}${key}: ${beforeVal}${ANSI.reset}`);
       }
     });
-    console.log("");
+    console.info("");
   },
 
   stats(title: string, stats: Record<string, number | string>): void {
-    console.log(`\n${ANSI.magenta}${ANSI.bold}📈 ${title}${ANSI.reset}`);
+    console.info(`\n${ANSI.magenta}${ANSI.bold}📈 ${title}${ANSI.reset}`);
 
     Object.entries(stats).forEach(([label, value]) => {
       const formatted = typeof value === "number" ? value.toLocaleString() : value;
-      console.log(`  ${ANSI.gray}${label}:${ANSI.reset} ${ANSI.cyan}${ANSI.bold}${formatted}${ANSI.reset}`);
+      console.info(`  ${ANSI.gray}${label}:${ANSI.reset} ${ANSI.cyan}${ANSI.bold}${formatted}${ANSI.reset}`);
     });
-    console.log("");
+    console.info("");
   },
 
   tree(title: string, data: Record<string, unknown>, depth = 0, maxDepth = 4): void {
     if (depth === 0) {
-      console.log(`\n${ANSI.magenta}${ANSI.bold}🌳 ${title}${ANSI.reset}`);
+      console.info(`\n${ANSI.magenta}${ANSI.bold}🌳 ${title}${ANSI.reset}`);
     }
 
     const indent = "  ".repeat(depth + 1);
@@ -284,17 +288,17 @@ const serverTable = {
       const prefix = isLast ? "└─" : "├─";
 
       if (typeof value === "object" && value !== null && !Array.isArray(value) && depth < maxDepth) {
-        console.log(`${indent}${ANSI.gray}${prefix}${ANSI.reset} ${ANSI.magenta}${key}:${ANSI.reset}`);
+        console.info(`${indent}${ANSI.gray}${prefix}${ANSI.reset} ${ANSI.magenta}${key}:${ANSI.reset}`);
         serverTable.tree("", value as Record<string, unknown>, depth + 1, maxDepth);
       } else {
-        console.log(
+        console.info(
           `${indent}${ANSI.gray}${prefix}${ANSI.reset} ${ANSI.magenta}${key}:${ANSI.reset} ${ANSI.cyan}${formatValue(value)}${ANSI.reset}`,
         );
       }
     });
 
     if (depth === 0) {
-      console.log("");
+      console.info("");
     }
   },
 };

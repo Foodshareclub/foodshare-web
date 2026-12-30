@@ -62,17 +62,17 @@ const browserLog = {
       if (context && Object.keys(context).length > 1) {
         const { component: _, ...rest } = context;
         if (Object.keys(rest).length > 0) {
-          console.log("%c📋 Context", STYLES.label, rest);
+          console.info("%c📋 Context", STYLES.label, rest);
         }
       }
 
       if (data !== undefined) {
-        console.log("%c📦 Data", STYLES.label, data);
+        console.info("%c📦 Data", STYLES.label, data);
       }
 
       console.groupEnd();
     } else {
-      console.log(`${prefix} %c${message}`, STYLES.muted, `color: ${COLORS.purple}; font-weight: 600;`, style);
+      console.info(`${prefix} %c${message}`, STYLES.muted, `color: ${COLORS.purple}; font-weight: 600;`, style);
     }
   },
 
@@ -104,7 +104,7 @@ const browserLog = {
       styles.push(STYLES.muted);
     }
 
-    console.log(parts.join(" "), ...styles);
+    console.info(parts.join(" "), ...styles);
   },
 
   /**
@@ -127,7 +127,7 @@ const browserLog = {
       styles.push(STYLES.muted);
     }
 
-    console.log(parts.join(" "), ...styles);
+    console.info(parts.join(" "), ...styles);
   },
 
   /**
@@ -144,10 +144,10 @@ const browserLog = {
         `color: ${COLORS.purple}; font-weight: 600;`,
         style,
       );
-      console.log("%c📊 Metrics", STYLES.label, metadata);
+      console.info("%c📊 Metrics", STYLES.label, metadata);
       console.groupEnd();
     } else {
-      console.log(
+      console.info(
         `${emoji} %c${time} %c${name} %c${formatDuration(duration)}`,
         STYLES.muted,
         `color: ${COLORS.purple}; font-weight: 600;`,
@@ -172,10 +172,10 @@ const browserLog = {
         `color: ${COLORS.purple}; font-weight: 600;`,
         STYLES.label,
       );
-      console.log("%c📦 Props", STYLES.label, props);
+      console.info("%c📦 Props", STYLES.label, props);
       console.groupEnd();
     } else {
-      console.log(
+      console.info(
         `${emoji} %c${time} %c${component} %c${event}`,
         STYLES.muted,
         `color: ${COLORS.purple}; font-weight: 600;`,
@@ -197,7 +197,7 @@ const browserLog = {
       userId ? STYLES.code : "",
     );
     if (metadata) {
-      console.log("%c📋 Details", STYLES.label, metadata);
+      console.info("%c📋 Details", STYLES.label, metadata);
     }
     console.groupEnd();
   },
@@ -210,7 +210,7 @@ const browserLog = {
     const _color = operation === "hit" ? COLORS.success : operation === "miss" ? COLORS.warn : COLORS.info;
     const time = timestamp();
 
-    console.log(
+    console.info(
       `${emoji} %c${time} %cCACHE %c${operation.toUpperCase()} %c${key}`,
       STYLES.muted,
       STYLES.label,
@@ -228,14 +228,14 @@ const browserLog = {
     console.group(`${EMOJI.error} %c${time} %c${message}`, STYLES.muted, STYLES.error);
 
     if (context) {
-      console.log("%c📋 Context", STYLES.label, context);
+      console.info("%c📋 Context", STYLES.label, context);
     }
 
     if (error) {
-      console.log("%c🔍 Error", STYLES.labelError, error.message);
+      console.info("%c🔍 Error", STYLES.labelError, error.message);
       if (error.stack) {
         console.groupCollapsed("%c📍 Stack Trace", STYLES.label);
-        console.log(error.stack);
+        console.info(error.stack);
         console.groupEnd();
       }
     }
@@ -257,9 +257,9 @@ const browserLog = {
    */
   divider(label?: string) {
     if (label) {
-      console.log(`%c────────── ${label} ──────────`, `color: ${COLORS.muted}; font-weight: bold;`);
+      console.info(`%c────────── ${label} ──────────`, `color: ${COLORS.muted}; font-weight: bold;`);
     } else {
-      console.log(`%c${"─".repeat(50)}`, `color: ${COLORS.muted};`);
+      console.info(`%c${"─".repeat(50)}`, `color: ${COLORS.muted};`);
     }
   },
 
@@ -267,7 +267,7 @@ const browserLog = {
    * FoodShare branded header
    */
   banner() {
-    console.log(
+    console.info(
       "%c 🍽️ FoodShare ",
       STYLES.header,
       "\n%cReducing food waste, one share at a time",
@@ -296,10 +296,10 @@ const serverLog = {
 
     const contextStr = context?.component ? ` ${ANSI.magenta}[${context.component}]${ANSI.reset}` : "";
 
-    console.log(`${emoji} ${ANSI.gray}${time}${ANSI.reset}${contextStr} ${color}${message}${ANSI.reset}`);
+    console.info(`${emoji} ${ANSI.gray}${time}${ANSI.reset}${contextStr} ${color}${message}${ANSI.reset}`);
 
     if (data) {
-      console.log(`   ${ANSI.cyan}→${ANSI.reset}`, data);
+      console.info(`   ${ANSI.cyan}→${ANSI.reset}`, data);
     }
   },
 
@@ -315,7 +315,7 @@ const serverLog = {
     if (duration !== undefined) line += ` ${durationColor}${formatDuration(duration)}${ANSI.reset}`;
     if (size !== undefined) line += ` ${ANSI.gray}${formatBytes(size)}${ANSI.reset}`;
 
-    console.log(line);
+    console.info(line);
   },
 
   db(operation: string, table: string, duration?: number, rowCount?: number) {
@@ -327,7 +327,7 @@ const serverLog = {
     if (duration !== undefined) line += ` ${durationColor}${formatDuration(duration)}${ANSI.reset}`;
     if (rowCount !== undefined) line += ` ${ANSI.gray}(${rowCount} rows)${ANSI.reset}`;
 
-    console.log(line);
+    console.info(line);
   },
 
   perf(name: string, duration: number, _metadata?: Record<string, unknown>) {
@@ -335,7 +335,7 @@ const serverLog = {
     const color = duration < 100 ? ANSI.green : duration < 500 ? ANSI.yellow : ANSI.red;
     const emoji = duration < 100 ? EMOJI.fast : duration < 500 ? EMOJI.slow : EMOJI.critical;
 
-    console.log(
+    console.info(
       `${emoji} ${ANSI.gray}${time}${ANSI.reset} ${ANSI.magenta}${name}${ANSI.reset} ${color}${formatDuration(duration)}${ANSI.reset}`,
     );
   },
@@ -343,16 +343,16 @@ const serverLog = {
   error(message: string, error?: Error, context?: LogContext) {
     const time = timestamp();
 
-    console.log(`${EMOJI.error} ${ANSI.gray}${time}${ANSI.reset} ${ANSI.red}${ANSI.bold}${message}${ANSI.reset}`);
+    console.info(`${EMOJI.error} ${ANSI.gray}${time}${ANSI.reset} ${ANSI.red}${ANSI.bold}${message}${ANSI.reset}`);
 
     if (context) {
-      console.log(`   ${ANSI.cyan}Context:${ANSI.reset}`, context);
+      console.info(`   ${ANSI.cyan}Context:${ANSI.reset}`, context);
     }
 
     if (error) {
-      console.log(`   ${ANSI.red}Error:${ANSI.reset} ${error.message}`);
+      console.info(`   ${ANSI.red}Error:${ANSI.reset} ${error.message}`);
       if (error.stack && process.env.NODE_ENV !== "production") {
-        console.log(`   ${ANSI.gray}${error.stack.split("\n").slice(1).join("\n   ")}${ANSI.reset}`);
+        console.info(`   ${ANSI.gray}${error.stack.split("\n").slice(1).join("\n   ")}${ANSI.reset}`);
       }
     }
   },
@@ -360,15 +360,15 @@ const serverLog = {
   divider(label?: string) {
     const line = "─".repeat(50);
     if (label) {
-      console.log(`${ANSI.gray}────────── ${label} ──────────${ANSI.reset}`);
+      console.info(`${ANSI.gray}────────── ${label} ──────────${ANSI.reset}`);
     } else {
-      console.log(`${ANSI.gray}${line}${ANSI.reset}`);
+      console.info(`${ANSI.gray}${line}${ANSI.reset}`);
     }
   },
 
   banner() {
-    console.log(`\n${ANSI.bold}${ANSI.magenta}🍽️  FoodShare${ANSI.reset}`);
-    console.log(`${ANSI.gray}Reducing food waste, one share at a time${ANSI.reset}\n`);
+    console.info(`\n${ANSI.bold}${ANSI.magenta}🍽️  FoodShare${ANSI.reset}`);
+    console.info(`${ANSI.gray}Reducing food waste, one share at a time${ANSI.reset}\n`);
   },
 };
 

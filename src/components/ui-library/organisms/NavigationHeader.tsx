@@ -54,15 +54,7 @@ export const NavigationHeader: React.FC<NavigationHeaderProps> = ({
         )}
       </div>
 
-      {showSearch && (
-        <SearchField
-          placeholder={searchPlaceholder}
-          onChange={(value: string) => {
-            console.log("Search:", value);
-          }}
-          className="flex-1"
-        />
-      )}
+      {showSearch && <SearchField placeholder={searchPlaceholder} onChange={() => {}} className="flex-1" />}
     </nav>
   );
 };

@@ -41,7 +41,7 @@ class AdvancedLogger {
     const emoji = duration < 100 ? "⚡" : duration < 500 ? "🐢" : "🐌";
     const color = duration < 100 ? "#10B981" : duration < 500 ? "#F59E0B" : "#EF4444";
 
-    console.log(
+    console.info(
       `%c${emoji} [${new Date().toISOString().split("T")[1].split(".")[0]}] Performance: ${name} took ${Math.round(duration)}ms`,
       `color: ${color}; font-weight: bold;`,
     );
@@ -117,14 +117,14 @@ class AdvancedLogger {
     if (stackInfo.length > 0) {
       console.group("📍 Stack Trace");
       stackInfo.forEach((info, index) => {
-        console.log(`%c${index + 1}. ${info.source}`, "color: #8B5CF6; font-weight: bold;");
-        console.log(`   File: ${info.file}:${info.line}:${info.column}`);
+        console.info(`%c${index + 1}. ${info.source}`, "color: #8B5CF6; font-weight: bold;");
+        console.info(`   File: ${info.file}:${info.line}:${info.column}`);
       });
       console.groupEnd();
     }
 
     if (context) {
-      console.log("%cContext:", "color: #06B6D4; font-weight: bold;", context);
+      console.info("%cContext:", "color: #06B6D4; font-weight: bold;", context);
     }
 
     console.groupEnd();
@@ -148,7 +148,7 @@ class AdvancedLogger {
       const emoji = percentage < 50 ? "✅" : percentage < 80 ? "⚠️" : "❌";
       const color = percentage < 50 ? "#10B981" : percentage < 80 ? "#F59E0B" : "#EF4444";
 
-      console.log(`%c${emoji} Memory: ${used}MB / ${limit}MB (${percentage}%)`, `color: ${color}; font-weight: bold;`);
+      console.info(`%c${emoji} Memory: ${used}MB / ${limit}MB (${percentage}%)`, `color: ${color}; font-weight: bold;`);
 
       return { used, total, limit, percentage };
     }
@@ -164,7 +164,7 @@ class AdvancedLogger {
 
     const sizeStr = size ? ` (${this.formatBytes(size)})` : "";
 
-    console.log(
+    console.info(
       `%c${emoji} [${new Date().toISOString().split("T")[1].split(".")[0]}] ${method} ${url} → ${status} (${duration}ms)${sizeStr}`,
       `color: ${color}; font-weight: bold;`,
     );
@@ -218,7 +218,7 @@ class AdvancedLogger {
     console.group("%c📊 Performance Report", "color: #8B5CF6; font-weight: bold; font-size: 16px");
     console.table(report.navigation);
     console.table(report.paint);
-    console.log("%cResources:", "color: #06B6D4; font-weight: bold;", report.resources);
+    console.info("%cResources:", "color: #06B6D4; font-weight: bold;", report.resources);
     console.groupEnd();
 
     return report;
@@ -256,7 +256,7 @@ class AdvancedLogger {
   trackInteraction(action: string, target: string, metadata?: Record<string, unknown>) {
     const timestamp = new Date().toISOString();
 
-    console.log(
+    console.info(
       `%c👆 [${timestamp.split("T")[1].split(".")[0]}] User: ${action} → ${target}`,
       "color: #8B5CF6; font-weight: bold;",
       metadata || "",
@@ -307,7 +307,7 @@ class AdvancedLogger {
     messages.forEach(({ level, message, data }) => {
       const emoji = level === "info" ? "ℹ️" : level === "warn" ? "⚠️" : "❌";
       const color = level === "info" ? "#3B82F6" : level === "warn" ? "#F59E0B" : "#EF4444";
-      console.log(`%c${emoji} ${message}`, `color: ${color}; font-weight: bold;`, data || "");
+      console.info(`%c${emoji} ${message}`, `color: ${color}; font-weight: bold;`, data || "");
     });
     console.groupEnd();
   }

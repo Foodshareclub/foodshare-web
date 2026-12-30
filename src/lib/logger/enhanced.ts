@@ -47,18 +47,18 @@ const browserEnhanced = {
     );
 
     if (options?.headers) {
-      console.log("%c📋 Headers", STYLES.label);
+      console.info("%c📋 Headers", STYLES.label);
       console.table(options.headers);
     }
 
     if (options?.params) {
-      console.log("%c🔍 Params", STYLES.label);
+      console.info("%c🔍 Params", STYLES.label);
       console.table(options.params);
     }
 
     if (options?.body) {
-      console.log("%c📦 Body", STYLES.label);
-      console.log(options.body);
+      console.info("%c📦 Body", STYLES.label);
+      console.info(options.body);
     }
 
     console.groupEnd();
@@ -92,21 +92,21 @@ const browserEnhanced = {
     );
 
     if (options?.headers) {
-      console.log("%c📋 Response Headers", STYLES.label);
+      console.info("%c📋 Response Headers", STYLES.label);
       console.table(options.headers);
     }
 
     if (options?.body) {
-      console.log("%c📦 Response Body", STYLES.label);
+      console.info("%c📦 Response Body", STYLES.label);
       if (typeof options.body === "object") {
         console.dir(options.body, { depth: 4 });
       } else {
-        console.log(options.body);
+        console.info(options.body);
       }
     }
 
     if (options?.size) {
-      console.log(`%c📊 Size: ${(options.size / 1024).toFixed(2)} KB`, STYLES.muted);
+      console.info(`%c📊 Size: ${(options.size / 1024).toFixed(2)} KB`, STYLES.muted);
     }
 
     console.groupEnd();
@@ -126,20 +126,20 @@ const browserEnhanced = {
     );
 
     if (context) {
-      console.log("%c📋 Context", STYLES.label, context);
+      console.info("%c📋 Context", STYLES.label, context);
     }
 
-    console.log("%c⬅️ Before", `color: ${COLORS.error}; font-weight: 600;`);
+    console.info("%c⬅️ Before", `color: ${COLORS.error}; font-weight: 600;`);
     console.dir(before, { depth: 3 });
 
-    console.log("%c➡️ After", `color: ${COLORS.success}; font-weight: 600;`);
+    console.info("%c➡️ After", `color: ${COLORS.success}; font-weight: 600;`);
     console.dir(after, { depth: 3 });
 
     // Show diff for objects
     if (typeof before === "object" && typeof after === "object" && before && after) {
       const changes = getObjectDiff(before as Record<string, unknown>, after as Record<string, unknown>);
       if (changes.length > 0) {
-        console.log("%c📝 Changes", STYLES.label);
+        console.info("%c📝 Changes", STYLES.label);
         console.table(changes);
       }
     }
@@ -157,16 +157,16 @@ const browserEnhanced = {
       console.groupCollapsed(`👆 %c${time} %c${action}`, STYLES.muted, `color: ${COLORS.pink}; font-weight: 600;`);
 
       if (context) {
-        console.log("%c📋 Context", STYLES.label, context);
+        console.info("%c📋 Context", STYLES.label, context);
       }
 
       if (payload !== undefined) {
-        console.log("%c📦 Payload", STYLES.label, payload);
+        console.info("%c📦 Payload", STYLES.label, payload);
       }
 
       console.groupEnd();
     } else {
-      console.log(`👆 %c${time} %c${action}`, STYLES.muted, `color: ${COLORS.pink}; font-weight: 600;`);
+      console.info(`👆 %c${time} %c${action}`, STYLES.muted, `color: ${COLORS.pink}; font-weight: 600;`);
     }
   },
 
@@ -203,7 +203,7 @@ const browserEnhanced = {
       const stepColor =
         step.status === "success" ? COLORS.success : step.status === "error" ? COLORS.error : COLORS.muted;
 
-      console.log(
+      console.info(
         `%c${i + 1}. ${stepEmoji} %c${step.name}${step.duration ? ` %c(${step.duration.toFixed(0)}ms)` : ""}`,
         `color: ${stepColor};`,
         "font-weight: 600;",
@@ -211,7 +211,7 @@ const browserEnhanced = {
       );
 
       if (step.error) {
-        console.log(`   %c↳ ${step.error}`, `color: ${COLORS.error};`);
+        console.info(`   %c↳ ${step.error}`, `color: ${COLORS.error};`);
       }
     });
 
@@ -229,7 +229,7 @@ const browserEnhanced = {
     if (typeof data === "object" && data !== null) {
       console.dir(data, { depth: 10, colors: true });
     } else {
-      console.log(data);
+      console.info(data);
     }
 
     console.groupEnd();
@@ -248,11 +248,11 @@ const browserEnhanced = {
       `color: ${COLORS.purple}; font-weight: 600;`,
     );
 
-    console.log("%c─ Removed", `color: ${COLORS.error}; font-weight: 600;`);
-    console.log(a);
+    console.info("%c─ Removed", `color: ${COLORS.error}; font-weight: 600;`);
+    console.info(a);
 
-    console.log("%c+ Added", `color: ${COLORS.success}; font-weight: 600;`);
-    console.log(b);
+    console.info("%c+ Added", `color: ${COLORS.success}; font-weight: 600;`);
+    console.info(b);
 
     console.groupEnd();
   },
@@ -279,7 +279,7 @@ const browserEnhanced = {
       }
     }
 
-    console.log(
+    console.info(
       `${emoji} %c${time} %c${name}: %c${value}${unit}`,
       STYLES.muted,
       `color: ${COLORS.muted};`,
@@ -363,15 +363,15 @@ const serverEnhanced = {
     },
   ) {
     const time = timestamp();
-    console.log(
+    console.info(
       `${EMOJI.network} ${ANSI.gray}${time}${ANSI.reset} ${ANSI.bold}${method}${ANSI.reset} ${ANSI.cyan}${url}${ANSI.reset}`,
     );
 
     if (options?.headers) {
-      console.log(`   ${ANSI.gray}Headers:${ANSI.reset}`, options.headers);
+      console.info(`   ${ANSI.gray}Headers:${ANSI.reset}`, options.headers);
     }
     if (options?.body) {
-      console.log(`   ${ANSI.gray}Body:${ANSI.reset}`, options.body);
+      console.info(`   ${ANSI.gray}Body:${ANSI.reset}`, options.body);
     }
   },
 
@@ -390,12 +390,12 @@ const serverEnhanced = {
     const statusColor = status >= 200 && status < 300 ? ANSI.green : status >= 400 ? ANSI.red : ANSI.yellow;
     const durationColor = duration < 100 ? ANSI.green : duration < 500 ? ANSI.yellow : ANSI.red;
 
-    console.log(
+    console.info(
       `${status >= 200 && status < 300 ? "✅" : "❌"} ${ANSI.gray}${time}${ANSI.reset} ${ANSI.bold}${method}${ANSI.reset} ${ANSI.cyan}${url}${ANSI.reset} ${statusColor}${status}${ANSI.reset} ${durationColor}${duration.toFixed(0)}ms${ANSI.reset}`,
     );
 
     if (options?.body && IS_DEV) {
-      console.log(
+      console.info(
         `   ${ANSI.gray}Response:${ANSI.reset}`,
         typeof options.body === "string" ? options.body.slice(0, 200) : options.body,
       );
@@ -404,16 +404,16 @@ const serverEnhanced = {
 
   stateChange(name: string, before: unknown, after: unknown, _context?: LogContext) {
     const time = timestamp();
-    console.log(`🔄 ${ANSI.gray}${time}${ANSI.reset} ${ANSI.magenta}State: ${name}${ANSI.reset}`);
-    console.log(`   ${ANSI.red}Before:${ANSI.reset}`, before);
-    console.log(`   ${ANSI.green}After:${ANSI.reset}`, after);
+    console.info(`🔄 ${ANSI.gray}${time}${ANSI.reset} ${ANSI.magenta}State: ${name}${ANSI.reset}`);
+    console.info(`   ${ANSI.red}Before:${ANSI.reset}`, before);
+    console.info(`   ${ANSI.green}After:${ANSI.reset}`, after);
   },
 
   action(action: string, payload?: unknown, _context?: LogContext) {
     const time = timestamp();
-    console.log(`👆 ${ANSI.gray}${time}${ANSI.reset} ${ANSI.magenta}${action}${ANSI.reset}`);
+    console.info(`👆 ${ANSI.gray}${time}${ANSI.reset} ${ANSI.magenta}${action}${ANSI.reset}`);
     if (payload) {
-      console.log(`   ${ANSI.cyan}→${ANSI.reset}`, payload);
+      console.info(`   ${ANSI.cyan}→${ANSI.reset}`, payload);
     }
   },
 
@@ -430,32 +430,32 @@ const serverEnhanced = {
     const hasError = steps.some((s) => s.status === "error");
     const emoji = hasError ? "❌" : "✅";
 
-    console.log(`${emoji} ${ANSI.gray}${time}${ANSI.reset} ${ANSI.magenta}Flow: ${name}${ANSI.reset}`);
+    console.info(`${emoji} ${ANSI.gray}${time}${ANSI.reset} ${ANSI.magenta}Flow: ${name}${ANSI.reset}`);
 
     steps.forEach((step, i) => {
       const stepEmoji =
         step.status === "success" ? "✅" : step.status === "error" ? "❌" : step.status === "skipped" ? "⏭️" : "⏳";
       const color = step.status === "success" ? ANSI.green : step.status === "error" ? ANSI.red : ANSI.gray;
-      console.log(
+      console.info(
         `   ${i + 1}. ${stepEmoji} ${color}${step.name}${ANSI.reset}${step.duration ? ` ${ANSI.gray}(${step.duration.toFixed(0)}ms)${ANSI.reset}` : ""}`,
       );
       if (step.error) {
-        console.log(`      ${ANSI.red}↳ ${step.error}${ANSI.reset}`);
+        console.info(`      ${ANSI.red}↳ ${step.error}${ANSI.reset}`);
       }
     });
   },
 
   json(label: string, data: unknown) {
     const time = timestamp();
-    console.log(`📄 ${ANSI.gray}${time}${ANSI.reset} ${ANSI.cyan}${label}${ANSI.reset}`);
-    console.log(formatJson(data));
+    console.info(`📄 ${ANSI.gray}${time}${ANSI.reset} ${ANSI.cyan}${label}${ANSI.reset}`);
+    console.info(formatJson(data));
   },
 
   diff(label: string, a: unknown, b: unknown) {
     const time = timestamp();
-    console.log(`📊 ${ANSI.gray}${time}${ANSI.reset} ${ANSI.magenta}Diff: ${label}${ANSI.reset}`);
-    console.log(`   ${ANSI.red}- ${formatJson(a)}${ANSI.reset}`);
-    console.log(`   ${ANSI.green}+ ${formatJson(b)}${ANSI.reset}`);
+    console.info(`📊 ${ANSI.gray}${time}${ANSI.reset} ${ANSI.magenta}Diff: ${label}${ANSI.reset}`);
+    console.info(`   ${ANSI.red}- ${formatJson(a)}${ANSI.reset}`);
+    console.info(`   ${ANSI.green}+ ${formatJson(b)}${ANSI.reset}`);
   },
 
   metric(name: string, value: number, unit: string, threshold?: { warn: number; error: number }) {
@@ -476,11 +476,11 @@ const serverEnhanced = {
       }
     }
 
-    console.log(`${emoji} ${ANSI.gray}${time}${ANSI.reset} ${name}: ${color}${value}${unit}${ANSI.reset}`);
+    console.info(`${emoji} ${ANSI.gray}${time}${ANSI.reset} ${name}: ${color}${value}${unit}${ANSI.reset}`);
   },
 
   group(name: string, _icon = "📁") {
-    console.log(`\n${ANSI.magenta}━━━ ${name} ━━━${ANSI.reset}`);
+    console.info(`\n${ANSI.magenta}━━━ ${name} ━━━${ANSI.reset}`);
   },
 
   groupCollapsed(name: string, icon = "📁") {
@@ -488,7 +488,7 @@ const serverEnhanced = {
   },
 
   groupEnd() {
-    console.log(`${ANSI.gray}${"─".repeat(40)}${ANSI.reset}\n`);
+    console.info(`${ANSI.gray}${"─".repeat(40)}${ANSI.reset}\n`);
   },
 
   clear() {
