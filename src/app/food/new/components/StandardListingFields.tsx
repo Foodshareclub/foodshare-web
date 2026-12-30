@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -8,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { LISTING } from "@/constants/validation";
 import { ImagePlus, Loader2, MapPin, Sparkles, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { isFoodSafetyType, MAX_IMAGES, type NewListingFormData } from "./types";
+import { isFoodSafetyType, MAX_IMAGES, type NewListingFormData, requiresSafetyAttestation } from "./types";
 
 interface StandardListingFieldsProps {
   formData: NewListingFormData;
@@ -24,6 +25,8 @@ interface StandardListingFieldsProps {
   onRemoveImage: (index: number) => void;
   onAIDraft: () => void;
   onCancel: () => void;
+  safetyAttested: boolean;
+  onSafetyAttestationChange: (checked: boolean) => void;
 }
 
 const STANDARD_COPY = {
@@ -59,6 +62,8 @@ export function StandardListingFields({
   onRemoveImage,
   onAIDraft,
   onCancel,
+  safetyAttested,
+  onSafetyAttestationChange,
 }: StandardListingFieldsProps) {
   const t = useTranslations();
 
@@ -303,6 +308,31 @@ export function StandardListingFields({
               className="w-full min-h-[80px] rounded-xl border-border/80 bg-background/60 hover:border-foreground/30 focus:border-brand focus:ring-2 focus:ring-brand/20 text-sm p-3.5"
               maxLength={2000}
             />
+          </div>
+        </div>
+      )}
+
+      {/* Good Samaritan attestation (t_27ad8d44) — food handovers only */}
+      {requiresSafetyAttestation(formData.post_type) && (
+        <div className="mb-6 rounded-2xl border border-border/80 bg-muted/30 p-4 sm:p-5">
+          <div className="flex items-start gap-3">
+            <Checkbox
+              id="safety_attestation"
+              checked={safetyAttested}
+              onCheckedChange={(checked) => onSafetyAttestationChange(checked === true)}
+              className="mt-0.5"
+            />
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="safety_attestation"
+                className="text-sm font-medium text-foreground leading-snug cursor-pointer"
+              >
+                {t("safety_attestation_checkbox")}
+              </Label>
+              <p id="safety_attestation_guidance" className="text-xs text-muted-foreground leading-relaxed">
+                {t("safety_attestation_guidance")}
+              </p>
+            </div>
           </div>
         </div>
       )}

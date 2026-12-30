@@ -1402,5 +1402,8 @@
     "colAge": "Ålder (h)",
     "colCount": "Antal",
     "colBreaches": "Överskridanden"
-  }
+  },
+  "safety_attestation_checkbox": "Jag bekr\u00e4ftar att denna mat f\u00f6rvarades och hanterades p\u00e5 ett s\u00e4kert s\u00e4tt och inte var farlig vid \u00f6verl\u00e4mnandet.",
+  "safety_attestation_guidance": "Good Samaritan-lagar om matdonation skyddar donatorer som delar mat i god tro. Skyddet g\u00e4ller n\u00e4r maten \u00e4r \u00e4tbar vid \u00f6verl\u00e4mnandet: kontrollera datum, f\u00f6rvaring och skick innan du publicerar, och beskriv k\u00e4nda problem i din annons.",
+  "safety_attestation_required": "Bekr\u00e4fta livsmedelss\u00e4kerheten innan du publicerar."
 }

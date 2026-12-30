@@ -1402,5 +1402,8 @@
     "colAge": "Yaş (sa)",
     "colCount": "Sayı",
     "colBreaches": "Aşımalar"
-  }
+  },
+  "safety_attestation_checkbox": "Bu g\u0131dan\u0131n g\u00fcvenli \u015fekilde sakland\u0131\u011f\u0131n\u0131 ve i\u015flendi\u011fini, teslim an\u0131nda g\u00fcvenli oldu\u011funu onayl\u0131yorum.",
+  "safety_attestation_guidance": "Good Samaritan g\u0131da ba\u011f\u0131\u015f\u0131 yasalar\u0131, g\u0131day\u0131 iyi niyetle payla\u015fan ba\u011f\u0131\u015f\u00e7\u0131lar\u0131 korur. Koruma, g\u0131dan\u0131n teslim an\u0131nda yenilebilir olmas\u0131 durumunda ge\u00e7erlidir: payla\u015fmadan \u00f6nce tarihi, saklamay\u0131 ve durumu kontrol edin ve bilinen sorunlar\u0131 ilanda a\u00e7\u0131klay\u0131n.",
+  "safety_attestation_required": "L\u00fctfen payla\u015fmadan \u00f6nce g\u0131da g\u00fcvenli\u011fini onaylay\u0131n."
 }
