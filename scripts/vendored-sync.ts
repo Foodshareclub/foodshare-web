@@ -46,8 +46,29 @@ export interface SyncResult {
   filesCompared: number;
 }
 
+// Lefthook exports GIT_DIR/GIT_WORK_TREE into hook jobs. An inherited
+// GIT_DIR makes `git -C <fixture>` operate on the real checkout instead of
+// the fixture (and `git init --bare` writes core.bare=true into its config).
+// Strip every repo-location variable from git children.
+const GIT_LOCATION_VARS = [
+  "GIT_DIR",
+  "GIT_WORK_TREE",
+  "GIT_INDEX_FILE",
+  "GIT_COMMON_DIR",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_NAMESPACE",
+  "GIT_PREFIX",
+] as const;
+
+function gitEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  for (const name of GIT_LOCATION_VARS) delete env[name];
+  return env;
+}
+
 function git(backendDir: string, args: string[]): { ok: boolean; out: string; err: string } {
-  const proc = Bun.spawnSync(["git", "-C", backendDir, ...args]);
+  const proc = Bun.spawnSync(["git", "-C", backendDir, ...args], { env: gitEnv() });
   const decode = (out: Uint8Array | null): string => (out == null ? "" : new TextDecoder().decode(out));
   return {
     ok: proc.success,
@@ -93,6 +114,7 @@ function materialize(backendDir: string, sha: string): string {
   const archive = Bun.spawnSync(["git", "-C", backendDir, "archive", sha, ...paths], {
     stdout: "pipe",
     stderr: "pipe",
+    env: gitEnv(),
   });
   if (!archive.success) {
     rmSync(staging, { recursive: true, force: true });
