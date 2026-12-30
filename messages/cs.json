@@ -49,14 +49,17 @@
     "vegan": "Vegan",
     "challenges": "V\u00fdzvy",
     "forum": "F\u00f3rum",
-    "foodlytics": "Foodlytics",
-    "all": "V\u0161e"
+    "foodlytics": "Foodlytics"
   },
   "profile": {
     "avatar": {
       "selectFile": "Vyberte soubor nebo p\u0159et\u00e1hn\u011bte sem",
       "fileSizeLimit": "Velikost JPG nebo PNG souboru maxim\u00e1ln\u011b 10 MB",
-      "upload": "Nahr\u00e1t"
+      "upload": "Nahr\u00e1t",
+      "uploadAvatarLabel": "Nahr\u00e1t novou fotografii profilu",
+      "uploadButtonLabel": "Zm\u011bnit fotografii profilu",
+      "uploadIconAlt": "Nahr\u00e1t",
+      "userAvatarAlt": "Fotografie profilu"
     }
   },
   "0_views": "{0} zobrazen\u00ed",
@@ -1245,5 +1248,127 @@
     "caveat": "Odhady z dohodnut\u00fdch sd\u00edlen\u00ed \u2014 nejsou to odv\u00e1\u017een\u00e1 ani ov\u011b\u0159en\u00e1 mno\u017estv\u00ed. Skute\u010dn\u00fd dopad se li\u0161\u00ed podle toho, co bylo sd\u00edleno.",
     "disclaimer": "Pouze environment\u00e1ln\u00ed odhady \u2014 nejsou to l\u00e9ka\u0159sk\u00e1 ani zdravotn\u00ed tvrzen\u00ed.",
     "methodology": "Jedno dohodnut\u00e9 sd\u00edlen\u00ed \u2248 3 zachr\u00e1n\u011bn\u00e1 j\u00eddla, \u2248 4 kg p\u0159edch\u00e1zen\u00e9ho CO\u2082e, \u2248 2 kg uchr\u00e1n\u011bn\u00fdch potravin \u2014 pl\u00e1novac\u00ed odhady platformy, nikoli m\u011b\u0159en\u00ed."
-  }
+  },
+  "nav": {
+    "adminDashboard": "Administr\u00e1torsk\u00fd panel",
+    "myListings": "Moje inzer\u00e1ty",
+    "chat": "Chat",
+    "chatWithUnread": "{count, plural, =0 {Chat} one {Chat (# nov\u00e1)} other {Chat (# nov\u00fdch)}}",
+    "accountSettings": "Nastaven\u00ed \u00fa\u010dtu",
+    "logOut": "Odhl\u00e1sit se",
+    "login": "P\u0159ihl\u00e1sit se",
+    "registration": "Registrace",
+    "help": "N\u00e1pov\u011bda",
+    "about": "O Foodshare",
+    "appearance": "Vzhled",
+    "seeMenu": "Otev\u0159\u00edt nab\u00eddku",
+    "seeMenuWithUnread": "Otev\u0159\u00edt nab\u00eddku \u2014 nov\u00e9 zpr\u00e1vy",
+    "newMessages": "{count, plural, one {# nov\u00e1 zpr\u00e1va} other {# nov\u00fdch zpr\u00e1v}}",
+    "userProfilePhoto": "Fotografie profilu",
+    "greeting": "Ahoj {name}"
+  },
+  "languageSettings": {
+    "title": "Jazyk a region",
+    "subtitle": "P\u0159izp\u016fsobte si jazykov\u00e9 a m\u00edstn\u00ed preference",
+    "language": "Jazyk",
+    "basedOnBrowser": "Podle nastaven\u00ed prohl\u00ed\u017ee\u010de",
+    "popular": "Obl\u00edben\u00e9",
+    "allLanguages": "V\u0161echny jazyky",
+    "searchPlaceholder": "Hledat jazyky\u2026",
+    "noLanguagesFound": "Nenalezeny \u017e\u00e1dn\u00e9 jazyky",
+    "allRegions": "V\u0161echny regiony",
+    "searchRadius": "Polom\u011br vyhled\u00e1v\u00e1n\u00ed",
+    "searchRadiusDescription": "Nastavte v\u00fdchoz\u00ed polom\u011br vyhled\u00e1v\u00e1n\u00ed pro hled\u00e1n\u00ed potravin pobl\u00ed\u017e. P\u0159i proch\u00e1zen\u00ed si ho m\u016f\u017eete kdykoli upravit.",
+    "distanceUnits": "Jednotky vzd\u00e1lenosti",
+    "kilometers": "Kilometry",
+    "miles": "M\u00edle",
+    "coverage": "Pokryt\u00ed",
+    "radius": "Polom\u011br",
+    "locationServices": "Slu\u017eby ur\u010dov\u00e1n\u00ed polohy",
+    "locationServicesDescription": "Zapn\u011bte slu\u017eby ur\u010dov\u00e1n\u00ed polohy, aby Foodshare automaticky hledal j\u00eddlo ve va\u0161em okol\u00ed.",
+    "enableLocation": "Zapnout polohu",
+    "locationEnabled": "Poloha zapnuta",
+    "clearLocationData": "Vymazat data polohy",
+    "proTips": "Tipy",
+    "tipSettingsSaved": "V\u00e1\u0161 polom\u011br a jednotky jsou ulo\u017eeny a plat\u00ed na v\u0161ech str\u00e1nk\u00e1ch",
+    "tipLanguageImmediate": "Zm\u011bna jazyka nab\u00fdv\u00e1 \u00fa\u010dinku okam\u017eit\u011b, bez obnoven\u00ed str\u00e1nky",
+    "tipLocationNotStored": "Va\u0161e poloha se nikdy neukl\u00e1d\u00e1 na na\u0161ich serverech",
+    "tipSearchShortcut": "Pro rychl\u00e9 hled\u00e1n\u00ed jazyk\u016f stiskn\u011bte \u2318K",
+    "presets": {
+      "1": {
+        "label": "Moje ulice",
+        "description": "Okam\u017eit\u00e9 okol\u00ed"
+      },
+      "5": {
+        "label": "Moje \u010dtvr\u0165",
+        "description": "Vzd\u00e1lenost p\u011b\u0161ky"
+      },
+      "10": {
+        "label": "M\u00e9 m\u011bsto",
+        "description": "Vzd\u00e1lenost na kole"
+      },
+      "25": {
+        "label": "Okoln\u00ed m\u011bsta",
+        "description": "Kr\u00e1tk\u00e1 cesta autem"
+      },
+      "50": {
+        "label": "M\u016fj region",
+        "description": "Cesta autem"
+      },
+      "100": {
+        "label": "\u0160ir\u0161\u00ed oblast",
+        "description": "Jednodenn\u00ed v\u00fdlet"
+      }
+    },
+    "regions": {
+      "global": "Glob\u00e1ln\u00ed",
+      "europe": "Evropa",
+      "asia": "Asie",
+      "mena": "Bl\u00edzk\u00fd v\u00fdchod a severn\u00ed Afrika"
+    },
+    "languagesCount": "{count, plural, one {# jazyk} other {# jazyk\u016f}}"
+  },
+  "OnboardingChecklist": {
+    "title": "Dokon\u010dete nastaven\u00ed \u00fa\u010dtu",
+    "aria_label": "\u00davodn\u00ed kontroln\u00ed seznam",
+    "opt_out": "Skr\u00fdt \u00favodn\u00ed kontroln\u00ed seznam",
+    "opt_out_hint": "Tento kontroln\u00ed seznam m\u016f\u017eete kdykoli skr\u00fdt.",
+    "step_profile": "P\u0159idejte sv\u00e9 jm\u00e9no",
+    "step_location": "Nastavte svou polohu",
+    "step_first_action": "Sd\u00edlejte sv\u016fj prvn\u00ed inzer\u00e1t",
+    "cta_profile": "P\u0159idat jm\u00e9no",
+    "cta_location": "Nastavit polohu",
+    "cta_first_action": "Sd\u00edlet j\u00eddlo"
+  },
+  "cover_source_wikimedia": "Zdroj: Wikimedia Commons",
+  "go_to_slide": "Sn\u00edmek",
+  "performance": "V\u00fdkon",
+  "product_not_found": "Tento inzer\u00e1t ji\u017e nen\u00ed k dispozici",
+  "browse_products": "Proch\u00e1zet dal\u0161\u00ed inzer\u00e1ty",
+  "this_listing_is_no_longer_active": "Tento inzer\u00e1t ji\u017e nen\u00ed aktivn\u00ed",
+  "this_item_has_been_arranged": "Toto ji\u017e bylo domluveno",
+  "creating": "Vytv\u00e1\u0159en\u00ed\u2026",
+  "search_listings": "Hledat inzer\u00e1ty",
+  "auto_select_smart_routing": "Nechat automaticky vybrat nejrychlej\u0161\u00edho poskytovatele",
+  "create_campaign": "Vytvo\u0159it kampa\u0148",
+  "create_first_campaign": "Vytvo\u0159te svou prvn\u00ed kampa\u0148",
+  "new_campaign": "Nov\u00e1 kampa\u0148",
+  "no_campaigns_found": "Nenalezeny \u017e\u00e1dn\u00e9 kampan\u011b",
+  "search_campaigns": "Hledat kampan\u011b",
+  "try_different_search": "Zkuste jin\u00e9 hled\u00e1n\u00ed",
+  "total_campaigns": "Celkem kampan\u00ed",
+  "campaign_name": "N\u00e1zev kampan\u011b",
+  "enter_campaign_name": "Zadejte n\u00e1zev kampan\u011b",
+  "subject_line": "P\u0159edm\u011bt",
+  "enter_subject": "Zadejte p\u0159edm\u011bt",
+  "campaign_type": "Typ kampan\u011b",
+  "all_types": "V\u0161echny typy",
+  "newsletter": "Newsletter",
+  "promotional": "Propaga\u010dn\u00ed",
+  "recipients": "P\u0159\u00edjemci",
+  "recipients_list_placeholder": "Vlo\u017ete nebo zadejte emailov\u00e9 adresy, ka\u017edou na samostatn\u00fd \u0159\u00e1dek",
+  "emails_sent_30d": "Odeslan\u00e9 emaily (30 dn\u00ed)",
+  "open_rate": "M\u00edra otev\u0159en\u00ed",
+  "avg_open_rate": "Pr\u016fm\u011brn\u00e1 m\u00edra otev\u0159en\u00ed",
+  "opened": "Otev\u0159eno"
 }
