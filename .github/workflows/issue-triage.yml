@@ -8,6 +8,13 @@ permissions:
   contents: read
   issues: write
 
+concurrency:
+  group: web-issue-triage-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
 jobs:
   triage:
     uses: Foodshareclub/foodshare-tools/.github/workflows/reusable-issue-triage.yml@568744442f3e4b48c556ba5bf41301f411659147 # main
