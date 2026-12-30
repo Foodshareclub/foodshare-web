@@ -19,7 +19,12 @@ export const DEFAULT_LIMIT = 20;
 export const MAX_LIMIT = 100;
 export const MAX_BATCH_SIZE = 100;
 export const EMBEDDING_BATCH_SIZE = 20;
-export const QUERY_CACHE_TTL_MS = 60_000;
+// Shared-tier TTL (t_33854d13): at ~4 requests/hour the binding constraint on
+// cache hits was isolate lifetime, not this value — the in-memory tier died
+// with the isolate between requests (cache_hit=false on 611/611 prod rows).
+// 300s widens the shared-Redis hit window 5x while bounding result staleness;
+// the translation cache's 24h is too long for mutable listing data.
+export const QUERY_CACHE_TTL_MS = 300_000;
 
 // =============================================================================
 // Types
