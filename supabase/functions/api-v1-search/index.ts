@@ -26,6 +26,7 @@ import { getActiveProvider, getEmbeddingHealth } from "../_shared/embeddings.ts"
 import { getVectorClient, UPSTASH_VECTOR_BREAKER } from "../_shared/upstash-vector.ts";
 import { getUpstashBreaker } from "../_shared/upstash-breaker.ts";
 import { cache } from "../_shared/cache.ts";
+import { getQueryCache, l2State, setQueryCache } from "./lib/query-cache.ts";
 
 // Shared types, utilities, and transformers
 import {
@@ -37,7 +38,6 @@ import {
   MAX_LIMIT,
   parsePostRouteQuery,
   parseSearchQuery,
-  QUERY_CACHE_TTL_MS,
   sanitizeInput,
   type SearchFilters,
   type SearchMode,
@@ -87,8 +87,8 @@ async function handleGet(
 
   const startTime = performance.now();
 
-  // Check cache
-  const cached = cache.get<SearchResponse>(cacheKey);
+  // Check cache (L1 in-memory, then shared Redis L2; fail-open to source)
+  const cached = await getQueryCache(cacheKey);
   if (cached) {
     updateStats(
       Math.round(performance.now() - startTime),
@@ -117,7 +117,7 @@ async function handleGet(
       fallback: searchResult.fallback,
       cached: false,
     };
-    cache.set(cacheKey, resp, QUERY_CACHE_TTL_MS);
+    await setQueryCache(cacheKey, resp);
     return resp;
   });
 
@@ -250,7 +250,7 @@ async function handlePost(
   const startTime = performance.now();
   const cacheKey = getCacheKey(mode, sanitizedQ, filters, limit, offset);
 
-  const cached = cache.get<SearchResponse>(cacheKey);
+  const cached = await getQueryCache(cacheKey);
   if (cached) {
     updateStats(
       Math.round(performance.now() - startTime),
@@ -279,7 +279,7 @@ async function handlePost(
       fallback: searchResult.fallback,
       cached: false,
     };
-    cache.set(cacheKey, resp, QUERY_CACHE_TTL_MS);
+    await setQueryCache(cacheKey, resp);
     return resp;
   });
 
@@ -305,7 +305,7 @@ async function handleHealth(): Promise<Record<string, unknown>> {
     embeddings: getEmbeddingHealth(),
     vector,
     vectorBreaker,
-    cache: cache.getStats(),
+    cache: { ...cache.getStats(), l2: l2State() },
   });
 }
 
@@ -313,7 +313,7 @@ function handleStats(): Record<string, unknown> {
   return {
     version: VERSION,
     ...stats,
-    cache: cache.getStats(),
+    cache: { ...cache.getStats(), l2: l2State() },
     uptime_seconds: Math.round(performance.now() / 1000),
   };
 }
