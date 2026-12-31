@@ -306,6 +306,34 @@ Deno.test("textToImage: over cover_generate budget → 429, zero provider calls"
   }
 });
 
+Deno.test("textToImage: service requests obey the global cover budget", async () => {
+  const fetchStub = stubFetch();
+  const calls: Array<Record<string, unknown>> = [];
+  const previousSecret = Deno.env.get("CRON_SECRET");
+  Deno.env.set("CRON_SECRET", "test-cover-budget-secret");
+  try {
+    const ctx = postCtx("inference/textToImage", {
+      inputs: "a basket of apples",
+    }, budgetClient(false, calls));
+    const request = new Request(ctx.request, {
+      headers: { "X-Cron-Secret": "test-cover-budget-secret" },
+    });
+    const error = await assertRejects(
+      () => handlers.handlePost({ ...ctx, request, userId: null }),
+      AppError,
+    );
+    assertEquals((error as AppError).code, "AI_BUDGET_EXCEEDED");
+    assertEquals(fetchStub.calls.length, 0);
+    assertEquals(calls.map(({ p_feature, p_user }) => [p_feature, p_user]), [
+      ["cover_generate", null],
+    ]);
+  } finally {
+    if (previousSecret === undefined) Deno.env.delete("CRON_SECRET");
+    else Deno.env.set("CRON_SECRET", previousSecret);
+    fetchStub.restore();
+  }
+});
+
 // ---------------------------------------------------------------------------
 // §5 item 4 (a-c) — cover-search budget gate: free search never gated
 // ---------------------------------------------------------------------------

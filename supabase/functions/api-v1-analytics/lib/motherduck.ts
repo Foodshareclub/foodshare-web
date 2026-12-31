@@ -107,13 +107,28 @@ export async function ensureSchema(query: WarehouseQuery): Promise<void> {
   );
 
   // Remediation completion: the former row-level sync created user,
-  // listing, and event tables in the warehouse (contact details,
-  // coordinates, user linkage). The aggregate-only ruling forbids
-  // row-level PII in the warehouse, so any table those paths left
-  // behind is dropped here. No-op when the tables were never created
-  // (the sync failed closed on the broken MOTHERDUCK_TOKEN vault value
-  // per docs/ROTATION_RUNBOOK_2026-11-14).
-  for (const legacy of ["full_users", "full_listings", "events"]) {
+  // listing, favorite, review, room, and event tables in the warehouse
+  // (contact details, coordinates, user linkage), and web-originated
+  // syncs left activity rollups behind. The aggregate-only ruling
+  // forbids row-level PII in the warehouse, so every legacy row-level
+  // table is dropped here, whether or not a current path created it.
+  // No-op when the tables were never created (the sync failed closed
+  // on the broken MOTHERDUCK_TOKEN vault value per
+  // docs/ROTATION_RUNBOOK_2026-11-14). The last two names are
+  // warehouse-only: the distinct Postgres public tables of the same
+  // name are untouched by this DDL.
+  for (
+    const legacy of [
+      "full_users",
+      "full_listings",
+      "events",
+      "full_favorites",
+      "full_reviews",
+      "full_rooms",
+      "user_activity_summary",
+      "post_activity_daily_stats",
+    ]
+  ) {
     await query(`DROP TABLE IF EXISTS ${legacy}`);
   }
 

@@ -898,6 +898,17 @@ export async function handleTriggerUserVerified(
     return { success: false, error: "Missing record data" };
   }
 
+  if (isSyntheticRegistration(typeof record.email === "string" ? record.email : null)) {
+    logger.info("Probe user verification — admin notification suppressed", {
+      requestId: context.requestId,
+      profileId: record.id,
+    });
+    return {
+      success: true,
+      message: "Probe user verification — admin notification suppressed",
+    };
+  }
+
   const name = [record.first_name, record.second_name].filter(Boolean).join(" ") ||
     (record.nickname as string) ||
     "User";
