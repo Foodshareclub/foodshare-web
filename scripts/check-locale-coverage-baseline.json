@@ -12,16 +12,16 @@
     "nestedIdentical": 8
   },
   "de": {
-    "flatPresent": 484,
-    "flatIdentical": 13,
-    "nestedPresent": 530,
-    "nestedIdentical": 12
+    "flatPresent": 637,
+    "flatIdentical": 18,
+    "nestedPresent": 687,
+    "nestedIdentical": 19
   },
   "es": {
-    "flatPresent": 484,
-    "flatIdentical": 10,
-    "nestedPresent": 530,
-    "nestedIdentical": 5
+    "flatPresent": 637,
+    "flatIdentical": 11,
+    "nestedPresent": 687,
+    "nestedIdentical": 9
   },
   "fr": {
     "flatPresent": 562,
@@ -72,15 +72,15 @@
     "nestedIdentical": 11
   },
   "pt": {
-    "flatPresent": 484,
-    "flatIdentical": 11,
-    "nestedPresent": 509,
-    "nestedIdentical": 5
+    "flatPresent": 637,
+    "flatIdentical": 12,
+    "nestedPresent": 687,
+    "nestedIdentical": 10
   },
   "ru": {
-    "flatPresent": 484,
-    "flatIdentical": 7,
-    "nestedPresent": 509,
+    "flatPresent": 637,
+    "flatIdentical": 8,
+    "nestedPresent": 687,
     "nestedIdentical": 2
   },
   "sv": {
@@ -102,9 +102,9 @@
     "nestedIdentical": 6
   },
   "uk": {
-    "flatPresent": 485,
-    "flatIdentical": 7,
-    "nestedPresent": 509,
+    "flatPresent": 637,
+    "flatIdentical": 8,
+    "nestedPresent": 687,
     "nestedIdentical": 3
   },
   "vi": {
