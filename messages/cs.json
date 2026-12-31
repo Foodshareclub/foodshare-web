@@ -607,7 +607,7 @@
     "lastChecked": "Naposledy zkontrolov\u00e1no",
     "allSystemsOperational": "V\u0161echny syst\u00e9my jsou funk\u010dn\u00ed!",
     "redirecting": "P\u0159esm\u011brov\u00e1n\u00ed zp\u011bt...",
-    "contact": "Pot\u0159ebujete pomoc? Kontaktujte n\u00e1s na support@foodshare.club"
+    "contact": "Pot\u0159ebujete pomoc? Kontaktujte n\u00e1s na contact@foodshare.club"
   },
   "Common": {
     "maintenanceMessage": "Prov\u00e1d\u00edme pl\u00e1novanou \u00fadr\u017ebu. N\u011bkter\u00e9 funkce mohou b\u00fdt do\u010dasn\u011b nedostupn\u00e9.",
@@ -1123,7 +1123,8 @@
     "feedback_link": "Poslat zp\u011btnou vazbu",
     "authorities_title": "Org\u00e1ny a regul\u00e1to\u0159i",
     "authorities_body": "Digital Services Coordinato\u0159i, org\u00e1ny \u010dinn\u00e9 v trestn\u00edm \u0159\u00edzen\u00ed a dal\u0161\u00ed p\u0159\u00edslu\u0161n\u00e9 org\u00e1ny n\u00e1s mohou kontaktovat elektronicky na v\u00fd\u0161e uveden\u00e9 adrese, anglicky nebo jak\u00fdmkoli jazykem, kter\u00fdm je FoodShare nab\u00edzen. Tato str\u00e1nka je pr\u016fb\u011b\u017en\u011b aktualizov\u00e1na.",
-    "last_updated": "Naposledy aktualizov\u00e1no: prosinec 2026"
+    "last_updated": "Naposledy aktualizov\u00e1no: prosinec 2026",
+    "no_data_collected": "Tato stránka neukládá žádná osobní data: e-mail je dobrovolný a vaše zpráva jde přímo do naší schránky. Pokud bude zveřejněn právní zástupce, zobrazí se pouze zákonem požadované údaje."
   },
   "ModerationNotice": {
     "title": "Moder\u00e1torsk\u00e9 opat\u0159en\u00ed u tohoto inzer\u00e1tu",

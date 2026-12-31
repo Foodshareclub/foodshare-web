@@ -12,6 +12,7 @@
  * - Monthly quota tracking alongside daily quota
  */
 
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { isValidEmail } from "@/lib/validators/email";
 import { toEmailProvider } from "./type-guards";
 import type { EmailProvider, EmailType, SendEmailRequest, SendEmailResponse } from "./types";
@@ -493,7 +494,7 @@ export async function createUnifiedEmailService(): Promise<UnifiedEmailService> 
   const { getEmailSecrets } = await import("./vault");
   const secrets = await getEmailSecrets();
 
-  const fromEmail = process.env.EMAIL_FROM || "contact@foodshare.club";
+  const fromEmail = process.env.EMAIL_FROM || CONTACT_EMAIL;
   const fromName = process.env.EMAIL_FROM_NAME || "FoodShare";
 
   return new UnifiedEmailService({

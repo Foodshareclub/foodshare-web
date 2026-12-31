@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("Accessibility", () => {
   test("should have proper page title on all main pages", async ({ page }) => {
-    const pages = ["/", "/food", "/auth/login", "/terms", "/privacy"];
+    const pages = ["/", "/food", "/auth/login", "/terms", "/privacy", "/contact"];
 
     for (const path of pages) {
       await page.goto(path);
@@ -13,6 +13,24 @@ test.describe("Accessibility", () => {
       const title = await page.title();
       expect(typeof title).toBe("string");
     }
+  });
+
+  test("contact page exposes one channel with Users and Authorities sections", async ({ page }) => {
+    await page.goto("/contact");
+    await page.waitForLoadState("domcontentloaded");
+
+    // Semantic heading structure: one h1 (page title), h2 per section.
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.getByRole("heading", { name: "Users" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Authorities and regulators" })).toBeVisible();
+
+    // Single public channel: the mailto link text is the address itself.
+    const contactLink = page.locator('a[href="mailto:contact@foodshare.club"]');
+    await expect(contactLink).toBeVisible();
+    await expect(contactLink).toHaveText("contact@foodshare.club");
+
+    // Static by design: no form or PII intake on the point-of-contact page.
+    await expect(page.locator("form")).toHaveCount(0);
   });
 
   test("should have proper heading hierarchy on home page", async ({ page }) => {

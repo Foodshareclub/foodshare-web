@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/navigation/PageHeader";
+import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/contact";
 import { generatePageMetadata } from "@/lib/metadata";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -43,10 +44,10 @@ export default async function ContactPage() {
           <section className="mb-8">
             <p className="text-xs uppercase tracking-wide text-muted-foreground mb-2">{t("channel_label")}</p>
             <a
-              href="mailto:contact@foodshare.club"
+              href={CONTACT_MAILTO}
               className="text-lg font-medium text-primary underline underline-offset-4 break-all"
             >
-              contact@foodshare.club
+              {CONTACT_EMAIL}
             </a>
             <p className="text-sm text-muted-foreground mt-2">{t("response_time")}</p>
           </section>
@@ -77,6 +78,8 @@ export default async function ContactPage() {
             <h2 className="text-xl font-semibold text-foreground mb-3">{t("authorities_title")}</h2>
             <p className="text-foreground/80 leading-relaxed">{t("authorities_body")}</p>
           </section>
+
+          <p className="text-sm text-muted-foreground mb-6">{t("no_data_collected")}</p>
 
           <p className="text-sm text-muted-foreground">FoodShare Club Ltd · UK company number 14023669</p>
         </div>

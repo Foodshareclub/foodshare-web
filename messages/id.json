@@ -575,7 +575,7 @@
     "lastChecked": "Terakhir diperiksa",
     "allSystemsOperational": "Semua sistem beroperasi!",
     "redirecting": "Mengalihkan Anda kembali...",
-    "contact": "Butuh bantuan? Hubungi kami di support@foodshare.club"
+    "contact": "Butuh bantuan? Hubungi kami di contact@foodshare.club"
   },
   "Common": {
     "maintenanceMessage": "Kami sedang melakukan pemeliharaan terjadwal. Beberapa fitur mungkin tidak tersedia sementara.",
@@ -1019,7 +1019,8 @@
     "feedback_link": "Kirim masukan",
     "authorities_title": "Pihak berwenang dan regulator",
     "authorities_body": "Koordinator layanan digital, penegak hukum, dan otoritas berwenang lainnya dapat menghubungi kami secara elektronik di alamat di atas, dalam bahasa Inggris atau bahasa apa pun yang tersedia bagi FoodShare. Halaman ini selalu diperbarui.",
-    "last_updated": "Terakhir diperbarui: Desember 2026"
+    "last_updated": "Terakhir diperbarui: Desember 2026",
+    "no_data_collected": "Halaman ini tidak mengumpulkan data: mengirim email kepada kami bersifat sukarela dan pesan Anda langsung masuk ke kotak masuk kami. Jika perwakilan hukum diterbitkan, hanya detail yang diwajibkan hukum yang akan ditampilkan."
   },
   "ModerationNotice": {
     "title": "Tindakan moderasi pada listing ini",

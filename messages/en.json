@@ -608,7 +608,7 @@
     "lastChecked": "Last checked",
     "allSystemsOperational": "All systems operational!",
     "redirecting": "Redirecting you back...",
-    "contact": "Need help? Contact us at support@foodshare.club"
+    "contact": "Need help? Contact us at contact@foodshare.club"
   },
   "Common": {
     "maintenanceMessage": "We are performing scheduled maintenance. Some features may be temporarily unavailable.",
@@ -1276,7 +1276,8 @@
     "feedback_link": "Send feedback",
     "authorities_title": "Authorities and regulators",
     "authorities_body": "Digital Services Coordinators, law enforcement and other competent authorities may contact us electronically at the address above, in English or in any language FoodShare is offered in. This page is kept up to date.",
-    "last_updated": "Last updated: December 2026"
+    "last_updated": "Last updated: December 2026",
+    "no_data_collected": "This page collects no data: emailing us is voluntary, and your message goes directly to our inbox. If a legal representative is published, only the legally required details will be shown."
   },
   "ModerationNotice": {
     "title": "Moderation action on this listing",

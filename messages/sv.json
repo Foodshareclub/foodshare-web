@@ -570,7 +570,7 @@
     "lastChecked": "Last checked",
     "allSystemsOperational": "All systems operational!",
     "redirecting": "Redirecting you back...",
-    "contact": "Need help? Contact us at support@foodshare.club"
+    "contact": "Need help? Contact us at contact@foodshare.club"
   },
   "Common": {
     "maintenanceMessage": "We are performing scheduled maintenance. Some features may be temporarily unavailable.",
@@ -1014,7 +1014,8 @@
     "feedback_link": "Skicka feedback",
     "authorities_title": "Myndigheter och tillsynsmyndigheter",
     "authorities_body": "Digitala servicekoordinatorer, polismyndigheter och andra behöriga myndigheter kan kontakta oss elektroniskt på ovanstående adress, på engelska eller på vilket språk som helst där FoodShare finns. Den här sidan hålls uppdaterad.",
-    "last_updated": "Senast uppdaterad: december 2026"
+    "last_updated": "Senast uppdaterad: december 2026",
+    "no_data_collected": "Den här sidan samlar inte in några uppgifter: att mejla oss är frivilligt och ditt meddelande går direkt till vår inkorg. Om en juridisk representant publiceras visar vi endast de uppgifter som lagen kräver."
   },
   "ModerationNotice": {
     "title": "Modereringsåtgärd för den här annonsen",
