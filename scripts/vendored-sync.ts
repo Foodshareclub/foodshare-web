@@ -47,7 +47,20 @@ export interface SyncResult {
 }
 
 function git(backendDir: string, args: string[]): { ok: boolean; out: string; err: string } {
-  const proc = Bun.spawnSync(["git", "-C", backendDir, ...args]);
+  // Hooks export GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE; inheriting them
+  // makes `git -C <backendDir>` resolve against the caller's repo
+  // instead of the backend checkout.
+  const env = { ...process.env };
+  for (const key of [
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  ]) {
+    delete env[key];
+  }
+  const proc = Bun.spawnSync(["git", "-C", backendDir, ...args], { env });
   const decode = (out: Uint8Array | null): string => (out == null ? "" : new TextDecoder().decode(out));
   return {
     ok: proc.success,
@@ -90,7 +103,19 @@ export function verifySyncSource(backendDir: string, requestedSha?: string): { s
 function materialize(backendDir: string, sha: string): string {
   const paths = [...VENDORED_DIRS, ...VENDORED_FILES];
   const staging = mkdtempSync(join(tmpdir(), "vendored-sync-"));
+  // Same GIT_* hook-leak guard as git(): `git -C` must bind to backendDir.
+  const env = { ...process.env };
+  for (const key of [
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  ]) {
+    delete env[key];
+  }
   const archive = Bun.spawnSync(["git", "-C", backendDir, "archive", sha, ...paths], {
+    env,
     stdout: "pipe",
     stderr: "pipe",
   });
