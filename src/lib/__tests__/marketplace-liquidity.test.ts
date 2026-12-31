@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   ageInWeeks,
+  DEFAULT_LIQUIDITY_LIMIT,
   cohortState,
   filterRows,
   formatHours,
@@ -181,6 +182,24 @@ describe("filterRows", () => {
   it("matureOnly drops open cohorts", () => {
     const kept = filterRows(rows, { windowWeeks: null, matureOnly: true, metric: "all" }, REF);
     expect(kept.map((r) => r.cohort_week)).toEqual(["2026-11-30"]);
+  });
+});
+
+describe("default fetch limit", () => {
+  it("covers every recorded row (942 at review) instead of the old 260-row truncation", () => {
+    expect(DEFAULT_LIQUIDITY_LIMIT).toBeGreaterThanOrEqual(1000);
+    expect(DEFAULT_LIQUIDITY_LIMIT).toBeGreaterThan(942);
+  });
+
+  it('"all" (windowWeeks: null) keeps a >260-row fixture whole', () => {
+    const axes = ["listing", "donor", "claimer"] as const;
+    const big: LiquidityRow[] = [];
+    for (let w = 0; w < 90; w++) {
+      const week = new Date(Date.UTC(2026, 11, 28) - w * 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      for (const axis of axes) big.push({ ...SPOT_WEEK, cohort_week: week, axis });
+    }
+    expect(big.length).toBe(270);
+    expect(filterRows(big, { windowWeeks: null, matureOnly: false, metric: "all" }, REF)).toHaveLength(270);
   });
 });
 

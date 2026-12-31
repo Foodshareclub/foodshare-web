@@ -60,6 +60,41 @@ const FIXTURE: LiquidityRow[] = [
   },
 ];
 
+// 100 weeks × 3 axes = 300 rows (> the old 260-row fetch default).
+const LARGE_FIXTURE: LiquidityRow[] = (() => {
+  const axes = ["listing", "donor", "claimer"] as const;
+  const rows: LiquidityRow[] = [];
+  for (let w = 99; w >= 0; w--) {
+    const week = new Date(Date.UTC(2026, 11, 28) - w * 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    for (const axis of axes) {
+      rows.push({
+        cohort_week: week,
+        axis,
+        denom: 50,
+        numer: 10,
+        rate: 0.2,
+        median_to_claim_sec: axis === "listing" ? 360000 : null,
+        p90_to_claim_sec: axis === "listing" ? 720000 : null,
+        generated_at: "2026-12-29T05:30:00Z",
+      });
+    }
+  }
+  return rows;
+})();
+const LARGE_OLDEST_WEEK = new Date(Date.UTC(2026, 11, 28) - 99 * 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+describe("LiquidityDashboard with a >260-row fixture", () => {
+  it('"All cohorts" renders the oldest week in every panel, not just the latest 260 rows', () => {
+    expect(LARGE_FIXTURE.length).toBe(300);
+    const { container } = render(<LiquidityDashboard rows={LARGE_FIXTURE} referenceDate="2026-12-31T12:00:00Z" />);
+    // Oldest week: listing axis renders in claim-rate and time-to-claim, plus donor and claimer panels.
+    expect(screen.getAllByText(LARGE_OLDEST_WEEK).length).toBe(4);
+    expect(screen.getAllByText("2026-12-28").length).toBe(4);
+    // 100 listing rows × 2 listing panels + 100 donor + 100 claimer.
+    expect(container.querySelectorAll("tbody tr").length).toBe(400);
+  });
+});
+
 describe("LiquidityDashboard", () => {
   it("renders all four metric panels with numer/denom traceable to the fixture", () => {
     render(<LiquidityDashboard rows={FIXTURE} referenceDate="2026-12-31T12:00:00Z" />);

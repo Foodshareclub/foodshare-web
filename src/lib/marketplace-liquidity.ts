@@ -113,6 +113,15 @@ export const METRIC_DEFINITIONS: Record<MetricId, MetricDefinition> = {
 
 export const MIN_DENOM_FOR_RATE = 20;
 export const MIN_CLAIMS_FOR_TIME_TO_CLAIM = 10;
+/**
+ * Default `p_limit` for `getMarketplaceLiquidityWeekly`. The RPC applies
+ * `LIMIT p_limit` with no server-side cap, so this is the only bound on
+ * "All cohorts". At review, 942 rows were recorded (314 weeks × 3 axes);
+ * 2000 covers every recorded row plus ~666 weeks of headroom, so the
+ * default fetch returns the full recorded history instead of truncating
+ * at the old 260-row default (~86 weeks).
+ */
+export const DEFAULT_LIQUIDITY_LIMIT = 2000;
 /** Cohorts at or before this Monday use the pre-20261217010000 room timestamp (upper bound). */
 export const ESTIMATE_ONLY_BEFORE = "2026-12-17";
 

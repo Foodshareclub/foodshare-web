@@ -8,12 +8,12 @@
  */
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { parseLiquidityRows, type LiquidityRow } from "@/lib/marketplace-liquidity";
+import { DEFAULT_LIQUIDITY_LIMIT, parseLiquidityRows, type LiquidityRow } from "@/lib/marketplace-liquidity";
 
 export type LiquidityFetchResult =
   { status: "ok"; rows: LiquidityRow[]; referenceDate: string } | { status: "error"; message: string };
 
-export async function getMarketplaceLiquidityWeekly(limit = 260): Promise<LiquidityFetchResult> {
+export async function getMarketplaceLiquidityWeekly(limit = DEFAULT_LIQUIDITY_LIMIT): Promise<LiquidityFetchResult> {
   try {
     const admin = createAdminClient();
     const { data, error } = await admin.rpc("get_marketplace_liquidity_weekly", {
