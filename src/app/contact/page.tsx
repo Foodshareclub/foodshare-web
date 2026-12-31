@@ -1,8 +1,11 @@
 import { PageHeader } from "@/components/navigation/PageHeader";
+import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/contact";
+import { getPublishedRepresentative } from "@/lib/data/dsa-representative";
 import { generatePageMetadata } from "@/lib/metadata";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { Suspense } from "react";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [t, locale] = await Promise.all([getTranslations("Contact"), getLocale()]);
@@ -43,10 +46,10 @@ export default async function ContactPage() {
           <section className="mb-8">
             <p className="text-xs uppercase tracking-wide text-muted-foreground mb-2">{t("channel_label")}</p>
             <a
-              href="mailto:contact@foodshare.club"
+              href={CONTACT_MAILTO}
               className="text-lg font-medium text-primary underline underline-offset-4 break-all"
             >
-              contact@foodshare.club
+              {CONTACT_EMAIL}
             </a>
             <p className="text-sm text-muted-foreground mt-2">{t("response_time")}</p>
           </section>
@@ -78,9 +81,58 @@ export default async function ContactPage() {
             <p className="text-foreground/80 leading-relaxed">{t("authorities_body")}</p>
           </section>
 
+          <Suspense fallback={null}>
+            <RepresentativeSection />
+          </Suspense>
+
+          <p className="text-sm text-muted-foreground mb-6">{t("no_data_collected")}</p>
+
           <p className="text-sm text-muted-foreground">FoodShare Club Ltd · UK company number 14023669</p>
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Conditional DSA Art. 13 representative block. Kept behind its own
+ * Suspense boundary: the read is uncached service-role data, so it must
+ * not block the static shell's prerender. Fail-closed — the data layer
+ * returns null on any error, and no published row renders nothing.
+ */
+async function RepresentativeSection() {
+  const representative = await getPublishedRepresentative();
+  if (!representative) return null;
+
+  return (
+    <section className="mb-8" aria-label="Legal representative">
+      <h2 className="text-xl font-semibold text-foreground mb-3">Legal representative</h2>
+      <dl className="space-y-2 text-foreground/80">
+        <div>
+          <dt className="text-sm text-muted-foreground">Name</dt>
+          <dd>{representative.rep_name}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted-foreground">Postal address</dt>
+          <dd>{representative.postal_address}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted-foreground">Email</dt>
+          <dd>
+            <a href={`mailto:${representative.email}`} className="text-primary underline underline-offset-4 break-all">
+              {representative.email}
+            </a>
+          </dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted-foreground">Telephone</dt>
+          <dd>{representative.phone}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted-foreground">Member State</dt>
+          <dd>{representative.member_state}</dd>
+        </div>
+      </dl>
+    </section>
   );
 }

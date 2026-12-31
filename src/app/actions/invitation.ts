@@ -1,6 +1,7 @@
 "use server";
 
 import { trackEvent } from "@/app/actions/analytics";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { createUnifiedEmailService } from "@/lib/email/unified-service";
 import { type ServerActionResult, serverActionError, successVoid } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -71,7 +72,7 @@ export async function sendInvitations(emails: string[]): Promise<ServerActionRes
           to: { email },
           // UnifiedEmailService will use default FROM if not specified, but we can override if needed
           // We rely on the service to handle the 'from' address correctly
-          from: { email: "contact@foodshare.club", name: "FoodShare" },
+          from: { email: CONTACT_EMAIL, name: "FoodShare" },
         },
         emailType: "announcement",
       }),

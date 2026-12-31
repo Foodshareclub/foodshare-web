@@ -5,6 +5,7 @@
  * Replaces synchronous email sending in Server Actions
  */
 
+import { CONTACT_EMAIL } from "@/lib/contact";
 import type { EmailType } from "@/lib/email/types";
 import { task } from "@trigger.dev/sdk/v3";
 
@@ -72,7 +73,7 @@ export const sendEmailTask = task({
         options: {
           to: { email: payload.to },
           from: {
-            email: process.env.EMAIL_FROM || "contact@foodshare.club",
+            email: process.env.EMAIL_FROM || CONTACT_EMAIL,
             name: process.env.EMAIL_FROM_NAME || "FoodShare",
           },
         },

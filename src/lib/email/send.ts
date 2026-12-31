@@ -28,6 +28,7 @@
  * ```
  */
 
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { getEmailSubject, renderEmail } from "@/emails/render";
 import type { EmailTemplateName, EmailTemplateProps } from "@/emails/types";
 import { type RenderedTemplate, TEMPLATE_SLUG_MAP, renderDatabaseTemplate } from "./database-templates";
@@ -135,7 +136,7 @@ export async function sendTemplateEmail<T extends EmailTemplateName>({
     options: {
       to: recipient,
       from: {
-        email: process.env.EMAIL_FROM || "contact@foodshare.club",
+        email: process.env.EMAIL_FROM || CONTACT_EMAIL,
         name: process.env.EMAIL_FROM_NAME || "FoodShare",
       },
       replyTo: replyTo ? { email: replyTo } : undefined,
@@ -272,7 +273,7 @@ export async function sendDatabaseTemplateEmail({
         options: {
           to: recipient,
           from: {
-            email: process.env.EMAIL_FROM || "contact@foodshare.club",
+            email: process.env.EMAIL_FROM || CONTACT_EMAIL,
             name: process.env.EMAIL_FROM_NAME || "FoodShare",
           },
           replyTo: replyTo ? { email: replyTo } : undefined,

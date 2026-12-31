@@ -21,6 +21,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, m } from "framer-motion";
 import {
@@ -393,7 +394,7 @@ export function EmailContentEditor({
                     FoodShare
                   </p>
                   <p className="text-xs truncate" style={{ color: settings.darkMode ? "#a1a1aa" : "#666" }}>
-                    contact@foodshare.club
+                    {CONTACT_EMAIL}
                   </p>
                 </div>
                 <div className="text-xs" style={{ color: settings.darkMode ? "#71717a" : "#888" }}>

@@ -916,7 +916,8 @@
     "feedback_link": "Wyślij informację zwrotną",
     "authorities_title": "Organy i regulatorzy",
     "authorities_body": "Koordynatorzy ds. usług cyfrowych, organy ścigania i inne właściwe organy mogą kontaktować się z nami elektronicznie pod powyższym adresem, w języku angielskim lub w każdym języku, w którym FoodShare jest dostępny. Ta strona jest aktualizowana na bieżąco.",
-    "last_updated": "Ostatnia aktualizacja: grudzień 2026"
+    "last_updated": "Ostatnia aktualizacja: grudzień 2026",
+    "no_data_collected": "Ta strona nie zbiera danych: napisanie do nas e-mailem jest dobrowolne, a Twoja wiadomość trafia bezpośrednio do naszej skrzynki. Jeśli zostanie opublikowany przedstawiciel ustawowy, pokażemy tylko dane wymagane prawnie."
   },
   "ModerationNotice": {
     "title": "Działanie moderacyjne w tym ogłoszeniu",
@@ -1121,7 +1122,7 @@
     "lastChecked": "Ostatnio sprawdzono",
     "allSystemsOperational": "Wszystkie systemy działają!",
     "redirecting": "Przekierowujemy Cię z powrotem...",
-    "contact": "Potrzebujesz pomocy? Skontaktuj się z nami pod adresem support@foodshare.club"
+    "contact": "Potrzebujesz pomocy? Skontaktuj się z nami pod adresem contact@foodshare.club"
   },
   "Common": {
     "maintenanceMessage": "Przeprowadzamy planowane prace konserwacyjne. Niektóre funkcje mogą być tymczasowo niedostępne.",

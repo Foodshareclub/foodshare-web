@@ -916,7 +916,8 @@
     "feedback_link": "Geri bildirim gönder",
     "authorities_title": "Makamlar ve düzenleyiciler",
     "authorities_body": "Dijital Hizmetler Koordinatörleri, kolluk kuvvetleri ve diğer yetkili makamlar yukarıdaki adrese elektronik olarak, İngilizce veya FoodShare'ın sunulduğu herhangi bir dilde ulaşabilir. Bu sayfa güncel tutulur.",
-    "last_updated": "Son güncelleme: Aralık 2026"
+    "last_updated": "Son güncelleme: Aralık 2026",
+    "no_data_collected": "Bu sayfa veri toplamaz: bize e-posta yazmak isteğe bağlıdır ve mesajınız doğrudan gelen kutumuza ulaşır. Bir yasal temsilci yayımlanırsa, yalnızca yasal olarak gereken bilgiler gösterilir."
   },
   "ModerationNotice": {
     "title": "Bu ilana yönelik moderasyon işlemi",
@@ -1096,7 +1097,7 @@
     "lastChecked": "Son kontrol",
     "allSystemsOperational": "Tüm sistemler çalışıyor!",
     "redirecting": "Sizi geri yönlendiriyoruz...",
-    "contact": "Yardıma mı ihtiyacınız var? support@foodshare.club adresinden bize ulaşın"
+    "contact": "Yardıma mı ihtiyacınız var? contact@foodshare.club adresinden bize ulaşın"
   },
   "Common": {
     "maintenanceMessage": "Planlı bakım yapıyoruz. Bazı özellikler geçici olarak kullanılamayabilir.",
