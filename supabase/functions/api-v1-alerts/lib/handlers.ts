@@ -19,6 +19,7 @@ import {
   checkErrorRate,
   checkLatency,
   checkLoginSpike,
+  checkRetentionEnforcerHealth,
   checkRetentionViolations,
   checkRowCountDeltas,
   checkVaultFailures,
@@ -58,6 +59,10 @@ export async function handleCheckAlerts(
     errorRatePercent: parseFloat(
       Deno.env.get("ALERT_ERROR_RATE_PERCENT") ||
         String(CONFIG.defaultThresholds.errorRatePercent),
+    ),
+    errorRateMinSamples: parseInt(
+      Deno.env.get("ALERT_ERROR_RATE_MIN_REQUESTS") ||
+        String(CONFIG.defaultThresholds.errorRateMinSamples),
     ),
     p95LatencyMs: parseInt(
       Deno.env.get("ALERT_P95_LATENCY_MS") ||
@@ -125,6 +130,7 @@ export async function handleCheckAlerts(
     aiBudgetAlerts,
     rowCountDeltaAlert,
     retentionViolationAlert,
+    retentionEnforcerAlert,
     appealSlaBreachAlert,
     cohortRetentionDropAlert,
   ] = await Promise.all([
@@ -138,6 +144,7 @@ export async function handleCheckAlerts(
     checkAiBudgets(supabase, thresholds),
     checkRowCountDeltas(supabase, thresholds),
     checkRetentionViolations(supabase),
+    checkRetentionEnforcerHealth(supabase),
     checkAppealSlaBreach(supabase, thresholds),
     checkCohortRetentionDrop(supabase, thresholds),
   ]);
@@ -154,12 +161,13 @@ export async function handleCheckAlerts(
     ...aiBudgetAlerts,
     rowCountDeltaAlert,
     retentionViolationAlert,
+    retentionEnforcerAlert,
     appealSlaBreachAlert,
     cohortRetentionDropAlert,
   ].filter((a): a is AlertCondition => a !== null);
 
   logger.info("Alert check complete", {
-    total: 13,
+    total: 14,
     triggered: alerts.length,
   });
 

@@ -1,4 +1,5 @@
 {
+  "0": "{0}",
   "Appeals": {
     "meta_title": "Khi\u1ebfu n\u1ea1i quy\u1ebft \u0111\u1ecbnh ki\u1ec3m duy\u1ec7t",
     "meta_description": "M\u1ecdi quy\u1ebft \u0111\u1ecbnh th\u1ef1c thi c\u1ee7a FoodShare \u0111\u1ec1u c\u00f3 th\u1ec3 ph\u1ea3n \u0111\u1ed1i \u2014 g\u1eedi khi\u1ebfu n\u1ea1i, m\u1ed9t \u0111i\u1ec1u ph\u1ed1i vi\u00ean kh\u00f4ng ra quy\u1ebft \u0111\u1ecbnh g\u1ed1c s\u1ebd xem x\u00e9t.",
@@ -20,7 +21,12 @@
     "submitting": "\u0110ang g\u1eedi\u2026",
     "success_title": "\u0110\u00e3 nh\u1eadn khi\u1ebfu n\u1ea1i",
     "success_body": "M\u1ed9t \u0111i\u1ec1u ph\u1ed1i vi\u00ean s\u1ebd xem x\u00e9t khi\u1ebfu n\u1ea1i c\u1ee7a b\u1ea1n v\u00e0 tr\u1ea3 l\u1eddi qua email v\u1edbi quy\u1ebft \u0111\u1ecbnh. Gi\u1eef tham chi\u1ebfu b\u00ean d\u01b0\u1edbi \u0111\u1ec3 theo d\u00f5i.",
-    "privacy_note": "Khi\u1ebfu n\u1ea1i c\u1ee7a b\u1ea1n \u0111\u01b0\u1ee3c \u0111i\u1ec1u ph\u1ed1i vi\u00ean xem x\u00e9t ri\u00eang t\u01b0 v\u00e0 kh\u00f4ng c\u00f4ng khai. Ch\u00fang t\u00f4i ch\u1ec9 l\u01b0u trong th\u1eddi gian h\u1ed3 s\u01a1 quy\u1ebft \u0111\u1ecbnh y\u00eau c\u1ea7u."
+    "privacy_note": "Khi\u1ebfu n\u1ea1i c\u1ee7a b\u1ea1n \u0111\u01b0\u1ee3c \u0111i\u1ec1u ph\u1ed1i vi\u00ean xem x\u00e9t ri\u00eang t\u01b0 v\u00e0 kh\u00f4ng c\u00f4ng khai. Ch\u00fang t\u00f4i ch\u1ec9 l\u01b0u trong th\u1eddi gian h\u1ed3 s\u01a1 quy\u1ebft \u0111\u1ecbnh y\u00eau c\u1ea7u.",
+    "field_website": "Trang web"
+  },
+  "donation_card": {
+    "qr_alt": "M\u00e3 QR Venmo cho {handle}",
+    "open_venmo": "M\u1edf {handle} tr\u00ean Venmo"
   },
   "reference_photo_disclaimer": "\u1ea2nh minh h\u1ecda \u2014 kh\u00f4ng ph\u1ea3i v\u1eadt ph\u1ea9m th\u1ef1c t\u1ebf",
   "search_filters": {
@@ -28,8 +34,8 @@
     "within_km": "Trong v\u00f2ng {distance} km",
     "location_error": "Kh\u00f4ng th\u1ec3 x\u00e1c \u0111\u1ecbnh v\u1ecb tr\u00ed. H\u00e3y cho ph\u00e9p truy c\u1eadp v\u1ecb tr\u00ed v\u00e0 th\u1eed l\u1ea1i, ho\u1eb7c ch\u1ecdn m\u1ecdi kho\u1ea3ng c\u00e1ch."
   },
-  "0": "{0}",
   "categories": {
+    "all": "T\u1ea5t c\u1ea3",
     "food": "Th\u1ef1c ph\u1ea9m",
     "things": "\u0110\u1ed3 v\u1eadt",
     "borrow": "M\u01b0\u1ee3n",
@@ -43,7 +49,8 @@
     "vegan": "Thu\u1ea7n chay",
     "challenges": "Th\u1eed th\u00e1ch",
     "forum": "Di\u1ec5n \u0111\u00e0n",
-    "foodlytics": "Foodlytics"
+    "foodlytics": "Foodlytics",
+    "all": "T\u1ea5t c\u1ea3"
   },
   "0_views": "{0} l\u01b0\u1ee3t xem",
   "buttonvalue": "{buttonValue}",
@@ -1029,6 +1036,7 @@
   "storage_instructions": "H\u01b0\u1edbng d\u1eabn b\u1ea3o qu\u1ea3n",
   "use_by_date": "S\u1eed d\u1ee5ng tr\u01b0\u1edbc {date}",
   "moderation_queue": "H\u00e0ng \u0111\u1ee3i ki\u1ec3m duy\u1ec7t",
+  "moderation_sla": "SLA ki\u1ec3m duy\u1ec7t",
   "ModerationQueue": {
     "title": "H\u00e0ng \u0111\u1ee3i ki\u1ec3m duy\u1ec7t",
     "subtitle": "B\u00e1o c\u00e1o m\u1edbi xu\u1ea5t hi\u1ec7n \u1edf \u0111\u00e2y t\u1ef1 \u0111\u1ed9ng \u2014 kh\u00f4ng c\u1ea7n t\u1ea3i l\u1ea1i.",
@@ -1053,6 +1061,30 @@
     "actionPostRemoved": "X\u00f3a b\u00e0i \u0111\u0103ng",
     "actionUserBanned": "C\u1ea5m ng\u01b0\u1eddi d\u00f9ng",
     "resolveError": "Kh\u00f4ng th\u1ec3 x\u1eed l\u00fd b\u00e1o c\u00e1o"
+  },
+  "ModerationSla": {
+    "title": "SLA ki\u1ec3m duy\u1ec7t",
+    "subtitle": "Th\u1eddi gian \u0111\u1ebfn ph\u1ea3n h\u1ed3i \u0111\u1ea7u ti\u00ean cho b\u00e1o c\u00e1o n\u1ed9i dung. H\u1ea1n m\u1ee9c: {safety} gi\u1edd cho lo ng\u1ea1i an to\u00e0n, {others} gi\u1edd cho t\u1ea5t c\u1ea3 l\u00fd do kh\u00e1c.",
+    "openReports": "B\u00e1o c\u00e1o \u0111ang m\u1edf",
+    "oldestOpen": "L\u00e2u nh\u1ea5t c\u00f2n m\u1edf (gi\u1edd)",
+    "liveBreaches": "Vi ph\u1ea1m hi\u1ec7n t\u1ea1i",
+    "breachTitle": "B\u00e1o c\u00e1o qu\u00e1 h\u1ea1n",
+    "breachHint": "B\u00e1o c\u00e1o \u0111ang m\u1edf qu\u00e1 h\u1ea1n ph\u1ea3n h\u1ed3i, c\u0169 nh\u1ea5t tr\u01b0\u1edbc.",
+    "noBreaches": "Kh\u00f4ng c\u00f3 vi ph\u1ea1m \u2014 m\u1ecdi b\u00e1o c\u00e1o \u0111ang m\u1edf \u0111\u1ec1u trong h\u1ea1n m\u1ee9c.",
+    "tfrTitle": "Th\u1eddi gian ph\u1ea3n h\u1ed3i \u0111\u1ea7u ti\u00ean \u2014 30 ng\u00e0y qua",
+    "tfrHint": "B\u00e1o c\u00e1o \u0111\u00e3 gi\u1ea3i quy\u1ebft v\u00e0 b\u00e1c b\u1ecf \u0111\u01b0\u1ee3c t\u1ea1o trong 30 ng\u00e0y qua.",
+    "median": "Trung v\u1ecb",
+    "p95": "B\u00e1ch ph\u00e2n v\u1ecb 95",
+    "breachRate": "T\u1ef7 l\u1ec7 vi ph\u1ea1m",
+    "resolvedCount": "B\u00e1o c\u00e1o \u0111\u00e3 gi\u1ea3i quy\u1ebft",
+    "byReason": "Theo l\u00fd do",
+    "byReasonHint": "30 ng\u00e0y qua: s\u1ed1 b\u00e1o c\u00e1o v\u00e0 vi ph\u1ea1m theo l\u00fd do.",
+    "noResolved": "Kh\u00f4ng c\u00f3 b\u00e1o c\u00e1o \u0111\u00e3 gi\u1ea3i quy\u1ebft trong kho\u1ea3ng n\u00e0y.",
+    "colReason": "L\u00fd do",
+    "colPost": "B\u00e0i \u0111\u0103ng",
+    "colAge": "Tu\u1ed5i (gi\u1edd)",
+    "colCount": "S\u1ed1 l\u01b0\u1ee3ng",
+    "colBreaches": "Vi ph\u1ea1m"
   },
   "Events": {
     "title": "S\u1ef1 ki\u1ec7n c\u1ed9ng \u0111\u1ed3ng",
@@ -1099,5 +1131,15 @@
     "error_create_failed": "Kh\u00f4ng th\u1ec3 t\u1ea1o s\u1ef1 ki\u1ec7n. Vui l\u00f2ng th\u1eed l\u1ea1i.",
     "error_missing_event": "S\u1ef1 ki\u1ec7n n\u00e0y kh\u00f4ng c\u00f2n t\u1ed3n t\u1ea1i.",
     "error_invalid_response": "Ph\u1ea3n h\u1ed3i n\u00e0y kh\u00f4ng h\u1ee3p l\u1ec7."
+  },
+  "DonorImpact": {
+    "title": "T\u00e1c \u0111\u1ed9ng quy\u00ean g\u00f3p c\u1ee7a b\u1ea1n",
+    "meals_label": "Su\u1ea5t \u0103n \u0111\u01b0\u1ee3c c\u1ee9u",
+    "co2_label": "CO\u2082e tr\u00e1nh \u0111\u01b0\u1ee3c",
+    "food_label": "Th\u1ef1c ph\u1ea9m ti\u1ebft ki\u1ec7m",
+    "shares_label": "L\u01b0\u1ee3t chia s\u1ebb \u0111\u00e3 th\u1ecfa thu\u1eadn",
+    "caveat": "\u01af\u1edbc t\u00ednh t\u1eeb c\u00e1c l\u01b0\u1ee3t chia s\u1ebb \u0111\u00e3 th\u1ecfa thu\u1eadn c\u1ee7a b\u1ea1n \u2014 kh\u00f4ng ph\u1ea3i kh\u1ed1i l\u01b0\u1ee3ng \u0111\u00e3 c\u00e2n \u0111o ho\u1eb7c ki\u1ec3m ch\u1ee9ng. T\u00e1c \u0111\u1ed9ng th\u1ef1c t\u1ebf thay \u0111\u1ed5i t\u00f9y theo nh\u1eefng g\u00ec \u0111\u01b0\u1ee3c chia s\u1ebb.",
+    "disclaimer": "Ch\u1ec9 l\u00e0 \u01b0\u1edbc t\u00ednh m\u00f4i tr\u01b0\u1eddng \u2014 kh\u00f4ng ph\u1ea3i tuy\u00ean b\u1ed1 y t\u1ebf hay s\u1ee9c kh\u1ecfe.",
+    "methodology": "M\u1ed9t l\u01b0\u1ee3t chia s\u1ebb \u0111\u00e3 th\u1ecfa thu\u1eadn \u2248 3 su\u1ea5t \u0103n \u0111\u01b0\u1ee3c c\u1ee9u, \u2248 4 kg CO\u2082e tr\u00e1nh \u0111\u01b0\u1ee3c, \u2248 2 kg th\u1ef1c ph\u1ea9m ti\u1ebft ki\u1ec7m \u2014 \u01b0\u1edbc t\u00ednh ho\u1ea1ch \u0111\u1ecbnh c\u1ee7a n\u1ec1n t\u1ea3ng, kh\u00f4ng ph\u1ea3i ph\u00e9p \u0111o."
   }
 }

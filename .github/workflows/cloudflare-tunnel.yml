@@ -12,22 +12,33 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # Idempotent probe/scan: a newer run supersedes an older one still in flight.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
 jobs:
   routes:
     name: Read and repair the estate's tunnel routes
     runs-on: [self-hosted, Linux]
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: Foodshareclub/foodshare-backend
           path: .compat/backend
           token: ${{ secrets.CROSS_REPO_TOKEN }}
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
-          bun-version: "1.4.4"
+          bun-version-file: package.json
 
       # The backend's own token cannot read the tunnel's routes: it is
       # refused by the account's tunnel API with "not authorized", and the
@@ -39,13 +50,14 @@ jobs:
       # name in the CNAME every hostname of the estate points at.
       - name: The estate's routes
         env:
+          APPLY_ROUTES: ${{ inputs.apply }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_TUNNEL_ID: 67dec0e5-44f0-40ee-a339-8ec6ad4bacc6
           ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
         run: |
-          if [ "${{ inputs.apply }}" = "true" ]; then
+          if [ "${APPLY_ROUTES}" = "true" ]; then
             bun .compat/backend/scripts/cloudflare-tunnel.ts --apply
           else
             bun .compat/backend/scripts/cloudflare-tunnel.ts

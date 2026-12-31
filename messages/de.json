@@ -21,7 +21,12 @@
     "submitting": "Wird eingereicht\u2026",
     "success_title": "Einspruch eingegangen",
     "success_body": "Eine Moderatorin oder ein Moderator pr\u00fcft Ihren Einspruch und antwortet per E-Mail. Bewahren Sie die Referenz unten f\u00fcr R\u00fcckfragen auf.",
-    "privacy_note": "Ihr Einspruch wird vertraulich gepr\u00fcft und nicht ver\u00f6ffentlicht. Wir bewahren ihn nur so lange auf, wie es der Entscheidungsdatensatz erfordert."
+    "privacy_note": "Ihr Einspruch wird vertraulich gepr\u00fcft und nicht ver\u00f6ffentlicht. Wir bewahren ihn nur so lange auf, wie es der Entscheidungsdatensatz erfordert.",
+    "field_website": "Webseite"
+  },
+  "donation_card": {
+    "qr_alt": "Venmo-QR-Code f\u00fcr {handle}",
+    "open_venmo": "{handle} auf Venmo \u00f6ffnen"
   },
   "reference_photo_disclaimer": "Beispielfoto \u2014 nicht der tats\u00e4chliche Artikel",
   "search_filters": {
@@ -30,6 +35,7 @@
     "location_error": "Der Standort ist nicht verf\u00fcgbar. Erlaube den Standortzugriff und versuche es erneut oder w\u00e4hle eine beliebige Entfernung."
   },
   "categories": {
+    "all": "Alle",
     "food": "Essen",
     "things": "Sachen",
     "borrow": "Ausleihen",
@@ -43,7 +49,8 @@
     "vegan": "Vegan",
     "challenges": "Challenges",
     "forum": "Forum",
-    "foodlytics": "Foodlytics"
+    "foodlytics": "Foodlytics",
+    "all": "Alle"
   },
   "0_views": "{0} Aufrufe",
   "buttonvalue": "{buttonValue}",
@@ -955,6 +962,7 @@
   "storage_instructions": "Lagerungshinweise",
   "use_by_date": "Verbrauchen bis {date}",
   "moderation_queue": "Moderations-Warteschlange",
+  "moderation_sla": "Moderations-SLA",
   "ModerationQueue": {
     "title": "Moderations-Warteschlange",
     "subtitle": "Neue Meldungen erscheinen hier automatisch \u2014 ohne Neuladen.",
@@ -979,6 +987,30 @@
     "actionPostRemoved": "Beitrag entfernen",
     "actionUserBanned": "Nutzer sperren",
     "resolveError": "Meldung konnte nicht bearbeitet werden"
+  },
+  "ModerationSla": {
+    "title": "Moderations-SLA",
+    "subtitle": "Zeit bis zur ersten Reaktion auf Inhaltsmeldungen. Fristen: {safety} Std. f\u00fcr Sicherheitsbedenken, {others} Std. f\u00fcr alle anderen Gr\u00fcnde.",
+    "openReports": "Offene Meldungen",
+    "oldestOpen": "\u00c4lteste offene (Std.)",
+    "liveBreaches": "Aktive \u00dcberschreitungen",
+    "breachTitle": "Meldungen nach Fristablauf",
+    "breachHint": "Offene Meldungen nach Fristablauf, \u00e4lteste zuerst.",
+    "noBreaches": "Keine \u00dcberschreitungen \u2014 jede offene Meldung liegt innerhalb der Frist.",
+    "tfrTitle": "Zeit bis zur ersten Reaktion \u2014 letzte 30 Tage",
+    "tfrHint": "Gel\u00f6ste und verworfene Meldungen, erstellt in den letzten 30 Tagen.",
+    "median": "Median",
+    "p95": "95. Perzentil",
+    "breachRate": "\u00dcberschreitungsrate",
+    "resolvedCount": "Gel\u00f6ste Meldungen",
+    "byReason": "Nach Grund",
+    "byReasonHint": "Letzte 30 Tage: Meldungszahl und \u00dcberschreitungen nach Grund.",
+    "noResolved": "Keine gel\u00f6sten Meldungen in diesem Zeitraum.",
+    "colReason": "Grund",
+    "colPost": "Beitrag",
+    "colAge": "Alter (Std.)",
+    "colCount": "Anzahl",
+    "colBreaches": "\u00dcberschreitungen"
   },
   "Events": {
     "title": "Community-Veranstaltungen",
@@ -1025,5 +1057,15 @@
     "error_create_failed": "Die Veranstaltung konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
     "error_missing_event": "Diese Veranstaltung existiert nicht mehr.",
     "error_invalid_response": "Diese Antwort ist nicht g\u00fcltig."
+  },
+  "DonorImpact": {
+    "title": "Deine Spenden-Wirkung",
+    "meals_label": "Gerettete Mahlzeiten",
+    "co2_label": "Vermiedenes CO\u2082e",
+    "food_label": "Gesparte Lebensmittel",
+    "shares_label": "Vereinbarte Spenden",
+    "caveat": "Sch\u00e4tzungen auf Basis vereinbarter Spenden \u2013 keine gewogenen oder gepr\u00fcften Mengen. Die tats\u00e4chliche Wirkung h\u00e4ngt davon ab, was geteilt wurde.",
+    "disclaimer": "Nur \u00f6kologische Sch\u00e4tzungen \u2013 keine medizinische oder gesundheitliche Aussage.",
+    "methodology": "Eine vereinbarte Spende \u2248 3 gerettete Mahlzeiten, \u2248 4 kg vermiedenes CO\u2082e, \u2248 2 kg gesparte Lebensmittel \u2013 Planungs-Sch\u00e4tzungen der Plattform, keine Messungen."
   }
 }

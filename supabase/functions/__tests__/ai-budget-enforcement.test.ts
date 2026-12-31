@@ -422,6 +422,7 @@ Deno.test("S6: search miss under exhausted budget → title-card floor, zero Z.A
 
 const thresholds: AlertThresholds = {
   errorRatePercent: 1,
+  errorRateMinSamples: 1000,
   p95LatencyMs: 2000,
   failedLoginMultiplier: 10,
   connectionPoolPercent: 80,

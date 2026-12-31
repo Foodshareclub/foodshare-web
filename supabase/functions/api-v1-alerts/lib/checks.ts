@@ -30,6 +30,12 @@ export async function checkErrorRate(
     // rate, so there is nothing to compare against the threshold.
     if ((Number(metrics.total_requests) || 0) === 0) return null;
 
+    // Tiny windows make one stray 5xx look like a 2-3% rate and page the
+    // operator for a single scheduler call (Dec-27: 1/36 requests = 2.8%
+    // critical). Until the window carries a real sample the error-rate
+    // check stays silent (env ALERT_ERROR_RATE_MIN_REQUESTS overrides).
+    if ((Number(metrics.total_requests) || 0) < thresholds.errorRateMinSamples) return null;
+
     const errorRate = parseFloat(String(metrics.error_rate || 0));
 
     if (errorRate > thresholds.errorRatePercent) {
@@ -521,6 +527,105 @@ export async function checkRetentionViolations(
     };
   } catch (error) {
     logger.error("Error checking retention violations", { error });
+    return null;
+  }
+}
+
+/**
+ * Retention-enforcer cron health check (t_62e5af9b).
+ *
+ * Reads public.retention_enforcer_health(): one row per active retention
+ * cron job that is FAILING (>=2 consecutive non-succeeded runs) or OVERDUE
+ * (cadence-aware: hourly+ -> 4h, daily -> 48h since newest run; weekly+
+ * exempt; first-run grace). The _analytics log-retention backlog ran
+ * invisible for days because retention_violations() only sees the
+ * application database — pg_cron's run history (cron.job_run_details) lives
+ * in the postgres DB and covers every retention job regardless of which
+ * database it dispatches into. Any non-empty result pages as one alert;
+ * existing thresholds untouched.
+ *
+ * Fails open: if the RPC is unavailable (migration not applied) or the read
+ * breaks, no alert is raised. A monitor that pages on its own outage is
+ * worse than no monitor (house pattern, checkRowCountDeltas).
+ */
+export async function checkRetentionEnforcerHealth(
+  supabase: Supabase,
+): Promise<AlertCondition | null> {
+  try {
+    const { data, error } = await supabase.rpc("retention_enforcer_health");
+
+    if (error) {
+      logger.error("Error reading retention enforcer health", { error });
+      return null;
+    }
+    if (!Array.isArray(data) || data.length === 0) {
+      return null;
+    }
+
+    interface EnforcerRow {
+      jobid: number | string;
+      jobname: string;
+      schedule: string;
+      last_run_at: string | null;
+      consecutive_failures: number | string;
+      reason: string;
+      last_error: string | null;
+    }
+
+    const rows = (data as unknown as EnforcerRow[]).map((r) => ({
+      jobid: Number(r.jobid),
+      jobname: r.jobname,
+      schedule: r.schedule,
+      last_run_at: r.last_run_at,
+      consecutive_failures: Number(r.consecutive_failures),
+      reason: r.reason,
+      last_error: r.last_error,
+    }));
+
+    const worstConsecutive = rows.reduce(
+      (worst, r) => r.consecutive_failures > worst ? r.consecutive_failures : worst,
+      0,
+    );
+    const failing = rows.filter((r) => r.reason === "failing");
+    const overdue = rows.filter((r) => r.reason === "overdue");
+
+    const parts: string[] = [];
+    if (failing.length > 0) {
+      parts.push(
+        `${failing.length} retention cron job(s) failing: ` +
+          failing
+            .map(
+              (r) =>
+                `${r.jobname} (${r.consecutive_failures} consecutive; ${
+                  r.last_error ?? "no error captured"
+                })`,
+            )
+            .join("; "),
+      );
+    }
+    if (overdue.length > 0) {
+      parts.push(
+        `${overdue.length} retention cron job(s) overdue: ` +
+          overdue
+            .map(
+              (r) => `${r.jobname} (last run ${r.last_run_at ?? "none in window"})`,
+            )
+            .join("; "),
+      );
+    }
+
+    return {
+      type: "retention_enforcer_unhealthy",
+      severity: "warning",
+      message: parts.join(" | "),
+      value: worstConsecutive,
+      threshold: 0, // any non-empty RPC result pages
+      details: {
+        enforcers: rows,
+      },
+    };
+  } catch (error) {
+    logger.error("Error checking retention enforcer health", { error });
     return null;
   }
 }

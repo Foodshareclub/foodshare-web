@@ -57,7 +57,7 @@ export function ScrollReveal({
     <div
       ref={ref}
       className={cn(
-        "transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)]",
+        "transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none",
         isVisible ? "opacity-100" : "opacity-0",
         className,
       )}

@@ -1,4 +1,5 @@
-import { logCacheOperation } from "./cache-keys";
+import { CACHE_TAGS, logCacheOperation } from "./cache-keys";
+import { cacheLife, cacheTag } from "next/cache";
 /**
  * Maps Data Layer
  *
@@ -63,6 +64,11 @@ function clampViewportLimit(limit: number): number {
  * Optimized query - only fetches fields needed for map markers
  */
 export async function getMapLocations(productType: string): Promise<LocationType[]> {
+  "use cache";
+  cacheLife("product-locations");
+  cacheTag(CACHE_TAGS.PRODUCT_LOCATIONS);
+  cacheTag(CACHE_TAGS.PRODUCT_LOCATIONS_BY_TYPE(productType.toLowerCase()));
+
   const normalizedType = productType.toLowerCase();
   const cacheKey = `map-locations-${normalizedType}`;
 
@@ -86,6 +92,10 @@ export async function getMapLocations(productType: string): Promise<LocationType
  * Used for the "all" map view
  */
 export async function getAllMapLocations(): Promise<LocationType[]> {
+  "use cache";
+  cacheLife("product-locations");
+  cacheTag(CACHE_TAGS.PRODUCT_LOCATIONS);
+
   logCacheOperation("miss", "all-map-locations");
   const supabase = createCachedClient();
 
@@ -114,6 +124,10 @@ export async function getNearbyLocations(
   productType?: string,
   limit = 500,
 ): Promise<LocationType[]> {
+  "use cache";
+  cacheLife("product-locations");
+  cacheTag(CACHE_TAGS.PRODUCT_LOCATIONS);
+
   // Round bounds to reduce cache fragmentation (precision: ~10m) and pad by ~550m
   // so ~200m fuzzed markers near viewport edges or zoomed closely do not vanish.
   const precision = 4;
@@ -208,6 +222,10 @@ async function getNearbyLocationsFallback(
  * Get location counts by type for map statistics
  */
 export async function getLocationCountsByType(): Promise<Record<string, number>> {
+  "use cache";
+  cacheLife("product-locations");
+  cacheTag(CACHE_TAGS.PRODUCT_LOCATIONS);
+
   const supabase = createCachedClient();
 
   const { data, error } = await supabase

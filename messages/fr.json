@@ -1,4 +1,5 @@
 {
+  "0": "{0}",
   "Appeals": {
     "meta_title": "Contester une d\u00e9cision de mod\u00e9ration",
     "meta_description": "Chaque d\u00e9cision FoodShare peut \u00eatre contest\u00e9e \u2014 d\u00e9posez un recours, examin\u00e9 par un mod\u00e9rateur qui n'a pas pris la d\u00e9cision initiale.",
@@ -20,7 +21,12 @@
     "submitting": "Envoi\u2026",
     "success_title": "Recours re\u00e7u",
     "success_body": "Un mod\u00e9rateur examinera votre recours et r\u00e9pondra \u00e0 votre adresse e-mail avec la d\u00e9cision. Conservez la r\u00e9f\u00e9rence ci-dessous pour le suivi.",
-    "privacy_note": "Votre recours est examin\u00e9 en priv\u00e9 par les mod\u00e9rateurs et n'est pas publi\u00e9. Nous le conservons uniquement le temps n\u00e9cessaire au registre de la d\u00e9cision."
+    "privacy_note": "Votre recours est examin\u00e9 en priv\u00e9 par les mod\u00e9rateurs et n'est pas publi\u00e9. Nous le conservons uniquement le temps n\u00e9cessaire au registre de la d\u00e9cision.",
+    "field_website": "Site web"
+  },
+  "donation_card": {
+    "qr_alt": "Code QR Venmo pour {handle}",
+    "open_venmo": "Ouvrir {handle} sur Venmo"
   },
   "reference_photo_disclaimer": "Photo illustrative \u2014 pas celle de l\u2019article propos\u00e9",
   "search_filters": {
@@ -28,8 +34,8 @@
     "within_km": "Dans un rayon de {distance} km",
     "location_error": "La localisation est indisponible. Autorisez son acc\u00e8s et r\u00e9essayez, ou choisissez toute distance."
   },
-  "0": "{0}",
   "categories": {
+    "all": "Tout",
     "food": "Nourriture",
     "things": "Objets",
     "borrow": "Emprunter",
@@ -43,7 +49,8 @@
     "vegan": "V\u00e9gan",
     "challenges": "D\u00e9fis",
     "forum": "Forum",
-    "foodlytics": "Foodlytics"
+    "foodlytics": "Foodlytics",
+    "all": "Tout"
   },
   "profile": {
     "avatar": {
@@ -1133,6 +1140,7 @@
   "storage_instructions": "Instructions de conservation",
   "use_by_date": "\u00c0 consommer avant {date}",
   "moderation_queue": "File de mod\u00e9ration",
+  "moderation_sla": "SLA de mod\u00e9ration",
   "ModerationQueue": {
     "title": "File de mod\u00e9ration",
     "subtitle": "Les nouveaux signalements apparaissent ici automatiquement, sans actualisation.",
@@ -1157,6 +1165,30 @@
     "actionPostRemoved": "Supprimer la publication",
     "actionUserBanned": "Bannir l\u2019utilisateur",
     "resolveError": "Impossible de traiter le signalement"
+  },
+  "ModerationSla": {
+    "title": "SLA de mod\u00e9ration",
+    "subtitle": "D\u00e9lai de premi\u00e8re r\u00e9ponse sur les signalements de contenu. D\u00e9lais cibles : {safety} h pour les probl\u00e8mes de s\u00e9curit\u00e9, {others} h pour tous les autres motifs.",
+    "openReports": "Signalements ouverts",
+    "oldestOpen": "Plus ancien (h)",
+    "liveBreaches": "D\u00e9passements actifs",
+    "breachTitle": "Signalements hors d\u00e9lai",
+    "breachHint": "Signalements ouverts hors d\u00e9lai, du plus ancien au plus r\u00e9cent.",
+    "noBreaches": "Aucun d\u00e9passement \u2014 chaque signalement ouvert est dans les d\u00e9lais.",
+    "tfrTitle": "D\u00e9lai de premi\u00e8re r\u00e9ponse \u2014 30 derniers jours",
+    "tfrHint": "Signalements r\u00e9solus et rejet\u00e9s cr\u00e9\u00e9s au cours des 30 derniers jours.",
+    "median": "M\u00e9diane",
+    "p95": "95e centile",
+    "breachRate": "Taux de d\u00e9passement",
+    "resolvedCount": "Signalements r\u00e9solus",
+    "byReason": "Par motif",
+    "byReasonHint": "30 derniers jours : nombre de signalements et d\u00e9passements par motif.",
+    "noResolved": "Aucun signalement r\u00e9solu sur cette p\u00e9riode.",
+    "colReason": "Motif",
+    "colPost": "Publication",
+    "colAge": "Anciennet\u00e9 (h)",
+    "colCount": "Nombre",
+    "colBreaches": "D\u00e9passements"
   },
   "Events": {
     "title": "\u00c9v\u00e9nements communautaires",
@@ -1203,5 +1235,15 @@
     "error_create_failed": "L'\u00e9v\u00e9nement n'a pas pu \u00eatre cr\u00e9\u00e9. Veuillez r\u00e9essayer.",
     "error_missing_event": "Cet \u00e9v\u00e9nement n'existe plus.",
     "error_invalid_response": "Cette r\u00e9ponse n'est pas valide."
+  },
+  "DonorImpact": {
+    "title": "Votre impact donateur",
+    "meals_label": "Repas sauv\u00e9s",
+    "co2_label": "CO\u2082e \u00e9vit\u00e9",
+    "food_label": "Nourriture \u00e9conomis\u00e9e",
+    "shares_label": "Partages convenus",
+    "caveat": "Estimations \u00e0 partir de vos partages convenus \u2014 ni quantit\u00e9s pes\u00e9es ni v\u00e9rifi\u00e9es. L'impact r\u00e9el varie selon ce qui a \u00e9t\u00e9 partag\u00e9.",
+    "disclaimer": "Estimations environnementales uniquement \u2014 ce ne sont pas des affirmations m\u00e9dicales ou de sant\u00e9.",
+    "methodology": "Un partage convenu \u2248 3 repas sauv\u00e9s, \u2248 4 kg de CO\u2082e \u00e9vit\u00e9, \u2248 2 kg de nourriture \u00e9conomis\u00e9e \u2014 estimations de planification de la plateforme, pas des mesures."
   }
 }

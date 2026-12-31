@@ -11603,6 +11603,12 @@ export type Database = {
       };
         Returns: Array<Record<string, unknown>>;
       },
+      get_community_health_weekly: {
+        Args: {
+        p_limit?: number | null;
+      };
+        Returns: Json;
+      },
       get_comprehensive_quota_status: {
         Args: {
         p_organization_id?: string | null;
@@ -11807,6 +11813,10 @@ export type Database = {
         p_limit?: number | null;
       };
         Returns: Array<Record<string, unknown>>;
+      },
+      get_latest_transparency_snapshot: {
+        Args: Record<never, never>;
+        Returns: Json;
       },
       get_latitude: {
         Args: {
@@ -13600,6 +13610,10 @@ export type Database = {
       };
         Returns: string;
       },
+      referral_inviter_ref: {
+        Args: Record<never, never>;
+        Returns: string;
+      },
       refresh_analytics_staging: {
         Args: Record<never, never>;
         Returns: undefined;
@@ -13707,6 +13721,10 @@ export type Database = {
         p_warning_type?: string | null;
       };
         Returns: boolean;
+      },
+      retention_enforcer_health: {
+        Args: Record<never, never>;
+        Returns: Array<Record<string, unknown>>;
       },
       retention_violations: {
         Args: Record<never, never>;

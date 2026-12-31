@@ -128,6 +128,21 @@ export const ALLOWED_LATIN = new Set([
   "google",
   // A loanword Japanese has fully adopted; "Web" is not a transliteration there.
   "web",
+  // Added by the t_58154ca1 locale-coverage push: these render inside ar/hi/ko/th
+  // prose as-is because the target language has no native rendering a reader would
+  // recognise, exactly the case this list exists for.
+  "crm", // Customer Relationship Management; hi/ko/th admin + email UIs keep the acronym
+  "ai", // Artificial Intelligence; ko renders "AI 인사이트", not a transliteration
+  "wikimedia", // Wikimedia Commons image attribution (th cover_source_wikimedia)
+  "commons", // the "Commons" half of the Wikimedia Commons brand
+  "resend", // the transactional-email provider named in test_direct (ar/hi)
+  "jpg", // file-format acronyms in avatar.fileSizeLimit (ar/hi/ko/th)
+  "png",
+  "mb", // megabyte, a unit the SCRIPT-stripping unit list does not cover
+  // Payment service brand name, spelled identically in every locale.
+  "venmo",
+  // Universal technical initialism (ISO/IEC 18004) written in Latin script.
+  "qr",
 ]);
 
 /**

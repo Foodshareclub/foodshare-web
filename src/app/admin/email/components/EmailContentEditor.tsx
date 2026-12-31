@@ -22,7 +22,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import {
   AlignCenter,
   AlignLeft,
@@ -353,7 +353,7 @@ export function EmailContentEditor({
 
       {/* Email Preview Frame */}
       <AnimatePresence mode="wait">
-        <motion.div
+        <m.div
           key={`${device}-${zoom}`}
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -521,7 +521,7 @@ export function EmailContentEditor({
               )}
             </div>
           </div>
-        </motion.div>
+        </m.div>
       </AnimatePresence>
 
       {/* Preview Info */}

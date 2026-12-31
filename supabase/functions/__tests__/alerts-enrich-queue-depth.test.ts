@@ -34,6 +34,7 @@ function mockClient(counts: Record<string, number>, failOn?: string) {
 
 const baseThresholds: AlertThresholds = {
   errorRatePercent: 5,
+  errorRateMinSamples: 1000,
   p95LatencyMs: 2000,
   failedLoginMultiplier: 10,
   connectionPoolPercent: 80,

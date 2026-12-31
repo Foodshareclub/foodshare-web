@@ -1,4 +1,5 @@
 {
+  "0": "{0}",
   "Appeals": {
     "meta_title": "Memohon keputusan moderasi",
     "meta_description": "Setiap tindakan FoodShare dapat ditantang \u2014 ajukan banding, ditinjau moderator yang tidak membuat keputusan awal.",
@@ -20,7 +21,12 @@
     "submitting": "Mengirim\u2026",
     "success_title": "Banding diterima",
     "success_body": "Moderator akan meninjau banding Anda dan membalas email dengan keputusan. Simpan referensi di bawah untuk tindak lanjut.",
-    "privacy_note": "Banding Anda ditinjau secara pribadi oleh moderator dan tidak dipublikasikan. Kami menyimpannya hanya selama catatan keputusan memerlukan."
+    "privacy_note": "Banding Anda ditinjau secara pribadi oleh moderator dan tidak dipublikasikan. Kami menyimpannya hanya selama catatan keputusan memerlukan.",
+    "field_website": "Situs web"
+  },
+  "donation_card": {
+    "qr_alt": "Kode QR Venmo untuk {handle}",
+    "open_venmo": "Buka {handle} di Venmo"
   },
   "reference_photo_disclaimer": "Foto referensi \u2014 bukan barang sebenarnya",
   "search_filters": {
@@ -28,8 +34,8 @@
     "within_km": "Dalam {distance} km",
     "location_error": "Lokasi tidak tersedia. Izinkan akses lokasi dan coba lagi, atau pilih jarak berapa pun."
   },
-  "0": "{0}",
   "categories": {
+    "all": "Semua",
     "food": "Makanan",
     "things": "Barang",
     "borrow": "Pinjam",
@@ -43,7 +49,8 @@
     "vegan": "Vegan",
     "challenges": "Tantangan",
     "forum": "Forum",
-    "foodlytics": "Foodlytics"
+    "foodlytics": "Foodlytics",
+    "all": "Semua"
   },
   "0_views": "{0} tampilan",
   "buttonvalue": "{buttonValue}",
@@ -1029,6 +1036,7 @@
   "storage_instructions": "Petunjuk penyimpanan",
   "use_by_date": "Gunakan sebelum {date}",
   "moderation_queue": "Antrean moderasi",
+  "moderation_sla": "SLA moderasi",
   "ModerationQueue": {
     "title": "Antrean moderasi",
     "subtitle": "Laporan baru muncul di sini secara otomatis \u2014 tanpa muat ulang.",
@@ -1053,6 +1061,30 @@
     "actionPostRemoved": "Hapus pos",
     "actionUserBanned": "Blokir pengguna",
     "resolveError": "Gagal menyelesaikan laporan"
+  },
+  "ModerationSla": {
+    "title": "SLA moderasi",
+    "subtitle": "Waktu hingga respons pertama untuk laporan konten. Batas waktu: {safety} jam untuk masalah keamanan, {others} jam untuk semua alasan lain.",
+    "openReports": "Laporan terbuka",
+    "oldestOpen": "Terlama terbuka (jam)",
+    "liveBreaches": "Pelanggaran aktif",
+    "breachTitle": "Laporan lewat batas waktu",
+    "breachHint": "Laporan terbuka lewat batas waktu respons, tertua lebih dulu.",
+    "noBreaches": "Tidak ada pelanggaran \u2014 semua laporan terbuka dalam batas waktu.",
+    "tfrTitle": "Waktu hingga respons pertama \u2014 30 hari terakhir",
+    "tfrHint": "Laporan selesai dan ditolak yang dibuat dalam 30 hari terakhir.",
+    "median": "Median",
+    "p95": "Persentil 95",
+    "breachRate": "Tingkat pelanggaran",
+    "resolvedCount": "Laporan selesai",
+    "byReason": "Per alasan",
+    "byReasonHint": "30 hari terakhir: jumlah laporan dan pelanggaran per alasan.",
+    "noResolved": "Tidak ada laporan selesai di periode ini.",
+    "colReason": "Alasan",
+    "colPost": "Pos",
+    "colAge": "Umur (jam)",
+    "colCount": "Jumlah",
+    "colBreaches": "Pelanggaran"
   },
   "Events": {
     "title": "Acara komunitas",
@@ -1099,5 +1131,15 @@
     "error_create_failed": "Acara tidak dapat dibuat. Silakan coba lagi.",
     "error_missing_event": "Acara tersebut sudah tidak ada.",
     "error_invalid_response": "Respons tersebut tidak valid."
+  },
+  "DonorImpact": {
+    "title": "Dampak donasi Anda",
+    "meals_label": "Makanan yang diselamatkan",
+    "co2_label": "CO\u2082e yang dicegah",
+    "food_label": "Makanan yang dihemat",
+    "shares_label": "Berbagi yang disepakati",
+    "caveat": "Perkiraan dari pembagian yang Anda sepakati \u2014 bukan jumlah yang ditimbang atau diverifikasi. Dampak sebenarnya bervariasi tergantung apa yang dibagikan.",
+    "disclaimer": "Hanya perkiraan lingkungan \u2014 bukan klaim medis atau kesehatan.",
+    "methodology": "Satu pembagian yang disepakati \u2248 3 makanan diselamatkan, \u2248 4 kg CO\u2082e dicegah, \u2248 2 kg makanan dihemat \u2014 perkiraan perencanaan platform, bukan pengukuran."
   }
 }

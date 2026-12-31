@@ -18,7 +18,8 @@ export type AlertType =
   | "row_count_delta_anomaly"
   | "retention_violation"
   | "appeal_sla_breach"
-  | "cohort_retention_drop";
+  | "cohort_retention_drop"
+  | "retention_enforcer_unhealthy";
 
 export type AlertSeverity = "critical" | "warning" | "info";
 
@@ -40,6 +41,8 @@ export interface AlertResult {
 
 export interface AlertThresholds {
   errorRatePercent: number;
+  /** Minimum requests in the window before the error-rate check evaluates. */
+  errorRateMinSamples: number;
   p95LatencyMs: number;
   failedLoginMultiplier: number;
   connectionPoolPercent: number;
