@@ -51,7 +51,19 @@ const GUARD_SRC =
   "export function requireServiceAuth(req: Request): void {\n  // service-role JWT only — user JWTs must not reach this route\n  throw new Error('service auth required');\n}\n";
 
 function git(cwd: string, ...args: string[]): string {
-  return execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  // Hooks export GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE; inheriting them
+  // makes `git clone` resolve against the outer repo and fail.
+  const env = { ...process.env };
+  for (const key of [
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  ]) {
+    delete env[key];
+  }
+  return execFileSync("git", args, { cwd, encoding: "utf8", env }).trim();
 }
 
 function writeRepoFile(root: string, rel: string, content: string): void {
@@ -77,7 +89,11 @@ function runGate(fx: ConvergenceFixture, extra: string[] = []): GateResult {
     return { status: 0, stdout, stderr: "" };
   } catch (e) {
     const err = e as { status?: number; stdout?: string; stderr?: string };
-    return { status: err.status ?? 99, stdout: err.stdout ?? "", stderr: err.stderr ?? "" };
+    return {
+      status: err.status ?? 99,
+      stdout: err.stdout ?? "",
+      stderr: err.stderr ?? "",
+    };
   }
 }
 
