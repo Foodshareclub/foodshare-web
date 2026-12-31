@@ -695,6 +695,8 @@ async function runEnrich(
           supabase,
           {
             readPlacedCover: readPlacedCover ?? (async () => bytes),
+            // These cases exercise photo verification, independently of cover generation.
+            createCover: () => Promise.reject(new Error("no fallback cover in this fixture")),
             fetchImage: async () => ({ bytes, format: "jpeg" }),
             fetchHtml: async () => html,
             fetchBytes: async () => ({ bytes, contentType: "image/jpeg" }),

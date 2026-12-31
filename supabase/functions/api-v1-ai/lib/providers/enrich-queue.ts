@@ -20,10 +20,8 @@
  * Card: t_5e01973c (create-path hook).
  */
 
-import {
-  EnrichCloudBudgetExhausted,
-  reserveEnrichCloudRequest,
-} from "../../../_shared/ai-budget.ts";
+import { reserveEnrichCloudRequest } from "../../../_shared/ai-budget.ts";
+import { AiBudgetExceededError } from "../../../_shared/errors.ts";
 import { enrichListing } from "./image-pipeline.ts";
 import { claimEnrichQueue } from "./claim-enrich-queue.ts";
 
@@ -105,7 +103,7 @@ export async function processEnrichQueue(
         if (status === "fell_through") result.fellThrough++;
       }
     } catch (err) {
-      if (err instanceof EnrichCloudBudgetExhausted) {
+      if (err instanceof AiBudgetExceededError) {
         const { error } = await supabase.from("listing_enrich_queue")
           .update({ status: "pending", claimed_at: null, updated_at: new Date().toISOString() })
           .eq("id", rowId).eq("status", "processing").eq("claimed_at", row.claimed_at);

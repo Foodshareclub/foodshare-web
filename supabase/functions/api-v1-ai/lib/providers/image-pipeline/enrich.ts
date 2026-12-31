@@ -6,6 +6,7 @@
  */
 
 import { EnrichCloudBudgetExhausted } from "../../../../_shared/ai-budget.ts";
+import { AiBudgetExceededError } from "../../../../_shared/errors.ts";
 import {
   type ImageSourceKind,
   imageSourceKind,
@@ -16,7 +17,11 @@ import { downloadImage } from "../../../../_shared/image-utils.ts";
 import { logger } from "../../../../_shared/logger.ts";
 import { isOwnStorageUrl } from "../../../../_shared/storage-urls.ts";
 import { getSecret } from "../../../../_shared/vault.ts";
-import { createListingCover, rasterType } from "../../../../api-v1-products/lib/listing-cover.ts";
+import {
+  CoverBudgetExhausted,
+  createListingCover,
+  rasterType,
+} from "../../../../api-v1-products/lib/listing-cover.ts";
 import { searchListingReference } from "../../../../api-v1-products/lib/listing-cover-search.ts";
 import { routeCoverGeneration } from "../../../../api-v1-products/lib/cover-model-routing.ts";
 import { a1Scrape } from "./a1-scrape.ts";
@@ -520,6 +525,9 @@ export async function enrichListing(
       };
     }
   } catch (err) {
+    if (err instanceof CoverBudgetExhausted) {
+      throw new AiBudgetExceededError("cover_generate");
+    }
     const message = err instanceof Error ? err.message : String(err);
     // Keep the failure reason for the queue's last_error: without it the
     // row only says "no usable cover" and the failing sub-lane (reference
