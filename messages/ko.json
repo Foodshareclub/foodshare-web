@@ -916,7 +916,8 @@
     "feedback_link": "의견 보내기",
     "authorities_title": "당국 및 규제 기관",
     "authorities_body": "디지털 서비스 조정관, 사법 당국 및 기타 관할 당국은 위 주소로 영어 또는 FoodShare가 제공되는 모든 언어로 전자적으로 연락할 수 있습니다. 이 페이지는 계속 업데이트됩니다.",
-    "last_updated": "최종 업데이트: 2026년 12월"
+    "last_updated": "최종 업데이트: 2026년 12월",
+    "no_data_collected": "이 페이지는 데이터를 수집하지 않습니다. 이메일 문의는 자발적이며, 메시지는 저희 받은편지함으로 직접 전달됩니다. 법정대리인이 공개될 경우, 법적으로 필요한 정보만 표시됩니다."
   },
   "ModerationNotice": {
     "title": "이 게시글에 대한 모더레이션 조치",
@@ -1096,7 +1097,7 @@
     "lastChecked": "마지막 확인",
     "allSystemsOperational": "모든 시스템이 정상 작동 중입니다!",
     "redirecting": "뒤로 이동 중...",
-    "contact": "도움이 필요하신가요? support@foodshare.club로 문의해 주세요"
+    "contact": "도움이 필요하신가요? contact@foodshare.club로 문의해 주세요"
   },
   "Common": {
     "maintenanceMessage": "정기 점검을 진행 중입니다. 일부 기능을 일시적으로 사용할 수 없습니다.",

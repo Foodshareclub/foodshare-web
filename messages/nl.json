@@ -916,7 +916,8 @@
     "feedback_link": "Feedback sturen",
     "authorities_title": "Autoriteiten en toezichthouders",
     "authorities_body": "Digital services-coordinatoren, justitiële autoriteiten en andere bevoegde autoriteiten kunnen ons elektronisch bereiken op het bovenstaande adres, in het Engels of in elke taal waarin FoodShare wordt aangeboden. Deze pagina wordt actueel gehouden.",
-    "last_updated": "Laatst bijgewerkt: december 2026"
+    "last_updated": "Laatst bijgewerkt: december 2026",
+    "no_data_collected": "Deze pagina verzamelt geen gegevens: ons een e-mail sturen is vrijwillig en je bericht komt rechtstreeks in onze inbox terecht. Als een wettelijk vertegenwoordiger wordt gepubliceerd, tonen we alleen de wettelijk vereiste gegevens."
   },
   "ModerationNotice": {
     "title": "Moderatiemaatregel voor dit bericht",
@@ -1121,7 +1122,7 @@
     "lastChecked": "Laatst gecontroleerd",
     "allSystemsOperational": "Alle systemen operationeel!",
     "redirecting": "Je wordt teruggestuurd...",
-    "contact": "Hulp nodig? Neem contact op via support@foodshare.club"
+    "contact": "Hulp nodig? Neem contact op via contact@foodshare.club"
   },
   "Common": {
     "maintenanceMessage": "We voeren gepland onderhoud uit. Sommige functies zijn mogelijk tijdelijk niet beschikbaar.",
