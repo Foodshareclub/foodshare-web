@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/navigation/PageHeader";
+import { getPublishedRepresentative } from "@/lib/data/dsa-representative";
 import { generatePageMetadata } from "@/lib/metadata";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -28,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * component, not the catalog — the same way the footer prints it.
  */
 export default async function ContactPage() {
-  const t = await getTranslations("Contact");
+  const [t, representative] = await Promise.all([getTranslations("Contact"), getPublishedRepresentative()]);
 
   return (
     <div className="min-h-screen bg-muted/30 dark:bg-background">
@@ -77,6 +78,41 @@ export default async function ContactPage() {
             <h2 className="text-xl font-semibold text-foreground mb-3">{t("authorities_title")}</h2>
             <p className="text-foreground/80 leading-relaxed">{t("authorities_body")}</p>
           </section>
+
+          {representative && (
+            <section className="mb-8" aria-label="Legal representative">
+              <h2 className="text-xl font-semibold text-foreground mb-3">Legal representative</h2>
+              <dl className="space-y-2 text-foreground/80">
+                <div>
+                  <dt className="text-sm text-muted-foreground">Name</dt>
+                  <dd>{representative.rep_name}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-muted-foreground">Postal address</dt>
+                  <dd>{representative.postal_address}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-muted-foreground">Email</dt>
+                  <dd>
+                    <a
+                      href={`mailto:${representative.email}`}
+                      className="text-primary underline underline-offset-4 break-all"
+                    >
+                      {representative.email}
+                    </a>
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-muted-foreground">Telephone</dt>
+                  <dd>{representative.phone}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-muted-foreground">Member State</dt>
+                  <dd>{representative.member_state}</dd>
+                </div>
+              </dl>
+            </section>
+          )}
 
           <p className="text-sm text-muted-foreground">FoodShare Club Ltd · UK company number 14023669</p>
         </div>
