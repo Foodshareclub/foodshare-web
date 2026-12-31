@@ -70,6 +70,41 @@ Deno.test("analytics export SQL builder emits the full allow-list per row", () =
   assert(CONFIG.incrementalWindowDays > 0);
 });
 
+Deno.test("ensureSchema drops every legacy row-level warehouse table", async () => {
+  // The aggregate-only ruling (t_f970a9f9, extended by t_6087371d):
+  // ensureSchema must DROP all eight legacy row-level tables, not
+  // just the three the original row-level sync created. The last two
+  // are warehouse-only names — the distinct Postgres public tables
+  // of the same name are not warehouse DDL.
+  const source = await Deno.readTextFile(
+    new URL("../api-v1-analytics/lib/motherduck.ts", import.meta.url),
+  );
+  const legacy = [
+    "full_users",
+    "full_listings",
+    "events",
+    "full_favorites",
+    "full_reviews",
+    "full_rooms",
+    "user_activity_summary",
+    "post_activity_daily_stats",
+  ];
+  for (const table of legacy) {
+    assertStringIncludes(source, `"${table}"`);
+  }
+  assertStringIncludes(source, "DROP TABLE IF EXISTS ${legacy}");
+  // The aggregate surface itself must survive the cleanup.
+  assertStringIncludes(source, "CREATE TABLE IF NOT EXISTS daily_stats");
+  assertStringIncludes(source, "CREATE TABLE IF NOT EXISTS sync_metadata");
+  // No legacy table may be (re)created by this module.
+  for (const table of legacy) {
+    assert(
+      !source.includes(`CREATE TABLE IF NOT EXISTS ${table}`),
+      `ensureSchema recreates legacy table "${table}"`,
+    );
+  }
+});
+
 Deno.test("analytics function source carries no row-level sync paths", async () => {
   // Source-scan tripwire on data-flow tokens: the export must never read
   // row-level sources or write row-level warehouse tables. (The cleanup
