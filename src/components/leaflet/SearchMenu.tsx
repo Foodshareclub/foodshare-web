@@ -1,5 +1,6 @@
 "use client";
 
+// @ts-expect-error leaflet-geosearch types mismatch in tsrs
 import { GeoSearchControl, OpenStreetMapProvider, type SearchControlOptions } from "leaflet-geosearch";
 import { useEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
