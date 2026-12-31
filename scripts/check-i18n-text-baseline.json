@@ -60,6 +60,8 @@
   "src/app/admin/listings/AdminListingsClient.tsx": 27,
   "src/app/admin/listings/ListingDetailModal.tsx": 15,
   "src/app/admin/listings/ListingEditModal.tsx": 30,
+  "src/app/admin/liquidity/LiquidityDashboard.tsx": 38,
+  "src/app/admin/liquidity/page.tsx": 4,
   "src/app/admin/performance/components/WebVitalsDashboard.tsx": 15,
   "src/app/admin/performance/LocalizationMonitoring.tsx": 20,
   "src/app/admin/performance/page.tsx": 3,
