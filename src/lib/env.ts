@@ -60,9 +60,10 @@ const serverEnvSchema = z.object({
  * These are exposed to the browser (NEXT_PUBLIC_ prefix)
  */
 const clientEnvSchema = z.object({
-  // Supabase (required)
+  // Supabase (required — publishable key preferred, legacy ANON fallback)
   NEXT_PUBLIC_SUPABASE_URL: z.string().url("NEXT_PUBLIC_SUPABASE_URL must be a valid URL"),
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1, "NEXT_PUBLIC_SUPABASE_ANON_KEY is required"),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1).optional(),
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1).optional(),
 
   // App configuration
   NEXT_PUBLIC_APP_URL: z.string().url().optional(),
@@ -87,7 +88,12 @@ const clientEnvSchema = z.object({
 /**
  * Combined environment schema
  */
-const envSchema = serverEnvSchema.merge(clientEnvSchema);
+const envSchema = serverEnvSchema
+  .merge(clientEnvSchema)
+  .refine((env) => Boolean(env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY), {
+    message: "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY is required",
+    path: ["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"],
+  });
 
 /**
  * Type for validated environment

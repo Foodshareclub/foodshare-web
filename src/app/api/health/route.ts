@@ -50,7 +50,7 @@ export async function GET(): Promise<NextResponse<HealthStatus>> {
   await connection();
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   const services: HealthStatus["services"] = {
     database: "unknown",
