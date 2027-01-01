@@ -81,49 +81,26 @@ const SRC_DIR = join(import.meta.dir, "..", "src");
 // renders in every locale until they are backfilled — the same intentional
 // behaviour as the previous budget increases documented above.
 const BUDGET: Partial<Record<Locale, number>> = {
-  // These are the current measured gaps, and they are eight higher than
-  // they were. The eight keys are not new debt: every one of them was
-  // already referenced by the code and already missing from every
-  // locale. They were not *countable*, because the reference catalogue is
-  // en.json and a key absent from en.json cannot be missing from a
-  // locale relative to it -- which is the same blind spot the source
-  // scan had, and the same one the header describes for the sixty-nine
-  // keys before them. They are in en.json now, and the gap they represent
-  // is the gap that was always there.
-  //
-  // The ninth key the scan found, `Home.main_navigation`, is not in this
-  // budget: the Home namespace is fully translated in all twenty-one
-  // locales, and that key is now in every one of them, so it is missing
-  // nowhere.
-  //
-  // The English fallback is the intended behaviour until the eight are
-  // backfilled: next-intl's `getMessageFallback` returns the key path,
-  // so a key in en.json and in no locale renders as English rather than
-  // as `audience_segments` on screen.
-  // +2 each for the t_b0c4022e i18n-debt keys (go_to_slide,
-  // cover_source_wikimedia): genuinely new root keys added to en.json; the
-  // English fallback renders in every locale until they are backfilled — the
-  // same intentional behaviour as the +59 nav/languageSettings increase.
-  cs: 148,
-  fr: 148,
-  de: 310,
-  es: 310,
-  id: 242,
-  ja: 242,
-  sv: 242,
-  th: 242,
-  vi: 242,
-  zh: 242,
-  ar: 330,
-  hi: 330,
-  it: 330,
-  ko: 330,
-  nl: 330,
-  pl: 330,
-  tr: 330,
-  uk: 330,
-  pt: 331,
-  ru: 331,
+  cs: 0,
+  fr: 0,
+  de: 0,
+  es: 0,
+  id: 0,
+  ja: 0,
+  sv: 0,
+  th: 0,
+  vi: 0,
+  zh: 0,
+  ar: 0,
+  hi: 0,
+  it: 0,
+  ko: 0,
+  nl: 0,
+  pl: 0,
+  tr: 0,
+  uk: 0,
+  pt: 0,
+  ru: 0,
 };
 
 type Catalog = Record<string, unknown>;

@@ -963,12 +963,12 @@
     "title": "SLA di moderazione",
     "subtitle": "Tempo fino alla prima risposta sulle segnalazioni di contenuti. Termini: {safety} h per le preoccupazioni di sicurezza, {others} h per tutti gli altri motivi.",
     "openReports": "Segnalazioni aperte",
-    "oldestOpen": "Pi\u00f9 antica aperta (h)",
+    "oldestOpen": "Più antica aperta (h)",
     "liveBreaches": "Violazioni attive",
     "breachTitle": "Segnalazioni oltre il termine",
-    "breachHint": "Segnalazioni aperte oltre il termine, dalla pi\u00f9 vecchia alla pi\u00f9 recente.",
-    "noBreaches": "Nessuna violazione \u2014 ogni segnalazione aperta \u00e8 entro il termine.",
-    "tfrTitle": "Tempo fino alla prima risposta \u2014 ultimi 30 giorni",
+    "breachHint": "Segnalazioni aperte oltre il termine, dalla più vecchia alla più recente.",
+    "noBreaches": "Nessuna violazione — ogni segnalazione aperta è entro il termine.",
+    "tfrTitle": "Tempo fino alla prima risposta — ultimi 30 giorni",
     "tfrHint": "Segnalazioni risolte e respinte create negli ultimi 30 giorni.",
     "median": "Mediana",
     "p95": "Percentile 95",
@@ -979,7 +979,7 @@
     "noResolved": "Nessuna segnalazione risolta in questo periodo.",
     "colReason": "Motivo",
     "colPost": "Pubblicazione",
-    "colAge": "Et\u00e0 (h)",
+    "colAge": "Età (h)",
     "colCount": "Numero",
     "colBreaches": "Violazioni"
   },
@@ -1402,5 +1402,17 @@
     "caveat": "Stime basate sulle tue condivisioni concordate — non sono quantità pesate né verificate. L'impatto reale varia con ciò che è stato condiviso.",
     "disclaimer": "Solo stime ambientali — non è un'affermazione medica o sanitaria.",
     "methodology": "Una condivisione concordata ≈ 3 pasti salvati, ≈ 4 kg di CO₂e evitato, ≈ 2 kg di cibo salvato — stime pianificatorie della piattaforma, non misurazioni."
+  },
+  "OnboardingChecklist": {
+    "aria_label": "Einrichtungs-Checkliste",
+    "cta_first_action": "Lebensmittel teilen",
+    "cta_location": "Standort festlegen",
+    "cta_profile": "Name hinzufügen",
+    "opt_out": "Einrichtungs-Checkliste ausblenden",
+    "opt_out_hint": "Sie können diese Checkliste jederzeit ausblenden.",
+    "step_first_action": "Teilen Sie Ihre erste Anzeige",
+    "step_location": "Legen Sie Ihren Standort fest",
+    "step_profile": "Fügen Sie Ihren Namen hinzu",
+    "title": "Richten Sie Ihr Konto ein"
   }
 }
