@@ -55,7 +55,9 @@ function subjectOf(ctx: HandlerContext, visitorId?: string): {
 export async function handleRecord(ctx: HandlerContext): Promise<Response> {
   const body = recordSchema.parse(ctx.body) as RecordBody;
   const { userId, visitorId } = subjectOf(ctx, body.visitorId);
-  const supabase = getSupabaseClient();
+  // Test seam, mirroring api-v1-privacy: production leaves ctx.rpcClient
+  // unset and the service-role client is built here; tests inject a fake.
+  const supabase = ctx.rpcClient ?? getSupabaseClient();
 
   const receiptId = generateReceiptId();
   const { error } = await supabase.from("consent_receipts").insert({
@@ -87,7 +89,7 @@ export async function handleRecord(ctx: HandlerContext): Promise<Response> {
 export async function handleWithdraw(ctx: HandlerContext): Promise<Response> {
   const body = withdrawSchema.parse(ctx.body);
   const { userId, visitorId } = subjectOf(ctx, body.visitorId);
-  const supabase = getSupabaseClient();
+  const supabase = ctx.rpcClient ?? getSupabaseClient();
 
   // Withdrawal honours the latest ACTIVE receipt for the subject: stamp it
   // withdrawn_at (the trigger writes the audit row). Never deletes — the
@@ -132,7 +134,7 @@ export async function handleCurrent(ctx: HandlerContext): Promise<Response> {
   const url = new URL(ctx.request.url);
   const visitorId = url.searchParams.get("visitorId") ?? undefined;
   const { userId, visitorId: vid } = subjectOf(ctx, visitorId);
-  const supabase = getSupabaseClient();
+  const supabase = ctx.rpcClient ?? getSupabaseClient();
 
   let query = supabase.from("consent_receipts").select(
     "receipt_id, purposes, policy_version, source, created_at, withdrawn_at",

@@ -9,11 +9,12 @@
  * chain in place — no network.
  */
 
-import { assertEquals, assertRejects } from "@std/assert";
+import { assertEquals, assertRejects, assertThrows } from "@std/assert";
 
 import { type HandlerContext } from "../_shared/api-handler.ts";
-import { AuthenticationError, NotFoundError } from "../_shared/errors.ts";
+import { AuthenticationError, DatabaseError, NotFoundError } from "../_shared/errors.ts";
 import { handleGet, handlePost } from "../api-v1-privacy/lib/handlers.ts";
+import { dsarRequestSchema } from "../api-v1-privacy/lib/schemas.ts";
 
 const USER_ID = "user-00000000-0000-0000-0000-000000000001";
 
@@ -32,8 +33,15 @@ function makeClient(opts: {
   rpcError?: unknown;
   rows?: unknown[];
   exportRow?: unknown;
+  listError?: unknown;
+  singleError?: unknown;
+  maybeSingleError?: unknown;
 } = {}) {
-  const record = { eqCalls: [] as EqCall[], rpc: [] as RpcCall[] };
+  const record = {
+    eqCalls: [] as EqCall[],
+    rpc: [] as RpcCall[],
+    fromTables: [] as string[],
+  };
 
   const builder = {
     select: () => builder,
@@ -43,12 +51,20 @@ function makeClient(opts: {
     },
     order: () => builder,
     limit: () => builder,
-    single: () => Promise.resolve({ data: opts.rows?.[0] ?? null, error: opts.rpcError ?? null }),
-    maybeSingle: () => Promise.resolve({ data: opts.exportRow ?? null, error: null }),
+    single: () =>
+      Promise.resolve({
+        data: opts.rows?.[0] ?? null,
+        error: opts.singleError ?? opts.rpcError ?? null,
+      }),
+    maybeSingle: () =>
+      Promise.resolve({
+        data: opts.exportRow ?? null,
+        error: opts.maybeSingleError ?? null,
+      }),
     then: (
       resolve: (r: { data: unknown; error: unknown }) => void,
     ) => {
-      resolve({ data: opts.rows ?? [], error: opts.rpcError ?? null });
+      resolve({ data: opts.rows ?? [], error: opts.listError ?? opts.rpcError ?? null });
     },
   };
 
@@ -58,6 +74,7 @@ function makeClient(opts: {
       return Promise.resolve({ data: opts.rpcData ?? null, error: opts.rpcError ?? null });
     },
     from: (table: string) => {
+      record.fromTables.push(table);
       if (table === "privacy_dsar_requests" || table === "privacy_dsar_exports") {
         return builder;
       }
@@ -176,4 +193,74 @@ Deno.test("GET ?action=export returns the caller's export, 404 when absent", asy
     () => handleGet(makeCtx(absent.client, { query: { action: "export" } })),
     NotFoundError,
   );
+});
+
+Deno.test("anonymous GET throws AuthenticationError before any table read", async () => {
+  const { client, record } = makeClient();
+  await assertRejects(
+    () => handleGet(makeCtx(client, { userId: null })),
+    AuthenticationError,
+  );
+  assertEquals(record.fromTables, []);
+});
+
+Deno.test("POST rpc failure surfaces as DatabaseError", async () => {
+  const { client } = makeClient({ rpcError: { message: "rpc down" } });
+  await assertRejects(
+    () => handlePost(makeCtx(client, { body: {} })),
+    DatabaseError,
+  );
+});
+
+Deno.test("POST read-back failure surfaces as DatabaseError", async () => {
+  const { client } = makeClient({
+    rpcData: "req-1",
+    singleError: { message: "read down" },
+  });
+  await assertRejects(
+    () => handlePost(makeCtx(client, { body: {} })),
+    DatabaseError,
+  );
+});
+
+Deno.test("GET list and export read failures surface as DatabaseError, not 404", async () => {
+  const listed = makeClient({ listError: { message: "list down" } });
+  await assertRejects(() => handleGet(makeCtx(listed.client)), DatabaseError);
+
+  const exported = makeClient({ maybeSingleError: { message: "export down" } });
+  await assertRejects(
+    () => handleGet(makeCtx(exported.client, { query: { action: "export" } })),
+    DatabaseError,
+  );
+});
+
+Deno.test("POST is idempotent at the handler boundary: repeat intake returns the same request", async () => {
+  // Dedup itself lives in the request_dsar_access RPC (handlers.ts header);
+  // the handler must pass identical args and surface the same row twice,
+  // with no second write path of its own.
+  const row = {
+    id: "req-1",
+    status: "identity_verified",
+    channel: "web_form",
+    received_at: "2026-12-22T00:00:00Z",
+    due_at: "2027-01-21T00:00:00Z",
+    completed_at: null,
+  };
+  const { client, record } = makeClient({ rpcData: "req-1", rows: [row] });
+  const first = await handlePost(makeCtx(client, { body: { notes: "again" } }));
+  const second = await handlePost(makeCtx(client, { body: { notes: "again" } }));
+  assertEquals(first.status, 200);
+  assertEquals(second.status, 200);
+  assertEquals(record.rpc.length, 2);
+  assertEquals(record.rpc[0].args, record.rpc[1].args);
+  const firstBody = await first.json() as { data: { request: { id: string } } };
+  const secondBody = await second.json() as { data: { request: { id: string } } };
+  assertEquals(firstBody.data.request.id, "req-1");
+  assertEquals(secondBody.data.request.id, "req-1");
+});
+
+Deno.test("dsarRequestSchema rejects notes over 2000 chars and accepts absent notes", () => {
+  assertThrows(() => dsarRequestSchema.parse({ notes: "x".repeat(2001) }));
+  assertEquals(dsarRequestSchema.parse({}), {});
+  assertEquals(dsarRequestSchema.parse({ notes: "hi" }), { notes: "hi" });
 });

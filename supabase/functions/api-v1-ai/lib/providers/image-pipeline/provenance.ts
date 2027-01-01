@@ -216,6 +216,16 @@ export function evaluateProvenance(
     domainTie(sourceDomain, input.host_company, "host_company");
   if (tie) return tie;
 
+  // The listing's own page chose this image (a1 og:image / twitter:image).
+  // CDN hosting does not break the tie: the scrape already restricted
+  // extraction to the listing's own page (or its path-anchored proxies),
+  // so re-deriving the tie from the CDN host would discard that evidence.
+  // Checked after the domain ties so own-domain images keep their
+  // original basis.
+  if (input.own_page_meta) {
+    return { tie: true, basis: "own_presence", source_domain: sourceDomain };
+  }
+
   const presence = input.own_presence_urls
     ?.map((u) =>
       sourceUrl && presenceUrlTies(sourceUrl, u)

@@ -6,6 +6,7 @@
  */
 
 import { EnrichCloudBudgetExhausted } from "../../../../_shared/ai-budget.ts";
+import { AiBudgetExceededError } from "../../../../_shared/errors.ts";
 import {
   type ImageSourceKind,
   imageSourceKind,
@@ -16,7 +17,11 @@ import { downloadImage } from "../../../../_shared/image-utils.ts";
 import { logger } from "../../../../_shared/logger.ts";
 import { isOwnStorageUrl } from "../../../../_shared/storage-urls.ts";
 import { getSecret } from "../../../../_shared/vault.ts";
-import { createListingCover, rasterType } from "../../../../api-v1-products/lib/listing-cover.ts";
+import {
+  CoverBudgetExhausted,
+  createListingCover,
+  rasterType,
+} from "../../../../api-v1-products/lib/listing-cover.ts";
 import { searchListingReference } from "../../../../api-v1-products/lib/listing-cover-search.ts";
 import { routeCoverGeneration } from "../../../../api-v1-products/lib/cover-model-routing.ts";
 import { a1Scrape } from "./a1-scrape.ts";
@@ -249,8 +254,11 @@ export async function enrichListing(
     }
 
     if (candidates.length === 0) {
+      // Carry the a1 outcome into the failure reason: without it, a
+      // "a1 exhausted" last_error cannot distinguish SSRF fail-closed,
+      // a fetch error, and a site with no usable images.
       placeFallbackReason = website
-        ? "no usable own-domain image (a1 exhausted; a2 gated)"
+        ? `no usable own-domain image (a1: ${attempts.a1}; a2 gated)`
         : "no website + a2 gated";
       break authenticPlace;
     }
@@ -259,6 +267,7 @@ export async function enrichListing(
     let verifiedUrl: string | null = null;
     let verifyResult: ImageVerifyResult | null = null;
     let verifyAttempts = 0;
+    let lastRejectLeg = "";
     const maxVerify = Math.min(candidates.length, 5);
 
     for (const candidate of candidates.slice(0, maxVerify)) {
@@ -276,6 +285,7 @@ export async function enrichListing(
             host_company: hostCompany,
             listing_lat: listingLat,
             listing_lng: listingLng,
+            own_page_meta: candidate.ownPageMeta,
           },
           supabase,
           { fetchImage: deps.fetchImage, beforeCloudRequest: deps.beforeCloudRequest },
@@ -287,6 +297,15 @@ export async function enrichListing(
           verifyResult = result;
           break;
         }
+        // Record which leg rejected this candidate: without it, a
+        // "no candidate passed verification" last_error is undiagnosable
+        // (169 rows, 2026-12-31 profile).
+        lastRejectLeg = !result.is_real_photo
+          ? "is_real_photo"
+          : !result.matches_listing
+          ? "provenance"
+          : `score<=0.7 (${result.score})`;
+        attempts[`verify_${verifyAttempts}`] += ` leg=${lastRejectLeg}`;
       } catch (err) {
         if (err instanceof EnrichCloudBudgetExhausted) throw err;
         attempts[`verify_${verifyAttempts}`] = `error: ${String(err).slice(0, 80)}`;
@@ -294,7 +313,9 @@ export async function enrichListing(
     }
 
     if (!verifiedUrl || !verifyResult) {
-      placeFallbackReason = "no candidate passed verification";
+      placeFallbackReason = lastRejectLeg
+        ? `no candidate passed verification (last leg: ${lastRejectLeg})`
+        : "no candidate passed verification";
       break authenticPlace;
     }
 
@@ -520,6 +541,9 @@ export async function enrichListing(
       };
     }
   } catch (err) {
+    if (err instanceof CoverBudgetExhausted) {
+      throw new AiBudgetExceededError("cover_generate");
+    }
     const message = err instanceof Error ? err.message : String(err);
     // Keep the failure reason for the queue's last_error: without it the
     // row only says "no usable cover" and the failing sub-lane (reference

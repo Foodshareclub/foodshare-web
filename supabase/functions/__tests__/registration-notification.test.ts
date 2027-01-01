@@ -149,6 +149,43 @@ Deno.test("handleTriggerUserVerified: parses verified user profile correctly", a
   assertEquals(typeof result.success, "boolean");
 });
 
+Deno.test("handleTriggerUserVerified: synthetic probe email is suppressed without sending", async () => {
+  const originalFetch = globalThis.fetch;
+  let telegramCalls = 0;
+  globalThis.fetch = async (input: string | URL | Request) => {
+    const url = typeof input === "string"
+      ? input
+      : input instanceof URL
+      ? input.toString()
+      : input.url;
+    if (url.includes("api.telegram.org")) {
+      telegramCalls++;
+    }
+    return new Response(JSON.stringify({ ok: true, result: { message_id: 1 } }), {
+      status: 200,
+    });
+  };
+  try {
+    const result = await handleTriggerUserVerified(
+      {
+        record: {
+          id: "user-synthetic-verified-1",
+          email: "success+signup-web-capture-20261230120000@simulator.amazonses.com",
+          email_verified: true,
+        },
+      },
+      mockContext,
+    );
+    assertEquals(result, {
+      success: true,
+      message: "Probe user verification — admin notification suppressed",
+    });
+    assertEquals(telegramCalls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 // =============================================================================
 // Registration enrichment (full name, device, approximate location)
 // =============================================================================

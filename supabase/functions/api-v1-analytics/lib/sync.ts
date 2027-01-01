@@ -21,9 +21,10 @@
  * - `full`: export every row (admin-triggered recovery).
  */
 
+import type { Database } from "../../_shared/database.types.ts";
 import { ServerError } from "../../_shared/errors.ts";
 import { CONFIG } from "./config.ts";
-import { escapeValue, executeMotherDuckQuery, getServiceRoleClient } from "./motherduck.ts";
+import { escapeValue, getServiceRoleClient, type WarehouseQuery } from "./motherduck.ts";
 
 /**
  * The exact column list exported to the warehouse. This is a closed
@@ -37,20 +38,16 @@ export const DAILY_STATS_COLUMNS = [
   "returning_users",
   "new_listings",
   "completed_shares",
-  "expired_listings",
   "messages_sent",
   "notifications_sent",
-  "searches_performed",
-  "active_cities",
   "top_categories",
   "computed_at",
-] as const;
+] as const satisfies readonly (keyof Database["public"]["Tables"]["daily_stats"]["Row"])[];
 
 /**
  * Build one INSERT OR REPLACE statement for a batch of daily_stats rows.
- * Pure function: rows in, SQL out. jsonb columns (active_cities,
- * top_categories) arrive from supabase-js as JS values and are serialized
- * to JSON text for the warehouse JSON columns.
+ * Pure function: rows in, SQL out. Serialize top_categories to JSON text
+ * for the warehouse JSON column.
  */
 export function buildDailyStatsInsertSql(rows: Array<Record<string, unknown>>): string {
   const values = rows
@@ -70,35 +67,35 @@ export function buildDailyStatsInsertSql(rows: Array<Record<string, unknown>>): 
 }
 
 export async function syncDailyStats(
-  mdToken: string,
+  write: WarehouseQuery,
   mode: "full" | "incremental",
 ): Promise<number> {
   const supabase = getServiceRoleClient();
+  const since = new Date(Date.now() - CONFIG.incrementalWindowDays * 24 * 60 * 60 * 1000);
 
   if (mode === "full") {
-    await executeMotherDuckQuery(mdToken, "DELETE FROM daily_stats");
+    await write("DELETE FROM daily_stats");
   }
 
-  let query = supabase.from("daily_stats").select(DAILY_STATS_COLUMNS.join(", "));
+  let lastDate = mode === "incremental" ? since.toISOString().slice(0, 10) : null;
+  let count = 0;
+  while (true) {
+    let query = supabase.from("daily_stats").select(DAILY_STATS_COLUMNS.join(", "))
+      .order("date").limit(CONFIG.batchSize);
+    if (lastDate !== null) {
+      query = count === 0 ? query.gte("date", lastDate) : query.gt("date", lastDate);
+    }
 
-  if (mode === "incremental") {
-    // Bounded recent window: the daily cron self-heals missed runs and
-    // picks up late corrections without rescanning history.
-    const since = new Date(Date.now() - CONFIG.incrementalWindowDays * 24 * 60 * 60 * 1000);
-    query = query.gte("date", since.toISOString().slice(0, 10));
+    const { data, error } = await query;
+    if (error) {
+      throw new ServerError(`Failed to fetch daily_stats: ${error.message}`);
+    }
+    const rows = data as unknown as Array<Record<string, unknown> & { date: string }>;
+    if (rows.length === 0) return count;
+
+    await write(buildDailyStatsInsertSql(rows));
+    count += rows.length;
+    if (rows.length < CONFIG.batchSize) return count;
+    lastDate = rows[rows.length - 1].date;
   }
-
-  const { data: rows, error } = await query;
-  if (error) {
-    throw new ServerError(`Failed to fetch daily_stats: ${error.message}`);
-  }
-  if (!rows || rows.length === 0) return 0;
-
-  const typedRows = rows as unknown as Array<Record<string, unknown>>;
-  for (let i = 0; i < typedRows.length; i += CONFIG.batchSize) {
-    const batch = typedRows.slice(i, i + CONFIG.batchSize);
-    await executeMotherDuckQuery(mdToken, buildDailyStatsInsertSql(batch));
-  }
-
-  return typedRows.length;
 }
