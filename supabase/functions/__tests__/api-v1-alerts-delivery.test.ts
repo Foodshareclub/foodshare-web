@@ -9,6 +9,7 @@
  */
 
 import { assertEquals } from "@std/assert";
+import { CONFIG } from "../api-v1-alerts/lib/config.ts";
 import {
   applyCooldownAlertFilter,
   buildAlertRecords,
@@ -64,6 +65,12 @@ Deno.test("applyCooldownAlertFilter drops only recently-seen types", () => {
     new Set(["error_rate_high", "vault_failures"]),
   );
   assertEquals(kept.map((a) => a.type), ["login_spike"]);
+});
+
+Deno.test("cooldown exceeds the 20-minute evaluation cadence (no per-cycle re-fire)", () => {
+  // Dec-20 evidence: ai_budget_high logged every 20 min while `enrich` sat
+  // at 100% — the 15-minute cooldown expired before the next evaluation.
+  assertEquals(CONFIG.alertCooldownMinutes >= 60, true);
 });
 
 Deno.test("applyCooldownAlertFilter with no recent types keeps everything", () => {

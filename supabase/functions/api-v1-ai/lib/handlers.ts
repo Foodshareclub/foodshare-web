@@ -187,7 +187,7 @@ export function createRouteHandlers(
             },
           ]);
         }
-        if (ctx.userId && !await consumeAiBudget("cover_generate", ctx.userId, 1, ctx.rpcClient)) {
+        if (!await consumeAiBudget("cover_generate", ctx.userId ?? null, 1, ctx.rpcClient)) {
           throw new AiBudgetExceededError("cover_generate");
         }
       }

@@ -51,11 +51,8 @@ Deno.test("analytics export SQL builder emits the full allow-list per row", () =
       returning_users: 2,
       new_listings: 5,
       completed_shares: 1,
-      expired_listings: 0,
       messages_sent: 7,
       notifications_sent: 12,
-      searches_performed: 4,
-      active_cities: ["Sacramento"],
       top_categories: [{ category: "food", count: 2 }],
       computed_at: "2026-12-22T00:05:00+00:00",
     },
@@ -65,9 +62,44 @@ Deno.test("analytics export SQL builder emits the full allow-list per row", () =
     assertStringIncludes(sql, column);
   }
   // jsonb columns serialize to JSON text, wrapped in SQL single quotes.
-  assertStringIncludes(sql, "'[\"Sacramento\"]'");
+  assertStringIncludes(sql, '\'[{"category":"food","count":2}]\'');
   // Incremental window keeps the daily cron bounded and self-healing.
   assert(CONFIG.incrementalWindowDays > 0);
+});
+
+Deno.test("ensureSchema drops every legacy row-level warehouse table", async () => {
+  // The aggregate-only ruling (t_f970a9f9, extended by t_6087371d):
+  // ensureSchema must DROP all eight legacy row-level tables, not
+  // just the three the original row-level sync created. The last two
+  // are warehouse-only names — the distinct Postgres public tables
+  // of the same name are not warehouse DDL.
+  const source = await Deno.readTextFile(
+    new URL("../api-v1-analytics/lib/motherduck.ts", import.meta.url),
+  );
+  const legacy = [
+    "full_users",
+    "full_listings",
+    "events",
+    "full_favorites",
+    "full_reviews",
+    "full_rooms",
+    "user_activity_summary",
+    "post_activity_daily_stats",
+  ];
+  for (const table of legacy) {
+    assertStringIncludes(source, `"${table}"`);
+  }
+  assertStringIncludes(source, "DROP TABLE IF EXISTS ${legacy}");
+  // The aggregate surface itself must survive the cleanup.
+  assertStringIncludes(source, "CREATE TABLE IF NOT EXISTS daily_stats");
+  assertStringIncludes(source, "CREATE TABLE IF NOT EXISTS sync_metadata");
+  // No legacy table may be (re)created by this module.
+  for (const table of legacy) {
+    assert(
+      !source.includes(`CREATE TABLE IF NOT EXISTS ${table}`),
+      `ensureSchema recreates legacy table "${table}"`,
+    );
+  }
 });
 
 Deno.test("analytics function source carries no row-level sync paths", async () => {

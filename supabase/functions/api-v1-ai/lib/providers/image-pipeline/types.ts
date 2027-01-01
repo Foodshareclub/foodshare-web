@@ -25,6 +25,13 @@ export interface ImageCandidate {
   source?: string;
   width?: number;
   height?: number;
+  /**
+   * Set ONLY by the a1 scrape for og:image / twitter:image meta extracted
+   * from the listing's own page. The image may be CDN-hosted, but its
+   * selection by the listing's own page is provenance evidence; verify
+   * must not re-derive the tie from the CDN host alone.
+   */
+  ownPageMeta?: boolean;
 }
 
 export interface ImageSearchResult {
@@ -49,6 +56,12 @@ export interface ImageVerifyInput {
   own_presence_urls?: string[];
   listing_lat?: number;
   listing_lng?: number;
+  /**
+   * True when the candidate was selected by the listing's own page
+   * (a1 og:image / twitter:image meta). Set only from
+   * ImageCandidate.ownPageMeta; a2/SERP candidates never carry it.
+   */
+  own_page_meta?: boolean;
 }
 
 /** Which signal established a provenance tie to THIS specific listing. */

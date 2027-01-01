@@ -457,6 +457,39 @@ export type Database = {
         };
         Relationships: [];
       },
+      marketplace_liquidity_weekly: {
+        Row: {
+        axis: string;
+        cohort_week: string;
+        denom: number;
+        generated_at: string;
+        median_to_claim_sec: number | null;
+        numer: number | null;
+        p90_to_claim_sec: number | null;
+        rate: number | null;
+        };
+        Insert: {
+        axis: string;
+        cohort_week: string;
+        denom?: number;
+        generated_at?: string;
+        median_to_claim_sec?: number;
+        numer?: number;
+        p90_to_claim_sec?: number;
+        rate?: number;
+        };
+        Update: {
+        axis?: string;
+        cohort_week?: string;
+        denom?: number;
+        generated_at?: string;
+        median_to_claim_sec?: number | null;
+        numer?: number | null;
+        p90_to_claim_sec?: number | null;
+        rate?: number | null;
+        };
+        Relationships: [];
+      },
       product_events: {
         Row: {
         app_platform: string | null;
@@ -11869,6 +11902,13 @@ export type Database = {
         loc: unknown | null;
       };
         Returns: number;
+      },
+      get_marketplace_liquidity_weekly: {
+        Args: {
+        p_axis?: string | null;
+        p_limit?: number | null;
+      };
+        Returns: Json;
       },
       get_mixed_activity_feed: {
         Args: {

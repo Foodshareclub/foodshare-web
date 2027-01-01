@@ -49,14 +49,17 @@
     "vegan": "V\u00e9gan",
     "challenges": "D\u00e9fis",
     "forum": "Forum",
-    "foodlytics": "Foodlytics",
-    "all": "Tout"
+    "foodlytics": "Foodlytics"
   },
   "profile": {
     "avatar": {
       "selectFile": "S\u00e9lectionnez un fichier ou glissez-d\u00e9posez ici",
       "fileSizeLimit": "Taille du fichier JPG ou PNG maximum 10 Mo",
-      "upload": "T\u00e9l\u00e9charger"
+      "upload": "T\u00e9l\u00e9charger",
+      "uploadAvatarLabel": "T\u00e9l\u00e9charger une nouvelle photo de profil",
+      "uploadButtonLabel": "Modifier la photo de profil",
+      "uploadIconAlt": "T\u00e9l\u00e9charger",
+      "userAvatarAlt": "Photo de profil"
     }
   },
   "0_views": "{0} vues",
@@ -1245,5 +1248,127 @@
     "caveat": "Estimations \u00e0 partir de vos partages convenus \u2014 ni quantit\u00e9s pes\u00e9es ni v\u00e9rifi\u00e9es. L'impact r\u00e9el varie selon ce qui a \u00e9t\u00e9 partag\u00e9.",
     "disclaimer": "Estimations environnementales uniquement \u2014 ce ne sont pas des affirmations m\u00e9dicales ou de sant\u00e9.",
     "methodology": "Un partage convenu \u2248 3 repas sauv\u00e9s, \u2248 4 kg de CO\u2082e \u00e9vit\u00e9, \u2248 2 kg de nourriture \u00e9conomis\u00e9e \u2014 estimations de planification de la plateforme, pas des mesures."
-  }
+  },
+  "nav": {
+    "adminDashboard": "Tableau de bord d'administration",
+    "myListings": "Mes annonces",
+    "chat": "Discussion",
+    "chatWithUnread": "{count, plural, =0 {Discussion} one {Discussion (# nouveau)} other {Discussion (# nouveaux)}}",
+    "accountSettings": "Param\u00e8tres du compte",
+    "logOut": "Se d\u00e9connecter",
+    "login": "Se connecter",
+    "registration": "Inscription",
+    "help": "Aide",
+    "about": "\u00c0 propos de Foodshare",
+    "appearance": "Apparence",
+    "seeMenu": "Ouvrir le menu",
+    "seeMenuWithUnread": "Ouvrir le menu \u2014 nouveaux messages",
+    "newMessages": "{count, plural, one {# nouveau message} other {# nouveaux messages}}",
+    "userProfilePhoto": "Photo de profil",
+    "greeting": "Bonjour {name}"
+  },
+  "languageSettings": {
+    "title": "Langue et r\u00e9gion",
+    "subtitle": "Personnalisez vos pr\u00e9f\u00e9rences de langue et de localisation",
+    "language": "Langue",
+    "basedOnBrowser": "Selon les param\u00e8tres de votre navigateur",
+    "popular": "Populaires",
+    "allLanguages": "Toutes les langues",
+    "searchPlaceholder": "Rechercher des langues\u2026",
+    "noLanguagesFound": "Aucune langue trouv\u00e9e",
+    "allRegions": "Toutes les r\u00e9gions",
+    "searchRadius": "Rayon de recherche",
+    "searchRadiusDescription": "D\u00e9finissez votre rayon de recherche par d\u00e9faut pour trouver des articles alimentaires \u00e0 proximit\u00e9. Vous pouvez toujours l'ajuster pendant votre navigation.",
+    "distanceUnits": "Unit\u00e9s de distance",
+    "kilometers": "Kilom\u00e8tres",
+    "miles": "Miles",
+    "coverage": "Couverture",
+    "radius": "Rayon",
+    "locationServices": "Services de localisation",
+    "locationServicesDescription": "Activez les services de localisation pour trouver automatiquement de la nourriture pr\u00e8s de chez vous.",
+    "enableLocation": "Activer la localisation",
+    "locationEnabled": "Localisation activ\u00e9e",
+    "clearLocationData": "Effacer les donn\u00e9es de localisation",
+    "proTips": "Astuces",
+    "tipSettingsSaved": "Votre rayon et vos unit\u00e9s sont enregistr\u00e9s et s'appliquent \u00e0 toutes les pages",
+    "tipLanguageImmediate": "Les changements de langue prennent effet imm\u00e9diatement, sans rechargement",
+    "tipLocationNotStored": "Votre position n'est jamais stock\u00e9e sur nos serveurs",
+    "tipSearchShortcut": "Appuyez sur \u2318K pour rechercher rapidement des langues",
+    "presets": {
+      "1": {
+        "label": "Ma rue",
+        "description": "Zone imm\u00e9diate"
+      },
+      "5": {
+        "label": "Mon quartier",
+        "description": "\u00c0 distance de marche"
+      },
+      "10": {
+        "label": "Ma ville",
+        "description": "\u00c0 distance \u00e0 v\u00e9lo"
+      },
+      "25": {
+        "label": "Villes voisines",
+        "description": "Petit trajet en voiture"
+      },
+      "50": {
+        "label": "Ma r\u00e9gion",
+        "description": "Long trajet en voiture"
+      },
+      "100": {
+        "label": "Zone \u00e9tendue",
+        "description": "Excursion d'une journ\u00e9e"
+      }
+    },
+    "regions": {
+      "global": "Monde entier",
+      "europe": "Europe",
+      "asia": "Asie",
+      "mena": "Moyen-Orient et Afrique du Nord"
+    },
+    "languagesCount": "{count, plural, one {# langue} other {# langues}}"
+  },
+  "OnboardingChecklist": {
+    "title": "Finalisez la configuration de votre compte",
+    "aria_label": "Liste de configuration initiale",
+    "opt_out": "Masquer la liste de configuration initiale",
+    "opt_out_hint": "Vous pouvez masquer cette liste \u00e0 tout moment.",
+    "step_profile": "Ajoutez votre nom",
+    "step_location": "D\u00e9finissez votre localisation",
+    "step_first_action": "Partagez votre premi\u00e8re annonce",
+    "cta_profile": "Ajouter un nom",
+    "cta_location": "D\u00e9finir la localisation",
+    "cta_first_action": "Partager de la nourriture"
+  },
+  "cover_source_wikimedia": "Source : Wikimedia Commons",
+  "go_to_slide": "Diapositive",
+  "performance": "Performance",
+  "product_not_found": "Cette annonce n'est plus disponible",
+  "browse_products": "Parcourir d'autres annonces",
+  "this_listing_is_no_longer_active": "Cette annonce n'est plus active",
+  "this_item_has_been_arranged": "Cet article a d\u00e9j\u00e0 \u00e9t\u00e9 r\u00e9serv\u00e9",
+  "creating": "Cr\u00e9ation\u2026",
+  "search_listings": "Rechercher des annonces",
+  "auto_select_smart_routing": "Laissez-nous choisir automatiquement le fournisseur le plus rapide",
+  "create_campaign": "Cr\u00e9er une campagne",
+  "create_first_campaign": "Cr\u00e9ez votre premi\u00e8re campagne",
+  "new_campaign": "Nouvelle campagne",
+  "no_campaigns_found": "Aucune campagne trouv\u00e9e",
+  "search_campaigns": "Rechercher des campagnes",
+  "try_different_search": "Essayez une autre recherche",
+  "total_campaigns": "Total des campagnes",
+  "campaign_name": "Nom de la campagne",
+  "enter_campaign_name": "Saisissez un nom de campagne",
+  "subject_line": "Objet",
+  "enter_subject": "Saisissez un objet",
+  "campaign_type": "Type de campagne",
+  "all_types": "Tous les types",
+  "newsletter": "Newsletter",
+  "promotional": "Promotionnelle",
+  "recipients": "Destinataires",
+  "recipients_list_placeholder": "Collez ou saisissez des adresses e-mail, une par ligne",
+  "emails_sent_30d": "E-mails envoy\u00e9s (30 jours)",
+  "open_rate": "Taux d'ouverture",
+  "avg_open_rate": "Taux d'ouverture moyen",
+  "opened": "Ouvert"
 }

@@ -17,9 +17,11 @@
  *  - enrich queue: empty queues and lost claims never consume cloud budget.
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
+import { EnrichCloudBudgetExhausted, reserveEnrichCloudRequest } from "../_shared/ai-budget.ts";
 import type { HandlerContext } from "../_shared/api-handler.ts";
 import { AppError, ValidationError } from "../_shared/errors.ts";
 import type { createHealthHandler } from "../_shared/health-handler.ts";
+import { resetSupabaseClient } from "../_shared/supabase.ts";
 import { createRouteHandlers } from "../api-v1-ai/lib/handlers.ts";
 import type { PostBody } from "../api-v1-ai/lib/schemas.ts";
 import { processEnrichQueue } from "../api-v1-ai/lib/providers/enrich-queue.ts";
@@ -35,6 +37,19 @@ const health = (() => Promise.resolve(new Response("healthy"))) as ReturnType<
   typeof createHealthHandler
 >;
 const handlers = createRouteHandlers(health);
+
+Deno.test("enrichment denies cloud reservations without a budget service client", async () => {
+  const keyName = "SUPABASE_SERVICE_ROLE_KEY";
+  const originalKey = Deno.env.get(keyName);
+  Deno.env.delete(keyName);
+  resetSupabaseClient();
+  try {
+    await assertRejects(() => reserveEnrichCloudRequest(), EnrichCloudBudgetExhausted);
+  } finally {
+    if (originalKey !== undefined) Deno.env.set(keyName, originalKey);
+    resetSupabaseClient();
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Mocks
@@ -287,6 +302,34 @@ Deno.test("textToImage: over cover_generate budget → 429, zero provider calls"
     assertEquals(fetchStub.calls.length, 0);
     assertEquals(calls[0].p_feature, "cover_generate");
   } finally {
+    fetchStub.restore();
+  }
+});
+
+Deno.test("textToImage: service requests obey the global cover budget", async () => {
+  const fetchStub = stubFetch();
+  const calls: Array<Record<string, unknown>> = [];
+  const previousSecret = Deno.env.get("CRON_SECRET");
+  Deno.env.set("CRON_SECRET", "test-cover-budget-secret");
+  try {
+    const ctx = postCtx("inference/textToImage", {
+      inputs: "a basket of apples",
+    }, budgetClient(false, calls));
+    const request = new Request(ctx.request, {
+      headers: { "X-Cron-Secret": "test-cover-budget-secret" },
+    });
+    const error = await assertRejects(
+      () => handlers.handlePost({ ...ctx, request, userId: null }),
+      AppError,
+    );
+    assertEquals((error as AppError).code, "AI_BUDGET_EXCEEDED");
+    assertEquals(fetchStub.calls.length, 0);
+    assertEquals(calls.map(({ p_feature, p_user }) => [p_feature, p_user]), [
+      ["cover_generate", null],
+    ]);
+  } finally {
+    if (previousSecret === undefined) Deno.env.delete("CRON_SECRET");
+    else Deno.env.set("CRON_SECRET", previousSecret);
     fetchStub.restore();
   }
 });
