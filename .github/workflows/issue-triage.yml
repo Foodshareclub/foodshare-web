@@ -1,0 +1,25 @@
+name: Issue AI Triage
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: web-issue-triage-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  triage:
+    uses: Foodshareclub/foodshare-tools/.github/workflows/reusable-issue-triage.yml@568744442f3e4b48c556ba5bf41301f411659147 # main
+    with:
+      use_studio_runner: false
+    secrets:
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
