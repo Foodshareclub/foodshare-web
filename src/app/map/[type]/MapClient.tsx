@@ -585,8 +585,10 @@ export function MapClient({ type, initialLocations, initialLocation = null, user
         </div>
       )}
 
-      {/* Floating pill back to listings grid */}
-      <NavigateButtons navigateTo={type === "all" ? "food" : type} title="Show listings" />
+      {/* Floating pill back to listings grid (mobile/tablet; desktop shows split list pane) */}
+      <div className="lg:hidden">
+        <NavigateButtons navigateTo={type === "all" ? "food" : type} title="Show listings" />
+      </div>
     </div>
   );
 }
