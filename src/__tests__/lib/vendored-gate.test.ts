@@ -29,8 +29,29 @@ let web: string;
 let baseSha = "";
 let guardSha = "";
 
+// Lefthook exports GIT_DIR/GIT_WORK_TREE into hook jobs (pre-push runs this
+// suite). An inherited GIT_DIR makes `git init --bare` in a fixture cwd write
+// core.bare=true into the real checkout's config instead of the fixture.
+// Strip every repo-location variable from fixture children.
+const GIT_LOCATION_VARS = [
+  "GIT_DIR",
+  "GIT_WORK_TREE",
+  "GIT_INDEX_FILE",
+  "GIT_COMMON_DIR",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_NAMESPACE",
+  "GIT_PREFIX",
+] as const;
+
+function gitEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  for (const name of GIT_LOCATION_VARS) delete env[name];
+  return env;
+}
+
 function git(cwd: string, ...args: string[]): string {
-  const proc = Bun.spawnSync(["git", "-C", cwd, ...args]);
+  const proc = Bun.spawnSync(["git", "-C", cwd, ...args], { env: gitEnv() });
   const decode = (out: Uint8Array | null): string => (out == null ? "" : new TextDecoder().decode(out));
   if (!proc.success) {
     throw new Error(`git ${args.join(" ")}: ${decode(proc.stderr).trim()}`);

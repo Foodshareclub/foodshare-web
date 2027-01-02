@@ -62,8 +62,29 @@ const CONFIG_V1 = "[functions.api-v1-ai]\nverify_jwt = false\n";
 const GUARD_SRC =
   "export function requireServiceAuth(req: Request): void {\n  // service-role JWT only — user JWTs must not reach this route\n  throw new Error('service auth required');\n}\n";
 
+// Lefthook exports GIT_DIR/GIT_WORK_TREE into hook jobs (pre-push runs this
+// suite). An inherited GIT_DIR makes `git init --bare` in a fixture cwd write
+// core.bare=true into the real checkout's config instead of the fixture.
+// Strip every repo-location variable from fixture children.
+const GIT_LOCATION_VARS = [
+  "GIT_DIR",
+  "GIT_WORK_TREE",
+  "GIT_INDEX_FILE",
+  "GIT_COMMON_DIR",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_NAMESPACE",
+  "GIT_PREFIX",
+] as const;
+
+function gitEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  for (const name of GIT_LOCATION_VARS) delete env[name];
+  return env;
+}
+
 function git(cwd: string, ...args: string[]): string {
-  return execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  return execFileSync("git", args, { cwd, encoding: "utf8", env: gitEnv() }).trim();
 }
 
 function writeRepoFile(root: string, rel: string, content: string): void {
@@ -157,6 +178,7 @@ class DanglingFixture {
     // `git archive` pipes to tar; a shell pipe keeps this portable.
     execFileSync(`git --git-dir=${this.origin} archive ${tip} supabase scripts | tar -x -C ${stage}`, {
       shell: "/bin/bash",
+      env: gitEnv(),
     });
     return treeSnapshot(stage);
   }
@@ -298,6 +320,7 @@ describe("CLI contract — the command the CI vendored job runs", () => {
         cwd: REPO_ROOT,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
+        env: gitEnv(),
       });
     } catch (e) {
       status = (e as { status?: number }).status ?? 99;
@@ -320,6 +343,7 @@ describe("CLI contract — the command the CI vendored job runs", () => {
     const out = execFileSync("bun", ["scripts/check-vendored.ts", "--backend-dir", identical], {
       cwd: REPO_ROOT,
       encoding: "utf8",
+      env: gitEnv(),
     });
     expect(out).toContain("F1 mirror gate pass");
   });

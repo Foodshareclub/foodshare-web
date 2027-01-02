@@ -50,8 +50,29 @@ const CONFIG_V1 = "[functions.api-v1-ai]\nverify_jwt = false\n";
 const GUARD_SRC =
   "export function requireServiceAuth(req: Request): void {\n  // service-role JWT only — user JWTs must not reach this route\n  throw new Error('service auth required');\n}\n";
 
+// Lefthook exports GIT_DIR/GIT_WORK_TREE into hook jobs (pre-push runs this
+// suite). An inherited GIT_DIR makes `git init --bare` in a fixture cwd write
+// core.bare=true into the real checkout's config instead of the fixture.
+// Strip every repo-location variable from fixture children.
+const GIT_LOCATION_VARS = [
+  "GIT_DIR",
+  "GIT_WORK_TREE",
+  "GIT_INDEX_FILE",
+  "GIT_COMMON_DIR",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_NAMESPACE",
+  "GIT_PREFIX",
+] as const;
+
+function gitEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  for (const name of GIT_LOCATION_VARS) delete env[name];
+  return env;
+}
+
 function git(cwd: string, ...args: string[]): string {
-  return execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  return execFileSync("git", args, { cwd, encoding: "utf8", env: gitEnv() }).trim();
 }
 
 function writeRepoFile(root: string, rel: string, content: string): void {
@@ -73,6 +94,7 @@ function runGate(fx: ConvergenceFixture, extra: string[] = []): GateResult {
       cwd: REPO_ROOT,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
+      env: gitEnv(),
     });
     return { status: 0, stdout, stderr: "" };
   } catch (e) {
@@ -178,6 +200,7 @@ describe("check-vendored-converged — the convergence-gated mirror gate", () =>
       cwd: REPO_ROOT,
       stdout: "pipe",
       stderr: "pipe",
+      env: gitEnv(),
     });
     // Let the gate establish its baseline and enter the wait loop, then the
     // sync loop lands the catch-up — the window the old gate lost.
@@ -224,6 +247,7 @@ describe("check-vendored-converged — the convergence-gated mirror gate", () =>
         cwd: REPO_ROOT,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
+        env: gitEnv(),
       });
     } catch (e) {
       const err = e as { status?: number; stderr?: string };
@@ -251,6 +275,7 @@ describe("vendored-sync — the suggested commit-message trailer", () => {
     const out = execFileSync("bun", [join(sandbox, "scripts", "vendored-sync.ts"), "--backend-dir", fx.backend], {
       cwd: sandbox,
       encoding: "utf8",
+      env: gitEnv(),
     });
     expect(out).toMatch(/^Vendored-Source-Sha: [0-9a-f]{40}$/m);
     expect(out).toContain("chore(vendored): sync backend");
