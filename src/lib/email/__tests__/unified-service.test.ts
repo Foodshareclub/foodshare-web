@@ -163,6 +163,7 @@ const { UnifiedEmailService, createUnifiedEmailService } = await import("../unif
 // ---------------------------------------------------------------------------
 
 type ServiceConfig = ConstructorParameters<typeof UnifiedEmailService>[0];
+type ServiceInstance = InstanceType<typeof UnifiedEmailService>;
 
 const DEFAULT_FROM = { email: "default@example.com", name: "Default Sender" };
 
@@ -205,9 +206,7 @@ function makeConfig(
   };
 }
 
-function makeService(
-  partial?: Partial<ServiceConfig> & { providers?: ServiceConfig["providers"] },
-): UnifiedEmailService {
+function makeService(partial?: Partial<ServiceConfig> & { providers?: ServiceConfig["providers"] }): ServiceInstance {
   return new UnifiedEmailService(makeConfig(partial));
 }
 
@@ -619,8 +618,8 @@ describe("health fetch mapping", () => {
   it("defaults missing row fields via ??, preserving an explicit 0", async () => {
     setHealthRows([{ provider: "brevo" }, healthRow("resend", { daily_remaining: 0, monthly_remaining: 0 })]);
     const status = await makeService().getHealthStatus();
-    const brevo = status.providers.find((p) => p.provider === "brevo");
-    const resend = status.providers.find((p) => p.provider === "resend");
+    const brevo = status.providers.find((p: { provider: EmailProvider }) => p.provider === "brevo");
+    const resend = status.providers.find((p: { provider: EmailProvider }) => p.provider === "resend");
     expect(brevo).toMatchObject({
       quotaRemaining: 300,
       monthlyQuotaRemaining: 9000,
@@ -654,7 +653,7 @@ describe("health fetch mapping", () => {
     setHealthRows([]);
     const status = await makeService().getHealthStatus();
     expect(status.providers).toHaveLength(4);
-    expect(status.providers.find((p) => p.provider === "resend")).toMatchObject({
+    expect(status.providers.find((p: { provider: EmailProvider }) => p.provider === "resend")).toMatchObject({
       healthScore: 100,
       quotaRemaining: 100,
       monthlyQuotaRemaining: 3000,
@@ -665,8 +664,10 @@ describe("health fetch mapping", () => {
     // New minute: the previous getHealthStatus cached its fetch for this minute.
     setSystemTime(BASE_TIME + minuteCounter * 60_000 + 60_000);
     const partial = await makeService({ providers }).getHealthStatus();
-    expect(partial.providers.find((p) => p.provider === "resend")?.isAvailable).toBe(false);
-    expect(partial.providers.find((p) => p.provider === "brevo")?.isAvailable).toBe(true);
+    expect(partial.providers.find((p: { provider: EmailProvider }) => p.provider === "resend")?.isAvailable).toBe(
+      false,
+    );
+    expect(partial.providers.find((p: { provider: EmailProvider }) => p.provider === "brevo")?.isAvailable).toBe(true);
   });
 
   it("null data returns defaults", async () => {
@@ -710,7 +711,7 @@ describe("getHealthStatus shape", () => {
 // ---------------------------------------------------------------------------
 
 describe("queueForRetry", () => {
-  function forceQueue(): UnifiedEmailService {
+  function forceQueue(): ServiceInstance {
     setHealthRows([]);
     return makeService({ providers: {} });
   }
