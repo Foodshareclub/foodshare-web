@@ -523,6 +523,12 @@ export async function placeCoverPipeline(
 // Production wiring
 // ---------------------------------------------------------------------------
 
+function isAiInferenceEnvelope<T>(value: unknown): value is { success: true; data: T } {
+  if (typeof value !== "object" || value === null) return false;
+  if (!("success" in value) || !("data" in value)) return false;
+  return value.success === true && value.data != null;
+}
+
 async function callAiInference<T>(task: string, body: unknown, timeoutMs: number): Promise<T> {
   const base = (await getSecret("SUPABASE_URL")) || Deno.env.get("SUPABASE_URL");
   const key = (await getSecret("SUPABASE_SERVICE_ROLE_KEY")) ||
@@ -543,16 +549,15 @@ async function callAiInference<T>(task: string, body: unknown, timeoutMs: number
     const text = await response.text().catch(() => "");
     throw new ServerError(`api-v1-ai ${task} returned ${response.status}: ${text.slice(0, 150)}`);
   }
-  const envelope = await response.json();
-  if (!envelope || envelope.success !== true || envelope.data == null) {
+  const envelope: unknown = await response.json();
+  if (!isAiInferenceEnvelope<T>(envelope)) {
     throw new ServerError(`api-v1-ai ${task} returned no data`);
   }
-  return envelope.data as T;
+  return envelope.data;
 }
 
 export function defaultPlaceCoverDependencies(
-  // deno-lint-ignore no-explicit-any
-  supabase: any,
+  supabase: Parameters<typeof uploadImage>[0],
   requestId: string,
   listingVersion: number,
 ): PlaceCoverDependencies {

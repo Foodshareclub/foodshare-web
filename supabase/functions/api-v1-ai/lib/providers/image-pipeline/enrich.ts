@@ -254,8 +254,11 @@ export async function enrichListing(
     }
 
     if (candidates.length === 0) {
+      // Carry the a1 outcome into the failure reason: without it, a
+      // "a1 exhausted" last_error cannot distinguish SSRF fail-closed,
+      // a fetch error, and a site with no usable images.
       placeFallbackReason = website
-        ? "no usable own-domain image (a1 exhausted; a2 gated)"
+        ? `no usable own-domain image (a1: ${attempts.a1}; a2 gated)`
         : "no website + a2 gated";
       break authenticPlace;
     }
@@ -264,6 +267,7 @@ export async function enrichListing(
     let verifiedUrl: string | null = null;
     let verifyResult: ImageVerifyResult | null = null;
     let verifyAttempts = 0;
+    let lastRejectLeg = "";
     const maxVerify = Math.min(candidates.length, 5);
 
     for (const candidate of candidates.slice(0, maxVerify)) {
@@ -281,6 +285,7 @@ export async function enrichListing(
             host_company: hostCompany,
             listing_lat: listingLat,
             listing_lng: listingLng,
+            own_page_meta: candidate.ownPageMeta,
           },
           supabase,
           { fetchImage: deps.fetchImage, beforeCloudRequest: deps.beforeCloudRequest },
@@ -292,6 +297,15 @@ export async function enrichListing(
           verifyResult = result;
           break;
         }
+        // Record which leg rejected this candidate: without it, a
+        // "no candidate passed verification" last_error is undiagnosable
+        // (169 rows, 2026-12-31 profile).
+        lastRejectLeg = !result.is_real_photo
+          ? "is_real_photo"
+          : !result.matches_listing
+          ? "provenance"
+          : `score<=0.7 (${result.score})`;
+        attempts[`verify_${verifyAttempts}`] += ` leg=${lastRejectLeg}`;
       } catch (err) {
         if (err instanceof EnrichCloudBudgetExhausted) throw err;
         attempts[`verify_${verifyAttempts}`] = `error: ${String(err).slice(0, 80)}`;
@@ -299,7 +313,9 @@ export async function enrichListing(
     }
 
     if (!verifiedUrl || !verifyResult) {
-      placeFallbackReason = "no candidate passed verification";
+      placeFallbackReason = lastRejectLeg
+        ? `no candidate passed verification (last leg: ${lastRejectLeg})`
+        : "no candidate passed verification";
       break authenticPlace;
     }
 

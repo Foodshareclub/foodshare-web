@@ -21,6 +21,7 @@
  * - `full`: export every row (admin-triggered recovery).
  */
 
+import type { Database } from "../../_shared/database.types.ts";
 import { ServerError } from "../../_shared/errors.ts";
 import { CONFIG } from "./config.ts";
 import { escapeValue, getServiceRoleClient, type WarehouseQuery } from "./motherduck.ts";
@@ -37,20 +38,16 @@ export const DAILY_STATS_COLUMNS = [
   "returning_users",
   "new_listings",
   "completed_shares",
-  "expired_listings",
   "messages_sent",
   "notifications_sent",
-  "searches_performed",
-  "active_cities",
   "top_categories",
   "computed_at",
-] as const;
+] as const satisfies readonly (keyof Database["public"]["Tables"]["daily_stats"]["Row"])[];
 
 /**
  * Build one INSERT OR REPLACE statement for a batch of daily_stats rows.
- * Pure function: rows in, SQL out. jsonb columns (active_cities,
- * top_categories) arrive from supabase-js as JS values and are serialized
- * to JSON text for the warehouse JSON columns.
+ * Pure function: rows in, SQL out. Serialize top_categories to JSON text
+ * for the warehouse JSON column.
  */
 export function buildDailyStatsInsertSql(rows: Array<Record<string, unknown>>): string {
   const values = rows

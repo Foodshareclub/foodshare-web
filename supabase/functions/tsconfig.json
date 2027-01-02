@@ -24,6 +24,7 @@
     "../../types/bun-modules.d.ts",
     "../../types/deno.d.ts",
     "../../types/std-assert.d.ts",
+    "../../types/std-encoding.d.ts",
     "../../types/std-testing-bdd.d.ts"
   ],
   "exclude": ["node_modules"]

@@ -51,11 +51,8 @@ Deno.test("analytics export SQL builder emits the full allow-list per row", () =
       returning_users: 2,
       new_listings: 5,
       completed_shares: 1,
-      expired_listings: 0,
       messages_sent: 7,
       notifications_sent: 12,
-      searches_performed: 4,
-      active_cities: ["Sacramento"],
       top_categories: [{ category: "food", count: 2 }],
       computed_at: "2026-12-22T00:05:00+00:00",
     },
@@ -65,7 +62,7 @@ Deno.test("analytics export SQL builder emits the full allow-list per row", () =
     assertStringIncludes(sql, column);
   }
   // jsonb columns serialize to JSON text, wrapped in SQL single quotes.
-  assertStringIncludes(sql, "'[\"Sacramento\"]'");
+  assertStringIncludes(sql, '\'[{"category":"food","count":2}]\'');
   // Incremental window keeps the daily cron bounded and self-healing.
   assert(CONFIG.incrementalWindowDays > 0);
 });

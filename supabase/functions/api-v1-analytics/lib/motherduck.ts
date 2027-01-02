@@ -5,7 +5,7 @@
  */
 
 // @ts-types="npm:@types/pg@8.23.1"
-import pg from "npm:pg@8.23.1";
+import pg from "pg";
 import { ServerError } from "../../_shared/errors.ts";
 import { logger } from "../../_shared/logger.ts";
 import { getSupabaseClient } from "../../_shared/supabase.ts";
@@ -95,16 +95,15 @@ export async function ensureSchema(query: WarehouseQuery): Promise<void> {
       returning_users INTEGER,
       new_listings INTEGER,
       completed_shares INTEGER,
-      expired_listings INTEGER,
       messages_sent INTEGER,
       notifications_sent INTEGER,
-      searches_performed INTEGER,
-      active_cities JSON,
       top_categories JSON,
-      computed_at TIMESTAMP,
-      synced_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      computed_at TIMESTAMP
     )`,
   );
+
+  // Existing warehouse tables predate the notifications aggregate.
+  await query("ALTER TABLE daily_stats ADD COLUMN IF NOT EXISTS notifications_sent INTEGER");
 
   // Remediation completion: the former row-level sync created user,
   // listing, favorite, review, room, and event tables in the warehouse

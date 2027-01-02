@@ -23,6 +23,8 @@ import {
   type ImageSearchDeps,
   type ImageSearchInput,
   type ImageSearchResult,
+  type InferenceCacheClient,
+  type InferenceCacheQuery,
   searchQueries,
   serpCandidates,
 } from "../api-v1-ai/lib/providers/image-search.ts";
@@ -68,18 +70,17 @@ interface CacheStubOptions {
   upserts?: Record<string, unknown>[];
 }
 
-function stubSupabase(opts: CacheStubOptions = {}) {
+function stubSupabase(opts: CacheStubOptions = {}): InferenceCacheClient {
   return {
     from(table: string) {
       assertEquals(table, "inference_cache");
+      const query: InferenceCacheQuery = {
+        eq: () => query,
+        gte: () => query,
+        single: () => Promise.resolve({ data: opts.row ?? null, error: null }),
+      };
       return {
-        select: () => ({
-          eq: () => ({
-            gte: () => ({
-              single: () => Promise.resolve({ data: opts.row ?? null, error: null }),
-            }),
-          }),
-        }),
+        select: (_columns: string) => query,
         upsert: (row: Record<string, unknown>) => {
           opts.upserts?.push(row);
           return Promise.resolve({ error: null });

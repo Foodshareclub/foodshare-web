@@ -18,6 +18,7 @@ import {
   type SubscriptionStatus,
   validateEvent,
 } from "../_shared/subscriptions/types.ts";
+import { stripeHandler } from "../api-v1-subscription/handlers/stripe.ts";
 
 // =============================================================================
 // shouldUpdateSubscription Tests
@@ -444,6 +445,72 @@ Deno.test("Empty body detection", () => {
   const emptyBody = "";
   assertEquals(emptyBody.length === 0, true);
   assertEquals(!emptyBody, true);
+});
+
+// =============================================================================
+// stripeHandler.parseEvent Tests
+// =============================================================================
+
+Deno.test("stripeHandler.parseEvent - unknown object type returns minimal event", async () => {
+  const body = JSON.stringify({
+    id: "evt_pi_123",
+    object: "event",
+    api_version: "2024-06-20",
+    created: 1700000000,
+    type: "payment_intent.succeeded",
+    livemode: false,
+    pending_webhooks: 1,
+    data: {
+      object: { id: "pi_123", object: "payment_intent" },
+    },
+  });
+
+  const event = await stripeHandler.parseEvent(
+    new Request("https://example.com/webhook", { method: "POST" }),
+    body,
+  );
+
+  assertEquals(event.eventType, "unknown");
+  assertEquals(event.subscription.status, "unknown");
+  assertEquals(event.subscription.platformSubscriptionId, "");
+  assertEquals(event.environment, "sandbox");
+});
+
+Deno.test("stripeHandler.parseEvent - invoice.paid maps to subscription_renewed", async () => {
+  const body = JSON.stringify({
+    id: "evt_inv_123",
+    object: "event",
+    api_version: "2024-06-20",
+    created: 1700000000,
+    type: "invoice.paid",
+    livemode: false,
+    pending_webhooks: 1,
+    data: {
+      object: {
+        id: "in_123",
+        object: "invoice",
+        customer: "cus_123",
+        subscription: "sub_123",
+        status: "paid",
+        amount_paid: 1000,
+        amount_due: 1000,
+        amount_remaining: 0,
+        currency: "usd",
+        paid: true,
+        period_start: 1700000000,
+        period_end: 1702592000,
+      },
+    },
+  });
+
+  const event = await stripeHandler.parseEvent(
+    new Request("https://example.com/webhook", { method: "POST" }),
+    body,
+  );
+
+  assertEquals(event.eventType, "subscription_renewed");
+  assertEquals(event.subscription.status, "active");
+  assertEquals(event.subscription.platformSubscriptionId, "sub_123");
 });
 
 console.log("All subscription-webhook tests passed!");

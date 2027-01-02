@@ -10,7 +10,6 @@ import { logger } from "../../../../_shared/logger.ts";
 import { perceptualHashHex } from "../../../../_shared/perceptual-hash.ts";
 import { getActivePrompt } from "../../../../_shared/prompts/registry.ts";
 import { getSecret } from "../../../../_shared/vault.ts";
-import { Buffer } from "node:buffer";
 import {
   getGeminiVisionModel,
   getLocalAiApiKey,
@@ -21,6 +20,7 @@ import { getCachedResult, setCachedResult } from "../../cache.ts";
 import { domainOf, evaluateProvenance, exifGpsCoordinates } from "./provenance.ts";
 import { fetchVerifiedImage } from "./ssrf-fetch.ts";
 import { matchesStockCorpus, STOCK_HAMMING_THRESHOLD } from "./stock-dedup.ts";
+import { studioImageData } from "./studio-image.ts";
 import { type ImageVerifyDeps, type ImageVerifyInput, type ImageVerifyResult } from "./types.ts";
 import { verifyWithGemini, verifyWithOpenAI, type VisionAnswers } from "./vision.ts";
 
@@ -144,7 +144,7 @@ export async function imageVerify(
   let model = studioModel;
   if (studioUrl && studioKey && studioModel) {
     try {
-      const imageData = `data:image/${format};base64,${Buffer.from(bytes).toString("base64")}`;
+      const imageData = await studioImageData(bytes, format);
       answers = await verifyWithOpenAI(imageData, prompt, studioKey, {
         url: `${studioUrl}/chat/completions`,
         model: studioModel,

@@ -7,7 +7,11 @@
 
 export const CONFIG = {
   version: "2.5.0",
-  alertCooldownMinutes: 15,
+  // 60 minutes, not 15: the alert battery evaluates every 20 minutes, so a
+  // 15-minute cooldown expired before the next run and every cycle re-fired
+  // (Dec-20: ai_budget_high logged every 20 min while `enrich` sat at 100%).
+  // A sustained condition now pages at most once an hour.
+  alertCooldownMinutes: 60,
   defaultThresholds: {
     // 1% per t_67a4341e: the Dec-2026 posting outage ran 12 days unseen at the
     // old 5% default; env ALERT_ERROR_RATE_PERCENT still overrides per deploy.

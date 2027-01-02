@@ -6,6 +6,7 @@ import type { HandlerContext } from "../../../_shared/api-handler.ts";
 import { created } from "../../../_shared/api-handler.ts";
 import { AuthenticationError, ServerError, ValidationError } from "../../../_shared/errors.ts";
 import { getSupabaseClient } from "../../../_shared/supabase.ts";
+import type { Database } from "../../../_shared/database.types.ts";
 import { logger } from "../../../_shared/logger.ts";
 import { sanitizeHtml } from "../../../_shared/validation-rules.ts";
 import { validateProductImageUrls } from "../../../_shared/storage-urls.ts";
@@ -126,7 +127,7 @@ export async function createProduct(
     coverResult.images,
   );
 
-  let data;
+  let data: Database["public"]["Tables"]["posts"]["Row"];
   try {
     // `validate_listing_content` does not exist — no migration defines it, so
     // PostgREST rejected the call, `validation` was always null, and the gate
@@ -258,7 +259,10 @@ export async function createProduct(
   }
 
   try {
-    (globalThis as any).EdgeRuntime.waitUntil(
+    const edgeRuntime = globalThis as typeof globalThis & {
+      EdgeRuntime?: { waitUntil: (task: Promise<unknown>) => void };
+    };
+    edgeRuntime.EdgeRuntime?.waitUntil(
       supabase.functions.invoke("api-v1-notifications", {
         body: {
           route: "trigger/new-listing",
@@ -276,7 +280,7 @@ export async function createProduct(
       }),
     );
   } catch {
-    // (globalThis as any).EdgeRuntime.waitUntil may not be available in all environments
+    // EdgeRuntime.waitUntil may not be available in all environments
   }
 
   return created(transformProduct(data), ctx);
