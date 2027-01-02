@@ -12,7 +12,9 @@
  * @module lib/security/mfa
  */
 
+import { dispatchMfaSms } from "@/app/actions/mfa";
 import { createLogger } from "@/lib/logger";
+import { isValidE164Phone } from "@/lib/security/sms-phone";
 import { supabase } from "@/lib/supabase/client";
 
 const logger = createLogger("MFAService");
@@ -176,12 +178,24 @@ export class MFAService {
 
       const result = data as MFAChallenge;
 
-      // If successful, send the code
+      // If successful, send the code. A failed send must fail the
+      // challenge closed: reporting success for a code that was
+      // never delivered strands the user and masks an outage.
       if (result.success && result.code) {
-        await MFAService.sendVerificationCode(profileId, method, result.code);
+        const delivered = await MFAService.sendVerificationCode(profileId, method, result.code);
+        if (!delivered) {
+          logger.warn("MFA challenge created but delivery failed", { method });
+          return {
+            success: false,
+            error: method === "sms" ? "sms_unavailable" : "Failed to send verification code",
+          };
+        }
       }
 
-      return result;
+      // Never hand the plaintext code back to the caller: components
+      // only need challenge_id. The code exists solely to be sent.
+      const { code: _code, ...safeResult } = result;
+      return safeResult;
     } catch (error) {
       logger.error("Exception creating challenge", error as Error);
       return {
@@ -239,6 +253,14 @@ export class MFAService {
     phoneNumber?: string,
   ): Promise<{ success: boolean; error?: string; backup_codes?: string[] }> {
     try {
+      // SMS enrollment requires a valid E.164 number: without one the
+      // user can never receive a code, so enabling MFA would lock
+      // them out. Availability of the provider itself is enforced
+      // when the enrollment challenge is dispatched.
+      if (method === "sms" && !isValidE164Phone(phoneNumber)) {
+        return { success: false, error: "A valid phone number in international format is required for SMS MFA" };
+      }
+
       // Generate backup codes
       const { data: backupCodes, error: backupError } = await supabase.rpc("generate_backup_codes", { count: 10 });
 
@@ -265,7 +287,11 @@ export class MFAService {
 
       // If enrolling with phone, update profile
       if (method === "sms" && phoneNumber) {
-        await supabase.from("profiles").update({ phone: phoneNumber }).eq("id", profileId);
+        const { error: phoneError } = await supabase.from("profiles").update({ phone: phoneNumber }).eq("id", profileId);
+        if (phoneError) {
+          logger.error("Error saving phone for SMS MFA", phoneError);
+          return { success: false, error: phoneError.message };
+        }
       }
 
       return {
@@ -414,9 +440,13 @@ export class MFAService {
   // ============================================================================
 
   /**
-   * Send verification code via SMS or Email
+   * Send verification code via SMS or Email.
+   * Returns true only when delivery was accepted by the transport.
+   * SMS goes through the server action (`dispatchMfaSms`) so Twilio
+   * credentials stay server-side; this client never calls a provider
+   * directly and never logs the code.
    */
-  private static async sendVerificationCode(profileId: string, method: "sms" | "email", code: string): Promise<void> {
+  private static async sendVerificationCode(profileId: string, method: "sms" | "email", code: string): Promise<boolean> {
     try {
       // Get user details
       const { data: profile } = await supabase
@@ -426,12 +456,13 @@ export class MFAService {
         .single();
 
       if (!profile) {
-        throw new Error("Profile not found");
+        logger.error("Profile not found for MFA delivery", new Error("Profile not found"));
+        return false;
       }
 
       if (method === "email") {
         // Send email via email queue
-        await supabase.from("email_queue").insert({
+        const { error } = await supabase.from("email_queue").insert({
           recipient_id: profileId,
           recipient_email: profile.email,
           email_type: "mfa_verification",
@@ -443,28 +474,30 @@ export class MFAService {
           },
           priority: "high",
         });
-
-        logger.info("Verification code sent via email", { email: profile.email });
-      } else if (method === "sms") {
-        // TODO: Integrate with SMS provider (Twilio, MessageBird, etc.)
-        if (process.env.NODE_ENV !== "production") {
-          logger.debug("SMS verification code (dev mode)", { code, phone: profile.phone });
-        } else {
-          await MFAService.sendSMSBridge(profile.phone, `Your verification code is: ${code}`);
+        if (error) {
+          logger.error("Error queueing MFA email", error);
+          return false;
         }
+        logger.info("Verification code queued via email", { email: profile.email });
+        return true;
       }
+
+      // SMS: fail closed when there is no usable number on file.
+      // The server action re-validates, rate-limits, and dispatches.
+      if (!isValidE164Phone(profile.phone)) {
+        logger.warn("MFA SMS skipped: no valid phone number on profile");
+        return false;
+      }
+      const dispatched = await dispatchMfaSms({ profileId, phone: profile.phone, code });
+      if (!dispatched.success) {
+        logger.warn("MFA SMS dispatch rejected", { error: dispatched.error });
+        return false;
+      }
+      return true;
     } catch (error) {
       logger.error("Error sending verification code", error as Error);
-      throw error;
+      return false;
     }
-  }
-
-  /**
-   * Send SMS via configured provider (Twilio, MessageBird, etc.)
-   * Stub for development; wire to a real provider for production.
-   */
-  private static async sendSMSBridge(phone: string, message: string): Promise<void> {
-    logger.debug("SMS sent (dev mode)", { phone, message });
   }
 
   /**
