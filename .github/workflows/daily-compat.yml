@@ -186,7 +186,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: Foodshareclub/foodshare-tools/.github/actions/ai-review@0d7dc4112d47c97b6e24f730411cffc6e9baf234 # main
+      - uses: Foodshareclub/foodshare-tools/.github/actions/ai-review@86381b000432917b92a66813f351a649b7b59dc5 # main
         with:
           mode: test-gap
           since: "24 hours"
