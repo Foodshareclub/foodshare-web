@@ -346,12 +346,20 @@ describe("catalogue guard — the shipped catalogues", () => {
   it(
     "reports grouped and capped, not one line per finding",
     () => {
-      // 5,340 findings grouped by (namespace, rule) with 12 keys each: the shape has
-      // to stay readable now that the root namespace is in scope, or nobody reads
-      // it at all.
-      expect(real().report.split("\n").length).toBeLessThan(200);
-      expect(real().report).toContain("(root) · identical-to-english");
-      expect(real().report).toMatch(/\(root\) · identical-to-english\s+\d+ key\(s\) · \d+ finding\(s\)/);
+      // Catalogues can acquire more namespace and rule groups. Bound the
+      // examples within each group independently of the number of groups.
+      const groups = real()
+        .report.split("\n\n")
+        .filter((section) => section.includes(" key(s) · "));
+      expect(groups.some((section) => section.includes("(root) · identical-to-english"))).toBe(true);
+      for (const group of groups) {
+        const [header, ...examples] = group.split("\n");
+        const count = header?.match(/(\d+) key\(s\) · \d+ finding\(s\)/);
+        expect(count).not.toBeNull();
+        const keys = Number(count?.[1]);
+        expect(examples.filter((line) => !line.trimStart().startsWith("… "))).toHaveLength(Math.min(keys, 12));
+        if (keys > 12) expect(examples.at(-1)?.trim()).toBe(`… +${keys - 12} more`);
+      }
     },
     PARSE_21_CATALOGUES_MS,
   );
