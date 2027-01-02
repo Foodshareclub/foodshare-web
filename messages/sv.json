@@ -1402,5 +1402,17 @@
     "colAge": "Ålder (h)",
     "colCount": "Antal",
     "colBreaches": "Överskridanden"
+  },
+  "OnboardingChecklist": {
+    "aria_label": "Einrichtungs-Checkliste",
+    "cta_first_action": "Lebensmittel teilen",
+    "cta_location": "Standort festlegen",
+    "cta_profile": "Name hinzufügen",
+    "opt_out": "Einrichtungs-Checkliste ausblenden",
+    "opt_out_hint": "Sie können diese Checkliste jederzeit ausblenden.",
+    "step_first_action": "Teilen Sie Ihre erste Anzeige",
+    "step_location": "Legen Sie Ihren Standort fest",
+    "step_profile": "Fügen Sie Ihren Namen hinzu",
+    "title": "Richten Sie Ihr Konto ein"
   }
 }

@@ -1402,5 +1402,17 @@
     "caveat": "การประเมินจากการแบ่งปันที่ตกลงแล้ว — ไม่ใช่น้ำหนักหรือปริมาณที่ชั่งหรือตรวจสอบแล้ว ผลกระทบจริงขึ้นอยู่กับสิ่งที่แบ่งปัน",
     "disclaimer": "เป็นการประเมินด้านสิ่งแวดล้อมเท่านั้น — ไม่ใช่คำกล่าวทางการแพทย์หรือด้านสุขภาพ",
     "methodology": "การแบ่งปันที่ตกลงแล้ว 1 ครั้ง ≈ อาหารช่วยไว้ 3 มื้อ, ป้องกันก๊าซเรือนกระจกได้ ≈ 4 กก., ประหยัดอาหาร ≈ 2 กก. — เป็นการประเมินตามแผนของแพลตฟอร์ม ไม่ใช่การวัดผล"
+  },
+  "OnboardingChecklist": {
+    "aria_label": "Einrichtungs-Checkliste",
+    "cta_first_action": "Lebensmittel teilen",
+    "cta_location": "Standort festlegen",
+    "cta_profile": "Name hinzufügen",
+    "opt_out": "Einrichtungs-Checkliste ausblenden",
+    "opt_out_hint": "Sie können diese Checkliste jederzeit ausblenden.",
+    "step_first_action": "Teilen Sie Ihre erste Anzeige",
+    "step_location": "Legen Sie Ihren Standort fest",
+    "step_profile": "Fügen Sie Ihren Namen hinzu",
+    "title": "Richten Sie Ihr Konto ein"
   }
 }
