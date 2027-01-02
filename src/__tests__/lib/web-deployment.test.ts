@@ -498,7 +498,7 @@ test("production rollout gives only Next.js caches bounded writable mounts", asy
   expect(result.code).toBe(0);
   expect(result.unit).toContain("ReadOnly=true");
   expect(result.unit).toContain("Tmpfs=/app/.next/cache:rw,size=256m,mode=1777,nosuid,nodev,noexec");
-  expect(result.unit).toContain("Tmpfs=/app/.next/server/route-cache:rw,size=128m,mode=1777,nosuid,nodev,noexec");
+  expect(result.unit).toContain("Tmpfs=/app/.next/server/route-cache:rw,size=512m,mode=1777,nosuid,nodev,noexec");
   expect(result.unit.match(/^Tmpfs=\/app\/\.next\/cache:/gm)?.length).toBe(1);
   expect(result.unit).toContain("NoNewPrivileges=true");
 });

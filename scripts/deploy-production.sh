@@ -369,7 +369,7 @@ if "[Container]" not in lines:
     raise ValueError("Web unit has no Container section")
 mounts = [
     "Tmpfs=/app/.next/cache:rw,size=256m,mode=1777,nosuid,nodev,noexec",
-    "Tmpfs=/app/.next/server/route-cache:rw,size=128m,mode=1777,nosuid,nodev,noexec",
+    "Tmpfs=/app/.next/server/route-cache:rw,size=512m,mode=1777,nosuid,nodev,noexec",
 ]
 output = []
 container = False
