@@ -274,7 +274,7 @@ describe("Profiler (browser branch)", () => {
       profiler.profile("beta", () => undefined);
 
       const groupSpy = spyOn(console, "group").mockImplementation(() => {});
-      const logSpy = spyOn(console, "log").mockImplementation(() => {});
+      const logSpy = spyOn(console, "info").mockImplementation(() => {});
       const tableSpy = spyOn(console, "table").mockImplementation(() => {});
       const groupEndSpy = spyOn(console, "groupEnd").mockImplementation(() => {});
       // Capture BEFORE mockRestore: bun's mockRestore clears mock.calls.
@@ -313,7 +313,7 @@ describe("Profiler (browser branch)", () => {
 
     it("printReport handles an empty report", () => {
       const groupSpy = spyOn(console, "group").mockImplementation(() => {});
-      const logSpy = spyOn(console, "log").mockImplementation(() => {});
+      const logSpy = spyOn(console, "info").mockImplementation(() => {});
       const tableSpy = spyOn(console, "table").mockImplementation(() => {});
       const groupEndSpy = spyOn(console, "groupEnd").mockImplementation(() => {});
       let groupOut = "";
@@ -343,7 +343,7 @@ describe("Profiler (browser branch)", () => {
       profiler.end("outer");
 
       const groupSpy = spyOn(console, "group").mockImplementation(() => {});
-      const logSpy = spyOn(console, "log").mockImplementation(() => {});
+      const logSpy = spyOn(console, "info").mockImplementation(() => {});
       const groupEndSpy = spyOn(console, "groupEnd").mockImplementation(() => {});
       let groupOut = "";
       let output = "";
@@ -386,7 +386,7 @@ describe("Profiler (server branch)", () => {
   it("printReport uses ANSI styling outside the browser", () => {
     serverProfiler.profile("srv", () => undefined);
 
-    const logSpy = spyOn(console, "log").mockImplementation(() => {});
+    const logSpy = spyOn(console, "info").mockImplementation(() => {});
     let output = "";
     try {
       serverProfiler.printReport();
@@ -408,7 +408,7 @@ describe("Profiler (server branch)", () => {
     serverProfiler.end("srv-inner");
     serverProfiler.end("srv-outer");
 
-    const logSpy = spyOn(console, "log").mockImplementation(() => {});
+    const logSpy = spyOn(console, "info").mockImplementation(() => {});
     let output = "";
     try {
       serverProfiler.printTimeline();

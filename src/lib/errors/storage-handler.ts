@@ -4,6 +4,10 @@
  * Common with Supabase's local session persistence
  */
 
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("StorageErrorHandler");
+
 export type StorageErrorType = "quota_exceeded" | "permission_denied" | "private_browsing" | "corrupted_db" | "unknown";
 
 export interface StorageErrorInfo {
@@ -167,7 +171,7 @@ export async function clearSupabaseStorage(): Promise<boolean> {
       (key) => (key.includes("supabase") || key.includes("sb-")) && !isAuthKey(key),
     );
 
-    console.log("[StorageErrorHandler] Clearing non-auth Supabase keys:", supabaseKeys);
+    logger.info("[StorageErrorHandler] Clearing non-auth Supabase keys:", undefined, supabaseKeys);
     supabaseKeys.forEach((key) => localStorage.removeItem(key));
 
     // Delete Supabase IndexedDB databases EXCEPT auth-related ones
@@ -178,7 +182,7 @@ export async function clearSupabaseStorage(): Promise<boolean> {
 
     for (const db of supabaseDbs) {
       if (db.name) {
-        console.log("[StorageErrorHandler] Deleting IndexedDB:", db.name);
+        logger.info("[StorageErrorHandler] Deleting IndexedDB:", undefined, db.name);
         indexedDB.deleteDatabase(db.name);
       }
     }

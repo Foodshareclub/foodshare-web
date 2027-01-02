@@ -19,21 +19,21 @@ describe("Logger", () => {
   });
 
   it("should log info messages", () => {
-    const consoleSpy = spyOn(console, "log").mockImplementation(() => {});
+    const consoleSpy = spyOn(console, "info").mockImplementation(() => {});
     logger.info("Test message");
     expect(consoleSpy).toHaveBeenCalled();
     consoleSpy.mockRestore();
   });
 
   it("should log success messages", () => {
-    const consoleSpy = spyOn(console, "log").mockImplementation(() => {});
+    const consoleSpy = spyOn(console, "info").mockImplementation(() => {});
     logger.success("Success message");
     expect(consoleSpy).toHaveBeenCalled();
     consoleSpy.mockRestore();
   });
 
   it("should log warnings and store in history", () => {
-    const consoleSpy = spyOn(console, "log").mockImplementation(() => {});
+    const consoleSpy = spyOn(console, "info").mockImplementation(() => {});
     logger.warn("Warning message");
     expect(consoleSpy).toHaveBeenCalled();
     consoleSpy.mockRestore();
@@ -44,7 +44,7 @@ describe("Logger", () => {
   });
 
   it("should log errors and store in history", () => {
-    const consoleSpy = spyOn(console, "log").mockImplementation(() => {});
+    const consoleSpy = spyOn(console, "info").mockImplementation(() => {});
     const error = new Error("Test error");
     logger.error("Error message", error);
     expect(consoleSpy).toHaveBeenCalled();
@@ -82,7 +82,7 @@ describe("Logger", () => {
   });
 
   it("should log API calls", () => {
-    const consoleSpy = spyOn(console, "log").mockImplementation(() => {});
+    const consoleSpy = spyOn(console, "info").mockImplementation(() => {});
     logger.api("GET", "/api/users", 200, 150);
     expect(consoleSpy).toHaveBeenCalled();
     consoleSpy.mockRestore();

@@ -187,11 +187,11 @@ class Profiler {
     if (IS_BROWSER) {
       console.group("%c📊 Performance Profile", `color: ${COLORS.purple}; font-weight: bold; font-size: 14px;`);
 
-      console.log(
+      console.info(
         `%cTotal Duration: ${report.totalDuration.toFixed(2)}ms`,
         `color: ${COLORS.cyan}; font-weight: bold;`,
       );
-      console.log("");
+      console.info("");
 
       // Print table
       const tableData = report.entries.map((e) => ({
@@ -206,24 +206,24 @@ class Profiler {
       console.table(tableData);
 
       // Print flame graph visualization
-      console.log("");
-      console.log("%c🔥 Flame Graph", `color: ${COLORS.orange}; font-weight: bold;`);
+      console.info("");
+      console.info("%c🔥 Flame Graph", `color: ${COLORS.orange}; font-weight: bold;`);
       this.printFlameGraph(report.entries, report.totalDuration);
 
       console.groupEnd();
     } else {
-      console.log(`\n${ANSI.magenta}${ANSI.bold}📊 Performance Profile${ANSI.reset}`);
-      console.log(`${ANSI.cyan}Total Duration: ${report.totalDuration.toFixed(2)}ms${ANSI.reset}\n`);
+      console.info(`\n${ANSI.magenta}${ANSI.bold}📊 Performance Profile${ANSI.reset}`);
+      console.info(`${ANSI.cyan}Total Duration: ${report.totalDuration.toFixed(2)}ms${ANSI.reset}\n`);
 
       // Print entries
       report.entries.forEach((e) => {
         const bar = "█".repeat(Math.round(e.percentage / 5));
         const color = e.percentage > 50 ? ANSI.red : e.percentage > 20 ? ANSI.yellow : ANSI.green;
-        console.log(
+        console.info(
           `${color}${bar.padEnd(20)}${ANSI.reset} ${e.name.padEnd(30)} ${e.duration.toFixed(2).padStart(10)}ms (${e.percentage.toFixed(1)}%) x${e.calls}`,
         );
       });
-      console.log("");
+      console.info("");
     }
   }
 
@@ -238,7 +238,7 @@ class Profiler {
       const bar = "█".repeat(width);
       const color = entry.percentage > 50 ? COLORS.error : entry.percentage > 20 ? COLORS.warn : COLORS.success;
 
-      console.log(
+      console.info(
         `%c${bar.padEnd(barWidth)} %c${entry.name} %c${entry.duration.toFixed(1)}ms`,
         `color: ${color};`,
         `color: ${COLORS.dark}; font-weight: 600;`,
@@ -256,9 +256,9 @@ class Profiler {
       this.printTimelineNode(this.rootEntries, 0);
       console.groupEnd();
     } else {
-      console.log(`\n${ANSI.magenta}${ANSI.bold}⏱️ Profile Timeline${ANSI.reset}`);
+      console.info(`\n${ANSI.magenta}${ANSI.bold}⏱️ Profile Timeline${ANSI.reset}`);
       this.printTimelineNode(this.rootEntries, 0);
-      console.log("");
+      console.info("");
     }
   }
 
@@ -273,7 +273,7 @@ class Profiler {
         (entry.duration || 0) > 100 ? COLORS.error : (entry.duration || 0) > 50 ? COLORS.warn : COLORS.success;
 
       if (IS_BROWSER) {
-        console.log(
+        console.info(
           `%c${indent}${prefix} %c${entry.name} %c${duration}ms`,
           `color: ${COLORS.muted};`,
           `color: ${COLORS.purple}; font-weight: 600;`,
@@ -282,7 +282,7 @@ class Profiler {
       } else {
         const ansiColor =
           (entry.duration || 0) > 100 ? ANSI.red : (entry.duration || 0) > 50 ? ANSI.yellow : ANSI.green;
-        console.log(
+        console.info(
           `${ANSI.gray}${indent}${prefix}${ANSI.reset} ${ANSI.magenta}${entry.name}${ANSI.reset} ${ansiColor}${duration}ms${ANSI.reset}`,
         );
       }

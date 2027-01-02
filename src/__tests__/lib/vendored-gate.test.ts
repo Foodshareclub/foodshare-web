@@ -30,7 +30,17 @@ let baseSha = "";
 let guardSha = "";
 
 function git(cwd: string, ...args: string[]): string {
-  const proc = Bun.spawnSync(["git", "-C", cwd, ...args]);
+  // Scrub git's hook-exported vars: when this suite runs under a lefthook
+  // pre-commit hook, GIT_DIR/GIT_WORK_TREE point at the real checkout and
+  // `git -C <tmp>` would operate on it instead of the seeded tmp repos
+  // (bare init/clone then fail). The helper must own its repos outright.
+  const env = { ...process.env };
+  delete env.GIT_DIR;
+  delete env.GIT_WORK_TREE;
+  delete env.GIT_INDEX_FILE;
+  delete env.GIT_OBJECT_DIRECTORY;
+  delete env.GIT_ALTERNATE_OBJECT_DIRECTORIES;
+  const proc = Bun.spawnSync(["git", "-C", cwd, ...args], { env });
   const decode = (out: Uint8Array | null): string => (out == null ? "" : new TextDecoder().decode(out));
   if (!proc.success) {
     throw new Error(`git ${args.join(" ")}: ${decode(proc.stderr).trim()}`);

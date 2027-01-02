@@ -82,7 +82,7 @@ const browserNetwork = {
       networkLog.shift();
     }
 
-    console.log(
+    console.info(
       `${EMOJI.network} %c${method.toUpperCase()} %c${url} %c⏳ pending...`,
       `background: ${getMethodColor(method)}; color: white; padding: 2px 6px; border-radius: 3px; font-weight: bold;`,
       `color: ${COLORS.cyan};`,
@@ -127,7 +127,7 @@ const browserNetwork = {
       styles.push(`color: ${COLORS.error};`);
     }
 
-    console.log(parts.join(" "), ...styles);
+    console.info(parts.join(" "), ...styles);
   },
 
   /**
@@ -159,22 +159,22 @@ const browserNetwork = {
       );
 
       if (options.headers) {
-        console.log("%c📋 Headers", STYLES.label);
+        console.info("%c📋 Headers", STYLES.label);
         console.table(options.headers);
       }
 
       if (options.requestBody) {
-        console.log("%c📤 Request", STYLES.label);
+        console.info("%c📤 Request", STYLES.label);
         console.dir(options.requestBody, { depth: 4 });
       }
 
       if (options.responseBody) {
-        console.log("%c📥 Response", STYLES.label);
+        console.info("%c📥 Response", STYLES.label);
         console.dir(options.responseBody, { depth: 4 });
       }
 
       if (options.size) {
-        console.log(`%c📊 Size: ${formatSize(options.size)}`, `color: ${COLORS.muted};`);
+        console.info(`%c📊 Size: ${formatSize(options.size)}`, `color: ${COLORS.muted};`);
       }
 
       console.groupEnd();
@@ -192,7 +192,7 @@ const browserNetwork = {
         styles.push(`color: ${COLORS.muted};`);
       }
 
-      console.log(parts.join(" "), ...styles);
+      console.info(parts.join(" "), ...styles);
     }
   },
 
@@ -201,13 +201,13 @@ const browserNetwork = {
    */
   waterfall(): void {
     if (networkLog.length === 0) {
-      console.log("%c📡 No network requests logged", `color: ${COLORS.muted};`);
+      console.info("%c📡 No network requests logged", `color: ${COLORS.muted};`);
       return;
     }
 
     const completed = networkLog.filter((e) => e.endTime);
     if (completed.length === 0) {
-      console.log("%c📡 No completed requests", `color: ${COLORS.muted};`);
+      console.info("%c📡 No completed requests", `color: ${COLORS.muted};`);
       return;
     }
 
@@ -227,7 +227,7 @@ const browserNetwork = {
       const bar = " ".repeat(startPos) + "█".repeat(barLen);
       const emoji = getStatusEmoji(entry.status);
 
-      console.log(
+      console.info(
         `${emoji} %c${entry.method.padEnd(6)} %c${bar} %c${formatTime(duration).padStart(8)} %c${entry.url.slice(0, 50)}`,
         `color: ${getMethodColor(entry.method)}; font-weight: bold;`,
         `color: ${entry.status && entry.status >= 400 ? COLORS.error : COLORS.success};`,
@@ -236,8 +236,8 @@ const browserNetwork = {
       );
     });
 
-    console.log(`%c${"─".repeat(60)}`, `color: ${COLORS.muted};`);
-    console.log(`%cTotal: ${formatTime(totalDuration)} | ${completed.length} requests`, `color: ${COLORS.muted};`);
+    console.info(`%c${"─".repeat(60)}`, `color: ${COLORS.muted};`);
+    console.info(`%cTotal: ${formatTime(totalDuration)} | ${completed.length} requests`, `color: ${COLORS.muted};`);
     console.groupEnd();
   },
 
@@ -246,7 +246,7 @@ const browserNetwork = {
    */
   clear(): void {
     networkLog.length = 0;
-    console.log("%c📡 Network log cleared", `color: ${COLORS.muted};`);
+    console.info("%c📡 Network log cleared", `color: ${COLORS.muted};`);
   },
 
   /**
@@ -263,7 +263,7 @@ const browserNetwork = {
 const serverNetwork = {
   start(method: string, url: string, _type: "fetch" | "xhr" | "ws" = "fetch"): string {
     const id = generateId();
-    console.log(
+    console.info(
       `${EMOJI.network} ${ANSI.bold}${method.toUpperCase()}${ANSI.reset} ${ANSI.cyan}${url}${ANSI.reset} ${ANSI.gray}⏳ pending...${ANSI.reset}`,
     );
     return id;
@@ -274,7 +274,7 @@ const serverNetwork = {
     let line = `${getStatusEmoji(status)} ${statusColor}${status}${ANSI.reset}`;
     if (size) line += ` ${ANSI.gray}${formatSize(size)}${ANSI.reset}`;
     if (error) line += ` ${ANSI.red}${error}${ANSI.reset}`;
-    console.log(line);
+    console.info(line);
   },
 
   log(
@@ -294,11 +294,11 @@ const serverNetwork = {
     let line = `${getStatusEmoji(status)} ${ANSI.bold}${method.toUpperCase()}${ANSI.reset} ${ANSI.cyan}${url}${ANSI.reset} ${statusColor}${status}${ANSI.reset} ${durationColor}${formatTime(duration)}${ANSI.reset}`;
     if (options?.size) line += ` ${ANSI.gray}${formatSize(options.size)}${ANSI.reset}`;
 
-    console.log(line);
+    console.info(line);
   },
 
   waterfall(): void {
-    console.log(`${ANSI.gray}Waterfall view not available on server${ANSI.reset}`);
+    console.info(`${ANSI.gray}Waterfall view not available on server${ANSI.reset}`);
   },
 
   clear(): void {

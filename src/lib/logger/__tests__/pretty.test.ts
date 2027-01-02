@@ -14,21 +14,21 @@ describe("Pretty Logger", () => {
 
   describe("log levels", () => {
     it("should log info messages", () => {
-      const consoleSpy = jest.spyOn(console, "log").mockImplementation(() => {});
+      const consoleSpy = jest.spyOn(console, "info").mockImplementation(() => {});
       pretty.info("Test info message");
       expect(consoleSpy).toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
 
     it("should log success messages", () => {
-      const consoleSpy = jest.spyOn(console, "log").mockImplementation(() => {});
+      const consoleSpy = jest.spyOn(console, "info").mockImplementation(() => {});
       pretty.success("Test success message");
       expect(consoleSpy).toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
 
     it("should log warning messages", () => {
-      const consoleSpy = jest.spyOn(console, "log").mockImplementation(() => {});
+      const consoleSpy = jest.spyOn(console, "info").mockImplementation(() => {});
       pretty.warn("Test warning message");
       expect(consoleSpy).toHaveBeenCalled();
       consoleSpy.mockRestore();
@@ -46,21 +46,21 @@ describe("Pretty Logger", () => {
 
   describe("specialized logs", () => {
     it("should log API requests", () => {
-      const consoleSpy = jest.spyOn(console, "log").mockImplementation(() => {});
+      const consoleSpy = jest.spyOn(console, "info").mockImplementation(() => {});
       pretty.api("GET", "/api/products", 200, 45, 1024);
       expect(consoleSpy).toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
 
     it("should log database queries", () => {
-      const consoleSpy = jest.spyOn(console, "log").mockImplementation(() => {});
+      const consoleSpy = jest.spyOn(console, "info").mockImplementation(() => {});
       pretty.db("SELECT", "posts", 12, 50);
       expect(consoleSpy).toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
 
     it("should log performance measurements", () => {
-      const consoleSpy = jest.spyOn(console, "log").mockImplementation(() => {});
+      const consoleSpy = jest.spyOn(console, "info").mockImplementation(() => {});
       pretty.perf("render", 45);
       expect(consoleSpy).toHaveBeenCalled();
       consoleSpy.mockRestore();
@@ -69,7 +69,7 @@ describe("Pretty Logger", () => {
 
   describe("context handling", () => {
     it("should include component context", () => {
-      const consoleSpy = jest.spyOn(console, "log").mockImplementation(() => {});
+      const consoleSpy = jest.spyOn(console, "info").mockImplementation(() => {});
       pretty.info("Test message", { component: "TestComponent" });
       expect(consoleSpy).toHaveBeenCalled();
       consoleSpy.mockRestore();

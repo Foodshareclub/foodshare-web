@@ -277,9 +277,8 @@ class RealTimeMonitor {
     const errEmoji = metrics.errorRate === 0 ? "✅" : metrics.errorRate < 5 ? "⚠️" : "❌";
     const resEmoji = metrics.avgResponseTime < 200 ? "✅" : metrics.avgResponseTime < 500 ? "⚠️" : "❌";
 
-    console.log(
-      `%c📊 Metrics: ${fpsEmoji} FPS:${metrics.fps} | ${memEmoji} Mem:${metrics.memory}% | ${errEmoji} Err:${metrics.errorRate}/min | ${resEmoji} Res:${metrics.avgResponseTime}ms`,
-      "color: #8B5CF6; font-weight: bold;",
+    logger.debug(
+      `📊 Metrics: ${fpsEmoji} FPS:${metrics.fps} | ${memEmoji} Mem:${metrics.memory}% | ${errEmoji} Err:${metrics.errorRate}/min | ${resEmoji} Res:${metrics.avgResponseTime}ms`,
     );
   }
 

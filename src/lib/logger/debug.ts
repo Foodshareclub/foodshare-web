@@ -26,10 +26,10 @@ export function trace<T extends (...args: unknown[]) => unknown>(fn: T, name?: s
         `color: ${COLORS.purple}; font-weight: bold;`,
       );
       if (args.length > 0) {
-        console.log("%c📥 Arguments:", STYLES.label, args);
+        console.info("%c📥 Arguments:", STYLES.label, args);
       }
     } else {
-      console.log(`${ANSI.magenta}🔍 ${fnName}(${args.length} args)${ANSI.reset}`);
+      console.info(`${ANSI.magenta}🔍 ${fnName}(${args.length} args)${ANSI.reset}`);
     }
 
     try {
@@ -41,22 +41,22 @@ export function trace<T extends (...args: unknown[]) => unknown>(fn: T, name?: s
           (value) => {
             const duration = performance.now() - start;
             if (IS_BROWSER) {
-              console.log("%c📤 Result:", STYLES.label, value);
-              console.log(`%c⏱️ ${duration.toFixed(2)}ms`, `color: ${duration < 100 ? COLORS.success : COLORS.warn};`);
+              console.info("%c📤 Result:", STYLES.label, value);
+              console.info(`%c⏱️ ${duration.toFixed(2)}ms`, `color: ${duration < 100 ? COLORS.success : COLORS.warn};`);
               console.groupEnd();
             } else {
-              console.log(`   ${ANSI.green}✓ ${duration.toFixed(2)}ms${ANSI.reset}`);
+              console.info(`   ${ANSI.green}✓ ${duration.toFixed(2)}ms${ANSI.reset}`);
             }
             return value;
           },
           (error) => {
             const duration = performance.now() - start;
             if (IS_BROWSER) {
-              console.log("%c❌ Error:", STYLES.labelError, error);
-              console.log(`%c⏱️ ${duration.toFixed(2)}ms`, `color: ${COLORS.error};`);
+              console.info("%c❌ Error:", STYLES.labelError, error);
+              console.info(`%c⏱️ ${duration.toFixed(2)}ms`, `color: ${COLORS.error};`);
               console.groupEnd();
             } else {
-              console.log(`   ${ANSI.red}✗ ${error} (${duration.toFixed(2)}ms)${ANSI.reset}`);
+              console.info(`   ${ANSI.red}✗ ${error} (${duration.toFixed(2)}ms)${ANSI.reset}`);
             }
             throw error;
           },
@@ -65,22 +65,22 @@ export function trace<T extends (...args: unknown[]) => unknown>(fn: T, name?: s
 
       const duration = performance.now() - start;
       if (IS_BROWSER) {
-        console.log("%c📤 Result:", STYLES.label, result);
-        console.log(`%c⏱️ ${duration.toFixed(2)}ms`, `color: ${duration < 100 ? COLORS.success : COLORS.warn};`);
+        console.info("%c📤 Result:", STYLES.label, result);
+        console.info(`%c⏱️ ${duration.toFixed(2)}ms`, `color: ${duration < 100 ? COLORS.success : COLORS.warn};`);
         console.groupEnd();
       } else {
-        console.log(`   ${ANSI.green}✓ ${duration.toFixed(2)}ms${ANSI.reset}`);
+        console.info(`   ${ANSI.green}✓ ${duration.toFixed(2)}ms${ANSI.reset}`);
       }
 
       return result as ReturnType<T>;
     } catch (error) {
       const duration = performance.now() - start;
       if (IS_BROWSER) {
-        console.log("%c❌ Error:", STYLES.labelError, error);
-        console.log(`%c⏱️ ${duration.toFixed(2)}ms`, `color: ${COLORS.error};`);
+        console.info("%c❌ Error:", STYLES.labelError, error);
+        console.info(`%c⏱️ ${duration.toFixed(2)}ms`, `color: ${COLORS.error};`);
         console.groupEnd();
       } else {
-        console.log(`   ${ANSI.red}✗ ${error} (${duration.toFixed(2)}ms)${ANSI.reset}`);
+        console.info(`   ${ANSI.red}✗ ${error} (${duration.toFixed(2)}ms)${ANSI.reset}`);
       }
       throw error;
     }
@@ -95,14 +95,14 @@ export function assert(condition: unknown, message: string, data?: unknown): ass
     if (IS_BROWSER) {
       console.group(`%c❌ Assertion Failed: ${message}`, `color: ${COLORS.error}; font-weight: bold;`);
       if (data !== undefined) {
-        console.log("%c📦 Data:", STYLES.label, data);
+        console.info("%c📦 Data:", STYLES.label, data);
       }
       console.trace("Stack trace:");
       console.groupEnd();
     } else {
-      console.log(`${ANSI.red}${ANSI.bold}❌ Assertion Failed: ${message}${ANSI.reset}`);
+      console.info(`${ANSI.red}${ANSI.bold}❌ Assertion Failed: ${message}${ANSI.reset}`);
       if (data !== undefined) {
-        console.log("   Data:", data);
+        console.info("   Data:", data);
       }
     }
 
@@ -119,14 +119,14 @@ export function logWithTrace(message: string, data?: unknown): void {
   if (IS_BROWSER) {
     console.group(`%c📍 ${message}`, `color: ${COLORS.purple}; font-weight: bold;`);
     if (data !== undefined) {
-      console.log("%c📦 Data:", STYLES.label, data);
+      console.info("%c📦 Data:", STYLES.label, data);
     }
     console.trace("Called from:");
     console.groupEnd();
   } else {
-    console.log(`${ANSI.magenta}📍 ${message}${ANSI.reset}`);
+    console.info(`${ANSI.magenta}📍 ${message}${ANSI.reset}`);
     if (data !== undefined) {
-      console.log("   Data:", data);
+      console.info("   Data:", data);
     }
     console.trace("Called from:");
   }
@@ -175,12 +175,12 @@ export function checkpoint(label?: string): void {
   const id = label || `Checkpoint ${checkpointCounter}`;
 
   if (IS_BROWSER) {
-    console.log(
+    console.info(
       `%c🚩 ${id}`,
       `background: ${COLORS.orange}; color: white; padding: 2px 8px; border-radius: 3px; font-weight: bold;`,
     );
   } else {
-    console.log(`${ANSI.yellow}🚩 ${id}${ANSI.reset}`);
+    console.info(`${ANSI.yellow}🚩 ${id}${ANSI.reset}`);
   }
 }
 
@@ -200,21 +200,21 @@ export function inspect(label: string, value: unknown): void {
     if (typeof value === "object" && value !== null) {
       console.dir(value, { depth: 10 });
     } else {
-      console.log(value);
+      console.info(value);
     }
 
     // Show prototype chain for objects
     if (typeof value === "object" && value !== null) {
       const proto = Object.getPrototypeOf(value);
       if (proto && proto.constructor.name !== "Object") {
-        console.log(`%c🔗 Prototype: ${proto.constructor.name}`, `color: ${COLORS.muted};`);
+        console.info(`%c🔗 Prototype: ${proto.constructor.name}`, `color: ${COLORS.muted};`);
       }
     }
 
     console.groupEnd();
   } else {
-    console.log(`${ANSI.magenta}🔎 ${label}${ANSI.reset} ${ANSI.gray}(${type})${ANSI.reset}`);
-    console.log(value);
+    console.info(`${ANSI.magenta}🔎 ${label}${ANSI.reset} ${ANSI.gray}(${type})${ANSI.reset}`);
+    console.info(value);
   }
 }
 
@@ -254,10 +254,10 @@ export function todo(message: string, priority: "low" | "medium" | "high" = "med
   const color = priority === "high" ? COLORS.error : priority === "medium" ? COLORS.warn : COLORS.success;
 
   if (IS_BROWSER) {
-    console.log(`%c${emoji} TODO: %c${message}`, `color: ${color}; font-weight: bold;`, `color: ${COLORS.dark};`);
+    console.info(`%c${emoji} TODO: %c${message}`, `color: ${color}; font-weight: bold;`, `color: ${COLORS.dark};`);
   } else {
     const ansiColor = priority === "high" ? ANSI.red : priority === "medium" ? ANSI.yellow : ANSI.green;
-    console.log(`${ansiColor}${emoji} TODO: ${message}${ANSI.reset}`);
+    console.info(`${ansiColor}${emoji} TODO: ${message}${ANSI.reset}`);
   }
 }
 

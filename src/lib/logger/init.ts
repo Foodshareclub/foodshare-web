@@ -69,20 +69,20 @@ function initBrowser(opts: InitOptions): void {
 
   // Show environment info
   if (opts.showEnvInfo) {
-    console.log("");
+    console.info("");
     theme.envInfo();
 
     if (opts.version) {
-      console.log(
+      console.info(
         `%c📦 Version: %c${opts.version}`,
         `color: ${COLORS.muted};`,
         `color: ${COLORS.cyan}; font-weight: bold;`,
       );
     }
 
-    console.log(`%c🌐 URL: %c${window.location.href}`, `color: ${COLORS.muted};`, `color: ${COLORS.cyan};`);
+    console.info(`%c🌐 URL: %c${window.location.href}`, `color: ${COLORS.muted};`, `color: ${COLORS.cyan};`);
 
-    console.log("");
+    console.info("");
   }
 
   // Start console interceptor
@@ -176,7 +176,7 @@ function addGlobalHelpers(): void {
     },
 
     $help: () => {
-      console.log(
+      console.info(
         `
 %c🍽️ FoodShare Debug Helpers
 
@@ -214,7 +214,7 @@ function addGlobalHelpers(): void {
   Object.assign(window, helpers);
 
   // Log available helpers
-  console.log(
+  console.info(
     "%c💡 Debug helpers available. Type %c$help()%c for list.",
     `color: ${COLORS.muted};`,
     `color: ${COLORS.cyan}; font-weight: bold;`,

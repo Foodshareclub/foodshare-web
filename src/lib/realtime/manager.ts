@@ -12,7 +12,10 @@
  * @module lib/realtime/manager
  */
 
+import { createLogger } from "@/lib/logger";
 import { supabase } from "@/lib/supabase/client";
+
+const logger = createLogger("RealtimeManager");
 import type { IntervalHandle, TimerHandle } from "@/types/timer.types";
 import type { RealtimeChannel, RealtimePostgresChangesPayload, SupabaseClient } from "@supabase/supabase-js";
 
@@ -126,7 +129,7 @@ const DEFAULT_CONFIG: Required<RealtimeManagerConfig> = {
  *   table: 'messages',
  *   event: 'INSERT',
  *   filter: 'room_id=eq.123',
- *   onData: (payload) => console.log('New message:', payload.new),
+ *   onData: (payload) => logger.info('New message', payload.new),
  * });
  *
  * // Later...
@@ -443,7 +446,7 @@ export class RealtimeManager {
 
     this.reconnectAttempts++;
 
-    console.log(`[RealtimeManager] Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts})`);
+    logger.info(`[RealtimeManager] Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts})`);
 
     this.reconnectTimeout = setTimeout(() => {
       this.reconnect(channelName);

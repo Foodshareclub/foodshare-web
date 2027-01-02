@@ -24,15 +24,15 @@ const ASCII_BANNER = `
  */
 export function printBanner(): void {
   if (IS_BROWSER) {
-    console.log(`%c${ASCII_BANNER}`, `color: ${COLORS.primary}; font-family: monospace; font-size: 10px;`);
-    console.log(
+    console.info(`%c${ASCII_BANNER}`, `color: ${COLORS.primary}; font-family: monospace; font-size: 10px;`);
+    console.info(
       "%c🍽️ Reducing food waste, one share at a time",
       `color: ${COLORS.muted}; font-style: italic; padding-left: 20px;`,
     );
-    console.log("");
+    console.info("");
   } else {
-    console.log(`${ANSI.magenta}${ASCII_BANNER}${ANSI.reset}`);
-    console.log(`${ANSI.gray}  🍽️ Reducing food waste, one share at a time${ANSI.reset}\n`);
+    console.info(`${ANSI.magenta}${ASCII_BANNER}${ANSI.reset}`);
+    console.info(`${ANSI.gray}  🍽️ Reducing food waste, one share at a time${ANSI.reset}\n`);
   }
 }
 
@@ -43,14 +43,14 @@ export function printSection(title: string, icon = "📦"): void {
   const line = "═".repeat(50);
 
   if (IS_BROWSER) {
-    console.log(
+    console.info(
       `%c${icon} ${title}\n%c${line}`,
       `color: ${COLORS.primary}; font-weight: bold; font-size: 14px;`,
       `color: ${COLORS.muted};`,
     );
   } else {
-    console.log(`\n${ANSI.magenta}${ANSI.bold}${icon} ${title}${ANSI.reset}`);
-    console.log(`${ANSI.gray}${line}${ANSI.reset}`);
+    console.info(`\n${ANSI.magenta}${ANSI.bold}${icon} ${title}${ANSI.reset}`);
+    console.info(`${ANSI.gray}${line}${ANSI.reset}`);
   }
 }
 
@@ -62,7 +62,7 @@ export function printEnvInfo(): void {
   const isProduction = env === "production";
 
   if (IS_BROWSER) {
-    console.log(
+    console.info(
       `%c🌍 Environment: %c${env.toUpperCase()}`,
       "color: #6B7280;",
       isProduction
@@ -71,7 +71,7 @@ export function printEnvInfo(): void {
     );
   } else {
     const color = isProduction ? ANSI.green : ANSI.yellow;
-    console.log(`${ANSI.gray}🌍 Environment: ${color}${env.toUpperCase()}${ANSI.reset}`);
+    console.info(`${ANSI.gray}🌍 Environment: ${color}${env.toUpperCase()}${ANSI.reset}`);
   }
 }
 
@@ -82,9 +82,13 @@ export function printKeyValue(key: string, value: string | number | boolean, ico
   const prefix = icon ? `${icon} ` : "";
 
   if (IS_BROWSER) {
-    console.log(`%c${prefix}${key}: %c${value}`, `color: ${COLORS.muted};`, `color: ${COLORS.cyan}; font-weight: 600;`);
+    console.info(
+      `%c${prefix}${key}: %c${value}`,
+      `color: ${COLORS.muted};`,
+      `color: ${COLORS.cyan}; font-weight: 600;`,
+    );
   } else {
-    console.log(`${ANSI.gray}${prefix}${key}: ${ANSI.cyan}${value}${ANSI.reset}`);
+    console.info(`${ANSI.gray}${prefix}${key}: ${ANSI.cyan}${value}${ANSI.reset}`);
   }
 }
 
@@ -93,12 +97,12 @@ export function printKeyValue(key: string, value: string | number | boolean, ico
  */
 export function printSuccessBox(message: string): void {
   if (IS_BROWSER) {
-    console.log(
+    console.info(
       `%c ✅ ${message} `,
       `background: ${COLORS.success}; color: white; padding: 8px 16px; border-radius: 4px; font-weight: bold;`,
     );
   } else {
-    console.log(`${ANSI.bgGreen}${ANSI.bold} ✅ ${message} ${ANSI.reset}`);
+    console.info(`${ANSI.bgGreen}${ANSI.bold} ✅ ${message} ${ANSI.reset}`);
   }
 }
 
@@ -107,12 +111,12 @@ export function printSuccessBox(message: string): void {
  */
 export function printErrorBox(message: string): void {
   if (IS_BROWSER) {
-    console.log(
+    console.info(
       `%c ❌ ${message} `,
       `background: ${COLORS.error}; color: white; padding: 8px 16px; border-radius: 4px; font-weight: bold;`,
     );
   } else {
-    console.log(`${ANSI.bgRed}${ANSI.bold} ❌ ${message} ${ANSI.reset}`);
+    console.info(`${ANSI.bgRed}${ANSI.bold} ❌ ${message} ${ANSI.reset}`);
   }
 }
 
@@ -121,12 +125,12 @@ export function printErrorBox(message: string): void {
  */
 export function printWarningBox(message: string): void {
   if (IS_BROWSER) {
-    console.log(
+    console.info(
       `%c ⚠️ ${message} `,
       `background: ${COLORS.warn}; color: white; padding: 8px 16px; border-radius: 4px; font-weight: bold;`,
     );
   } else {
-    console.log(`${ANSI.bgYellow}${ANSI.bold} ⚠️ ${message} ${ANSI.reset}`);
+    console.info(`${ANSI.bgYellow}${ANSI.bold} ⚠️ ${message} ${ANSI.reset}`);
   }
 }
 
@@ -142,14 +146,14 @@ export function printProgress(current: number, total: number, label?: string): v
   const text = label ? `${label}: ` : "";
 
   if (IS_BROWSER) {
-    console.log(
+    console.info(
       `%c${text}%c${bar}%c ${percentage}%`,
       `color: ${COLORS.muted};`,
       `color: ${COLORS.primary};`,
       `color: ${COLORS.cyan}; font-weight: bold;`,
     );
   } else {
-    console.log(`${ANSI.gray}${text}${ANSI.magenta}${bar}${ANSI.cyan} ${percentage}%${ANSI.reset}`);
+    console.info(`${ANSI.gray}${text}${ANSI.magenta}${bar}${ANSI.cyan} ${percentage}%${ANSI.reset}`);
   }
 }
 
@@ -165,7 +169,7 @@ export function printTimelineEvent(
   const statusColor = status === "success" ? COLORS.success : status === "error" ? COLORS.error : COLORS.muted;
 
   if (IS_BROWSER) {
-    console.log(
+    console.info(
       `%c${time} %c${statusIcon} %c${event}`,
       `color: ${COLORS.muted}; font-family: monospace;`,
       `color: ${statusColor};`,
@@ -173,7 +177,7 @@ export function printTimelineEvent(
     );
   } else {
     const ansiColor = status === "success" ? ANSI.green : status === "error" ? ANSI.red : ANSI.gray;
-    console.log(`${ANSI.gray}${time} ${ansiColor}${statusIcon}${ANSI.reset} ${event}`);
+    console.info(`${ANSI.gray}${time} ${ansiColor}${statusIcon}${ANSI.reset} ${event}`);
   }
 }
 

@@ -35,7 +35,7 @@ type ThemeModule = typeof import("../console-theme");
 const env = process.env as Record<string, string | undefined>;
 
 function captureLog(fn: () => void): string[][] {
-  const spy = spyOn(console, "log").mockImplementation(() => {});
+  const spy = spyOn(console, "info").mockImplementation(() => {});
   try {
     fn();
     return spy.mock.calls.map((call: unknown[]) => call.map((a: unknown) => String(a)));
