@@ -2,7 +2,7 @@
   "(root)": {
     "identical-to-english": 380,
     "stray-latin": 18,
-    "wrong-script": 510
+    "wrong-script": 615
   },
   "categories": {
     "identical-to-english": 1,
@@ -25,9 +25,23 @@
     "wrong-script": 21
   },
   "languageSettings": {
-    "stray-latin": 2
+    "stray-latin": 2,
+    "wrong-script": 43
   },
   "nav": {
-    "stray-latin": 2
+    "stray-latin": 2,
+    "wrong-script": 16
+  },
+  "ChallengeReveal": {
+    "wrong-script": 15
+  },
+  "Chat": {
+    "wrong-script": 45
+  },
+  "OnboardingChecklist": {
+    "wrong-script": 10
+  },
+  "profile": {
+    "wrong-script": 7
   }
 }
