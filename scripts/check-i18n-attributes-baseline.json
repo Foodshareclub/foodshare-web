@@ -17,6 +17,8 @@
   "src/app/admin/email/automation/loading.tsx": 1,
   "src/app/admin/email/campaigns/loading.tsx": 1,
   "src/app/admin/email/components/AutomationBuilder.tsx": 7,
+  "src/app/admin/email/components/automation-builder/ConditionStepEditor.tsx": 2,
+  "src/app/admin/email/components/automation-builder/EmailStepEditor.tsx": 3,
   "src/app/admin/email/components/cards/CampaignForm.tsx": 3,
   "src/app/admin/email/components/EmailCRMClient.tsx": 4,
   "src/app/admin/email/components/ManualEmailSender.tsx": 1,
