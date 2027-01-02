@@ -46,17 +46,15 @@ jobs:
     # run squat the concurrency group indefinitely.
     timeout-minutes: 45
     steps:
-      # The convergence script fetches both private refs after checkout.
-      # Keep checkout credentials for this dispatch-only, contents-read job.
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          persist-credentials: true
+          persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: Foodshareclub/foodshare-backend
           path: .compat/backend
           token: ${{ secrets.CROSS_REPO_TOKEN }}
-          persist-credentials: true
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           no-cache: true
@@ -77,4 +75,19 @@ jobs:
       - name: The vendored copies are the backend's, byte-exact (hard gate)
         env:
           WAIT_SECONDS: ${{ inputs.wait-seconds != '' && inputs.wait-seconds || '1800' }}
-        run: bun scripts/check-vendored-converged.ts --backend-dir .compat/backend --web-dir . --wait-seconds "${WAIT_SECONDS}"
+          WEB_READ_TOKEN: ${{ github.token }}
+          BACKEND_READ_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+        run: |
+          # Only this step needs to authenticate the convergence fetches.
+          web_auth="$(printf 'x-access-token:%s' "$WEB_READ_TOKEN" | base64 -w0)"
+          backend_auth="$(printf 'x-access-token:%s' "$BACKEND_READ_TOKEN" | base64 -w0)"
+          echo "::add-mask::$web_auth"
+          echo "::add-mask::$backend_auth"
+          unset WEB_READ_TOKEN BACKEND_READ_TOKEN
+          export GIT_CONFIG_COUNT=3
+          export GIT_CONFIG_KEY_0="http.https://github.com/${GITHUB_REPOSITORY}.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $web_auth"
+          export GIT_CONFIG_KEY_1="http.https://github.com/Foodshareclub/foodshare-backend.extraheader"
+          export GIT_CONFIG_VALUE_1="AUTHORIZATION: basic $backend_auth"
+          export GIT_CONFIG_KEY_2=http.followRedirects GIT_CONFIG_VALUE_2=false
+          bun scripts/check-vendored-converged.ts --backend-dir .compat/backend --web-dir . --wait-seconds "$WAIT_SECONDS"
