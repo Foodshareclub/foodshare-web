@@ -2,10 +2,12 @@
  * MotherDuck Client + Schema Setup
  *
  * Token retrieval, query execution, SQL escaping, warehouse DDL.
- * Extracted from `api-v1-analytics/index.ts` — no logic changes.
  */
 
+// @ts-types="npm:@types/pg@8.23.1"
+import pg from "npm:pg@8.23.1";
 import { ServerError } from "../../_shared/errors.ts";
+import { logger } from "../../_shared/logger.ts";
 import { getSupabaseClient } from "../../_shared/supabase.ts";
 
 export async function getMotherDuckToken(): Promise<string> {
@@ -22,27 +24,52 @@ export async function getMotherDuckToken(): Promise<string> {
   return data;
 }
 
-export async function executeMotherDuckQuery(
-  token: string,
-  sql: string,
-): Promise<unknown> {
-  const response = await fetch("https://api.motherduck.com/v1/sql", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ sql }),
+export type WarehouseQuery = (sql: string) => Promise<Array<Record<string, unknown>>>;
+
+export async function withMotherDuck<T>(
+  run: (query: WarehouseQuery) => Promise<T>,
+): Promise<T> {
+  const client = new pg.Client({
+    host: "pg.us-east-1-aws.motherduck.com",
+    port: 5432,
+    database: "md:",
+    user: "postgres",
+    password: await getMotherDuckToken(),
+    ssl: { rejectUnauthorized: true },
+    connectionTimeoutMillis: 5_000,
+    query_timeout: 15_000,
   });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new ServerError(
-      `MotherDuck API error: ${response.status} - ${errorText}`,
-    );
-  }
+  client.on("error", () => logger.warn("MotherDuck connection closed unexpectedly"));
 
-  return response.json();
+  try {
+    try {
+      await client.connect();
+    } catch {
+      throw new ServerError("MotherDuck connection failed");
+    }
+    return await run(async (sql) => {
+      try {
+        const result = await client.query(sql);
+        return result.rows;
+      } catch (error) {
+        const code = (error as { code?: unknown })?.code;
+        const detail = typeof code === "string" && /^[A-Z0-9]{5}$/.test(code)
+          ? ` (SQLSTATE ${code})`
+          : "";
+        throw new MotherDuckQueryError(detail, code);
+      }
+    });
+  } finally {
+    // Closing the session rolls back an uncommitted sync transaction.
+    await client.end();
+  }
+}
+
+export class MotherDuckQueryError extends ServerError {
+  constructor(detail: string, readonly sqlState: unknown) {
+    super(`MotherDuck query failed${detail}`);
+  }
 }
 
 export function escapeValue(s: unknown): string {
@@ -56,12 +83,11 @@ export function getServiceRoleClient() {
   return getSupabaseClient();
 }
 
-export async function ensureSchema(mdToken: string): Promise<void> {
+export async function ensureSchema(query: WarehouseQuery): Promise<void> {
   // Aggregate-only warehouse surface (card t_f970a9f9, ruling 2026-12-22):
   // the sole synced table is the COUNT-only daily rollup. No identifier,
   // contact, or location column exists in this DDL.
-  await executeMotherDuckQuery(
-    mdToken,
+  await query(
     `CREATE TABLE IF NOT EXISTS daily_stats (
       date DATE PRIMARY KEY,
       new_users INTEGER,
@@ -81,18 +107,32 @@ export async function ensureSchema(mdToken: string): Promise<void> {
   );
 
   // Remediation completion: the former row-level sync created user,
-  // listing, and event tables in the warehouse (contact details,
-  // coordinates, user linkage). The aggregate-only ruling forbids
-  // row-level PII in the warehouse, so any table those paths left
-  // behind is dropped here. No-op when the tables were never created
-  // (the sync failed closed on the broken MOTHERDUCK_TOKEN vault value
-  // per docs/ROTATION_RUNBOOK_2026-11-14).
-  for (const legacy of ["full_users", "full_listings", "events"]) {
-    await executeMotherDuckQuery(mdToken, `DROP TABLE IF EXISTS ${legacy}`);
+  // listing, favorite, review, room, and event tables in the warehouse
+  // (contact details, coordinates, user linkage), and web-originated
+  // syncs left activity rollups behind. The aggregate-only ruling
+  // forbids row-level PII in the warehouse, so every legacy row-level
+  // table is dropped here, whether or not a current path created it.
+  // No-op when the tables were never created (the sync failed closed
+  // on the broken MOTHERDUCK_TOKEN vault value per
+  // docs/ROTATION_RUNBOOK_2026-11-14). The last two names are
+  // warehouse-only: the distinct Postgres public tables of the same
+  // name are untouched by this DDL.
+  for (
+    const legacy of [
+      "full_users",
+      "full_listings",
+      "events",
+      "full_favorites",
+      "full_reviews",
+      "full_rooms",
+      "user_activity_summary",
+      "post_activity_daily_stats",
+    ]
+  ) {
+    await query(`DROP TABLE IF EXISTS ${legacy}`);
   }
 
-  await executeMotherDuckQuery(
-    mdToken,
+  await query(
     `CREATE TABLE IF NOT EXISTS sync_metadata (
       table_name VARCHAR PRIMARY KEY,
       last_sync_at TIMESTAMP,

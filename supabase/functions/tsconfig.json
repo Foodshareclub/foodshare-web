@@ -14,7 +14,8 @@
     "noImplicitAny": false,
     "paths": {
       "@shared/*": ["./_shared/*"],
-      "@shared": ["./_shared/index.ts"]
+      "@shared": ["./_shared/index.ts"],
+      "npm:pg@8.23.1": ["../../node_modules/@types/pg/index.d.ts"]
     }
   },
   "include": [
