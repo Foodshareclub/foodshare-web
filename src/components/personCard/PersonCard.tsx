@@ -65,9 +65,9 @@ const PersonCard: React.FC<PropsType> = ({ name, secondName, img, aboutExp, role
         </div>
 
         <div className="flex flex-col items-center gap-3 md:gap-4 w-full relative z-10">
-          <h3 className="text-center text-xl md:text-2xl font-bold text-primary">
+          <h2 className="text-center text-xl md:text-2xl font-bold text-primary">
             {name} {secondName}
-          </h3>
+          </h2>
 
           {role && (
             <span className="bg-red-500 text-white text-sm md:text-base px-4 py-2 rounded-full capitalize font-semibold hover:scale-110 transition-transform">

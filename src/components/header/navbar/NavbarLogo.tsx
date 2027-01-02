@@ -31,7 +31,6 @@ export default function NavbarLogo({ onNavigate, isCompact = false }: NavbarLogo
         "active:scale-[0.98]",
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-lg",
       )}
-      aria-label="Go to homepage"
     >
       <Image
         src="/app-logo.png"

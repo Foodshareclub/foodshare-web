@@ -56,7 +56,6 @@ export function SearchBarTrigger({
         variant="outline"
         className="h-12 w-full justify-start gap-3 rounded-full px-3 text-start shadow-sm motion-reduce:transition-none hover:shadow-md transition-shadow"
         onClick={onCompactClick}
-        aria-label={labels.searchHeader}
       >
         <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-white shadow-xs">
           <Search className="size-4" aria-hidden="true" />
@@ -106,7 +105,6 @@ export function SearchBarTrigger({
       <Button
         type="button"
         variant="ghost"
-        aria-label={`${labels.distance}: ${selectedDistance || labels.selectDistanceRange}`}
         data-search-field="distance"
         id={`${searchId}-distance-trigger`}
         aria-controls={activeSection === "distance" ? `${searchId}-distance` : undefined}
@@ -139,7 +137,6 @@ export function SearchBarTrigger({
           id={`${searchId}-category-trigger`}
           aria-controls={activeSection === "category" ? `${searchId}-category` : undefined}
           aria-expanded={activeSection === "category"}
-          aria-label={`${labels.category}: ${categoryLabel}`}
           className="flex h-12 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-none bg-transparent px-2 text-start hover:bg-transparent sm:h-13 sm:w-auto sm:min-w-0 sm:flex-1 sm:items-start sm:px-5 cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           onClick={() => onToggleSection("category")}
         >

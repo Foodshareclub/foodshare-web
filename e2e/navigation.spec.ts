@@ -20,7 +20,7 @@ test.describe("Site Navigation", () => {
 
     // Navigate via the navbar logo. It routes to the main listings page
     // (/food, see PATH.mainFood) rather than "/".
-    const logo = page.getByRole("button", { name: /go to homepage/i });
+    const logo = page.getByRole("button", { name: /foodshare/i });
     await expect(logo).toBeVisible({ timeout: 30000 });
     await logo.click();
     await page.waitForLoadState("domcontentloaded");

@@ -27,7 +27,11 @@ const LanguageSelector = () => {
 
   return (
     <Select value={currentLocale} onValueChange={handleChange}>
-      <SelectTrigger variant="glass" className="w-[140px] h-8">
+      <SelectTrigger
+        variant="glass"
+        className="w-[140px] h-8"
+        aria-label={`Language: ${localeMetadata[currentLocale].nativeName}`}
+      >
         <SelectValue placeholder="Language" />
       </SelectTrigger>
       <SelectContent variant="glass">

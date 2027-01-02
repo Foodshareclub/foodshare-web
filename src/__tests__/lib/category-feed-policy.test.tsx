@@ -13,7 +13,9 @@ let serverLocation: {
   approximate: boolean;
 } | null = null;
 let dbRadiusMeters = 40000;
-let authSession: { user: { profile: { search_radius_km: number | null } } | null } = { user: null };
+let authSession: {
+  user: { profile: { search_radius_km: number | null } } | null;
+} = { user: null };
 
 mock.module("@/lib/location/server-location", () => ({
   resolveServerLocation: async () => serverLocation,
@@ -31,7 +33,10 @@ mock.module("@/lib/location/default-distance", () => ({
 
 mock.module("@/lib/data/nearby-posts", () => ({
   getNearbyPosts: async (options: { radiusMeters: number; postType: string }) => {
-    nearbyCalls.push({ radiusMeters: options.radiusMeters, postType: options.postType });
+    nearbyCalls.push({
+      radiusMeters: options.radiusMeters,
+      postType: options.postType,
+    });
     return { data: [], hasMore: false, nextCursor: null };
   },
 }));
@@ -54,8 +59,24 @@ mock.module("@/lib/data/auth", () => ({
 const { default: CategoryPageContent } = await import("@/app/food/CategoryPageContent");
 
 function homeClientProps(result: unknown): Record<string, unknown> {
-  const suspense = result as ReactElement<{ children: ReactElement<Record<string, unknown>> }>;
-  return suspense.props.children.props;
+  // CategoryPageContent returns a fragment (sr-only h1 + Suspense), so find
+  // the HomeClient element by walking the rendered tree instead of assuming
+  // the root is the Suspense wrapper.
+  const find = (node: unknown): Record<string, unknown> | undefined => {
+    if (!node || typeof node !== "object") return undefined;
+    const el = node as ReactElement<{ children?: unknown }>;
+    if (el.props && "productType" in el.props) return el.props as Record<string, unknown>;
+    const children = el.props?.children;
+    const list = Array.isArray(children) ? children : children ? [children] : [];
+    for (const child of list) {
+      const found = find(child);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  const props = find(result);
+  if (!props) throw new Error("HomeClient element not found in rendered tree");
+  return props;
 }
 
 beforeEach(() => {
@@ -81,7 +102,11 @@ describe("category feed policy", () => {
 
     const result = await CategoryPageContent({
       type: "food",
-      searchParams: Promise.resolve({ lat: "40.7128", lng: "-74.006", radius: "25000" }),
+      searchParams: Promise.resolve({
+        lat: "40.7128",
+        lng: "-74.006",
+        radius: "25000",
+      }),
     });
     const props = homeClientProps(result);
 
@@ -108,7 +133,11 @@ describe("category feed policy", () => {
 
     const result = await CategoryPageContent({
       type: "food",
-      searchParams: Promise.resolve({ lat: "40.7128", lng: "-74.006", radius: "100000" }),
+      searchParams: Promise.resolve({
+        lat: "40.7128",
+        lng: "-74.006",
+        radius: "100000",
+      }),
     });
     const props = homeClientProps(result);
 
@@ -175,7 +204,11 @@ describe("category feed policy", () => {
 
     const result = await CategoryPageContent({
       type: "food",
-      searchParams: Promise.resolve({ lat: "40.7128", lng: "-74.006", radius: "12000" }),
+      searchParams: Promise.resolve({
+        lat: "40.7128",
+        lng: "-74.006",
+        radius: "12000",
+      }),
     });
     const props = homeClientProps(result);
 

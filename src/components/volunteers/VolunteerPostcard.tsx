@@ -101,11 +101,11 @@ export function VolunteerPostcard({ volunteer, isFeatured = false }: VolunteerPo
 
           {/* Name & Headline */}
           <div className="text-center mb-4">
-            <h3 className="font-semibold text-foreground text-base sm:text-lg line-clamp-1 font-display group-hover:text-primary transition-colors">
+            <h2 className="font-semibold text-foreground text-base sm:text-lg line-clamp-1 font-display group-hover:text-primary transition-colors">
               {name}
-            </h3>
+            </h2>
             {headline && (
-              <p className="text-xs sm:text-sm text-emerald-600 dark:text-emerald-400 font-medium line-clamp-1 mt-0.5">
+              <p className="text-xs sm:text-sm text-emerald-700 dark:text-emerald-400 font-medium line-clamp-1 mt-0.5">
                 &ldquo;{headline}&rdquo;
               </p>
             )}

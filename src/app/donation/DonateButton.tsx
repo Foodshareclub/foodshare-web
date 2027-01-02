@@ -32,7 +32,7 @@ export function DonateButton({ kofiUrl, variant, label }: DonateButtonProps) {
   const size = variant === "hero" ? "xl" : "lg";
 
   return (
-    <Button variant="brand" size={size} asChild>
+    <Button variant="brand" size={size} asChild className="bg-rose-600 hover:bg-rose-700">
       <a href={kofiUrl} target="_blank" rel="noopener noreferrer">
         <Coffee />
         {label}
