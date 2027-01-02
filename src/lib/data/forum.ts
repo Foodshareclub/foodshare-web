@@ -6,7 +6,9 @@
 
 import type { ForumCategory, ForumPost, ForumTag } from "@/api/forumAPI";
 import { createCachedClient } from "@/lib/supabase/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
+import { CACHE_TAGS } from "./cache-keys";
 
 // ============================================================================
 // Constants
@@ -277,6 +279,10 @@ export async function getForumTags(limit = FORUM_LIMITS.POPULAR_TAGS): Promise<F
  * Get all forum page data in parallel
  */
 export async function getForumPageData(options?: { categoryId?: number; sortBy?: SortOption }): Promise<ForumPageData> {
+  "use cache";
+  cacheLife("forum");
+  cacheTag(CACHE_TAGS.FORUM);
+
   const [posts, categories, tags] = await Promise.all([getForumPosts(options), getForumCategories(), getForumTags()]);
 
   const leaderboard = computeLeaderboard(posts);
