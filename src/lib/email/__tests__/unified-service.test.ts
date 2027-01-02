@@ -130,11 +130,11 @@ const vaultState: { impl: () => Promise<EmailSecrets> } = {
 
 function fullSecrets(): EmailSecrets {
   return {
-    resendApiKey: "re_dummy_123",
-    brevoApiKey: "brevo_dummy_123",
-    mailersendApiKey: "ms_dummy_123",
-    awsAccessKeyId: "AKIA_DUMMY_123",
-    awsSecretAccessKey: "aws_dummy_secret",
+    resendApiKey: "test-resend",
+    brevoApiKey: "test-brevo",
+    mailersendApiKey: "test-mailersend",
+    awsAccessKeyId: "test-aws-id",
+    awsSecretAccessKey: "test-aws-secret",
     awsRegion: "us-east-1",
     motherDuckToken: null,
     facebookAppId: null,
@@ -170,24 +170,24 @@ const DEFAULT_FROM = { email: "default@example.com", name: "Default Sender" };
 function allProviders(): ServiceConfig["providers"] {
   return {
     resend: {
-      apiKey: "re_dummy_123",
+      apiKey: "test-resend",
       fromEmail: "resend@example.com",
       fromName: "Resend Sender",
     },
     brevo: {
-      apiKey: "brevo_dummy_123",
+      apiKey: "test-brevo",
       fromEmail: "brevo@example.com",
       fromName: "Brevo Sender",
     },
     mailersend: {
-      apiKey: "ms_dummy_123",
+      apiKey: "test-mailersend",
       fromEmail: "ms@example.com",
       fromName: "MailerSend Sender",
     },
     aws_ses: {
       region: "us-east-1",
-      accessKeyId: "AKIA_DUMMY_123",
-      secretAccessKey: "aws_dummy_secret",
+      accessKeyId: "test-aws-id",
+      secretAccessKey: "test-aws-secret",
       fromEmail: "ses@example.com",
     },
   };
@@ -557,7 +557,7 @@ describe("lazy provider + enrichment", () => {
     expect(resendState.instances).toHaveLength(1);
     expect(resendState.sendCalls).toHaveLength(2);
     expect(resendState.instances[0]).toMatchObject({
-      apiKey: "re_dummy_123",
+      apiKey: "test-resend",
       fromEmail: "resend@example.com",
     });
   });
@@ -699,6 +699,13 @@ describe("health fetch mapping", () => {
 
 describe("getHealthStatus shape", () => {
   it("returns four providers, buffer size, and a parseable timestamp", async () => {
+    // metricsBuffer is module-global: drain residue left by metrics tests
+    // when --randomize runs them first (flush fires at 50 entries).
+    const drain = makeService({ enableMetrics: true });
+    for (let i = 0; i < 60; i++) {
+      await drain.sendEmail(makeRequest());
+      if ((await drain.getHealthStatus()).metricsBufferSize === 0) break;
+    }
     const status = await makeService().getHealthStatus();
     expect(status.providers).toHaveLength(4);
     expect(status.metricsBufferSize).toBe(0);
@@ -938,7 +945,7 @@ describe("createUnifiedEmailService", () => {
       provider: "resend",
       messageId: "msg-resend",
     });
-    expect(resendState.instances[0]).toMatchObject({ apiKey: "re_dummy_123" });
+    expect(resendState.instances[0]).toMatchObject({ apiKey: "test-resend" });
   });
 
   it("requires both AWS keys: access key alone leaves aws_ses unconfigured", async () => {
