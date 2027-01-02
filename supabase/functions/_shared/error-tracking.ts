@@ -50,8 +50,6 @@ const ALERT_THRESHOLDS = {
   high: 10,
   critical: 1,
 };
-// @ts-ignore Kept for future aggregation window support
-const _AGGREGATION_WINDOW_MS = 60000; // 1 minute
 
 // =============================================================================
 // Error Storage

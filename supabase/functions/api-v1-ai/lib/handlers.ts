@@ -25,7 +25,7 @@ import { logger } from "../../_shared/logger.ts";
 import { getSubPath } from "./path.ts";
 import { groqChat } from "./providers/groq.ts";
 import { runHfInference } from "./providers/huggingface.ts";
-import { imageSearch } from "./providers/image-search.ts";
+import { imageSearch, type InferenceCacheClient } from "./providers/image-search.ts";
 import { enrichListing, imageVerify } from "./providers/image-pipeline.ts";
 import { enqueueEnrich, processEnrichQueue } from "./providers/enrich-queue.ts";
 import { embedTexts } from "./providers/embeddings.ts";
@@ -207,7 +207,7 @@ export function createRouteHandlers(
             post_type: body.post_type as "fridge" | "foodbank",
             max_results: typeof body.max_results === "number" ? body.max_results : undefined,
           },
-          ctx.supabase,
+          ctx.supabase as unknown as InferenceCacheClient,
         );
         return ok(result, ctx);
       }

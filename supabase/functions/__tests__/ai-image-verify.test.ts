@@ -673,6 +673,8 @@ async function runEnrich(
     ALLOW_SERP_FALLBACK: undefined,
   },
   readPlacedCover?: (url: string) => Promise<Uint8Array>,
+  createCover: NonNullable<NonNullable<Parameters<typeof enrichListing>[2]>["createCover"]> = () =>
+    Promise.reject(new Error("no fallback cover in this fixture")),
 ) {
   const restoreDns = stubDns(PUBLIC_IP);
   const harness = installFetch((url) => {
@@ -695,8 +697,7 @@ async function runEnrich(
           supabase,
           {
             readPlacedCover: readPlacedCover ?? (async () => bytes),
-            // These cases exercise photo verification, independently of cover generation.
-            createCover: () => Promise.reject(new Error("no fallback cover in this fixture")),
+            createCover,
             fetchImage: async () => ({ bytes, format: "jpeg" }),
             fetchHtml: async () => html,
             fetchBytes: async () => ({ bytes, contentType: "image/jpeg" }),
@@ -731,6 +732,23 @@ Deno.test("enrichListing: a1 own-site photo places with an auditable provenance 
   assertEquals(dbProv.signal_basis, "listing_website");
   assertEquals(dbProv.source_domain, "parnellfridge.example");
   assertEquals((update.images as string[])[0], result.image_url);
+});
+
+Deno.test("enrichListing: Photon-hosted og:image from the own page places via own_presence", async () => {
+  // The site's og:image is served from Jetpack Photon (i0.wp.com/<own-host>),
+  // not the own domain — the pre-fix exact-host rule dropped it and the row
+  // failed as a1-exhausted (t_839378af).
+  const photonHtml = `<html><head>
+    <meta property="og:image" content="https://i0.wp.com/parnellfridge.example/wp-content/uploads/fridge-photon.jpg">
+  </head><body></body></html>`;
+  const { result } = await runEnrich(enrichPost(), FRIDGE_ROW, {}, photonHtml);
+  assertEquals(result.status, "placed");
+  const prov = result.provenance as Record<string, unknown>;
+  assertEquals(
+    prov.source_url,
+    "https://i0.wp.com/parnellfridge.example/wp-content/uploads/fridge-photon.jpg",
+  );
+  assertEquals(prov.signal_basis, "own_presence");
 });
 
 Deno.test("enrichListing: own-site replacement archives the displaced full-gallery photo", async () => {
@@ -785,6 +803,50 @@ Deno.test("enrichListing: the a2 tier is operator-gated — no SERP without cons
   assertEquals(result.status, "fell_through");
   assert(result.error?.includes("a2 gated"));
   assertEquals(calls.filter((c) => c.url.startsWith("https://serpapi.com")).length, 0);
+});
+
+Deno.test("enrichListing: a website-less place persists its generated cover with provenance", async () => {
+  const url = "https://api.foodshare.club/storage/v1/object/public/posts/generated-fridge.png";
+  const description = "An outdoor community refrigerator for neighbors.";
+  const disclosure = "AI-generated illustration; not a photograph of the listed item";
+  let fallbackCalls = 0;
+  const { result, captured, calls } = await runEnrich(
+    enrichPost({ website: null, post_description: description }),
+    FRIDGE_ROW,
+    {},
+    A1_HTML,
+    { ALLOW_SERP_FALLBACK: undefined },
+    undefined,
+    (input) => {
+      fallbackCalls++;
+      assertEquals(input.title, LISTING.name);
+      assertEquals(input.description, description);
+      assertEquals(input.requireSubjectMatch, true);
+      return Promise.resolve({
+        images: [url],
+        cover: {
+          kind: "generated",
+          provider: "zai",
+          model: "glm-image",
+          contextHash: "fixture-context",
+          matchedAt: "2026-12-30T00:00:00.000Z",
+          query: "outdoor community refrigerator",
+          matchScope: "subject",
+          disclosure,
+        },
+      });
+    },
+  );
+  assertEquals(fallbackCalls, 1);
+  assertEquals(calls.some(({ url }) => url.startsWith("https://serpapi.com")), false);
+  assertEquals(result.status, "placed");
+  assertEquals(captured.postUpdates.length, 1);
+  assertEquals(captured.postUpdates[0].images, [url]);
+  const metadata = captured.postUpdates[0].metadata as Record<string, Record<string, unknown>>;
+  assertEquals(metadata.cover.kind, "generated");
+  assertEquals(metadata.cover.disclosure, disclosure);
+  assertEquals(metadata.image_provenance.source, "zai");
+  assertEquals(metadata.image_provenance.source_url, url);
 });
 
 Deno.test("enrichListing: a1 success + provisioned SERP key + gate ON → placed, zero SERP", async () => {

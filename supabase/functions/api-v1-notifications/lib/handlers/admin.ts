@@ -13,6 +13,8 @@ import { logger } from "../../../_shared/logger.ts";
 import { getEmailService } from "../../../_shared/email/index.ts";
 import { getSecret } from "../../../_shared/vault.ts";
 import type { NotificationContext } from "../types.ts";
+import type { EmailProviderName, ProviderQuota } from "../../../_shared/email/types.ts";
+import type { Database } from "../../../_shared/database.types.ts";
 
 const REQUEST_TIMEOUT_MS = 15000;
 
@@ -58,6 +60,9 @@ interface SyncResult {
   errors: Array<{ provider: string; error: string }>;
   duration: number;
 }
+
+type EmailProviderHealthMetricRow =
+  Database["public"]["Tables"]["email_provider_health_metrics"]["Row"];
 
 // ============================================================================
 // Fetch Helpers
@@ -196,9 +201,8 @@ async function fetchResendStats(): Promise<Record<string, unknown>> {
 
 async function syncProvider(providerName: string): Promise<ProviderStats> {
   const emailService = getEmailService();
-  const provider = emailService.getProvider(
-    providerName as "resend" | "brevo" | "aws_ses" | "mailersend",
-  );
+  const providerNameTyped = providerName as EmailProviderName;
+  const provider = emailService.getProvider(providerNameTyped);
 
   if (!provider) {
     throw new Error(`Provider ${providerName} not found`);
@@ -206,9 +210,10 @@ async function syncProvider(providerName: string): Promise<ProviderStats> {
 
   const [health, quota] = await Promise.all([
     provider.checkHealth(),
-    provider.getQuota ? provider.getQuota() : Promise.resolve(
-      { daily: { sent: 0, limit: 0, remaining: 0, percentUsed: 0 } } as any,
-    ),
+    provider.getQuota ? provider.getQuota() : Promise.resolve<ProviderQuota>({
+      provider: providerNameTyped,
+      daily: { sent: 0, limit: 0, remaining: 0, percentUsed: 0 },
+    }),
   ]);
 
   let externalStats: Record<string, unknown> = {};
@@ -445,7 +450,8 @@ export async function handleAdminProviderHealth(
     }
 
     // Transform to expected format
-    const providers = (data || []).map((m: any) => ({
+    const rows: EmailProviderHealthMetricRow[] = data ?? [];
+    const providers = rows.map((m) => ({
       provider: m.provider,
       healthScore: m.health_score || 100,
       successRate: m.total_requests > 0

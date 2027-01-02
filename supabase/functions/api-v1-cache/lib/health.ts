@@ -293,7 +293,29 @@ async function performDetailedHealthCheck(
 // Upstash Services Check
 // =============================================================================
 
-async function checkUpstashServices(supabase: any): Promise<{
+// Parsed JSON body of an Upstash REST response. The services disagree on
+// shape: Redis returns `{ result: "PONG" }`, Vector/Search return
+// `{ result: { vectorCount } }`, QStash returns an array (read via
+// `length`), and failures carry an `error` string. The envelope names only
+// the fields this code reads; each stays `unknown` until narrowed.
+interface UpstashResponseData {
+  result?: unknown;
+  error?: unknown;
+  length?: unknown;
+}
+
+/** `vectorCount` from a Vector/Search `{ result: { vectorCount } }` body, or `undefined` when the shape does not carry one. */
+function vectorCountOf(data: UpstashResponseData): unknown {
+  const result = data.result;
+  if (typeof result === "object" && result !== null && "vectorCount" in result) {
+    return result.vectorCount;
+  }
+  return undefined;
+}
+
+async function checkUpstashServices(
+  supabase: ReturnType<typeof getSupabaseClient>,
+): Promise<{
   success: boolean;
   summary: {
     total: number;
@@ -331,8 +353,8 @@ async function checkUpstashServices(supabase: any): Promise<{
 
   const getSecret = (...names: string[]): string => {
     for (const name of names) {
-      const fromVault = secrets?.find((s: { name: string; value: string }) => s.name === name)
-        ?.value;
+      const entry = secrets?.find((s) => s.name === name);
+      const fromVault = entry && typeof entry.value === "string" ? entry.value : undefined;
       if (fromVault) return fromVault;
       const fromEnv = Deno.env.get(name);
       if (fromEnv) return fromEnv;
@@ -347,7 +369,7 @@ async function checkUpstashServices(supabase: any): Promise<{
     token: string,
     endpoint: string,
     validateFn: (
-      data: any,
+      data: UpstashResponseData,
       response: Response,
     ) => { ok: boolean; message: string },
   ): Promise<ServiceCheckResult & { skipped?: boolean }> => {
@@ -384,7 +406,7 @@ async function checkUpstashServices(supabase: any): Promise<{
         signal: AbortSignal.timeout(UPSTASH_TIMEOUT_MS),
       });
       const responseTime = Date.now() - startTime;
-      const data = await response.json().catch(() => ({}));
+      const data: UpstashResponseData = await response.json().catch(() => ({}));
       if (guardsRedis) {
         const failure = classifyUpstashFailure({
           status: response.status,
@@ -457,8 +479,8 @@ async function checkUpstashServices(supabase: any): Promise<{
       getSecret("UPSTASH_VECTOR_REST_TOKEN", "UPSTASH_VECTOR_TOKEN"),
       "/info",
       (data, res) => ({
-        ok: res.ok && data.result,
-        message: res.ok ? `Vector DB ready (${data.result?.vectorCount || 0} vectors)` : "Failed",
+        ok: res.ok && !!data.result,
+        message: res.ok ? `Vector DB ready (${vectorCountOf(data) || 0} vectors)` : "Failed",
       }),
     ),
     checkService(
@@ -477,14 +499,14 @@ async function checkUpstashServices(supabase: any): Promise<{
       getSecret("UPSTASH_SEARCH_REST_TOKEN", "UPSTASH_SEARCH_TOKEN"),
       "/info",
       (data, res) => ({
-        ok: res.ok && data.result,
-        message: res.ok ? `Search ready (${data.result?.vectorCount || 0} vectors)` : "Failed",
+        ok: res.ok && !!data.result,
+        message: res.ok ? `Search ready (${vectorCountOf(data) || 0} vectors)` : "Failed",
       }),
     ),
   ]);
 
-  const configured = results.filter((r) => !(r as any).skipped);
-  const skipped = results.filter((r) => (r as any).skipped);
+  const configured = results.filter((r) => !r.skipped);
+  const skipped = results.filter((r) => r.skipped);
   const responseTimes = configured.filter((r) => r.responseTime).map((r) => r.responseTime!);
   const avgResponseTime = responseTimes.length > 0
     ? Math.round(

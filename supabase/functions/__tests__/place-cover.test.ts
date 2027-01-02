@@ -41,6 +41,7 @@ import { ensureCoverLadder } from "../api-v1-images/lib/cover-ensure.ts";
 import { renderTitleCard } from "../api-v1-images/lib/cover-title-card.ts";
 import { postBodySchema } from "../api-v1-ai/lib/schemas.ts";
 import { rasterType } from "../api-v1-products/lib/listing-cover.ts";
+import { uploadImage } from "../api-v1-images/lib/storage.ts";
 
 const OWNER = "11111111-1111-4111-8111-111111111111";
 const SERVICE_KEY = "test-service-role-key";
@@ -256,7 +257,11 @@ Deno.test("place-cover persistence rejects a stale listing revision", async () =
       return Promise.resolve({ data: null, error: null });
     },
   };
-  const deps = defaultPlaceCoverDependencies({ from: () => query }, "test", 3);
+  const deps = defaultPlaceCoverDependencies(
+    { from: () => query } as unknown as Parameters<typeof uploadImage>[0],
+    "test",
+    3,
+  );
   await assertRejects(
     () => deps.updateCover(7, [], {}),
     ConflictError,

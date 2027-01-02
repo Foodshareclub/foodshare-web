@@ -30,6 +30,19 @@ const VPS_HOST: string | undefined = Deno.env.get("VPS_HOST") || "api.foodshare.
 // Route Handlers
 // =============================================================================
 
+// Webhook payloads are untrusted JSON: `ctx.body` is `unknown` and the
+// raw-body fallback parses to `unknown`. Only a non-empty string `type`
+// (preferred) or `event` names an event; anything else falls through.
+function webhookEventType(value: unknown): string | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const record = value as Record<string, unknown>;
+  for (const key of ["type", "event"] as const) {
+    const candidate = record[key];
+    if (typeof candidate === "string" && candidate !== "") return candidate;
+  }
+  return undefined;
+}
+
 async function handlePost(ctx: HandlerContext): Promise<Response> {
   const url = new URL(ctx.request.url);
 
@@ -73,12 +86,11 @@ async function handlePost(ctx: HandlerContext): Promise<Response> {
   // Parse the event type from the body
   let event = "policyUpdate";
   if (body && typeof body === "object") {
-    // deno-lint-ignore no-explicit-any
-    event = (body as any)?.type || (body as any)?.event || "policyUpdate";
+    event = webhookEventType(body) ?? "policyUpdate";
   } else if (rawBody) {
     try {
-      const parsed = JSON.parse(rawBody);
-      event = parsed?.type || parsed?.event || "policyUpdate";
+      const parsed: unknown = JSON.parse(rawBody);
+      event = webhookEventType(parsed) ?? "policyUpdate";
     } catch {
       // default to policyUpdate
     }

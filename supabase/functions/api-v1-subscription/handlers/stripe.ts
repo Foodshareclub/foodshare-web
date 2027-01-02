@@ -57,7 +57,7 @@ interface StripeWebhookEvent {
   api_version: string;
   created: number;
   data: {
-    object: StripeSubscription | StripeInvoice | StripeCharge;
+    object: StripeSubscription | StripeInvoice | StripeCharge | StripeUnknownObject;
     previous_attributes?: Record<string, unknown>;
   };
   livemode: boolean;
@@ -130,6 +130,13 @@ interface StripeCharge {
   currency: string;
   payment_intent?: string;
   invoice?: string;
+}
+
+// Any other Stripe object type (payment_intent, customer, …). The webhook
+// payload is unchecked JSON; only `object` (and `id`, by convention) is read.
+interface StripeUnknownObject {
+  id: string;
+  object: string;
 }
 
 // =============================================================================
@@ -480,14 +487,14 @@ export const stripeHandler: PlatformHandler = {
       };
 
       logger.warn("Unknown Stripe object type", {
-        objectType: (dataObject as any).object,
+        objectType: dataObject.object,
         eventType: stripeEvent.type,
       });
     }
 
     timer.end({
       eventType: event.eventType,
-      objectType: (dataObject as any).object,
+      objectType: dataObject.object,
       status: event.subscription.status,
     });
 

@@ -204,10 +204,29 @@ function writeMemoryCache(key: string, result: ImageSearchResult): void {
   memoryCache.set(key, { result, expiresAt: Date.now() + IMAGE_SEARCH_CACHE_TTL_MS });
 }
 
+export interface InferenceCacheRow {
+  result: unknown;
+  created_at: string;
+}
+
+export interface InferenceCacheQuery {
+  eq(column: string, value: unknown): InferenceCacheQuery;
+  gte(column: string, value: unknown): InferenceCacheQuery;
+  single(): Promise<{ data: InferenceCacheRow | null; error: unknown }>;
+}
+
+export interface InferenceCacheTable {
+  select(columns: string): InferenceCacheQuery;
+  upsert(row: Record<string, unknown>): Promise<{ error: unknown }>;
+}
+
+export interface InferenceCacheClient {
+  from(table: string): InferenceCacheTable;
+}
+
 async function readDbCache(
   key: string,
-  // deno-lint-ignore no-explicit-any -- estate cache contract (lib/cache.ts): inference_cache is outside the generated schema
-  supabase: any,
+  supabase: InferenceCacheClient,
 ): Promise<ImageSearchResult | null> {
   // Same shape as lib/cache.ts: a missing/unavailable table degrades to a miss.
   const { data } = await supabase
@@ -223,8 +242,7 @@ async function readDbCache(
 function writeDbCache(
   key: string,
   result: ImageSearchResult,
-  // deno-lint-ignore no-explicit-any -- estate cache contract (lib/cache.ts)
-  supabase: any,
+  supabase: InferenceCacheClient,
 ): void {
   supabase
     .from("inference_cache")
@@ -302,8 +320,7 @@ async function serpSearch(
 
 export async function imageSearch(
   input: ImageSearchInput,
-  // deno-lint-ignore no-explicit-any -- estate cache contract (lib/cache.ts)
-  supabase: any,
+  supabase: InferenceCacheClient,
   deps: ImageSearchDeps = {},
 ): Promise<ImageSearchResult> {
   if (!clean(input.name)) throw new ValidationError("name is required");
