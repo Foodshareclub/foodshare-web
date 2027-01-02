@@ -118,7 +118,7 @@ async function invokeEdgeFunction<T>(path: string, method: "GET" | "POST" = "GET
     method,
     headers: {
       "Content-Type": "application/json",
-      apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "",
+      apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "",
     },
   };
 

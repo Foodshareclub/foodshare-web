@@ -73,28 +73,34 @@ const serverEnvSchema = z.object({
 /**
  * Client-side environment variables (exposed via NEXT_PUBLIC_)
  */
-const clientEnvSchema = z.object({
-  // Supabase [REQUIRED]
-  NEXT_PUBLIC_SUPABASE_URL: z.string().url("NEXT_PUBLIC_SUPABASE_URL must be a valid URL"),
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1, "NEXT_PUBLIC_SUPABASE_ANON_KEY is required"),
+const clientEnvSchema = z
+  .object({
+    // Supabase [REQUIRED — publishable key preferred, legacy ANON fallback]
+    NEXT_PUBLIC_SUPABASE_URL: z.string().url("NEXT_PUBLIC_SUPABASE_URL must be a valid URL"),
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1).optional(),
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1).optional(),
 
-  // Application URLs [REQUIRED for production]
-  NEXT_PUBLIC_APP_URL: z.string().url().optional(),
-  NEXT_PUBLIC_SITE_URL: z.string().url().optional(),
+    // Application URLs [REQUIRED for production]
+    NEXT_PUBLIC_APP_URL: z.string().url().optional(),
+    NEXT_PUBLIC_SITE_URL: z.string().url().optional(),
 
-  // Email
-  NEXT_PUBLIC_EMAIL_FROM: z.string().email().optional(),
-  NEXT_PUBLIC_EMAIL_FROM_NAME: z.string().optional(),
+    // Email
+    NEXT_PUBLIC_EMAIL_FROM: z.string().email().optional(),
+    NEXT_PUBLIC_EMAIL_FROM_NAME: z.string().optional(),
 
-  // R2 Public URL
-  NEXT_PUBLIC_R2_PUBLIC_URL: z.string().url().optional(),
+    // R2 Public URL
+    NEXT_PUBLIC_R2_PUBLIC_URL: z.string().url().optional(),
 
-  // Sentry
-  NEXT_PUBLIC_SENTRY_DSN: z.string().url().optional(),
+    // Sentry
+    NEXT_PUBLIC_SENTRY_DSN: z.string().url().optional(),
 
-  // Analytics
-  NEXT_PUBLIC_GA_MEASUREMENT_ID: z.string().optional(),
-});
+    // Analytics
+    NEXT_PUBLIC_GA_MEASUREMENT_ID: z.string().optional(),
+  })
+  .refine((env) => Boolean(env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY), {
+    message: "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY is required",
+    path: ["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"],
+  });
 
 // ============================================================================
 // Validation Functions
@@ -126,6 +132,7 @@ export function validateServerEnv(): z.infer<typeof serverEnvSchema> {
 export function validateClientEnv(): z.infer<typeof clientEnvSchema> {
   const result = clientEnvSchema.safeParse({
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
@@ -200,7 +207,10 @@ export const clientEnv = {
     return process.env.NEXT_PUBLIC_SUPABASE_URL!;
   },
   get supabaseAnonKey() {
-    return process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+    return (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!;
+  },
+  get supabasePublishableKey() {
+    return process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   },
   get appUrl() {
     return process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3030";

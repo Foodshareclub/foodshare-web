@@ -27,7 +27,7 @@ export async function triggerQueueProcessing(): Promise<
 
     // Call the edge function directly
     const projectUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
     if (!projectUrl || !anonKey) {
       return error("Missing Supabase configuration", "CONFIG_ERROR");
